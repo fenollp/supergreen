@@ -109,6 +109,7 @@ jobs:
         - {"nv":"vixargs@0.1.0","sha1":"a3a2e9c9177ac01af414626d275c9f1941d2eca2"}
         - {"nv":"cargo-config2@0.1.39","args":"--example=get","sha1":"e972967bc6bd61cc0584d887a226f383984eb04a"}
         - {"nv":"privaxy@main","args":"--git https://github.com/Barre/privaxy.git --rev=5dad688538bc7397d71d1c9cfd9d9d53bcf68032","envs":{"CARGOGREEN_ADD_APT":"build-essential,libayatana-appindicator3-dev,libgtk-3-dev,librsvg2-dev,libsoup2.4-dev,libssl-dev(=3.5.5-1~deb13u2),pkg-config","CARGOGREEN_EXPERIMENT":"buildscriptsources"},"sha1":"056b5e6e665f3204026c1d15a2e7902854aa46dc"}
+        - {"nv":"zed@main","args":"--git https://github.com/zed-industries/zed.git --tag=v1.0.0","envs":{"PROTOC":"/usr/bin/protoc","PROTOC_INCLUDE":"/usr/include","CARGOGREEN_SET_ENVS":"PROTOC,PROTOC_INCLUDE","CARGOGREEN_ADD_APT":"build-essential,clang,cmake,curl,elfutils,g++,gcc,gettext-base,git,jq,libasound2-dev,libfontconfig-dev,libgit2-dev,libglib2.0-dev,libsqlite3-dev,libssl-dev(>=3.5),libva-dev,libvulkan1,libwayland-dev,libx11-xcb-dev,libxkbcommon-x11-dev,libzstd-dev,lld,llvm,make,musl-dev,musl-tools,pipewire,libprotobuf-dev,protobuf-compiler,xdg-desktop-portal"},"sha1":"f117584acdb65f82993e7dfbcb08106d479a0c27"}
         - {"nv":"a-mir-formality@main","args":"--git https://github.com/rust-lang/a-mir-formality.git --rev=3fc2f38319bb729fbf2f59c38e15e23a9b774716 a-mir-formality","sha1":"6a764801fae99c4b229a5d9b2f9a7b0759ee8207"}
         - {"nv":"kani-verifier@0.66.0","args":"--bin=cargo-kani --bin=kani","sha1":"7f92271b21b2af36a60e085720272e16a582d1ed"}
         - {"nv":"CreuSAT@master","args":"--git https://github.com/sarsko/creusat.git --rev=0758fe729d52d8289f3db3508940662e2969ec97","sha1":"9e3f1d4c2e7bdc917f1db4daff7fb2d29341b705"}
@@ -275,7 +276,7 @@ jobs:
       if: ${{ matrix.runner == 'docker' }}
     - name: 🔵 ${{ matrix.bin.cargo || 'cargo' }} green install
       id: do-try
-      timeout-minutes: 11
+      timeout-minutes: 44
       continue-on-error: true
       run: |
         unset CARGO_PROFILE_DEV_DEBUG
@@ -287,7 +288,7 @@ jobs:
           ${{ matrix.bin.cargo || 'cargo' }} green -vv install --locked --force --root=/tmp $INSTALL ${{ matrix.bin.args }} |& tee _
     - name: 🔵 ${{ matrix.bin.cargo || 'cargo' }} green install --jobs=1
       id: do-try-jobs1
-      timeout-minutes: 11
+      timeout-minutes: 44
       if: ${{ steps.do-try.outcome == 'failure' }}
       run: |
         unset CARGO_PROFILE_DEV_DEBUG
