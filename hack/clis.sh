@@ -280,7 +280,7 @@ $(cache_usage)
 $(unset_action_envs)
         $(bin_envs_snippet)
         env "\${envs[@]}" \\
-          $cargo_x green -vv install --locked --force --root=$root $install_x $args_x |& tee _
+          $cargo_x green install --locked --force --root=$root $install_x $args_x |& tee _
     - name: 🔵 $cargo_x green install --jobs=1
       id: do-try-jobs1
       timeout-minutes: 11

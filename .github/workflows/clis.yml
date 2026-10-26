@@ -260,7 +260,7 @@ jobs:
         unset CARGO_UNSTABLE_SPARSE_REGISTRY
         mapfile -t envs < <(jq -r '(. // {}) | to_entries[] | "\(.key)=\(.value)"' <<<'${{ toJSON(matrix.bin.envs) }}')
         env "${envs[@]}" \
-          ${{ matrix.bin.cargo || 'cargo' }} green -vv install --locked --force --root=/tmp $INSTALL ${{ matrix.bin.args }} |& tee _
+          ${{ matrix.bin.cargo || 'cargo' }} green install --locked --force --root=/tmp $INSTALL ${{ matrix.bin.args }} |& tee _
     - name: 🔵 ${{ matrix.bin.cargo || 'cargo' }} green install --jobs=1
       id: do-try-jobs1
       timeout-minutes: 11
