@@ -190,6 +190,8 @@ pub(crate) struct Tree {
     git: Vec<(String, String)>,
     /// The base stage every Containerfile starts from.
     rust_base: RustBase,
+    /// Whose toolchain the bases of other targets are made with.
+    pinned: Pinned,
 }
 
 impl Tree {
@@ -217,15 +219,17 @@ impl Tree {
             set_envs: vec![],
             git: Default::default(),
             rust_base: fake_base(X86_64),
+            pinned: Pinned::parse("1.99.0-x86_64-unknown-linux-gnu").unwrap(),
         }
     }
 
-    /// Builds with `toolchain`, as `cargo green` sets it up (for `--target` too, if any).
-    pub(crate) fn toolchain(&mut self, toolchain: &str, target: Option<&str>) {
-        let base =
-            BaseImage { toolchain: Some(Pinned::parse(toolchain).unwrap()), ..Default::default() };
+    /// Builds with `toolchain`, as `cargo green` sets it up.
+    pub(crate) fn toolchain(&mut self, toolchain: &str) {
+        let pinned = Pinned::parse(toolchain).unwrap();
+        let base = BaseImage { toolchain: Some(pinned.clone()), ..Default::default() };
         let green = Green { base, ..Default::default() };
-        self.rust_base = green.make_rust_base(target).unwrap();
+        self.rust_base = green.make_rust_base(None).unwrap();
+        self.pinned = pinned;
     }
 
     pub(crate) fn green(&self, vars: &[(&str, &str)]) -> Green {
@@ -233,7 +237,11 @@ impl Tree {
         Green {
             env,
             runner: Runner::Docker,
-            base: BaseImage { rust: Some(self.rust_base.clone()), ..Default::default() },
+            base: BaseImage {
+                toolchain: Some(self.pinned.clone()),
+                rust: Some(self.rust_base.clone()),
+                ..Default::default()
+            },
             r#final: Final { path: Some(self.host.recipe().into()) },
             experiment: self.experiments.iter().map(|&x| x.to_owned()).collect(),
             set_envs: self.set_envs.clone(),

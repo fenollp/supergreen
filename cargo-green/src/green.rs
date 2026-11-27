@@ -131,6 +131,31 @@ impl Green {
         self.base.rust.as_ref().expect("BUG: no Rust base stage")
     }
 
+    /// The base that code built for `target` starts from.
+    ///
+    /// Code built for the host always starts from the host's base, even when cross compiling:
+    /// that way, building it never depends on which `--target` was asked for, and its results
+    /// get reused across targets.
+    ///
+    /// Every other target gets a base of its own, with that target's std installed. Except
+    /// custom targets (`.json` files): `rustup` has no std for them, so they get the host's.
+    ///
+    /// NOTE: a target's base doesn't start `FROM` the host's, even though that would save
+    /// installing the toolchain twice:
+    /// 1. we mean to ship bases as ready-made images some day,
+    /// 2. bases made apart are lighter: neither carries the other's layers.
+    pub(crate) fn rust_base_for(&self, target: Option<&str>) -> Result<RustBase> {
+        let is_host = |target| self.base.toolchain.as_ref().is_some_and(|t| t.host == target);
+        // `cargo --target host-tuple` means the host's target: it reaches us when we read cargo's
+        // own arguments (`cargo green fetch --target host-tuple`), as cargo hands its wrappers
+        // the actual target instead.
+        let is_host = |target| is_host(target) || target == "host-tuple";
+        match target.filter(|&t| !is_host(t) && !t.ends_with(".json")) {
+            Some(target) => self.make_rust_base(Some(target)),
+            None => Ok(self.rust_base().clone()),
+        }
+    }
+
     pub(crate) fn new_containerfile(&self) -> Containerfile {
         Containerfile::with_syntax(&self.syntax)
     }
@@ -1023,5 +1048,42 @@ set-envs = [ "FROM_MANIFEST" ]
         let mut unknowns = find_unknowns(&env);
         unknowns.sort();
         assert_eq!(unknowns, ["CARGOGREEN_ADD_APTT", "CARGOGREEN_NONSENSE"]);
+    }
+}
+
+#[cfg(test)]
+mod pick_a_base_any_base {
+    use anyhow::Result;
+    use test_case::test_case;
+
+    use crate::{base_image::BaseImage, green::Green, rustup::Pinned};
+
+    fn green() -> Result<Green> {
+        let toolchain = Some(Pinned::parse("1.99.0-x86_64-unknown-linux-gnu")?);
+        let mut green =
+            Green { base: BaseImage { toolchain, ..Default::default() }, ..Default::default() };
+        green.base.rust = Some(green.make_rust_base(None)?);
+        Ok(green)
+    }
+
+    #[test_case(None; "when none is given")]
+    #[test_case(Some("x86_64-unknown-linux-gnu"); "for the host")]
+    #[test_case(Some("host-tuple"); "for the host by that name")]
+    #[test_case(Some("my/target.json"); "for a custom one")]
+    fn is_the_host_s(target: Option<&str>) -> Result<()> {
+        let green = green()?;
+        assert_eq!(&green.rust_base_for(target)?, green.rust_base());
+        Ok(())
+    }
+
+    #[test_case("aarch64-unknown-linux-gnu"; "arm")]
+    #[test_case("armv7-unknown-linux-musleabihf"; "musl")]
+    fn has_its_std_otherwise(target: &str) -> Result<()> {
+        let green = green()?;
+        let base = green.rust_base_for(Some(target))?;
+        assert_ne!(base.stage(), green.rust_base().stage());
+        let script = base.script();
+        assert!(script.contains(&format!(" --target {target}")), "{script}");
+        Ok(())
     }
 }
