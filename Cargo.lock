@@ -234,6 +234,7 @@ dependencies = [
  "serde_with",
  "sha2",
  "shell-quote",
+ "siphasher",
  "snapbox",
  "strip-ansi-escapes",
  "strsim",
