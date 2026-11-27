@@ -93,6 +93,54 @@ impl CargoArgs {
     pub(crate) fn subcommand(&self) -> Option<String> {
         self.command.as_deref()?.iter().next().cloned()
     }
+
+    /// The targets to build for, from the first of these that gives any, as cargo picks them:
+    /// * each `--target` of the subcommand: cargo takes more than one since 1.64
+    /// * `--config build.target=…`, before or after the subcommand: the last one
+    /// * `$CARGO_BUILD_TARGET`, given as `build_target`
+    ///
+    /// TODO: read the other ways cargo is told of targets:
+    /// * `build.target` in config files: `.cargo/config.toml` of the current dir and of its
+    ///   parents, `$CARGO_HOME/config.toml`, and those given as `--config <PATH>`
+    /// * aliases that pass `--target`: `[alias]` in those files and `$CARGO_ALIAS_<NAME>`
+    /// * `package.forced-target` of `Cargo.toml` (unstable: `-Zper-package-target`)
+    ///
+    /// These take resolving cargo's configuration as cargo does (which file wins, which merge),
+    /// and there is no stable `cargo config get` to ask cargo instead.
+    pub(crate) fn targets(&self, build_target: Option<&str>) -> Vec<String> {
+        let mut args = self.command.iter().flat_map(|c| c.iter()).take_while(|arg| *arg != "--");
+        let (mut targets, mut configs) = (vec![], self.config.clone());
+        while let Some(arg) = args.next() {
+            if let Some(target) = arg.strip_prefix("--target=") {
+                targets.push(target.to_owned());
+            } else if arg == "--target" {
+                targets.extend(args.next().cloned());
+            } else if let Some(config) = arg.strip_prefix("--config=") {
+                configs.push(config.to_owned());
+            } else if arg == "--config" {
+                configs.extend(args.next().cloned());
+            }
+        }
+        if !targets.is_empty() {
+            return targets;
+        }
+        if let Some(targets) = configs.iter().rev().find_map(|config| config_build_target(config)) {
+            return targets;
+        }
+        build_target.map(ToOwned::to_owned).into_iter().collect()
+    }
+}
+
+/// The targets of a `--config build.target=…` (a string or an array of strings), not of a path
+fn config_build_target(config: &str) -> Option<Vec<String>> {
+    let config: toml::Table = config.parse().ok()?;
+    match config.get("build")?.get("target")? {
+        toml::Value::String(target) => Some(vec![target.clone()]),
+        toml::Value::Array(targets) => {
+            targets.iter().map(|target| target.as_str().map(ToOwned::to_owned)).collect()
+        }
+        _ => None,
+    }
 }
 
 #[derive(Clone, Debug, Subcommand)]
@@ -156,6 +204,50 @@ fn find_cargo_subcommand() {
 
     assert_eq!("run", sub(&["run", "--color", "always"]).unwrap());
     assert_eq!("b", sub(&["b", "-Zunstable-options", "--", "-q"]).unwrap());
+}
+
+#[test]
+fn find_cargo_targets() {
+    fn targets(args: &[&str], build_target: Option<&str>) -> Vec<String> {
+        let args = parse(args.iter().map(|&x| OsStr::new(x)));
+        args.map(|a| a.targets(build_target)).unwrap_or_default()
+    }
+    const NONE: [&str; 0] = [];
+
+    assert_eq!(targets(&["fetch"], None), NONE);
+    assert_eq!(targets(&["fetch", "--target", "a-b-c"], None), ["a-b-c"]);
+    assert_eq!(
+        targets(&["-vv", "fetch", "--target=a-b-c", "--target", "d-e-f"], None),
+        ["a-b-c", "d-e-f"]
+    );
+    assert_eq!(targets(&["fetch", "--target-dir", "x", "--target-dir=y"], None), NONE);
+    assert_eq!(targets(&["run", "--", "--target", "a-b-c"], None), NONE);
+    assert_eq!(targets(&["fetch", "--target"], None), NONE);
+
+    // Then the last --config that sets some, wherever it is
+    assert_eq!(targets(&["--config", "build.target='a-b-c'", "fetch"], None), ["a-b-c"]);
+    assert_eq!(
+        targets(&["fetch", "--config=build.target=['a-b-c', 'd-e-f']"], None),
+        ["a-b-c", "d-e-f"]
+    );
+    assert_eq!(
+        targets(
+            &["--config=build.target='a-b-c'", "fetch", "--config", "build.target='d-e-f'"],
+            None
+        ),
+        ["d-e-f"]
+    );
+    assert_eq!(
+        targets(&["fetch", "--config", "build.target='a-b-c'", "--config", "build.jobs=1"], None),
+        ["a-b-c"]
+    );
+    assert_eq!(targets(&["fetch", "--config", ".cargo/some.toml"], None), NONE);
+    assert_eq!(targets(&["fetch", "--config", "build.target=1"], None), NONE);
+
+    // Then $CARGO_BUILD_TARGET
+    assert_eq!(targets(&["fetch"], Some("a-b-c")), ["a-b-c"]);
+    assert_eq!(targets(&["fetch", "--config", "build.target='d-e-f'"], Some("a-b-c")), ["d-e-f"]);
+    assert_eq!(targets(&["fetch", "--target", "d-e-f"], Some("a-b-c")), ["d-e-f"]);
 }
 
 #[test]
