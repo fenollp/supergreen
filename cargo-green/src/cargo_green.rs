@@ -1,4 +1,4 @@
-use std::mem;
+use std::{collections::BTreeSet, mem};
 
 use anyhow::{Error, Result, anyhow, bail};
 use camino::Utf8PathBuf;
@@ -140,7 +140,14 @@ impl Green {
     /// * no Cargo.lock needed, but fetches its crates if given
     /// * pull images as they are given (maybe locked)
     /// * TODO: push caches (tags?) ~ find last containerfile and rerun that build with cacheto
-    pub(crate) async fn prebuild(&self, lock: Option<&CargoLock>) -> Result<()> {
+    ///
+    /// Besides the host's, pulls the bases of `targets`. Wrappers make the base of whatever they
+    /// build for, so a target missing here only isn't pulled ahead of time.
+    pub(crate) async fn prebuild(
+        &self,
+        lock: Option<&CargoLock>,
+        targets: &[String],
+    ) -> Result<()> {
         info!("{PKG}@{VSN} original args: {:?} wroot={:?}", self.env, self.paths.wroot);
 
         let crates = lock.map(CargoLock::crates).unwrap_or_default();
@@ -149,9 +156,19 @@ impl Green {
         let stage = Stage::prebuild();
         let mut containerfile = self.new_containerfile();
 
-        let base = self.rust_base();
-        for Script { script, .. } in &base.stages {
-            containerfile.pushln(script);
+        let mut bases = vec![self.rust_base().clone()];
+        for target in targets {
+            let base = self.rust_base_for(Some(target))?;
+            if !bases.contains(&base) {
+                bases.push(base);
+            }
+        }
+        // Bases alike share some stages: each gets defined once
+        let mut defined = BTreeSet::new();
+        for Script { stage, script } in bases.iter().flat_map(|base| &base.stages) {
+            if defined.insert(stage) {
+                containerfile.pushln(script);
+            }
         }
 
         let stager = |i| format!("{stage}-{i}");
@@ -176,7 +193,9 @@ impl Green {
                     .push(&format!("COPY --link --from={stg} / /{stg}\n", stg = stager(leaf)));
             }
         }
-        containerfile.push(&format!("COPY --link --from={stg} / /{stg}\n", stg = base.stage()));
+        for base in &bases {
+            containerfile.push(&format!("COPY --link --from={stg} / /{stg}\n", stg = base.stage()));
+        }
 
         let sentinel = self.sentinel_path(&format!("{stage}-{}", containerfile.hashed()), "done");
         info!("checking the existence of {sentinel}");
@@ -199,5 +218,47 @@ impl Green {
                 }
             })
             .map_err(|e| anyhow!("{path}\n\nUnable to prebuild: {e}"))
+    }
+}
+
+#[cfg(test)]
+mod all_your_base_are_belong_to_us {
+    use anyhow::Result;
+
+    use crate::{
+        green::Green,
+        runner::Runner,
+        rustup::Pinned,
+        sys::{Sys, fake::FakeFs},
+    };
+
+    const HOST: &str = "x86_64-unknown-linux-gnu";
+    const ARM: &str = "aarch64-unknown-linux-gnu";
+    const MUSL: &str = "armv7-unknown-linux-musleabihf";
+
+    #[tokio::test]
+    async fn builds_the_base_of_each_target_once() -> Result<()> {
+        let toolchain = Some(Pinned::parse(&format!("1.99.0-{HOST}"))?);
+        let mut green = Green { runner: Runner::None, toolchain, ..Default::default() };
+        green.rust_base = Some(green.make_rust_base(None)?);
+        let fs = FakeFs::new();
+        let _guard = Sys::install(Sys { fs: fs.clone(), ..Sys::fake() });
+
+        green.prebuild(None, &[ARM, HOST, MUSL, ARM].map(ToOwned::to_owned)).await?;
+
+        let path = fs.written().into_iter().find(|p| p.extension() == Some("Dockerfile")).unwrap();
+        let containerfile = fs.read(&path).unwrap();
+        for target in [None, Some(ARM), Some(MUSL)] {
+            let stg = green.rust_base_for(target)?.stage().clone();
+            assert_eq!(
+                containerfile.matches(&format!(" AS {stg}\n")).count(),
+                1,
+                "{containerfile}"
+            );
+            let copy = format!("COPY --link --from={stg} / /{stg}\n");
+            assert_eq!(containerfile.matches(&copy).count(), 1, "{containerfile}");
+        }
+        assert_eq!(containerfile.matches("COPY --link --from=rust-").count(), 3, "{containerfile}");
+        Ok(())
     }
 }
