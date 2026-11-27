@@ -125,10 +125,8 @@ async fn init(green: &mut Green, toolchain: &Pinned, remote: Option<&RemoteDaemo
         green.base.image = fetch_digest(&green.runner, &base).await?;
     }
 
-    let target: Option<String> =
-        pico_args::Arguments::from_env().opt_value_from_str("--target").ok().flatten();
     green.base.toolchain = Some(toolchain.clone());
-    green.base.rust = Some(green.make_rust_base(target.as_deref())?);
+    green.base.rust = Some(green.make_rust_base(None)?);
 
     let unknowns = find_unknowns(&green.env);
     if !unknowns.is_empty() {

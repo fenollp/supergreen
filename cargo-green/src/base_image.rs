@@ -42,7 +42,7 @@ pub(crate) struct BaseImage {
     #[serde(rename = "base-image")]
     pub(crate) image: ImageUri,
 
-    /// The toolchain bases install
+    /// The toolchain bases install, for wrappers to make the bases of other targets too
     ///
     /// Cannot be set through environment variables nor TOML
     #[doc(hidden)]
