@@ -25,9 +25,9 @@ pub(crate) mod bona_fide_bases {
     #[test_case("x86_64", Some("armv7-unknown-linux-musleabihf") => ARMV7_MUSL; "cross")]
     fn are_the_real_ones(arch: &str, target: Option<&str>) -> String {
         let toolchain = format!("1.99.0-{arch}-unknown-linux-gnu");
-        let toolchain = Pinned::parse(&toolchain).unwrap();
-        let spec = Green::default().rust_base_spec(&toolchain, target);
-        spec.make_block().unwrap().stage().to_string()
+        let toolchain = Some(Pinned::parse(&toolchain).unwrap());
+        let green = Green { toolchain, ..Default::default() };
+        green.make_rust_base(target).unwrap().stage().to_string()
     }
 }
 
