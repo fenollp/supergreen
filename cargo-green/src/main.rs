@@ -185,11 +185,15 @@ async fn really_actual_main(arg0: String, mut args: env::Args, env: Vars) -> Res
     }
     cmd.args(args);
 
-    let (verbose, color, subcommand) = {
+    let (verbose, color, targets, subcommand) = {
         let cargoargs = cargo_arguments::parse(cmd.as_std().get_args());
         (
             cargoargs.as_ref().map(|a| a.verbose > 0).unwrap_or_default(),
             cargoargs.as_ref().and_then(cargo_arguments::CargoArgs::color),
+            cargoargs
+                .as_ref()
+                .map(|a| a.targets(env.get_nonempty("CARGO_BUILD_TARGET")))
+                .unwrap_or_default(),
             cargoargs.and_then(|a| a.subcommand()),
         )
     };
@@ -326,7 +330,7 @@ async fn really_actual_main(arg0: String, mut args: env::Args, env: Vars) -> Res
                 let true = cmd.status().await?.success() else { return Ok(false) }; // May write Cargo.lock
                 let locked = CargoLock::read(&green.paths.wroot)?; // Re-read
                 green.check_pkg_exprs(&locked.packages())?;
-                green.prebuild(Some(&locked)).await.map(|()| true)
+                green.prebuild(Some(&locked), &targets).await.map(|()| true)
             }
             _ => {
                 on_path::check(&green.env)?; // Check before wrapping
@@ -340,7 +344,7 @@ async fn really_actual_main(arg0: String, mut args: env::Args, env: Vars) -> Res
                 if let Some(ref locked) = locked {
                     green.check_pkg_exprs(&locked.packages())?;
                 }
-                green.prebuild(locked.as_ref()).await?;
+                green.prebuild(locked.as_ref(), &targets).await?;
 
                 let target_dir = create_current_target_dir(
                     green.env(CARGO_TARGET_DIR!()),
