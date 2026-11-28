@@ -1,5 +1,4 @@
-//! Test harness: grows a dependency tree one cargo call at a time, as in
-//! `recipes/vixargs@0.1.0.Dockerfile`.
+//! Test harness: grows a dependency tree one cargo call at a time
 //!
 //! ```text
 //! autocfg                     lib, from crates.io
@@ -12,7 +11,10 @@
 //! Each step is a real [`wrap_rustc`] or [`exec_build_script`] call.
 //! Only the runner's output is faked, and each step's Md is read by the next.
 
-use std::sync::Arc;
+use std::{
+    cell::{Cell, RefCell},
+    sync::Arc,
+};
 
 use super::{exec_build_script, wrap_rustc};
 use crate::{
@@ -24,7 +26,7 @@ use crate::{
     redact::Vars,
     runner::Runner,
     rustup::Pinned,
-    stage::{RST, RUST},
+    stage::{Stage, bona_fide_bases::X86_64},
     sys::{
         Sys,
         fake::{FakeBuilds, FakeCargo, FakeFs, FakeGit},
@@ -177,12 +179,12 @@ pub(crate) struct Tree {
     /// What cargo got to read, across all calls.
     pub(crate) cargo: Arc<FakeCargo>,
     /// `build_script_build`, or its legacy name.
-    pub(crate) buildrs: std::cell::Cell<&'static str>,
+    pub(crate) buildrs: Cell<&'static str>,
     pub(crate) experiments: Vec<&'static str>,
     /// `$CARGOGREEN_SET_ENVS`
     pub(crate) set_envs: Vec<String>,
     /// More checkouts, by dir, and the `FETCH_HEAD` of each.
-    pub(crate) git: std::cell::RefCell<Vec<(String, String)>>,
+    pub(crate) git: RefCell<Vec<(String, String)>>,
     /// The base stage every Containerfile starts from.
     rust_base: RustBase,
 }
@@ -207,13 +209,13 @@ impl Tree {
             host,
             fs,
             cargo: FakeCargo::new(),
-            buildrs: std::cell::Cell::new("build_script_build"),
+            buildrs: Cell::new("build_script_build"),
             experiments: vec!["finalpathnonprimary"],
             set_envs: vec![],
             git: Default::default(),
             rust_base: RustBase {
-                stage: RUST.clone(),
-                script: format!("FROM docker.io/library/rust:1.99.0-slim AS {RST}"),
+                stage: Stage::new(X86_64).unwrap(),
+                script: format!("FROM docker.io/library/rust:1.99.0-slim AS {X86_64}"),
             },
         }
     }
