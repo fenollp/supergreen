@@ -63,6 +63,7 @@ rustix = { version = "1", features = [ "fs", "std" ], default-features = false }
 rustls = { version = "0, >=0.23", features = [ "ring" ], default-features = false }
 rustup-toolchain-manifest = { version = "0, >=0.3", default-features = false }
 ruzstd = { version = "0, >=0.9", features = [ "std" ], default-features = false }
+semver = { version = "1", features = [ "std" ], default-features = false }
 serde = { version = "1", features = [ "derive" ], default-features = false }
 serde-jsonlines = { version = "0, >=0.6", features = [ "async" ], default-features = false }
 serde_json = { version = "1", default-features = false }
@@ -81,6 +82,7 @@ tokio-rustls = { version = "0, >=0.26", default-features = false }
 tokio-stream = { version = "0, >=0.1", default-features = false }
 tokio-util = { version = "0, >=0.7", default-features = false }
 toml = { version = "1", features = [ "display", "parse", "preserve_order", "serde" ], default-features = false }
+unicode-ident = { version = "1", default-features = false }
 url = { version = "2", features = [ "serde", "std" ], default-features = false }
 version-compare = { version = "0, >=0.2", default-features = false }
 which = { version = "8", features = [ "real-sys" ], default-features = false }

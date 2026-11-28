@@ -28,6 +28,7 @@ macro_rules! envname {
     };
 }
 
+// Keep these sorted, with `_` before letters
 envname!(BUILDKIT_HOST);
 envname!(BUILDX_BUILDER); // buildx'
 envname!(BUILDX_CONFIG); // buildx setting we read/write
@@ -51,6 +52,7 @@ envname!(CARGOGREEN_CACHE_FROM_IMAGES);
 envname!(CARGOGREEN_CACHE_IMAGES);
 envname!(CARGOGREEN_CACHE_TO_IMAGES);
 envname!(CARGOGREEN_COMPONENTS);
+envname!(CARGOGREEN_DEPS_NETWORK);
 envname!(CARGOGREEN_EXECUTEBUILDSCRIPT); // internal
 envname!(CARGOGREEN_EXPERIMENT);
 envname!(CARGOGREEN_FINAL_PATH);
@@ -92,6 +94,7 @@ const OURS: &[&str] = &[
     CARGOGREEN_FINAL_PATH!(),
     CARGOGREEN_BASE_IMAGE!(),
     CARGOGREEN_SET_ENVS!(),
+    CARGOGREEN_DEPS_NETWORK!(),
     CARGOGREEN_COMPONENTS!(),
     CARGOGREEN_ADD_APT!(),
     CARGOGREEN_ADD_APK!(),
