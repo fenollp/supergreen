@@ -21,7 +21,10 @@ use tokio_stream::StreamExt;
 
 use crate::{
     build::{SOURCE_DATE_EPOCH, STDCOD, STDERR, STDOUT},
-    cache::compressing::{Compressing, HELD_BACK, decompress, head::Head},
+    cache::{
+        compressing::{Compressing, HELD_BACK, decompress, head::Head},
+        oci::Layer,
+    },
     dirs::Dirs,
     md::Md,
     stage::Stage,
@@ -202,8 +205,8 @@ pub(crate) struct ResultWriter {
 impl ResultWriter {
     /// No-op when another build already stored the result.
     ///
-    /// Returns `true` once tarball wrote successfully.
-    pub(crate) async fn finalize(self, md_ser: &str) -> Result<bool> {
+    /// Returns what was written, once the tarball wrote successfully.
+    pub(crate) async fn finalize(self, md_ser: &str) -> Result<Option<Layer>> {
         let Self { compressing } = self;
         let dst = compressing.dst().to_owned();
 
@@ -211,7 +214,7 @@ impl ResultWriter {
             () => {{
                 if fs().exists(&dst) {
                     debug!("{dst} already exists, dropping work");
-                    return Ok(false);
+                    return Ok(None);
                 }
             }};
         }
@@ -232,7 +235,10 @@ impl ResultWriter {
         if let Err(e) = zst.commit() {
             bail!("Failed writing result {dst}: {e}")
         }
-        Ok(true)
+
+        // Its digest covers its head, which is written last over its start: read it back whole
+        let errf = |e: io::Error| anyhow!("Failed reading back result {dst}: {e}");
+        Ok(Some(Layer::of_stored(fs().open(&dst).map_err(errf)?).map_err(errf)?))
     }
 }
 
@@ -532,6 +538,7 @@ mod are_ya_winning {
     use crate::{
         cache::compressing::{Compressing, LEVEL, compress, head, tests::Broken},
         dirs::Dirs,
+        ext::sha256_hex,
         md::{Md, MdId},
         stage::Stage,
         sys::{Fs, Sys, TAR_BLOCK, fake::FakeFs, fs},
@@ -756,8 +763,15 @@ mod are_ya_winning {
         let mut written = vec![];
         for dst in ["/a/out-3333333333333333.tar.zst", "/b/out-3333333333333333.tar.zst"] {
             let written_by = compressed_at(dst, &exported).await?;
-            written_by.finalize("stamp = 3\n").await?;
-            written.push(stored(dst.into())?);
+            let layer = written_by.finalize("stamp = 3\n").await?.expect("written");
+            let zst = stored(dst.into())?;
+            // Hashed as written, as if read back
+            assert_eq!(layer.size, zst.len() as u64);
+            assert_eq!(layer.digest, sha256_hex(&zst));
+            let mut tar = vec![];
+            let _ = Read::read_to_end(&mut decompress(&zst[head::LEN..])?, &mut tar)?;
+            assert_eq!(layer.diff_id, sha256_hex(&tar));
+            written.push(zst);
         }
         assert_eq!(written[0], written[1]);
 

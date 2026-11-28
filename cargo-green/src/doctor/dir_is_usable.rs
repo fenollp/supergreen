@@ -12,6 +12,14 @@ pub(super) const XDG_RESULTS: Check = Check {
     builder: false,
 };
 
+pub(super) const XDG_CAS: Check = Check {
+    name: "cas dir is usable",
+    expected: "a dir of ours we can read, write and go through",
+    why: "Each stored result also gets an OCI layout here, letting crates too big for the runner be built from their dependencies' results. If this dir isn't usable, those crates fail to build.",
+    fixes: &[CHOWN],
+    builder: false,
+};
+
 pub(super) const XDG_BUILDKIT: Check = Check {
     name: "buildkit dir is usable",
     expected: "a dir of ours we can read, write and go through",

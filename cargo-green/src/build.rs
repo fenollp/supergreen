@@ -473,6 +473,8 @@ impl Green {
             .filter(|flag| !self.runner.buildnoop_flags().any(|prefix| flag.starts_with(prefix)))
             .filter(|flag| !is_proxy_build_arg(flag))
             .filter(|flag| !flag.starts_with("--target="))
+            // Results given in place of recipes: the final path has the recipes
+            .filter(|flag| !flag.starts_with("--build-context=out-"))
             .filter(|flag| *flag != "--platform=local")
             .filter(|flag| *flag != "--pull=false")
             .filter(|flag| *flag != "--network=default")
@@ -1755,6 +1757,7 @@ docker build --output=. --build-context=cwd-0000000000000001=/home/u/mycrate --b
             paths: Paths {
                 dirs: Some(Dirs {
                     results: "/results".into(),
+                    cas: "/cas".into(),
                     stats: "/stats".into(),
                     answers: "/answers".into(),
                     buildkit: "/cache".into(),

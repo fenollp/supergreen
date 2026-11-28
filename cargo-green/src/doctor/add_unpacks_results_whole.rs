@@ -50,7 +50,7 @@ pub(super) async fn add_unpacks_results_whole(green: &mut Green) -> Result<()> {
     let mut tee = Tee::new(tar.as_slice(), Some(compressing));
     let _ = copy(&mut tee, &mut sink()).await?;
     let result = tee.into_result(tar.len() as u64 - 2 * TAR_BLOCK)?.expect("PROOF: compressing");
-    ensure!(result.finalize(&md).await?, "{dst} exists already");
+    ensure!(result.finalize(&md).await?.is_some(), "{dst} exists already");
 
     let add = format!("FROM scratch AS out-{OURS}\nADD --link --unpack {fname} /\n");
     let tarball = build_in(green, &ours(green, &add), &Stage::output(OURS.into()), &ctx.0).await?;

@@ -78,6 +78,7 @@ pub(crate) async fn main(
             "{CARGOGREEN_EXPERIMENT} contains unknown experiment names, ignoring: {nopes:?}"
         ));
     }
+    green.experiments_go_together()?;
 
     match init(green, &toolchain, &rustup_home, remote).await {
         Err(e) if supergreen::doctoring() => Ok(Some(e)),

@@ -79,9 +79,14 @@ fn render_reproducer(contexts: &BTreeSet<BuildContext>, call: &str, envs: &str) 
     buf
 }
 
-/// Comments `mds` out, then the final stage: one that holds what every leaf built.
+/// Ends a final path whose Containerfile the builder rejects: see [`crate::md::Compacted`].
+const TOO_BIG: &str = "# Not portable: too big for the builder (BuildKit's 16 MiB limits) as is. \
+Only buildable compacted, along with results cached on the host that wrote this.";
+
+/// Comments `mds` out, then the final stage: one that holds what every leaf built. Then says
+/// when the recipe is `too_big` to build as is.
 #[must_use]
-fn render_trailing_stage(mds: &[String], installs: &[&Install]) -> String {
+fn render_trailing_stage(mds: &[String], installs: &[&Install], too_big: bool) -> String {
     let mut buf = String::new();
     for md in mds {
         buf.push('\n');
@@ -92,6 +97,11 @@ fn render_trailing_stage(mds: &[String], installs: &[&Install]) -> String {
     buf.push_str("\nFROM scratch\n");
     for Install { from, src, dst } in installs {
         buf.push_str(&format!("COPY --link --from={from} {src} /{dst}\n"));
+    }
+    if too_big {
+        buf.push('\n');
+        buf.push_str(TOO_BIG);
+        buf.push('\n');
     }
     buf
 }
@@ -157,6 +167,8 @@ pub(crate) struct Part {
     call: String,
     envs: String,
     installs: Vec<Install>,
+    /// Whether its Containerfile was too big for the builder, as is
+    too_big: bool,
 }
 
 #[cfg(test)]
@@ -193,11 +205,12 @@ impl Green {
         call: &str,
         envs: &str,
         installs: Vec<Install>,
+        too_big: bool,
     ) {
         if !self.should_write_final_path() {
             return;
         }
-        let part = self.final_part(md, md_path, call, envs, installs);
+        let part = self.final_part(md, md_path, call, envs, installs, too_big);
 
         #[cfg(test)]
         let Some(part) = TOLD.with_borrow_mut(|told| match told {
@@ -229,10 +242,11 @@ impl Green {
         call: &str,
         envs: &str,
         installs: Vec<Install>,
+        too_big: bool,
     ) -> Part {
         let call = call.replace(self.paths.wroot.as_str(), "$PWD");
         let (md, md_path, envs) = (md.clone(), md_path.to_owned(), envs.to_owned());
-        Part { md, md_path, call, envs, installs }
+        Part { md, md_path, call, envs, installs, too_big }
     }
 
     /// Writes the final path out of the parts wrappers told: what builds every crate no other
@@ -277,7 +291,7 @@ impl Green {
         }
 
         let leaves_deps = leaves.iter().zip(&deps).map(|(part, mds)| (&part.md, mds.as_slice()));
-        let containerfile = Md::containerfile_of(self, leaves_deps);
+        let containerfile = Md::containerfile_of(self, leaves_deps, &BTreeSet::new());
         let recipe = self.recipe(containerfile.as_str(), &leaves)?;
         info!("writing (Watomic) final path {path}");
         fs().write_atomic(path, &recipe).map_err(|e| anyhow!("Failed writing {path}: {e}"))
@@ -307,7 +321,8 @@ impl Green {
         installs.sort_by(|a, b| {
             sort_key(&a.dst).cmp(&sort_key(&b.dst)).then_with(|| a.from.cmp(&b.from))
         });
-        recipe.push_str(&render_trailing_stage(&mds, &installs));
+        let too_big = leaves.iter().any(|part| part.too_big);
+        recipe.push_str(&render_trailing_stage(&mds, &installs, too_big));
         Ok(recipe)
     }
 }
@@ -379,7 +394,8 @@ mod tests {
             src: format!("/deps/{name}"),
             dst: name.to_owned(),
         }];
-        let part = green.final_part(&md, &md_path, call, "FOO=1", installs);
+        let too_big = name == "big";
+        let part = green.final_part(&md, &md_path, call, "FOO=1", installs, too_big);
         (Rc::new(md), part)
     }
 
@@ -611,5 +627,20 @@ COPY --link --from=out-0202020202020202 /deps/zzz /zzz
                 );
             });
         }
+    }
+
+    #[test]
+    fn a_too_big_recipe_ends_saying_it_is_not_portable() {
+        with(green(&[]), async |green, fs| {
+            let (_, part) = build(&green, "crate", 0x0101010101010101, &[], "docker build .");
+            green.write_final_path(finals(vec![part])).unwrap();
+            assert!(!fs.read(FINAL).unwrap().contains("Not portable"));
+
+            let (_, part) = build(&green, "big", 0x0101010101010101, &[], "docker build .");
+            green.write_final_path(finals(vec![part])).unwrap();
+            let written = fs.read(FINAL).unwrap();
+            let last = written.lines().last().unwrap();
+            assert!(last.starts_with("# Not portable: too big for the builder"), "{written}");
+        });
     }
 }

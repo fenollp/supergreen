@@ -132,6 +132,10 @@ impl Fs for RealFs {
         fs::remove_dir_all(path)
     }
 
+    fn rename(&self, from: &Utf8Path, to: &Utf8Path) -> io::Result<()> {
+        fs::rename(from, to)
+    }
+
     fn exists(&self, path: &Utf8Path) -> bool {
         path.exists()
     }

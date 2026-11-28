@@ -55,6 +55,14 @@ fn append_blocks<'a, B: AsRef<str>>(
     }
 }
 
+/// What to build in place of a Containerfile too big for the runner.
+#[derive(Debug)]
+pub(crate) struct Compacted {
+    pub(crate) containerfile: Utf8PathBuf,
+    /// To be given on top of the Md's own
+    pub(crate) contexts: BTreeSet<BuildContext>,
+}
+
 #[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct Md {
@@ -433,11 +441,30 @@ impl Md {
     }
 
     /// The blocks of each of `leaves`, along with those of its predecessors: each only once.
+    /// Of the `replaced` predecessors only the stages others mount get written (e.g. their
+    /// sources): their results are to be given as build contexts.
     #[must_use]
     fn blocks_along_with_predecessors<'a, M: Deref<Target = Self> + 'a>(
         leaves: impl IntoIterator<Item = (&'a Self, &'a [M])>,
+        replaced: &BTreeSet<MdId>,
         finalpathcomments: bool,
     ) -> String {
+        let leaves: Vec<_> = leaves.into_iter().collect();
+        let mounted: HashSet<&str> = leaves
+            .iter()
+            .flat_map(|&(leaf, mds)| {
+                let kept = mds.iter().map(Deref::deref).filter(|md| !replaced.contains(&md.this));
+                kept.chain([leaf])
+            })
+            .flat_map(|md| &md.stages)
+            .filter_map(|ns| match ns {
+                NamedStage::Script(Script { script, .. }) => Some(script),
+                _ => None,
+            })
+            .flat_map(|script| script.split_whitespace())
+            .filter_map(|word| word.strip_prefix("--mount=from=")?.split(',').next())
+            .collect();
+
         let mut blocks = String::new();
         let mut visited = BTreeSet::new(); // Only ever asked what it holds, never iterated
         let mut seen = BTreeSet::new(); // Same
@@ -446,6 +473,15 @@ impl Md {
                 blocks.push('\n');
             }
             for md in mds.iter().filter(|md| seen.insert(md.this)) {
+                if replaced.contains(&md.this) {
+                    // Only the stages others mount, e.g. its sources: not what builds its result
+                    let output = md.output_stage();
+                    let mounted = md
+                        .own_blocks()
+                        .filter(|(name, _)| mounted.contains(name) && *name != output.as_str());
+                    append_blocks(&mut blocks, &mut visited, mounted);
+                    continue;
+                }
                 append_blocks(&mut blocks, &mut visited, md.own_blocks());
                 blocks.push('\n');
                 if finalpathcomments {
@@ -462,8 +498,13 @@ impl Md {
 
     /// No filesystem accessed here.
     #[must_use]
-    pub(crate) fn containerfile(&self, green: &Green, mds: &[Rc<Self>]) -> Containerfile {
-        Self::containerfile_of(green, [(self, mds)])
+    pub(crate) fn containerfile(
+        &self,
+        green: &Green,
+        mds: &[Rc<Self>],
+        replaced: &BTreeSet<MdId>,
+    ) -> Containerfile {
+        Self::containerfile_of(green, [(self, mds)], replaced)
     }
 
     /// The Containerfile that builds all of `leaves`, given their predecessors.
@@ -472,10 +513,14 @@ impl Md {
     pub(crate) fn containerfile_of<'a, M: Deref<Target = Self> + 'a>(
         green: &Green,
         leaves: impl IntoIterator<Item = (&'a Self, &'a [M])>,
+        replaced: &BTreeSet<MdId>,
     ) -> Containerfile {
         let mut containerfile = green.new_containerfile();
-        containerfile
-            .push(&Self::blocks_along_with_predecessors(leaves, green.finalpathcomments()));
+        containerfile.push(&Self::blocks_along_with_predecessors(
+            leaves,
+            replaced,
+            green.finalpathcomments(),
+        ));
         containerfile
     }
 
@@ -490,9 +535,45 @@ impl Md {
         let containerfile_path = target_path.join(format!("{pkg_name}-{}.Dockerfile", self.this));
 
         self.write_to(&green.paths, &md_path)?;
-        self.containerfile(green, mds).write_to(&containerfile_path)?;
+        let containerfile = self.containerfile(green, mds, &BTreeSet::new());
+        containerfile.write_to(&containerfile_path)?;
 
         Ok((md_path, containerfile_path))
+    }
+
+    /// Writes beside `containerfile_path` a Containerfile where dependencies with a stored result
+    /// aren't rebuilt. For when the whole one is too big for the runner.
+    pub(crate) fn compact(
+        &self,
+        green: &Green,
+        mds: &[Rc<Self>],
+        containerfile_path: &Utf8Path,
+    ) -> Result<Option<Compacted>> {
+        let true = green.runner.is_buildkit() else { return Ok(None) };
+        let Some(ref dirs) = green.paths.dirs else { return Ok(None) };
+        let true = green.compacts() else { return Ok(None) };
+        // Stored results were made without the experiments that keep this run from storing any
+        let true = green.keeps_results() else { return Ok(None) };
+
+        let (mut replaced, mut contexts) = (BTreeSet::new(), BTreeSet::new());
+        for md in mds {
+            match dirs.result_as_context(&md.output_stage()) {
+                Ok(Some(context)) => {
+                    replaced.insert(md.this);
+                    contexts.insert(context);
+                }
+                Ok(None) => info!("no result with a layout for {}: keeping its recipe", md.this),
+                Err(e) => warn!("keeping the recipe of {}: {e}", md.this),
+            }
+        }
+        if replaced.is_empty() {
+            return Ok(None);
+        }
+
+        let path = containerfile_path.with_extension("compact.Dockerfile");
+        info!("compacting: {} of {} dependencies given as results", replaced.len(), mds.len());
+        self.containerfile(green, mds, &replaced).write_to(&path)?;
+        Ok(Some(Compacted { containerfile: path, contexts }))
     }
 }
 
@@ -789,6 +870,40 @@ contexts = [
     dbg!(&err);
     assert!(err.contains("\n2 | deps = [[]]\n"));
     assert!(err.contains("\ninvalid type: sequence, expected a string\n"));
+}
+
+#[test]
+fn compacting_hands_over_only_results_this_run_would_store() {
+    use crate::{
+        cache::oci::Layer,
+        dirs::Dirs,
+        runner::Runner,
+        sys::{Sys, TAR_MODE, fake::FakeFs},
+    };
+
+    let _guard = Sys::install(Sys { fs: FakeFs::new(), ..Sys::fake() });
+    let dirs = Dirs::faked();
+    let dep = Md::from(MdId::from(0x1111111111111111));
+    let stage = dep.output_stage();
+    let result = dirs.result_from_stage(&stage);
+    fs().create_dir_all(result.parent().unwrap()).unwrap();
+    fs().write_atomic_bytes(&result, b"a tarball", TAR_MODE).unwrap();
+    dirs.write_layout(&stage, &Layer { digest: "abc".into(), size: 9, diff_id: "d".into() })
+        .unwrap();
+    fs().create_dir_all("/target".into()).unwrap();
+
+    let md = Md::from(MdId::from(0x2222222222222222));
+    let (mds, path) = ([Rc::new(dep)], Utf8Path::new("/target/b.Dockerfile"));
+    let mut green = Green { runner: Runner::Docker, ..Default::default() };
+    green.paths.dirs = Some(dirs);
+    assert!(md.compact(&green, &mds, path).unwrap().is_none(), "not without an experiment");
+
+    green.experiment = vec!["compactcontexts".to_owned()];
+    assert!(md.compact(&green, &mds, path).unwrap().is_some());
+
+    // Its results got stored without this experiment
+    green.experiment.push("incremental".to_owned());
+    assert!(md.compact(&green, &mds, path).unwrap().is_none());
 }
 
 #[cfg(test)]

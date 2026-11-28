@@ -264,6 +264,7 @@ mod spring {
     fn dirs() -> Dirs {
         Dirs {
             results: "/cache/cargo-green/results".into(),
+            cas: "/cache/cargo-green/cas".into(),
             stats: "/cache/cargo-green/stats".into(),
             answers: "/cache/cargo-green/answers".into(),
             buildkit: "/cache/cargo-green/buildkit".into(),

@@ -1,5 +1,7 @@
 //! Incremental compilation: off, unless `$CARGOGREEN_EXPERIMENT=incremental`.
 
+use std::collections::BTreeSet;
+
 use anyhow::{Result, anyhow};
 use camino::{Utf8Path, Utf8PathBuf};
 use cargo_toml::Manifest;
@@ -7,7 +9,7 @@ use cargo_toml::Manifest;
 use crate::{
     all_our_envs::{CARGO_BUILD_INCREMENTAL, CARGO_INCREMENTAL, CARGOGREEN_EXPERIMENT},
     green::Green,
-    md::{Md, MdId},
+    md::{BuildContext, Md, MdId},
     redact::Vars,
     stage::Stage,
     sys::fs,
@@ -43,11 +45,11 @@ impl Incremental {
     pub(crate) async fn build(
         &self,
         green: &Green,
-        md: &Md,
         containerfile: &Utf8Path,
+        contexts: &BTreeSet<BuildContext>,
     ) -> Result<()> {
         let Self { dir, stage } = self;
-        let built = green.build_out(containerfile, stage, &md.contexts, dir).await.built;
+        let built = green.build_out(containerfile, stage, contexts, dir).await.built;
         if let Err(ref e) = built {
             green.warn(&format!("Error building incremental data: {e}"));
         }

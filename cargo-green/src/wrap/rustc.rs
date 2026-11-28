@@ -216,11 +216,12 @@ async fn do_wrap_rustc(
     // https://github.com/tugglecore/rust-tracing-primer
     // TODO: `cargo green -v{N+1} ..` starts a TUI showing colored logs on above `cargo -v{N} ..`
 
-    let store = md.reusable(&mds);
-    md.do_build(&green, &md_path, &containerfile_path, &out_stage, &out_dir, store).await?;
+    let compacted =
+        md.do_build(&green, &md_path, &containerfile_path, &mds, &out_stage, &out_dir).await?;
 
     if let Some(incremental) = incremental {
-        incremental.build(&green, &md, &containerfile_path).await?;
+        let (built_from, contexts) = md.build_inputs(&containerfile_path, compacted.as_ref());
+        incremental.build(&green, built_from, &contexts).await?;
     }
 
     drop(code_stage); // Some impl cleans up files
