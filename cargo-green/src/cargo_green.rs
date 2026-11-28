@@ -11,7 +11,9 @@ use crate::{
         CARGOGREEN_BUILDER_IMAGE, CARGOGREEN_EXPERIMENT, CARGOGREEN_FINAL_PATH,
         CARGOGREEN_SYNTAX_IMAGE, find_unknowns,
     },
-    base_image::{BASE_IMAGE, BASE_IMAGE_LOCKED},
+    base_image::{BASE_IMAGE, BASE_IMAGE_LOCKED, RustBase},
+    checkouts,
+    containerfile::Containerfile,
     cratesio::{self},
     dirs::{Dirs, cargo_home},
     doctor,
@@ -138,7 +140,7 @@ async fn init(green: &mut Green, toolchain: &Pinned, remote: Option<&RemoteDaemo
 
 impl Green {
     /// Fills the builder's cache with what builds start from.
-    /// * no Cargo.lock needed, but fetches its crates if given
+    /// * no Cargo.lock needed, but fetches its crates and git dependencies if given
     /// * pull images as they are given (maybe locked)
     /// * TODO: push caches (tags?) ~ find last containerfile and rerun that build with cacheto
     ///
@@ -153,9 +155,8 @@ impl Green {
 
         let crates = lock.map(CargoLock::crates).unwrap_or_default();
         info!("found {} packages", crates.len());
-
-        let stage = Stage::prebuild();
-        let mut containerfile = self.new_containerfile();
+        let gits = lock.map(CargoLock::gits).unwrap_or_default();
+        info!("found {} git repositories", gits.len());
 
         let mut bases = vec![self.rust_base().clone()];
         for target in targets {
@@ -164,39 +165,9 @@ impl Green {
                 bases.push(base);
             }
         }
-        // Bases alike share some stages: each gets defined once
-        let mut defined = BTreeSet::new();
-        for Script { stage, script } in bases.iter().flat_map(|base| &base.stages) {
-            if defined.insert(stage) {
-                containerfile.pushln(script);
-            }
-        }
 
-        let stager = |i| format!("{stage}-{i}");
-        let mut leaves = 0;
-        // 127: https://github.com/docker/docs/issues/8230
-        for (i, crates) in crates.chunks(127).enumerate() {
-            leaves = i;
-
-            containerfile.push(&format!("FROM scratch AS {}\n", stager(i)));
-
-            for Crate { name, version, checksum } in crates {
-                let name_dash_version = format!("{name}-{version}");
-                debug!("will fetch crate {name_dash_version}");
-                containerfile.pushln(cratesio::add_step(name, &name_dash_version, checksum).trim());
-            }
-        }
-
-        containerfile.push(&format!("FROM scratch AS {stage}\n"));
-        if leaves > 0 {
-            for leaf in 0..=leaves {
-                containerfile
-                    .push(&format!("COPY --link --from={stg} / /{stg}\n", stg = stager(leaf)));
-            }
-        }
-        for base in &bases {
-            containerfile.push(&format!("COPY --link --from={stg} / /{stg}\n", stg = base.stage()));
-        }
+        let stage = Stage::prebuild();
+        let containerfile = self.prebuild_containerfile(&stage, &bases, &crates, &gits);
 
         let sentinel = self.sentinel_path(&format!("{stage}-{}", containerfile.hashed()), "done");
         info!("checking the existence of {sentinel}");
@@ -220,6 +191,56 @@ impl Green {
             })
             .map_err(|e| anyhow!("{path}\n\nUnable to prebuild: {e}"))
     }
+
+    /// `ADD`s what builds `ADD` (crates and git dependencies, as (URL, commit)), the same way.
+    fn prebuild_containerfile(
+        &self,
+        stage: &Stage,
+        bases: &[RustBase],
+        crates: &[Crate],
+        gits: &[(String, String)],
+    ) -> Containerfile {
+        let mut containerfile = self.new_containerfile();
+
+        // Bases alike share some stages: each gets defined once
+        let mut defined = BTreeSet::new();
+        for Script { stage, script } in bases.iter().flat_map(|base| &base.stages) {
+            if defined.insert(stage) {
+                containerfile.pushln(script);
+            }
+        }
+
+        let crates = crates.iter().map(|Crate { name, version, checksum }| {
+            let name_dash_version = format!("{name}-{version}");
+            debug!("will fetch crate {name_dash_version}");
+            cratesio::add_step(name, &name_dash_version, checksum)
+        });
+        let gits = gits.iter().map(|(repo, commit)| {
+            debug!("will fetch {repo} at {commit}");
+            checkouts::add_step(repo, commit)
+        });
+        let adds: Vec<_> = crates.chain(gits).collect();
+
+        let stager = |i| format!("{stage}-{i}");
+        // 127: https://github.com/docker/docs/issues/8230
+        let leaves = adds.chunks(127).len();
+        let leaves = if leaves > 1 { leaves } else { 0 };
+        for (i, adds) in adds.chunks(127).enumerate() {
+            containerfile.push(&format!("FROM scratch AS {}\n", stager(i)));
+            for add in adds {
+                containerfile.pushln(add.trim());
+            }
+        }
+
+        containerfile.push(&format!("FROM scratch AS {stage}\n"));
+        for leaf in 0..leaves {
+            containerfile.push(&format!("COPY --link --from={stg} / /{stg}\n", stg = stager(leaf)));
+        }
+        for base in bases {
+            containerfile.push(&format!("COPY --link --from={stg} / /{stg}\n", stg = base.stage()));
+        }
+        containerfile
+    }
 }
 
 #[cfg(test)]
@@ -229,14 +250,54 @@ mod all_your_base_are_belong_to_us {
     use crate::{
         base_image::BaseImage,
         green::Green,
+        lockfile::Crate,
         runner::Runner,
         rustup::Pinned,
+        stage::Stage,
         sys::{Sys, fake::FakeFs},
     };
 
     const HOST: &str = "x86_64-unknown-linux-gnu";
     const ARM: &str = "aarch64-unknown-linux-gnu";
     const MUSL: &str = "armv7-unknown-linux-musleabihf";
+
+    #[test]
+    fn fetches_git_dependencies_as_builds_do() {
+        let crates: Vec<_> = (0..126)
+            .map(|i| Crate {
+                name: format!("c{i}"),
+                version: "1.0.0".to_owned(),
+                checksum: "0".repeat(64),
+            })
+            .collect();
+        let commit = "df9b810011cd416b8e3fc02911f2f496acb8475e";
+        let gits: Vec<_> =
+            (0..2).map(|i| (format!("https://github.com/o/repo{i}"), commit.to_owned())).collect();
+
+        let green = Green::default();
+        let containerfile = green.prebuild_containerfile(&Stage::prebuild(), &[], &crates, &gits);
+
+        assert_snapshots_eq!(
+            containerfile.as_str(),
+            snapbox::str![[r#"
+...
+FROM scratch AS prebuild-0
+ADD --chown=0:0 --unpack --checksum=sha256:0000000000000000000000000000000000000000000000000000000000000000 \
+  https://static.crates.io/crates/c0/c0-1.0.0.crate /
+...
+  https://static.crates.io/crates/c125/c125-1.0.0.crate /
+ADD --keep-git-dir=false \
+  https://github.com/o/repo0.git#df9b810011cd416b8e3fc02911f2f496acb8475e /
+FROM scratch AS prebuild-1
+ADD --keep-git-dir=false \
+  https://github.com/o/repo1.git#df9b810011cd416b8e3fc02911f2f496acb8475e /
+FROM scratch AS prebuild
+COPY --link --from=prebuild-0 / /prebuild-0
+COPY --link --from=prebuild-1 / /prebuild-1
+
+"#]]
+        );
+    }
 
     #[tokio::test]
     async fn builds_the_base_of_each_target_once() -> Result<()> {
