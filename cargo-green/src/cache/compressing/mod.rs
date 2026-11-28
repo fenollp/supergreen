@@ -135,14 +135,14 @@ impl Read for Chunks {
 }
 
 /// Hashes and counts what's read through it
-struct Hashing<R> {
+pub(crate) struct Hashing<R> {
     inner: R,
-    hasher: Sha256,
-    read: u64,
+    pub(crate) hasher: Sha256,
+    pub(crate) read: u64,
 }
 
 impl<R> Hashing<R> {
-    fn new(inner: R) -> Self {
+    pub(crate) fn new(inner: R) -> Self {
         Self { inner, hasher: Sha256::new(), read: 0 }
     }
 }

@@ -1,6 +1,7 @@
 use std::{
     collections::{BTreeMap, BTreeSet},
     io::{self, Cursor, Seek, SeekFrom, Write},
+    mem,
     sync::{Arc, Mutex, MutexGuard},
 };
 
@@ -442,6 +443,53 @@ impl Fs for FakeFs {
             return Err(Self::missing(path));
         }
         Ok(self.lock().free.unwrap_or(u64::MAX))
+    }
+
+    fn remove_dir_all(&self, path: &Utf8Path) -> io::Result<()> {
+        let mut inner = self.lock();
+        inner.writable(path)?;
+        if !inner.dirs.contains(path) {
+            return Err(Self::missing(path));
+        }
+        inner.dirs.retain(|p| !p.starts_with(path));
+        inner.files.retain(|p, _| !p.starts_with(path));
+        inner.symlinks.retain(|p, _| !p.starts_with(path));
+        inner.modes.retain(|p, _| !p.starts_with(path));
+        drop(inner);
+        Ok(())
+    }
+
+    fn rename(&self, from: &Utf8Path, to: &Utf8Path) -> io::Result<()> {
+        fn moved<T>(map: &mut BTreeMap<Utf8PathBuf, T>, from: &Utf8Path, to: &Utf8Path) {
+            for (path, value) in mem::take(map) {
+                let path = path.strip_prefix(from).map(|rest| join(to, rest)).unwrap_or(path);
+                let _ = map.insert(path, value);
+            }
+        }
+        fn join(to: &Utf8Path, rest: &Utf8Path) -> Utf8PathBuf {
+            if rest.as_str().is_empty() { to.to_owned() } else { to.join(rest) }
+        }
+
+        let mut inner = self.lock();
+        inner.writable(from)?;
+        inner.writable(to)?;
+        let is_dir = inner.dirs.contains(from);
+        if !is_dir && !inner.files.contains_key(from) && !inner.symlinks.contains_key(from) {
+            return Err(Self::missing(from));
+        }
+        let under = |p: &Utf8PathBuf| p != to && p.starts_with(to);
+        if inner.files.keys().any(under) || inner.symlinks.keys().any(under) {
+            return Err(io::Error::new(io::ErrorKind::DirectoryNotEmpty, format!("{to}")));
+        }
+        for dir in mem::take(&mut inner.dirs) {
+            let dir = dir.strip_prefix(from).map(|rest| join(to, rest)).unwrap_or(dir);
+            let _ = inner.dirs.insert(dir);
+        }
+        moved(&mut inner.files, from, to);
+        moved(&mut inner.symlinks, from, to);
+        moved(&mut inner.modes, from, to);
+        drop(inner);
+        Ok(())
     }
 
     fn exists(&self, path: &Utf8Path) -> bool {

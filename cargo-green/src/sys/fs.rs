@@ -100,6 +100,12 @@ pub(crate) trait Fs: Send + Sync {
     /// Removes a file or fails if it does not exist
     fn remove_file(&self, path: &Utf8Path) -> io::Result<()>;
 
+    /// Removes a dir and all that's under it, or fails if it does not exist
+    fn remove_dir_all(&self, path: &Utf8Path) -> io::Result<()>;
+
+    /// Atomically moves `from` to `to`. Fails if `to` is a dir with something in it.
+    fn rename(&self, from: &Utf8Path, to: &Utf8Path) -> io::Result<()>;
+
     /// Returns false on permission errors and through broken symlinks
     #[must_use]
     fn exists(&self, path: &Utf8Path) -> bool;

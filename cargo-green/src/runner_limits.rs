@@ -134,7 +134,7 @@ pub(crate) fn explain_if_too_big(containerfile: &Utf8Path, e: Error) -> Error {
 /// <https://github.com/moby/buildkit/issues/5217>
 /// A big enough Containerfile (16MiB too) isn't even read.
 #[must_use]
-fn is_too_big(e: &Error) -> bool {
+pub(crate) fn is_too_big(e: &Error) -> bool {
     let e = e.to_string();
     (e.contains("ResourceExhausted") && e.contains("message larger than max"))
         || e.contains("connection error: COMPRESSION_ERROR")
