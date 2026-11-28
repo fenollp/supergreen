@@ -73,6 +73,21 @@ impl CargoLock {
             .collect()
     }
 
+    /// URL and commit of each git dependency the builder can fetch on its own: it has no SSH keys.
+    #[must_use]
+    pub(crate) fn gits(&self) -> Vec<(String, String)> {
+        let gits: BTreeSet<_> = self
+            .0
+            .packages
+            .iter()
+            .filter_map(|pkg| pkg.source.as_ref())
+            .filter(|source| source.is_git())
+            .filter(|source| matches!(source.url().scheme(), "https" | "http" | "git"))
+            .filter_map(|source| Some((source.url().to_string(), source.precise()?.to_owned())))
+            .collect();
+        gits.into_iter().collect()
+    }
+
     /// Every package, of every platform and feature.
     #[must_use]
     pub(crate) fn packages(&self) -> BTreeSet<(String, SemVer)> {
@@ -164,5 +179,46 @@ mod what_got_locked {
     fn changes_to_other_crates() {
         let before = lock(&["libc 0.2.1"], &[]);
         assert!(!lock(&["libc 0.2.2"], &[]).has_flaky_changes_since(Some(&before)));
+    }
+}
+
+#[cfg(test)]
+mod git_going {
+    use super::CargoLock;
+
+    #[test]
+    fn each_fetchable_repo_and_commit_once() {
+        let package = |name: &str, source: &str| {
+            format!(
+                "[[package]]\nname = \"{name}\"\nversion = \"1.0.0\"\nsource = \"{source}\"\n\n"
+            )
+        };
+        let lockfile = [
+            package(
+                "a",
+                "git+https://github.com/o/repo?branch=dev#1111111111111111111111111111111111111111",
+            ),
+            package(
+                "b",
+                "git+https://github.com/o/repo?branch=dev#1111111111111111111111111111111111111111",
+            ),
+            package(
+                "c",
+                "git+https://github.com/o/repo.git?tag=v1#2222222222222222222222222222222222222222",
+            ),
+            package(
+                "d",
+                "git+ssh://git@github.com/o/private#3333333333333333333333333333333333333333",
+            ),
+            package("e", "registry+https://github.com/rust-lang/crates.io-index"),
+        ]
+        .concat();
+        assert_eq!(
+            lockfile.parse::<CargoLock>().unwrap().gits(),
+            [
+                ("https://github.com/o/repo".to_owned(), "1".repeat(40)),
+                ("https://github.com/o/repo.git".to_owned(), "2".repeat(40)),
+            ]
+        );
     }
 }
