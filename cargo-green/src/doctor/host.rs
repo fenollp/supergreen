@@ -8,6 +8,7 @@ use tokio::{process::Command, task::spawn_blocking};
 use super::NO_RUNNER;
 use crate::{
     all_our_envs::BUILDX_CONFIG,
+    cache::oci::is_aside,
     coloring::Paint,
     green::Green,
     redact::Redacted,
@@ -192,6 +193,62 @@ fn render_sizes(
     )
 }
 
+/// What's amiss in the OCI layouts under `dir`: links to results, which may get removed since
+/// (such layouts are never used), and dirs left aside by interrupted writes.
+pub(super) async fn layouts_in(paint: &Paint, dir: &Utf8Path) -> String {
+    let title = format!("Layouts in {dir}");
+    let root = dir.to_owned();
+    match spawn_blocking(move || survey(&root)).await {
+        Ok(Survey { links, broken, aside, unreadable }) => {
+            let mut text = format!(
+                "{links} links, {broken} broken\n{aside} unfinished (left by interrupted builds, or being written)\n"
+            );
+            if unreadable {
+                text.push_str("(undercounted: some of it couldn't be read)\n");
+            }
+            paint.section(&title, &text)
+        }
+        Err(e) => paint.section(&title, &format!("unavailable: {e:#}")),
+    }
+}
+
+#[derive(Debug, Default, PartialEq, Eq)]
+struct Survey {
+    /// Symlinks, of layouts in place
+    links: u64,
+    /// Of these, those leading nowhere
+    broken: u64,
+    /// Dirs of unfinished layouts
+    aside: u64,
+    unreadable: bool,
+}
+
+/// Walks `dir`, not following links nor going into unfinished layouts.
+#[must_use]
+fn survey(dir: &Utf8Path) -> Survey {
+    let mut found = Survey::default();
+    let mut dirs = vec![dir.to_owned()];
+    while let Some(dir) = dirs.pop() {
+        let Ok(entries) = fs().read_dir(&dir) else {
+            found.unreadable = true;
+            continue;
+        };
+        for entry in entries {
+            if fs().is_symlink(&entry) {
+                found.links += 1;
+                found.broken += u64::from(fs().canonicalize(&entry).is_err());
+            } else if fs().is_dir(&entry) {
+                if is_aside(&entry) {
+                    found.aside += 1;
+                } else {
+                    dirs.push(entry);
+                }
+            }
+        }
+    }
+    found
+}
+
 /// Names of the sockets in `dir`, sorted
 pub(super) fn sockets_in(dir: &Utf8Path) -> Result<Vec<String>> {
     let mut names = vec![];
@@ -213,7 +270,7 @@ mod i_am_host {
         all_our_envs::BUILDX_CONFIG,
         coloring::Paint,
         doctor::{
-            host::{buildx_config_in_use, disk_usage, render_sizes},
+            host::{Survey, buildx_config_in_use, disk_usage, render_sizes, survey},
             sockets_in,
         },
         green::Green,
@@ -280,6 +337,27 @@ mod i_am_host {
         green.buildx_config = Some("/run/shadow".into());
         let text = buildx_config_in_use(&green);
         assert!(text.starts_with(&format!("/run/shadow ({BUILDX_CONFIG}: a copy of yours")));
+    }
+
+    #[test]
+    fn broken_links_and_unfinished_layouts_get_counted() -> Result<()> {
+        let fs = FakeFs::new();
+        let _guard = Sys::install(Sys { fs: fs.clone(), ..Sys::fake() });
+        fs.file("/results/a", "");
+        let blobs = Utf8Path::new("/cas/aa/out-a/blobs/sha256");
+        fs.file(blobs.join("not-a-link"), "");
+        fs.symlink_file("/results/a".into(), &blobs.join("fine"))?;
+        fs.symlink_file("/results/gone".into(), &blobs.join("broken"))?;
+
+        // Neither counted as links nor gone into
+        for aside in ["/cas/aa/.out-a.12.new", "/cas/aa/.out-a.12.old"] {
+            fs.symlink_file("/results/gone".into(), &Utf8Path::new(aside).join("link"))?;
+        }
+
+        let found = Survey { links: 2, broken: 1, aside: 2, unreadable: false };
+        assert_eq!(survey("/cas".into()), found);
+        assert_eq!(survey("/nope".into()), Survey { unreadable: true, ..Survey::default() });
+        Ok(())
     }
 
     #[test]

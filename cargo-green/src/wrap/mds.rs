@@ -1,4 +1,8 @@
-use std::{collections::HashSet, time::Instant};
+use std::{
+    collections::{BTreeSet, HashSet},
+    rc::Rc,
+    time::Instant,
+};
 
 use anyhow::{Result, anyhow, bail};
 use camino::{Utf8Path, Utf8PathBuf};
@@ -6,15 +10,16 @@ use log::{debug, info, warn};
 
 use crate::{
     add::retimestamp,
+    all_our_envs::CARGOGREEN_EXPERIMENT,
     build::{Built, Effects, STDCOD, STDERR, STDOUT},
     challenges::Answers,
     dirs::Paths,
     dotd::is_dotd,
     r#final::Install,
     green::Green,
-    md::{Md, MdId},
+    md::{BuildContext, Compacted, Md, MdId},
     redact::{Redacted, Vars},
-    runner_limits::explain_if_too_big,
+    runner_limits::{explain_if_too_big, is_too_big},
     rustc_arguments::reencode_rustflags,
     stage::Stage,
     stats::{BuildStats, ms_since},
@@ -149,25 +154,59 @@ impl Md {
         self.push_block(stage, &block);
     }
 
+    /// Which Containerfile to hand the runner, and along with which build contexts.
+    #[must_use]
+    pub(crate) fn build_inputs<'a>(
+        &self,
+        containerfile: &'a Utf8Path,
+        compacted: Option<&'a Compacted>,
+    ) -> (&'a Utf8Path, BTreeSet<BuildContext>) {
+        let mut contexts = self.contexts.clone();
+        let Some(compacted) = compacted else { return (containerfile, contexts) };
+        contexts.extend(compacted.contexts.iter().cloned());
+        (&compacted.containerfile, contexts)
+    }
+
     pub(crate) async fn do_build(
         &mut self,
         green: &Green,
         md_path: &Utf8Path,
         containerfile_path: &Utf8Path,
+        mds: &[Rc<Self>],
         stage: &Stage,
         out_dir: &Utf8Path,
-        store: bool,
-    ) -> Result<()> {
+    ) -> Result<Option<Compacted>> {
+        let store = self.reusable(mds);
         let start = Instant::now();
+        let (mut compacted, mut too_big) = (None, false);
+        let mut attempt = green.build_out(containerfile_path, stage, &self.contexts, out_dir).await;
+        // Only then: compacted builds are slower. BuildKit syncs its databases to disk ~31 times
+        // for each context it is given (~7 for each cached dependency of a full Containerfile).
+        if let Err(ref e) = attempt.built
+            && is_too_big(e)
+        {
+            too_big = true;
+            if let Some(smaller) = self.compact(green, mds, containerfile_path)? {
+                let (built_from, contexts) = self.build_inputs(containerfile_path, Some(&smaller));
+                attempt = green.build_out(built_from, stage, &contexts, out_dir).await;
+                compacted = Some(smaller);
+            } else if !green.compacts() {
+                green.warn(&format!(
+                    "{} is too big for the builder: try {CARGOGREEN_EXPERIMENT}=compactcontexts",
+                    self.this()
+                ));
+            }
+        }
         let Built {
             call,
             envs,
             effects: Effects { written, stdout, stderr, rustc_envs, progress },
             result,
             built,
-        } = green.build_out(containerfile_path, stage, &self.contexts, out_dir).await;
+        } = attempt;
         let building_ms = ms_since(start);
-        let built = built.map_err(|e| explain_if_too_big(containerfile_path, e));
+        let built_from = compacted.as_ref().map_or(containerfile_path, |c| &c.containerfile);
+        let built = built.map_err(|e| explain_if_too_big(built_from, e));
 
         if built.is_ok() {
             progress.check_contexts()?;
@@ -214,9 +253,15 @@ impl Md {
                             .map_err(|e| anyhow!("Failed serializing Md {md_path}: {e}"))?,
                     };
                     let storing = Instant::now();
-                    let wrote = result.finalize(&md_ser).await?;
+                    let layer = result.finalize(&md_ser).await?;
                     info!("stored result in {}ms", ms_since(storing));
-                    Ok::<_, anyhow::Error>(wrote)
+                    if let Some(ref layer) = layer
+                        && let Some(ref dirs) = green.paths.dirs
+                        && let Err(e) = dirs.write_layout(stage, layer)
+                    {
+                        warn!("{e}");
+                    }
+                    Ok::<_, anyhow::Error>(layer.is_some())
                 };
                 match storing.await {
                     Err(e) => warn!("unable to finish writing result: {e}"),
@@ -250,9 +295,9 @@ impl Md {
             })
             .collect();
 
-        green.tell_final_part(self, md_path, &call, &envs, installs);
+        green.tell_final_part(self, md_path, &call, &envs, installs, too_big);
 
-        built
+        built.map(|()| compacted)
     }
 }
 
@@ -356,7 +401,7 @@ fn touch_what_run_wrote(
 
 #[cfg(test)]
 mod do_build {
-    use std::{process::Command, sync::Arc};
+    use std::{process::Command, rc::Rc, sync::Arc};
 
     use anyhow::anyhow;
     use camino::Utf8Path;
@@ -527,14 +572,68 @@ FROM rust-7298ec5d11aecc1d AS dep-n-mycrate-0.1.0
             let stage = Stage::output(mdid);
 
             builds.fail_next("Runner failed to build: something else");
-            let e = md.do_build(&green, MD.into(), CONTAINERFILE.into(), &stage, out, true).await;
+            let e = md.do_build(&green, MD.into(), CONTAINERFILE.into(), &[], &stage, out).await;
             assert_eq!(e.unwrap_err().to_string(), "Runner failed to build: something else");
 
             builds.fail_next("failed to solve: ResourceExhausted: trying to send message larger than max (16939723 vs. 16777216)");
-            let e = md.do_build(&green, MD.into(), CONTAINERFILE.into(), &stage, out, true).await;
+            let e = md.do_build(&green, MD.into(), CONTAINERFILE.into(), &[], &stage, out).await;
             let e = e.unwrap_err().to_string();
             assert!(e.contains(&format!("{CONTAINERFILE} (0MiB) is too big for BuildKit")), "{e}");
             assert!(e.contains("trying to send message larger than max"), "{e}");
+        });
+    }
+
+    #[test]
+    fn only_a_too_big_containerfile_gets_compacted() {
+        use crate::{
+            cache::oci::Layer,
+            dirs::Dirs,
+            sys::{TAR_MODE, fs as sys_fs},
+        };
+
+        const COMPACT: &str = WROOT!("/target/debug/mycrate-3333333333333333.compact.Dockerfile");
+        let (mdid, dep_id): (MdId, MdId) =
+            (0x3333333333333333_u64.into(), 0x4444444444444444_u64.into());
+        let mut md: Md = mdid.into();
+        md.push_block(&Stage::new(X86_64), "FROM rust AS rust-9ef82522f11b51bd");
+        md.push_block(&Stage::output(mdid), "FROM scratch AS out-3333333333333333");
+        let mut dep: Md = dep_id.into();
+        dep.push_block(&Stage::output(dep_id), "FROM scratch AS out-4444444444444444");
+        let mds = [Rc::new(dep)];
+
+        with([""; 0], async |mut green, _, builds| {
+            green.paths.dirs = Some(Dirs::faked());
+            let result = Dirs::faked().result_from_stage(&Stage::output(dep_id));
+            sys_fs().create_dir_all(result.parent().unwrap()).unwrap();
+            sys_fs().write_atomic_bytes(&result, b"a tarball", TAR_MODE).unwrap();
+            let layer = Layer { digest: "abc".into(), size: 1, diff_id: "d".into() };
+            Dirs::faked().write_layout(&Stage::output(dep_id), &layer).unwrap();
+
+            let out = Utf8Path::new(WROOT!("/target/debug/deps"));
+            let stage = Stage::output(mdid);
+
+            builds.fail_next("Runner failed to build: something else");
+            md.do_build(&green, MD.into(), CONTAINERFILE.into(), &mds, &stage, out)
+                .await
+                .unwrap_err();
+            assert_eq!(builds.built(), [CONTAINERFILE]);
+
+            let too_big = "ResourceExhausted: trying to send message larger than max";
+            builds.fail_next(too_big);
+            md.do_build(&green, MD.into(), CONTAINERFILE.into(), &mds, &stage, out)
+                .await
+                .unwrap_err();
+            assert_eq!(builds.built(), [CONTAINERFILE; 2], "not without an experiment");
+
+            green.experiment = vec!["compactcontexts".to_owned()];
+            builds.fail_next(too_big);
+            let compacted = md
+                .do_build(&green, MD.into(), CONTAINERFILE.into(), &mds, &stage, out)
+                .await
+                .unwrap()
+                .expect("compacted");
+            assert_eq!(builds.built(), [CONTAINERFILE, CONTAINERFILE, CONTAINERFILE, COMPACT]);
+            assert_eq!(builds.contexts()[3], Vec::from_iter(compacted.contexts));
         });
     }
 
@@ -560,9 +659,9 @@ FROM rust-7298ec5d11aecc1d AS dep-n-mycrate-0.1.0
                 &green,
                 MD.into(),
                 CONTAINERFILE.into(),
+                &[],
                 &Stage::output(mdid),
                 WROOT!("/target/debug/deps").into(),
-                true,
             )
             .await
             .unwrap();

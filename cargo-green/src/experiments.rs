@@ -1,10 +1,13 @@
-use crate::green::Green;
+use anyhow::{Result, bail};
+
+use crate::{all_our_envs::CARGOGREEN_EXPERIMENT, green::Green};
 
 pub(crate) const EXPERIMENTS: &[&str] = &[
     //
     "bitrepro",
     "buildscriptsources",
     "cachebuildkit",
+    "compactcontexts",
     "finalpathcomments",
     "finalpathnonprimary",
     "incremental",
@@ -16,7 +19,7 @@ pub(crate) const EXPERIMENTS: &[&str] = &[
 /// Experiments that change neither what builds make nor whether they run: with any other on,
 /// results are neither reused nor stored, as they're named the same either way.
 const KEEP_RESULTS: &[&str] =
-    &["cachebuildkit", "finalpathcomments", "finalpathnonprimary", "rerunsfail"];
+    &["cachebuildkit", "compactcontexts", "finalpathcomments", "finalpathnonprimary", "rerunsfail"];
 
 macro_rules! experiment {
     ($name:tt) => {
@@ -43,13 +46,37 @@ impl Green {
     pub(crate) fn keeps_results(&self) -> bool {
         self.experiment.iter().all(|ex| KEEP_RESULTS.contains(&ex.as_str()))
     }
+
+    /// Whether builds too big for the runner get their dependencies' results handed over
+    #[must_use]
+    pub(crate) fn compacts(&self) -> bool {
+        self.experiment.iter().any(|ex| COMPACTING.contains(&ex.as_str()))
+    }
+
+    /// Fails on experiments that make no sense together.
+    pub(crate) fn experiments_go_together(&self) -> Result<()> {
+        let on = |set: &[&str], is: bool| -> Vec<_> {
+            self.experiment.iter().filter(|ex| set.contains(&ex.as_str()) == is).collect()
+        };
+        let (compacting, not_storing) = (on(COMPACTING, true), on(KEEP_RESULTS, false));
+        if !compacting.is_empty() && !not_storing.is_empty() {
+            bail!(
+                "{CARGOGREEN_EXPERIMENT} has {compacting:?} hand stored results over, \
+                 yet with {not_storing:?} on results don't get stored: drop either"
+            )
+        }
+        Ok(())
+    }
 }
+
+/// Experiments on how stored results get handed over, for when a Containerfile is too big
+const COMPACTING: &[&str] = &["compactcontexts"];
 
 #[cfg(test)]
 mod keeps_results {
     use test_case::test_case;
 
-    use super::{EXPERIMENTS, KEEP_RESULTS};
+    use super::{COMPACTING, EXPERIMENTS, KEEP_RESULTS};
     use crate::green::Green;
 
     #[test_case(&[], true)]
@@ -63,6 +90,24 @@ mod keeps_results {
         assert_eq!(green.keeps_results(), keeps);
     }
 
+    #[test_case(&[], true)]
+    #[test_case(&["compactcontexts"], true)]
+    #[test_case(&["compactcontexts", "finalpathcomments"], true)]
+    #[test_case(&["incremental"], true)]
+    #[test_case(&["compactcontexts", "incremental"], false)]
+    #[test_case(&["repro", "compactcontexts"], false)]
+    fn go_together(experiments: &[&str], fine: bool) {
+        let experiment = experiments.iter().map(|&ex| ex.to_owned()).collect();
+        let green = Green { experiment, ..Default::default() };
+        let res = green.experiments_go_together();
+        assert_eq!(res.is_ok(), fine, "{res:?}");
+    }
+
+    #[test]
+    fn compacting_keeps_results() {
+        assert!(COMPACTING.iter().all(|ex| KEEP_RESULTS.contains(ex)));
+    }
+
     /// Each experiment must be put in a bucket: a new one fails this until it is.
     #[test]
     fn every_experiment_decides() {
@@ -72,6 +117,8 @@ mod keeps_results {
                 "cachebuildkit" => true,
                 // What gets written next to builds, and how
                 "finalpathcomments" | "finalpathnonprimary" => true,
+                // How builds get their dependencies' results: they use stored ones
+                "compactcontexts" => true,
                 // How reruns get reported
                 "rerunsfail" => true,
                 // Rebuild to check builds make the same bits: reusing results would skip that

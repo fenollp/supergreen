@@ -2,9 +2,14 @@ A comma-separated list of names of features to activate.
 
 A name that does not match exactly is ignored, with a warning.
 
-With experiments on other than `cachebuildkit`, `finalpathcomments`, `finalpathnonprimary` and
-`rerunsfail`, results are neither reused nor stored: these may change what builds make (or check
-that they make the same), and results would get reused without them.
+With experiments on other than `cachebuildkit`, `compactcontexts`, `finalpathcomments`,
+`finalpathnonprimary` and `rerunsfail`, results are neither reused nor stored: these may change what
+builds make (or check that they make the same), and results would get reused without them.
+
+When a Containerfile is too big for the runner (BuildKit's 16 MiB limits), its build fails, unless
+an experiment hands dependencies' stored results to it instead of their recipes. These experiments
+hand stored results over, so they can't be on along with experiments that keep results from being
+stored.
 
 * `bitrepro`:
   - Make BuildKit's build cache bit-reproducible (as far as Containerfiles go):
@@ -21,6 +26,9 @@ that they make the same), and results would get reused without them.
 * `cachebuildkit`:
   - Write BuildKit build cache to disk
   - Reuse it from disk
+
+* `compactcontexts`:
+  - Hand each result over as an image of its own.
 
 * `finalpathcomments`:
   - Write final containerfile on every rustc call.

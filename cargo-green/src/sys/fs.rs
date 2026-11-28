@@ -119,6 +119,9 @@ pub(crate) trait Fs: Send + Sync {
     /// Equivalent to `rm -r`, not following symlinks
     fn remove_dir_all(&self, path: &Utf8Path) -> io::Result<()>;
 
+    /// Atomically moves `from` to `to`. Fails if `to` is a dir with something in it.
+    fn rename(&self, from: &Utf8Path, to: &Utf8Path) -> io::Result<()>;
+
     /// Returns false on permission errors and through broken symlinks
     #[must_use]
     fn exists(&self, path: &Utf8Path) -> bool;
