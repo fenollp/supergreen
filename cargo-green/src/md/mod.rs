@@ -326,6 +326,11 @@ impl Md {
         Stage::output(self.this)
     }
 
+    /// Whether its code is a git checkout at `commit`.
+    pub(crate) fn checked_out_at(&self, commit: &str) -> bool {
+        self.stages.iter().any(|ns| matches!(ns, NamedStage::Checkouts(c) if c.commit() == commit))
+    }
+
     pub(crate) fn push_stage(&mut self, ns: &NamedStage) {
         self.stages.insert(ns.clone());
     }

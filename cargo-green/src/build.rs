@@ -31,7 +31,7 @@ use crate::{
     dirs::{Paths, virtual_wroot},
     dotd::{env_dep, is_dotd},
     green::Green,
-    md::{BuildContext, DIESES, MdId},
+    md::{BuildContext, DIESES, Md, MdId},
     progress::{self, Progress},
     rechrome,
     retrier::Retrier,
@@ -48,11 +48,35 @@ pub(crate) const STDOUT: &str = "1";
 pub(crate) const SOURCE_DATE_EPOCH: u64 = 8;
 
 impl Paths {
-    /// Returns whether `target`'s result was extracted into `out_dir`.
+    /// Returns whether `mdid`'s result was extracted into `out_dir`, `source` being where that
+    /// crate's code is.
+    ///
+    /// Only crates.io crates' results get reused, as their code never changes, and git
+    /// dependencies' when built from the commit checked out: cargo names those after the reference
+    /// asked for (eg. a branch), not after the commit it resolved to, so their [`MdId`] stays the
+    /// same across commits.
+    ///
+    /// FIXME: results are looked up by [`MdId`] alone, which doesn't depend on code: local crates
+    /// keep theirs across edits. Key results by all their inputs, then reuse those too. Until then
+    /// also stale: a crates.io result made from a `[patch]`ed dependency, a git dependency's built
+    /// against another commit of a git dependency of its own, or one made by a build script reading
+    /// what changed since. Build scripts of git dependencies get run again, as their runs don't
+    /// say which commit they ran at.
     ///
     /// Results' dir may hold anything (others than us can write there): a bad result isn't worth
     /// stopping compilation for, whatever comes next builds it.
-    pub(crate) async fn reuse_out(&self, mdid: MdId, out_dir: &Utf8Path) -> bool {
+    pub(crate) async fn reuse_out(
+        &self,
+        source: &Utf8Path,
+        mdid: MdId,
+        out_dir: &Utf8Path,
+    ) -> bool {
+        let commit = if self.is_cratesio(source) {
+            None
+        } else {
+            let Some(commit) = self.checked_out_commit(source) else { return false };
+            Some(commit)
+        };
         let target = Stage::output(mdid);
         debug!("trying to reuse exported result for {target}");
         let Some(ref dirs) = self.dirs else { return false };
@@ -63,10 +87,11 @@ impl Paths {
         info!("reusing exported result {src}");
 
         let start = Instant::now();
-        let reused = self.extract_result(&src, out_dir).await.unwrap_or_else(|e| {
-            warn!("ignoring unusable result {src}: {e}");
-            false
-        });
+        let reused =
+            self.extract_result(&src, out_dir, commit.as_deref()).await.unwrap_or_else(|e| {
+                warn!("ignoring unusable result {src}: {e}");
+                false
+            });
 
         if reused && let Some(chitchat) = self.chitchat() {
             let replay = ReplayStats {
@@ -79,7 +104,13 @@ impl Paths {
         reused
     }
 
-    async fn extract_result(&self, src: &Utf8Path, out_dir: &Utf8Path) -> Result<bool> {
+    /// A git dependency's result must be from its `commit`.
+    async fn extract_result(
+        &self,
+        src: &Utf8Path,
+        out_dir: &Utf8Path,
+        commit: Option<&str>,
+    ) -> Result<bool> {
         let tar = result::stream(src)?;
 
         fs().create_dir_all(out_dir).map_err(|e| anyhow!("Failed to `mkdir -p {out_dir}`: {e}"))?;
@@ -87,7 +118,7 @@ impl Paths {
         // NOTE: checks as it extracts: what comes out of a bad result gets replaced once it's built
         let untarred = self.untar_into(tar, out_dir).await?;
         untarred.ensure_sound()?;
-        let Untarred { cod, out, err, written, .. } = untarred;
+        let Untarred { cod, out, err, written, md, .. } = untarred;
 
         // Shouldn't happen: we're not caching build failures
         if let Some(code) = cod
@@ -96,6 +127,15 @@ impl Paths {
             warn!("discarding failed result (exit code {code}): {src}");
             let _ = fs().remove_file(src);
             return Ok(false);
+        }
+
+        // NOTE: what got extracted then gets replaced, by building it, as with a bad result
+        if let Some(commit) = commit {
+            let md: Md = md.parse().map_err(|e| anyhow!("Corrupted {MD_TOML}: {e}"))?;
+            if !md.checked_out_at(commit) {
+                info!("not reusing {src}: not built from commit {commit}");
+                return Ok(false);
+            }
         }
 
         // Forward the wrapped rustc's stdio so cargo behaves as if it had run rustc itself.
@@ -112,6 +152,7 @@ struct Untarred {
     cod: Option<i32>,
     out: String,
     err: String,
+    md: String,
     has_stdio: bool,
     written: Vec<Utf8PathBuf>,
     entries_end: u64,
@@ -741,7 +782,10 @@ impl Paths {
                 STDERR => {
                     u.err = String::from_utf8(read_entry(&mut f, &name).await?).map_err(errf)?;
                 }
-                MD_TOML => {} // Results' own
+                MD_TOML => {
+                    // Results' own
+                    u.md = String::from_utf8(read_entry(&mut f, &name).await?).map_err(errf)?;
+                }
                 _ => {
                     let base = out_dir.file_name().expect("PROOF: out_dir has filename");
                     let name = name.strip_prefix(base).unwrap_or(&name);
@@ -1278,13 +1322,14 @@ mod s_un_tarring {
         let dirs = Dirs::faked();
         let mdid = MdId::from("3333333333333333");
         let src = dirs.result_from_stage(&Stage::output(mdid));
-        let paths = Paths { dirs: Some(dirs), ..Default::default() };
+        let paths = Paths { cargo_home: "/cargo".into(), dirs: Some(dirs), ..Default::default() };
+        let source = Utf8Path::new("/cargo/registry/src/index.crates.io-1/a-1.0.0/src/lib.rs");
         let out_dir = Utf8Path::new("/target/debug/deps");
 
-        assert!(!paths.reuse_out(mdid, out_dir).await, "nothing there");
+        assert!(!paths.reuse_out(source, mdid, out_dir).await, "nothing there");
 
         fs.file(&src, "nonsense");
-        assert!(!paths.reuse_out(mdid, out_dir).await, "not a result");
+        assert!(!paths.reuse_out(source, mdid, out_dir).await, "not a result");
         assert_eq!(fs.written(), [src], "nothing extracted, bad result left there");
         Ok(())
     }
@@ -1296,6 +1341,50 @@ mod s_un_tarring {
         }
         w.finish().await?;
         Ok(w.into_inner().await?)
+    }
+
+    const AT: &str = "abcdef0123456789abcdef0123456789abcdef01";
+
+    const ELSE: &str = "0123456789abcdef0123456789abcdef01234567";
+
+    #[test_case::test_case("/cargo/registry/src/index.crates.io-1/a-1.0.0/src/lib.rs", None => true; "crates.io")]
+    #[test_case::test_case("/cargo/git/checkouts/a-1/abcdef0/src/lib.rs", Some(AT) => true; "git, at the commit checked out")]
+    #[test_case::test_case("/cargo/git/checkouts/a-1/abcdef0/src/lib.rs", Some(ELSE) => false; "git, at another commit")]
+    #[test_case::test_case("/cargo/git/checkouts/a-1/abcdef0/src/lib.rs", None => false; "git, at no commit")]
+    #[test_case::test_case("/cargo/git/checkouts/b-2/1234567/src/lib.rs", Some(AT) => false; "git, checked out at no telling")]
+    #[test_case::test_case("src/lib.rs", None => false; "local")]
+    #[test_case::test_case("/home/u/a/src/lib.rs", None => false; "local, elsewhere")]
+    fn which_sources_get_their_results_reused(source: &str, built_from: Option<&str>) -> bool {
+        let fake = FakeFs::new();
+        fake.file("/cargo/git/checkouts/a-1/abcdef0/.git/HEAD", AT);
+        let _guard = Sys::install(Sys { fs: fake, ..Sys::fake() });
+        let dirs = Dirs::faked();
+        let mdid = MdId::from("3333333333333333");
+        let src = dirs.result_from_stage(&Stage::output(mdid));
+        let paths = Paths { cargo_home: "/cargo".into(), dirs: Some(dirs), ..Default::default() };
+
+        let mut md = format!("stamp = 3\nthis = \"{mdid}\"\n");
+        match built_from {
+            None => md.push_str("stages = []\n"),
+            Some(commit) => md.push_str(&format!(
+                r#"
+[[stages]]
+[stages.Checkouts]
+stage = "checkout-a-1-{commit}"
+repo = "https://example.com/a"
+commit = "{commit}"
+mount = "$CARGO_HOME/git/checkouts/a-1/abcdef0"
+"#
+            )),
+        }
+
+        tokio::runtime::Builder::new_current_thread().build().unwrap().block_on(async {
+            let good = [("1", "out"), ("2", "err"), (MD_TOML, md.as_str())];
+            let zst =
+                compress_to_vec(&tarball(&good).await.unwrap()[..], CompressionLevel::Fastest);
+            fs().write_atomic_bytes(&src, &zst, 0o644).unwrap();
+            paths.reuse_out(Utf8Path::new(source), mdid, Utf8Path::new("/target/debug/deps")).await
+        })
     }
 
     #[tokio::test]
@@ -1310,13 +1399,13 @@ mod s_un_tarring {
         let good = [("1", "out"), ("2", "err"), ("deps/a.rmeta", "rmeta"), (MD_TOML, "stamp = 3")];
         let good_zst = zst(&tarball(&good).await?);
         fs().write_atomic_bytes(src, &good_zst, 0o644)?;
-        assert!(paths.extract_result(src, out_dir).await?);
+        assert!(paths.extract_result(src, out_dir, None).await?);
         assert!(fakefs.written().contains(&out_dir.join("a.rmeta")));
 
         // A RUN that says nothing still writes its (empty) stdio files
         let silent = [("1", ""), ("2", ""), (MD_TOML, "stamp = 3")];
         fs().write_atomic_bytes(src, &zst(&tarball(&silent).await?), 0o644)?;
-        assert!(paths.extract_result(src, out_dir).await?);
+        assert!(paths.extract_result(src, out_dir, None).await?);
 
         let surprise = {
             let mut header = header_for("deps/a.rmeta", "rmeta".len())?;
@@ -1338,7 +1427,7 @@ mod s_un_tarring {
             (zst(&surprise), "Unexpected uid"),
         ] {
             fs().write_atomic_bytes(src, &bad, 0o644)?;
-            let e = paths.extract_result(src, out_dir).await.expect_err(why).to_string();
+            let e = paths.extract_result(src, out_dir, None).await.expect_err(why).to_string();
             assert!(e.contains(why), "{why:?} not in {e:?}");
         }
         Ok(())

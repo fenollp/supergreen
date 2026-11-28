@@ -43,6 +43,12 @@ fn bare(repo: &str) -> &str {
     repo.strip_suffix(".git").unwrap_or(repo)
 }
 
+impl Checkouts {
+    pub(crate) fn commit(&self) -> &str {
+        &self.commit
+    }
+}
+
 impl AsStage for Checkouts {
     fn name(&self) -> &Stage {
         &self.stage
@@ -201,6 +207,12 @@ impl Paths {
     #[must_use]
     pub(crate) fn is_checkout(&self, path: &Utf8Path) -> bool {
         path.starts_with(self.checkouts_home())
+    }
+
+    /// The commit checked out where `path` is, if that's a git checkout.
+    #[must_use]
+    pub(crate) fn checked_out_commit(&self, path: &Utf8Path) -> Option<String> {
+        checked_out(&self.git_mount(path)?)
     }
 
     fn git_mount(&self, path: &Utf8Path) -> Option<Utf8PathBuf> {
