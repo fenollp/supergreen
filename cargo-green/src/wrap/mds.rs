@@ -304,8 +304,8 @@ mod do_build {
         f: impl AsyncFnOnce(Green, Arc<FakeFs>, Arc<FakeBuilds>) -> (),
     ) {
         const GENERATED: &str = "\
-FROM rust AS rust-e043f006ccff3ee6
-FROM rust-e043f006ccff3ee6 AS dep-n-mycrate-0.1.0
+FROM rust AS rust-9ef82522f11b51bd
+FROM rust-9ef82522f11b51bd AS dep-n-mycrate-0.1.0
 ";
         let fs = FakeFs::new();
         fs.file(CONTAINERFILE, GENERATED);
@@ -344,7 +344,7 @@ FROM rust-e043f006ccff3ee6 AS dep-n-mycrate-0.1.0
         ]);
         for buildrs in [false, true] {
             let mut md: Md = MdId::from(0x3333333333333333_u64).into();
-            md.push_block(&X86_64.try_into().unwrap(), "FROM rust AS rust-e043f006ccff3ee6");
+            md.push_block(&X86_64.try_into().unwrap(), "FROM rust AS rust-9ef82522f11b51bd");
             if buildrs {
                 md.build_script_writes_to(
                     "/target/debug/build/mycrate-3333333333333333/out".into(),
@@ -376,7 +376,7 @@ FROM rust-e043f006ccff3ee6 AS dep-n-mycrate-0.1.0
     fn the_recipe_ends_with_the_crate_s_artifacts() {
         let mdid: MdId = 0x3333333333333333_u64.into();
         let mut md: Md = mdid.into();
-        md.push_block(&X86_64.try_into().unwrap(), "FROM rust AS rust-e043f006ccff3ee6");
+        md.push_block(&X86_64.try_into().unwrap(), "FROM rust AS rust-9ef82522f11b51bd");
 
         let written = [
             // Kept

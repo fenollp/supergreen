@@ -133,7 +133,7 @@ async fn do_exec(
     let mut md: Md = mdid.into();
     md.build_script_writes_to(green.paths.rewrite_target_dir(out_dir_var));
     let base = green.rust_base();
-    md.push_block(&base.stage, &base.script);
+    md.push_rust_base(base);
 
     fs().create_dir_all(out_dir_var)
         .map_err(|e| anyhow!("Failed to `mkdir -p {out_dir_var}`: {e}"))?;
@@ -157,7 +157,7 @@ async fn do_exec(
         format!("/{base}/{}", real.file_name().expect("PROOF: real exe has file_name"))
     };
 
-    let mut run_block = format!("FROM {} AS {run_stage}\n", base.stage);
+    let mut run_block = format!("FROM {} AS {run_stage}\n", base.stage());
 
     run_block.push_str(&format!("WORKDIR {}\n", green.paths.rewrite_target_dir(out_dir_var)));
     // Cargo runs build scripts with $PWD set to $CARGO_MANIFEST_DIR, not the code's dir. (TEST= pyrefly)

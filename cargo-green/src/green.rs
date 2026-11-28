@@ -365,7 +365,7 @@ mod test_metadata {
         #[test_case::test_case("id = \"abc\"", "id")]
         #[test_case::test_case("data = \"/x\"", "data")]
         #[test_case::test_case(
-            "rust-base = { stage = \"rust-x\", script = \"FROM x\" }",
+            "rust-base = { stages = [{ stage = \"rust-x\", script = \"FROM x\" }] }",
             "rust-base"
         )]
         #[test_case::test_case("paths = { cargo-home = \"/x\" }", "paths.cargo-home")]
