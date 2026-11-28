@@ -1,6 +1,4 @@
 use std::iter;
-#[cfg(test)]
-use std::sync::LazyLock;
 
 use anyhow::{Error, Result, anyhow, bail};
 use camino::{Utf8Path, Utf8PathBuf};
@@ -9,11 +7,33 @@ use serde::{Deserialize, Serialize};
 
 use crate::{checkouts, cratesio, md::MdId, relative};
 
-/// Rust base stages are named `rust-<hash>`. Tests make do with this one.
 #[cfg(test)]
-pub(crate) const RST: &str = "rust-base";
-#[cfg(test)]
-pub(crate) static RUST: LazyLock<Stage> = LazyLock::new(|| Stage::new(RST).unwrap());
+pub(crate) mod bona_fide_bases {
+    use test_case::test_case;
+
+    use crate::{
+        add::Add,
+        base_image::{BASE_IMAGE, RustBaseSpec},
+        rustup::Pinned,
+    };
+
+    /// On and for `x86_64-unknown-linux-gnu`
+    pub(crate) const X86_64: &str = "rust-e043f006ccff3ee6";
+    /// On and for `aarch64-unknown-linux-gnu`
+    const AARCH64: &str = "rust-a93f0507c17f3731";
+    /// On `x86_64-unknown-linux-gnu` for `armv7-unknown-linux-musleabihf`
+    const ARMV7_MUSL: &str = "rust-54680a334cfe3e23";
+
+    #[test_case("x86_64", None => X86_64; "x86_64")]
+    #[test_case("aarch64", None => AARCH64; "aarch64")]
+    #[test_case("x86_64", Some("armv7-unknown-linux-musleabihf") => ARMV7_MUSL; "cross")]
+    fn are_the_real_ones(arch: &str, target: Option<&str>) -> String {
+        let toolchain = format!("1.99.0-{arch}-unknown-linux-gnu");
+        let toolchain = Pinned::parse(&toolchain).unwrap();
+        let spec = RustBaseSpec::new(&toolchain, &BASE_IMAGE, &[], target, &Add::default(), false);
+        spec.make_block().unwrap().stage.to_string()
+    }
+}
 
 #[nutype(
     sanitize(with = oci_name),
