@@ -47,7 +47,6 @@ Branch `uploadresults-merged` already fetches from and publishes to a remote res
 Found by the corpus/property tests.
 
 - [ ] **`.dockerignore` as a CLI arg** — ask upstream to pass dockerignore content along with `--build-context=NAME=DIRPATH` ([moby#40319](https://github.com/moby/moby/issues/40319)).
-- [ ] **Checkout commit mismatch** — commit is taken from the last line of `FETCH_HEAD`, which can differ from the checked-out commit (coccinelleforrust `ADD`s `86de52a…` but mounts `50612e2`). Look into `checkouts.rs`.
 - [ ] **Checkout stage naming/dedupe** — stage name comes from the crate's parent folder, so members of one repo at one commit each get their own stage with the same `ADD` (asterinas: 6×). Dedupe on stage content (BuildKit's caching already handles the duplicates). `checkouts.rs` FIXME.
 - [ ] **Blank lines** — a crates.io stage dropped as a duplicate leaves an empty line (double blank line in the corpus).
 - [ ] **`$PWD` for relative paths** — use `$PWD` in relative TOML; rewrite pwd to `$PWD` in the Containerfile; replace the last `WORKDIR` with `$PWD` in rustc args (`dirs/paths.rs`). `$OLDPWD` is unset after >1 `WORKDIR` ([buildkit#6698](https://github.com/moby/buildkit/issues/6698)). Branch `remappaths-moar` (WIP).
