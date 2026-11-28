@@ -216,6 +216,13 @@ impl Dirs {
     }
 }
 
+/// Whether this is a dir [`Dirs::write_layout`] works in: a leftover, unless being written right now.
+#[must_use]
+pub(crate) fn is_aside(path: &Utf8Path) -> bool {
+    path.file_name().is_some_and(|name| name.starts_with('.'))
+        && matches!(path.extension(), Some("new" | "old"))
+}
+
 /// `path` as seen from the dir `link` is in
 fn up_to(link: &Utf8Path, path: &Utf8Path) -> Utf8PathBuf {
     let dir = link.parent().unwrap_or(link);
