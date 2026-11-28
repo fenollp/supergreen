@@ -267,12 +267,13 @@ impl Green {
             let (status, effects, result) =
                 match self.run_build(cmd, &call, containerfile, target, out_dir, tui).await {
                     Ok((status, effects, result)) => (status, effects, result),
-                    Err(e) => {
-                        if let Some(again) = transient(e.to_string().lines())
-                            && retrier.continues()
-                        {
-                            retrier.backoff("build", again).await;
-                            continue;
+                    Err(mut e) => {
+                        if let Some(again) = transient(e.to_string().lines()) {
+                            if retrier.continues() {
+                                retrier.backoff("build", again).await;
+                                continue;
+                            }
+                            e = retrier.error(anyhow!("{e}\n{again}"));
                         }
                         return Built::failed(call, envs, e);
                     }
@@ -280,12 +281,14 @@ impl Green {
 
             // Something is very wrong here. Try to be helpful by logging some info about runner config:
             if !status.success() {
-                let (retryme, e) = effects.try_to_help(self);
-                if retryme && retrier.continues() {
-                    retrier.backoff("build", e).await;
-                    continue;
+                let (retryme, mut e) = effects.try_to_help(self);
+                if retryme {
+                    if retrier.continues() {
+                        retrier.backoff("build", e).await;
+                        continue;
+                    }
+                    e = retrier.error(e);
                 }
-                let e = anyhow!("retried {} times: {e}", retrier.max());
                 return Built::new(call, envs, effects, result, Err(e));
             }
 
