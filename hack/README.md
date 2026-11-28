@@ -101,6 +101,10 @@ cov=1 ./hack/clis.sh build
 ./hack/cov.sh report                # summary of all of the above; or: report --html
 ```
 
+### `./hack/security.sh`
+Checks what the README's [Security](../README.md#security) section says of sandboxes, with a hostile build script and procedural macro. CI runs it on every push.
+> build=0 ./hack/security.sh   # with the cargo-green found on $PATH
+
 ### When `git-bisect`ing
 ```make
 all:
