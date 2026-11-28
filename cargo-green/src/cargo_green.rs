@@ -11,7 +11,7 @@ use crate::{
         CARGOGREEN_BUILDER_IMAGE, CARGOGREEN_EXPERIMENT, CARGOGREEN_FINAL_PATH,
         CARGOGREEN_SYNTAX_IMAGE, find_unknowns,
     },
-    base_image::{BASE_IMAGE, BASE_IMAGE_LOCKED, RustBaseSpec, merge_blocks},
+    base_image::{BASE_IMAGE, BASE_IMAGE_LOCKED, RustBaseSpec},
     cratesio::{self},
     dirs::{Dirs, cargo_home},
     doctor,
@@ -24,7 +24,7 @@ use crate::{
     remote::RemoteDaemon,
     runner::Runner,
     rustup::Pinned,
-    stage::Stage,
+    stage::{Script, Stage},
     supergreen,
     sys::fs,
 };
@@ -159,7 +159,9 @@ impl Green {
         let mut containerfile = self.new_containerfile();
 
         let base = self.rust_base();
-        containerfile.pushln(&merge_blocks([base.script.as_str()]));
+        for Script { script, .. } in &base.stages {
+            containerfile.pushln(script);
+        }
 
         let stager = |i| format!("{stage}-{i}");
         let mut leaves = 0;
@@ -183,7 +185,7 @@ impl Green {
                     .push(&format!("COPY --link --from={stg} / /{stg}\n", stg = stager(leaf)));
             }
         }
-        containerfile.push(&format!("COPY --link --from={stg} / /{stg}\n", stg = base.stage));
+        containerfile.push(&format!("COPY --link --from={stg} / /{stg}\n", stg = base.stage()));
 
         let sentinel = self.sentinel_path(&format!("{stage}-{}", containerfile.hashed()), "done");
         info!("checking the existence of {sentinel}");

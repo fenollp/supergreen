@@ -1,7 +1,7 @@
 // Our own MetaData utils
 
 use std::{
-    collections::{BTreeMap, BTreeSet, HashSet},
+    collections::{BTreeSet, HashSet},
     io::ErrorKind,
     rc::Rc,
     str::FromStr,
@@ -17,7 +17,7 @@ use szyk::Node;
 use crate::{
     PKG,
     all_our_envs::{CARGO_TARGET_DIR, OUT_DIR},
-    base_image::merge_blocks,
+    base_image::RustBase,
     containerfile::Containerfile,
     dirs::Paths,
     dotd::is_dotd,
@@ -39,6 +39,20 @@ pub(crate) use named_mount::NamedMount;
 pub(crate) const DIESES: &str = "##";
 
 pub(crate) const STAMP: u8 = 2; // Compatibility gate
+
+/// Sequence stages carefully avoiding duplication
+fn append_blocks<'a, B: AsRef<str>>(
+    blocks: &mut String,
+    visited: &mut BTreeSet<&'a str>,
+    stages: impl IntoIterator<Item = (&'a str, B)>,
+) {
+    for (name, block) in stages {
+        if visited.insert(name) {
+            blocks.push_str(block.as_ref());
+            blocks.push('\n');
+        }
+    }
+}
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
@@ -287,16 +301,16 @@ impl Md {
         (!self.writes.is_empty()).then(|| self.mount_output(out_dir))
     }
 
-    /// The Rust base stages this and `mds` were built from.
-    /// Usually just the one though a crossplatform build has two.
-    #[must_use]
-    fn rust_stages(&self, mds: &[Rc<Self>]) -> String {
-        let bases = mds.iter().map(AsRef::as_ref).chain([self]);
-        let bases = bases
-            .flat_map(|md| md.stages.iter().filter(|ns| ns.is_rust()))
-            .filter_map(|ns| Some((ns.name(), ns.as_block()?)))
-            .collect::<BTreeMap<_, _>>();
-        merge_blocks(bases.values().map(String::as_str))
+    /// Its stages, in order: each comes after those it uses, starting with its Rust base's.
+    /// A blank line sets that base apart from the stages built on it.
+    fn own_blocks(&self) -> impl Iterator<Item = (&str, String)> {
+        self.stages.iter().filter_map(|ns| {
+            let mut block = ns.as_block()?.trim().to_owned();
+            if ns.is_rust() {
+                block.push('\n');
+            }
+            Some((ns.name().as_str(), block))
+        })
     }
 
     #[must_use]
@@ -316,39 +330,14 @@ impl Md {
         self.stages.insert(ns.clone());
     }
 
+    /// The Rust base comes first: every other stage builds on it.
+    pub(crate) fn push_rust_base(&mut self, base: &RustBase) {
+        self.stages.extend(base.stages.iter().cloned().map(NamedStage::Script));
+    }
+
     pub(crate) fn push_block(&mut self, name: &Stage, block: &str) {
         let ns = Script { stage: name.clone(), script: block.trim().to_owned() };
         self.stages.insert(NamedStage::Script(ns));
-    }
-
-    fn append_blocks(&self, blocks: &mut String, visited: &mut BTreeSet<Stage>) {
-        let mut stages = self.stages.iter().filter(|ns| !ns.is_rust());
-
-        let ns = stages.find(|ns| ns.as_block().is_some()).unwrap();
-        let name = ns.name();
-        let script = ns.as_block().unwrap();
-
-        let mut filter = None;
-        if name.is_remote() {
-            filter = Some(name);
-            if visited.insert(name.to_owned()) {
-                blocks.push_str(script.trim());
-            }
-        } else {
-            // Otherwise, write it back in
-            blocks.push_str(script.trim());
-        }
-        blocks.push('\n');
-
-        for ns in stages {
-            let name = ns.name();
-            if Some(name) == filter {
-                continue;
-            }
-            let Some(script) = ns.as_block() else { continue };
-            blocks.push_str(script.trim());
-            blocks.push('\n');
-        }
     }
 
     // https://github.com/rust-lang/cargo/issues/12059#issuecomment-1537457492
@@ -425,7 +414,7 @@ impl Md {
         let mut blocks = String::new();
         let mut visited = BTreeSet::new(); // Only ever asked what it holds, never iterated
         for md in mds {
-            md.append_blocks(&mut blocks, &mut visited);
+            append_blocks(&mut blocks, &mut visited, md.own_blocks());
             blocks.push('\n');
             if finalpathcomments {
                 for line in toml::to_string_pretty(md.as_ref()).expect("previously enc").lines() {
@@ -434,7 +423,7 @@ impl Md {
                 blocks.push('\n');
             }
         }
-        self.append_blocks(&mut blocks, &mut visited);
+        append_blocks(&mut blocks, &mut visited, self.own_blocks());
         blocks
     }
 
@@ -442,8 +431,6 @@ impl Md {
     #[must_use]
     pub(crate) fn containerfile(&self, green: &Green, mds: &[Rc<Self>]) -> Containerfile {
         let mut containerfile = green.new_containerfile();
-        containerfile.pushln(&self.rust_stages(mds));
-        containerfile.nl();
         containerfile.push(&self.block_along_with_predecessors(mds, green.finalpathcomments()));
         containerfile
     }
@@ -673,7 +660,7 @@ writes = [
 ]
 
 [[externs]]
-name = "rust-e043f006ccff3ee6"
+name = "rust-9ef82522f11b51bd"
 mount = "blop"
 
 [[contexts]]
@@ -683,8 +670,8 @@ uri = "/some/local/path"
 [[stages]]
 
 [stages.Script]
-stage = "rust-e043f006ccff3ee6"
-script = "FROM rust AS rust-e043f006ccff3ee6"
+stage = "rust-9ef82522f11b51bd"
+script = "FROM rust AS rust-9ef82522f11b51bd"
 "#[1..],
         md.to_string_pretty().unwrap()
     );

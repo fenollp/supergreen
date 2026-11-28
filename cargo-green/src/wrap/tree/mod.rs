@@ -26,7 +26,7 @@ use crate::{
     redact::Vars,
     runner::Runner,
     rustup::Pinned,
-    stage::{Stage, bona_fide_bases::X86_64},
+    stage::{Script, Stage, bona_fide_bases::X86_64},
     sys::{
         Sys,
         fake::{FakeBuilds, FakeCargo, FakeFs, FakeGit},
@@ -173,6 +173,13 @@ impl Host {
     }
 }
 
+/// A Rust base of one short stage, named `name`
+fn fake_base(name: &str) -> RustBase {
+    let stage = Stage::new(name).unwrap();
+    let script = format!("FROM docker.io/library/rust:1.99.0-slim AS {stage}");
+    RustBase { stages: vec![Script { stage, script }] }
+}
+
 pub(crate) struct Tree {
     pub(crate) host: Host,
     pub(crate) fs: Arc<FakeFs>,
@@ -213,10 +220,7 @@ impl Tree {
             experiments: vec!["finalpathnonprimary"],
             set_envs: vec![],
             git: Default::default(),
-            rust_base: RustBase {
-                stage: Stage::new(X86_64).unwrap(),
-                script: format!("FROM docker.io/library/rust:1.99.0-slim AS {X86_64}"),
-            },
+            rust_base: fake_base(X86_64),
         }
     }
 

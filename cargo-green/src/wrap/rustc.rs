@@ -74,7 +74,7 @@ async fn do_wrap_rustc(
     let mut md: Md = mdid.into();
 
     let base = green.rust_base();
-    md.push_block(&base.stage, &base.script);
+    md.push_rust_base(base);
 
     fs().create_dir_all(&out_dir).map_err(|e| anyhow!("Failed to `mkdir -p {out_dir}`: {e}"))?;
     let incremental = green.incremental().then_some(incremental).flatten();
@@ -85,7 +85,7 @@ async fn do_wrap_rustc(
 
     info!("picked {rustc_stage} for {input}");
 
-    let mut rustc_block = format!("FROM {} AS {rustc_stage}\n", base.stage);
+    let mut rustc_block = format!("FROM {} AS {rustc_stage}\n", base.stage());
 
     rustc_block.push_str(&format!("WORKDIR {}\n", green.paths.rewrite_target_dir(&out_dir)));
     let not_a_cratesio_crate = !green.paths.is_cratesio(pwd);

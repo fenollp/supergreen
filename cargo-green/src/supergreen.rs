@@ -130,7 +130,7 @@ pub(crate) async fn main(
         Supergreen::Setup => { /* done during Green init */ }
         Supergreen::Env { vars } => green.envs(vars)?,
         Supergreen::Doc { vars } => green.docs(vars)?,
-        Supergreen::ShowRustBase => println!("{}", green.rust_base().script),
+        Supergreen::ShowRustBase => print!("{}", green.rust_base().script()),
         Supergreen::SyncData => sync_data(&green),
         Supergreen::Push => green.push().await?,
         Supergreen::Builder { sub: None } => println!("{}", green.inspect_builder().await?),

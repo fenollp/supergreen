@@ -1,5 +1,4 @@
 use std::{
-    collections::HashSet,
     hash::{Hash, Hasher},
     io::ErrorKind,
     sync::LazyLock,
@@ -18,7 +17,7 @@ use crate::{
     doctor::SETUP,
     image_uri::ImageUri,
     rustup::{CHECKSUMS, Pinned, VERSION},
-    stage::Stage,
+    stage::{Script, Stage},
     sys::fs,
 };
 
@@ -49,12 +48,31 @@ impl Default for BaseImage {
     }
 }
 
-/// A computed Rust base stage, along with the stages it needs.
+/// A computed Rust base stage, after the stages it needs.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct RustBase {
-    pub(crate) stage: Stage,
-    pub(crate) script: String,
+    /// A base is always 3 [`Script`]s, in this (Containerfile) order:
+    /// * `rustup-<toolchain>`: `FROM scratch` plus the `ADD` of `rustup-init`
+    /// * `xx`: `FROM` the xx image
+    /// * `rust-<hex>`: the base itself, mounting from both
+    ///
+    /// The first two are shared by bases alike.
+    pub(crate) stages: Vec<Script>,
+}
+
+impl RustBase {
+    /// The stage builds start `FROM`
+    #[must_use]
+    pub(crate) fn stage(&self) -> &Stage {
+        &self.stages.last().expect("BUG: a Rust base without stages").stage
+    }
+
+    /// All its stages, as Containerfile text
+    #[must_use]
+    pub(crate) fn script(&self) -> String {
+        self.stages.iter().map(|Script { script, .. }| format!("{script}\n")).collect()
+    }
 }
 
 /// All that a Rust base stage is made of.
@@ -71,14 +89,17 @@ pub(crate) struct RustBaseSpec {
 
 /// Names the base stage: bases that differ never share a name.
 ///
-/// It is a hash of the base's text, so anything that changes it renames it (be it a setting,
-/// rustup's version or how we write stages). The base gets hashed before it is named: as named
-/// [`UNNAMED`].
+/// It is a hash of the text of the base and of the stages it `needs`, so anything that changes
+/// them renames it (be it a setting, rustup's version or how we write stages). The base gets
+/// hashed before it is named: as named [`UNNAMED`].
 ///
 /// SipHash, as its output doesn't change from a release of Rust (or of ours) to the next,
 /// unlike `std`'s `DefaultHasher`'s.
-fn name_base(unnamed: &str) -> Result<Stage> {
+fn name_base(needs: &[Script], unnamed: &str) -> Result<Stage> {
     let mut hasher = SipHasher13::new();
+    for Script { script, .. } in needs {
+        script.hash(&mut hasher);
+    }
     unnamed.hash(&mut hasher);
     Stage::new(&format!("rust-{:016x}", hasher.finish()))
 }
@@ -144,12 +165,17 @@ impl RustBaseSpec {
         //   you must ensure your active toolchain meets those requirements before running the install command.
         //   Cargo won't auto-switch for you based on the dependency tree.
 
-        let block = |stage: &str| {
-            let block = format!(
-                r#"
-FROM scratch AS rustup-{toolchain}
+        let rustup = Stage::new(&format!("rustup-{toolchain}"))?;
+        let rustup_block = format!(
+            r#"
+FROM scratch AS {rustup}
 ADD --chmod=u+x --checksum=sha256:{checksum} \
   https://static.rust-lang.org/rustup/archive/{VERSION}/{host}/rustup-init /rustup-init
+"#
+        );
+        let base_block = |stage: &str| {
+            let block = format!(
+                r#"
 FROM --platform=$BUILDPLATFORM {base} AS {stage}
 SHELL {shell:?}
 ENV       CARGO_HOME={CARGO_HOME} \
@@ -159,7 +185,7 @@ ENV CARGO=$RUSTUP_HOME/toolchains/{RUSTUP_TOOLCHAIN}/bin/cargo \
     RUSTC=$RUSTUP_HOME/toolchains/{RUSTUP_TOOLCHAIN}/bin/rustc \
      PATH=$CARGO_HOME/bin:$PATH
 RUN \
-  --mount=from=rustup-{toolchain},source=/rustup-init,dst=/rustup-init \
+  --mount=from={rustup},source=/rustup-init,dst=/rustup-init \
   <<'EOR'
 /rustup-init --verbose -y --no-modify-path --profile minimal --default-toolchain {toolchain} --default-host {host}{target}{components}
 chmod -R a+w $RUSTUP_HOME $CARGO_HOME
@@ -170,7 +196,7 @@ chmod -R a+w $RUSTUP_HOME $CARGO_HOME
                 shell = ["/bin/sh", "-eux", "-c"],
                 base = image.noscheme(),
             );
-            add.as_block(&block, *bitrepro)
+            add.as_block(&block, *bitrepro).trim().to_owned()
         };
         // NOTE: rustup-init requires network TODO: turn rustup-init calls into ADDs
 
@@ -198,29 +224,13 @@ chmod -R a+w $RUSTUP_HOME $CARGO_HOME
         //   https://github.com/reproducible-containers/repro-pkg-cache
         //   https://github.com/reproducible-containers/repro-get
 
-        let stage = name_base(&block(UNNAMED))?;
-        let script = block(&stage);
-        Ok(RustBase { stage, script })
+        let rustup = Script { stage: rustup.clone(), script: rustup_block.trim().to_owned() };
+        let mut stages: Vec<_> = [rustup].into_iter().chain(add.xx()).collect();
+        let stage = name_base(&stages, &base_block(UNNAMED))?;
+        let script = base_block(&stage);
+        stages.push(Script { stage, script });
+        Ok(RustBase { stages })
     }
-}
-
-/// Containerfile text defining all of `blocks`. Base blocks share some stages (`xx`, `rustup-*`),
-/// each of which is only defined once.
-pub(crate) fn merge_blocks<'a>(blocks: impl IntoIterator<Item = &'a str>) -> String {
-    let mut seen = HashSet::new();
-    let mut merged = vec![];
-    for block in blocks {
-        let mut keep = true;
-        for line in block.trim().lines() {
-            if line.starts_with("FROM ") {
-                keep = seen.insert(line.rsplit_once(" AS ").map_or(line, |(_, name)| name));
-            }
-            if keep {
-                merged.push(line);
-            }
-        }
-    }
-    merged.join("\n")
 }
 
 /// `rustup` installs components concurrently, listing them in download-order.
@@ -322,7 +332,7 @@ mod guest_link {
 
 #[cfg(test)]
 mod duplo {
-    use super::{Add, BASE_IMAGE_LOCKED, RustBase, RustBaseSpec, merge_blocks};
+    use super::{Add, BASE_IMAGE_LOCKED, RustBase, RustBaseSpec};
     use crate::rustup::Pinned;
 
     const STABLE: &str = "1.94.0-x86_64-unknown-linux-gnu";
@@ -343,7 +353,7 @@ mod duplo {
     #[test]
     fn the_default_toolchain_stage() {
         assert_snapshots_eq!(
-            block(&[], None, Add::default()).script,
+            block(&[], None, Add::default()).script(),
             snapbox::str![[r#"
 ...
   https://static.rust-lang.org/rustup/archive/1.29.0/x86_64-unknown-linux-gnu/rustup-init /rustup-init
@@ -389,7 +399,7 @@ EOR
     #[test]
     fn components_and_a_cross_target() {
         let target = "armv7-unknown-linux-musleabihf";
-        let block = block(&["clippy", "rustfmt"], Some(target), Add::default()).script;
+        let block = block(&["clippy", "rustfmt"], Some(target), Add::default()).script();
         let patt = format!(
             " --default-host x86_64-unknown-linux-gnu --target {target} --component clippy,rustfmt\n"
         );
@@ -398,31 +408,32 @@ EOR
 
     #[test]
     fn bases_that_differ_are_named_differently() {
-        let host = block(&[], None, Add::default()).stage;
-        assert_eq!(host, block(&[], None, Add::default()).stage);
+        let host = block(&[], None, Add::default()).stage().clone();
+        assert_eq!(&host, block(&[], None, Add::default()).stage());
         for other in [
             block(&[], Some("armv7-unknown-linux-musleabihf"), Add::default()),
             block(&["clippy"], None, Add::default()),
             block(&[], None, Add { apt: vec!["libssl-dev".into()], apk: vec![] }),
             block_with(&[], None, Add::default(), true),
         ] {
-            assert_ne!(other.stage, host, "{}", other.script);
+            assert_ne!(other.stage(), &host, "{}", other.script());
         }
     }
 
+    /// Stages are told apart by name: those the bases share are the very same.
     #[test]
-    fn merged_bases_share_their_common_stages() {
+    fn bases_share_their_common_stages() {
         let host = block(&[], None, Add::default());
         let arm = block(&[], Some("armv7-unknown-linux-musleabihf"), Add::default());
-        assert_eq!(merge_blocks([host.script.as_str()]), host.script.trim());
-
-        let merged = merge_blocks([host.script.as_str(), arm.script.as_str()]);
-        for stage in [" AS xx\n", " AS rustup-1.94.0-x86_64-unknown-linux-gnu\n"] {
-            assert_eq!(merged.matches(stage).count(), 1, "{stage} in {merged}");
-        }
-        for base in [&host.stage, &arm.stage] {
-            assert!(merged.contains(&format!(" AS {base}\n")), "{base} in {merged}");
-        }
+        let shared: Vec<_> = host.stages.iter().filter(|s| arm.stages.contains(s)).collect();
+        let shared: Vec<_> = shared.iter().map(|s| s.stage.as_str()).collect();
+        assert_eq!(shared, ["rustup-1.94.0-x86_64-unknown-linux-gnu", "xx"]);
+        let names =
+            |base: &RustBase| base.stages.iter().map(|s| s.stage.clone()).collect::<Vec<_>>();
+        let (host, arm) = (names(&host), names(&arm));
+        assert_eq!(host.len(), 3);
+        assert_eq!(host[..2], arm[..2]);
+        assert_ne!(host[2], arm[2]);
     }
 
     #[test]
@@ -430,7 +441,7 @@ EOR
         let add = Add { apt: vec!["libssl-dev".into()], apk: vec!["openssl-dev".into()] };
         let made = block(&[], None, add);
 
-        let block = made.script;
+        let block = made.script();
         assert!(block.contains("ca-certificates gcc openssl-dev"), "in {block}");
         assert!(block.contains("ca-certificates gcc libc6-dev libssl-dev"), "in {block}");
     }
@@ -439,7 +450,7 @@ EOR
     fn baseline_packages_are_never_optional() {
         let made = block(&[], None, Add::default());
 
-        let block = made.script;
+        let block = made.script();
         assert!(block.contains("AS xx\n"), "in {}", block);
         assert!(block.contains("ca-certificates gcc libc6-dev"), "in {block}");
     }
@@ -477,10 +488,10 @@ mod a_rewrite_and_a_block_walk_into_a_bar {
         let res = RustBaseSpec::new(&toolchain, &base_image, &[], None, &Add::default(), false)
             .make_block()
             .unwrap();
+        let script = res.script();
         assert!(
-            res.script.contains(&format!(" {} AS {}\n", base_image.noscheme(), res.stage)),
-            "In {}",
-            res.script
+            script.contains(&format!(" {} AS {}\n", base_image.noscheme(), res.stage())),
+            "In {script}"
         );
     }
 }
@@ -496,11 +507,11 @@ mod same_ingredients_same_name {
 
     /// The values these assert on change whenever the way bases get named does: be it the hash
     /// function, how `std` feeds it, or the text of every base.
-    #[test_case(&[], None, &[], false => "rust-e043f006ccff3ee6"; "bare")]
-    #[test_case(&["clippy"], None, &[], false => "rust-e7e86fae36771978"; "a component")]
-    #[test_case(&[], Some(ARM), &[], false => "rust-b1d843c12e25351a"; "a target")]
-    #[test_case(&[], None, &["libssl-dev"], false => "rust-2dd30cdede74cd52"; "a package")]
-    #[test_case(&[], None, &[], true => "rust-5b44663eaefd22c2"; "bitrepro")]
+    #[test_case(&[], None, &[], false => "rust-9ef82522f11b51bd"; "bare")]
+    #[test_case(&["clippy"], None, &[], false => "rust-da9cad249af8ee61"; "a component")]
+    #[test_case(&[], Some(ARM), &[], false => "rust-5781dc5d5b2a2764"; "a target")]
+    #[test_case(&[], None, &["libssl-dev"], false => "rust-b0bdbe4e99414bd3"; "a package")]
+    #[test_case(&[], None, &[], true => "rust-122f32c4a5060ae9"; "bitrepro")]
     fn stage(components: &[&str], target: Option<&str>, apt: &[&str], bitrepro: bool) -> String {
         let toolchain = Pinned::parse("1.99.0-x86_64-unknown-linux-gnu").unwrap();
         let image = ImageUri::std("debian:trixie-slim");
@@ -509,7 +520,7 @@ mod same_ingredients_same_name {
         RustBaseSpec::new(&toolchain, &image, &owned(components), target, &add, bitrepro)
             .make_block()
             .unwrap()
-            .stage
+            .stage()
             .to_string()
     }
 }

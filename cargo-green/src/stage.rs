@@ -18,11 +18,11 @@ pub(crate) mod bona_fide_bases {
     };
 
     /// On and for `x86_64-unknown-linux-gnu`
-    pub(crate) const X86_64: &str = "rust-e043f006ccff3ee6";
+    pub(crate) const X86_64: &str = "rust-9ef82522f11b51bd";
     /// On and for `aarch64-unknown-linux-gnu`
-    const AARCH64: &str = "rust-a93f0507c17f3731";
+    const AARCH64: &str = "rust-805b56a6844d039c";
     /// On `x86_64-unknown-linux-gnu` for `armv7-unknown-linux-musleabihf`
-    const ARMV7_MUSL: &str = "rust-54680a334cfe3e23";
+    const ARMV7_MUSL: &str = "rust-cdc4d39a0afaa5a9";
 
     #[test_case("x86_64", None => X86_64; "x86_64")]
     #[test_case("aarch64", None => AARCH64; "aarch64")]
@@ -31,7 +31,7 @@ pub(crate) mod bona_fide_bases {
         let toolchain = format!("1.99.0-{arch}-unknown-linux-gnu");
         let toolchain = Pinned::parse(&toolchain).unwrap();
         let spec = RustBaseSpec::new(&toolchain, &BASE_IMAGE, &[], target, &Add::default(), false);
-        spec.make_block().unwrap().stage.to_string()
+        spec.make_block().unwrap().stage().to_string()
     }
 }
 

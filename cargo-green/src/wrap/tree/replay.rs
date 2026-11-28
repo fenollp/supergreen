@@ -16,8 +16,8 @@ use std::{
 
 use regex::Regex;
 
-use super::{Host, Tree, checker::shell_words, exec_build_script, stage, wrap_rustc};
-use crate::{stage::Stage, wrap::fmap_env};
+use super::{Host, Tree, checker::shell_words, exec_build_script, fake_base, stage, wrap_rustc};
+use crate::wrap::fmap_env;
 
 const RUSTUP_HOME: &str = "/home/u/.rustup";
 
@@ -322,8 +322,7 @@ fn replay(r: Recipe) {
         // Built from whichever base the recipe says it was
         let head = r.expected.get(&name).and_then(|block| block.strip_prefix("FROM "));
         if let Some((base, _)) = head.and_then(|head| head.split_once(" AS ")) {
-            t.rust_base.stage = Stage::new(base).unwrap();
-            t.rust_base.script = format!("FROM docker.io/library/rust:1.99.0-slim AS {base}");
+            t.rust_base = fake_base(base);
         }
         let green = t.green(&vars);
         last = match call {

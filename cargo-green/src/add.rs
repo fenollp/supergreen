@@ -1,6 +1,12 @@
 use serde::{Deserialize, Serialize};
 
-use crate::build::SOURCE_DATE_EPOCH;
+use crate::{
+    build::SOURCE_DATE_EPOCH,
+    stage::{Script, Stage},
+};
+
+// TODO: pin major + lock by pulling
+const XX: &str = "docker.io/tonistiigi/xx:1.6.1@sha256:923441d7c25f1e2eb5789f82d987693c47b8ed987c4ab3b075d6ed2b5d6779a3";
 
 #[derive(Debug, Serialize, Deserialize, Default, PartialEq, Eq)]
 #[serde(default)]
@@ -37,6 +43,14 @@ impl Add {
         Self { apk, apt }
     }
 
+    /// The stage [`Self::as_block`] installs packages with, if there are any to install
+    #[must_use]
+    pub(crate) fn xx(&self) -> Option<Script> {
+        let stage = Stage::new("xx").expect("PROOF: a valid name");
+        let script = format!("FROM --platform=$BUILDPLATFORM {XX} AS {stage}");
+        (!self.is_empty()).then_some(Script { stage, script })
+    }
+
     // TODO: finer package installs per os/distro
     pub(crate) fn as_block(&self, last: &str, bitrepro: bool) -> String {
         if self.is_empty() {
@@ -44,13 +58,9 @@ impl Add {
             return block;
         }
 
-        // TODO: pin major + lock by pulling
-        const XX: &str = "docker.io/tonistiigi/xx:1.6.1@sha256:923441d7c25f1e2eb5789f82d987693c47b8ed987c4ab3b075d6ed2b5d6779a3";
-
         // NOTE: `ARG TARGETPLATFORM` is needed by xx
         let block = format!(
             r#"
-FROM --platform=$BUILDPLATFORM {XX} AS xx
 {last}
 ARG TARGETPLATFORM
 RUN \
