@@ -1,21 +1,15 @@
-//! Which network the `RUN`s calling `rustc` and build scripts get: none, but for the dependencies
-//! granted it.
+//! A way to override the default "no network access" setting, per crate.
 //!
-//! This is set on each `RUN` and never with the runner's `--network` flag:
-//! * BuildKit hashes the whole exec operation, network mode included, into a step's cache key.
-//!   So `RUN --network=none` and `RUN` don't share results.
-//! * `RUN --network=none` does share them with a plain `RUN` of a `--network=none` build.
-//! * `RUN --network=default` can't undo a build-wide `--network=none`, so that flag is never set.
-//!
-//! The `RUN`s of base stages (installing the toolchain and OS packages) keep the default network.
+//! NOTE the BuildKit runner makes "does RUN have net access?" part of its cache key,
+//! ie. `RUN --network=none` and `RUN` don't share results.
 
-use std::{collections::BTreeMap, fmt};
+use std::mem;
 
-use anyhow::{Result, bail};
-use semver::Version;
+use anyhow::Result;
 use serde::{Deserialize, Serialize};
 
-use crate::pkg_exprs::{self, PkgExpr};
+use super::{Dep, Deps, pkg_exprs};
+use crate::green::Green;
 
 /// Ordered by how much is granted. Written in TOML as `network = true` or `false`.
 #[derive(Debug, Copy, Clone, Default, Serialize, Deserialize, Eq, PartialEq, Ord, PartialOrd)]
@@ -34,14 +28,13 @@ impl From<bool> for Network {
 
 impl From<Network> for bool {
     fn from(network: Network) -> Self {
-        network == Network::Default
+        matches!(network, Network::Default)
     }
 }
 
 impl Network {
     /// What follows `RUN`
-    #[must_use]
-    pub(crate) fn run_flag(self) -> &'static str {
+    fn run_flag(self) -> &'static str {
         match self {
             Self::None => " --network=none",
             Self::Default => "",
@@ -49,91 +42,58 @@ impl Network {
     }
 }
 
-/// `[package.metadata.green.deps]`: settings of dependencies, by [`pkg_exprs`].
-#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
-#[serde(try_from = "BTreeMap<PkgExpr, Dep>")]
-pub(crate) struct Deps(BTreeMap<PkgExpr, Dep>);
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
-#[serde(deny_unknown_fields)]
-struct Dep {
-    network: Network,
-}
-
-impl TryFrom<BTreeMap<PkgExpr, Dep>> for Deps {
-    type Error = anyhow::Error;
-
-    fn try_from(settings: BTreeMap<PkgExpr, Dep>) -> Result<Self> {
-        Self::checked(settings, "Dependency settings")
-    }
-}
-
 impl Deps {
-    /// Fails on requirements some version matches both: neither would win.
-    fn checked(settings: BTreeMap<PkgExpr, Dep>, origin: &str) -> Result<Self> {
-        let mut exprs = settings.keys();
-        while let Some(a) = exprs.next() {
-            if let Some(b) = exprs.clone().find(|b| a.overlaps(b)) {
-                let (a, b) = (a.to_string(), b.to_string());
-                bail!("{origin} has overlapping expressions: {a:?} and {b:?}")
-            }
-        }
-        Ok(Self(settings))
+    /// Query what is granted.
+    fn network(&self, name: &str, version: &str) -> Network {
+        self.setting(name, version, |dep| dep.network).unwrap_or_default()
     }
 
-    #[must_use]
-    pub(crate) fn is_empty(&self) -> bool {
-        self.0.is_empty()
-    }
-
-    /// What `name@version` is granted: by the most specific of the expressions about it.
-    #[must_use]
-    pub(crate) fn network(&self, name: &str, version: &str) -> Network {
-        let version = Version::parse(version).ok();
-        self.0
-            .iter()
-            .filter(|(expr, _)| match &version {
-                Some(version) => expr.is_about(name, version),
-                None => expr.name == name && expr.versions.is_none(),
-            })
-            .max_by_key(|(expr, _)| expr.specificity())
-            .map(|(_, dep)| dep.network)
-            .unwrap_or_default()
-    }
-
-    /// What each setting is about, granting or not.
-    #[must_use]
-    pub(crate) fn exprs(&self) -> Vec<PkgExpr> {
-        self.0.keys().cloned().collect()
-    }
-
-    /// Grants what each of the [`pkg_exprs`] listed is about.
-    pub(crate) fn parse(val: &str, origin: &str) -> Result<Self> {
+    pub(crate) fn set_network(&mut self, val: &str, origin: &str) -> Result<()> {
         let exprs = pkg_exprs::parse_list(val, origin)?;
-        let granted = exprs.into_iter().map(|expr| (expr, Dep { network: Network::Default }));
-        Self::checked(granted.collect(), origin)
+        let mut settings = mem::take(&mut self.0);
+        settings.values_mut().for_each(|dep| dep.network = None);
+        for expr in exprs {
+            settings.entry(expr).or_default().network = Some(Network::Default);
+        }
+        settings.retain(|_, dep| *dep != Dep::default());
+        *self = Self::checked(settings, origin)?;
+        Ok(())
+    }
+
+    /// As [`Deps::set_network`] reads them. Grants only: what isn't granted isn't listed.
+    #[must_use]
+    pub(crate) fn network_list(&self) -> String {
+        pkg_exprs::to_list(
+            &self
+                .0
+                .iter()
+                .filter_map(|(expr, dep)| (dep.network == Some(Network::Default)).then_some(expr))
+                .cloned()
+                .collect::<Vec<_>>(),
+        )
     }
 }
 
-/// As [`Deps::parse`] reads them. Grants only: what isn't granted isn't listed.
-impl fmt::Display for Deps {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let exprs: Vec<_> = self
-            .0
-            .iter()
-            .filter(|(_, dep)| dep.network == Network::Default)
-            .map(|(expr, _)| expr.clone())
-            .collect();
-        write!(f, "{}", pkg_exprs::to_list(&exprs))
+impl Green {
+    /// What follows the `RUN` calling `rustc` or the build script of this package.
+    #[must_use]
+    pub(crate) fn run_network_flag(&self, pkg_name: &str) -> &'static str {
+        self.deps.network(pkg_name, &self.cargo_env().pkg_version).run_flag()
     }
 }
 
 #[cfg(test)]
 mod who_gets_to_phone_home {
+    use anyhow::Result;
     use test_case::test_case;
 
-    use super::{Deps, Network};
-    use crate::pkg_exprs;
+    use super::{Deps, Network, pkg_exprs};
+
+    fn from_env(val: &str) -> Result<Deps> {
+        let mut deps = Deps::default();
+        deps.set_network(val, "$VAR")?;
+        Ok(deps)
+    }
 
     fn deps() -> Deps {
         toml::from_str(
@@ -170,6 +130,7 @@ network = true
     #[test_case("zipsign-api", "0.1.4", Network::None; "an older one")]
     #[test_case("zipsign-api", "0.2.0", Network::None; "an incompatible one")]
     #[test_case("something_else", "0.11.0", Network::Default; "within the range")]
+    #[test_case("something_else", "0.42.0", Network::Default; "also within the range")]
     #[test_case("something_else", "0.10.0", Network::None; "below the range")]
     #[test_case("something_else", "1.0.0", Network::None; "above the range")]
     #[test_case("mixed", "1.0.0", Network::Default; "by name")]
@@ -199,29 +160,38 @@ network = true
     #[test]
     fn env_values() {
         let val = "openssl-sys;zipsign-api@0.1.5;something_else:>=0.11, <1;mixed@3";
-        let deps = Deps::parse(val, "$VAR").unwrap();
+        let deps = from_env(val).unwrap();
         assert_eq!(deps.network("openssl-sys", "0.9.1"), Network::Default);
         assert_eq!(deps.network("zipsign-api", "0.1.5"), Network::Default);
         assert_eq!(deps.network("something_else", "0.11.2"), Network::Default);
         assert_eq!(deps.network("something_else", "0.10.0"), Network::None);
         assert_eq!(deps.network("mixed", "3.0.0"), Network::Default);
         assert_eq!(
-            deps.to_string(),
+            deps.network_list(),
             "mixed@3;openssl-sys;something_else:>=0.11, <1;zipsign-api@0.1.5"
         );
-        assert_eq!(Deps::parse(&deps.to_string(), "$VAR").unwrap(), deps);
+        assert_eq!(from_env(&deps.network_list()).unwrap(), deps);
+    }
+
+    #[test]
+    fn env_replaces_what_toml_says() {
+        let mut deps = deps();
+        deps.set_network("openssl", "$VAR").unwrap();
+        assert_eq!(deps.network("openssl", "0.9.1"), Network::Default);
+        assert_eq!(deps.network("openssl-sys", "0.9.1"), Network::None);
+        assert_eq!(deps.network_list(), "openssl");
     }
 
     #[test]
     fn overlapping_env_values() {
-        let err = Deps::parse("a:>=1.5;a:1.2", "$VAR").unwrap_err().to_string();
+        let err = from_env("a:>=1.5;a:1.2").unwrap_err().to_string();
         assert_eq!(err, r#"$VAR has overlapping expressions: "a:1.2" and "a:>=1.5""#);
-        Deps::parse("a:>=1, <1.5;a:>=1.5;a@1.7;a;b:>=1", "$VAR").unwrap();
+        from_env("a:>=1, <1.5;a:>=1.5;a@1.7;a;b:>=1").unwrap();
     }
 
     #[test]
     fn bad_env_values() {
-        let err = Deps::parse("a,b", "$VAR").unwrap_err().to_string();
+        let err = from_env("a,b").unwrap_err().to_string();
         assert!(err.starts_with("$VAR "), "{err}");
     }
 

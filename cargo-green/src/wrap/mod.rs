@@ -116,7 +116,7 @@ pub(crate) struct CrateData {
     /// Unset when executing buildrs (always set when building)
     crate_name: Option<String>,
     pkg_name: String,
-    pkg_version: String,
+    pub(crate) pkg_version: String,
     pkg_manifest_dir: Utf8PathBuf,
 }
 

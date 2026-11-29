@@ -25,7 +25,7 @@
 use std::{collections::BTreeSet, fmt};
 
 use anyhow::{Result, anyhow, bail};
-use semver::{Comparator, Op, Version, VersionReq};
+use semver::{Comparator as SemVerCmp, Op as SemVerOp, Version as SemVer, VersionReq as SemVerReq};
 use serde::{Deserialize, Serialize};
 use unicode_ident::{is_xid_continue, is_xid_start};
 
@@ -33,37 +33,37 @@ const SEPARATOR: char = ';';
 const VERSION: char = '@';
 const REQUIREMENT: char = ':';
 
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord)]
-#[serde(try_from = "String", into = "String")]
-pub(crate) struct PkgExpr {
-    pub(crate) name: String,
-    pub(crate) versions: Option<Versions>,
-}
-
 /// As written, for [`PkgExpr`] to be written back the same way.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
-pub(crate) enum Versions {
+pub(crate) enum Expr {
     /// `@version`
     Exactly(String),
     /// `:requirement`
     Matching(String),
 }
 
-impl Versions {
-    fn requirement(&self) -> Result<VersionReq> {
+impl Expr {
+    fn requirement(&self) -> Result<SemVerReq> {
         Ok(match self {
-            Self::Exactly(version) => VersionReq::parse(&format!("={version}"))?,
-            Self::Matching(req) => VersionReq::parse(req)?,
+            Self::Exactly(version) => SemVerReq::parse(&format!("={version}"))?,
+            Self::Matching(req) => SemVerReq::parse(req)?,
         })
     }
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord)]
+#[serde(try_from = "String", into = "String")]
+pub(crate) struct PkgExpr {
+    pub(crate) name: String,
+    pub(crate) expr: Option<Expr>,
+}
+
 impl fmt::Display for PkgExpr {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let Self { name, versions } = self;
-        match versions {
-            Some(Versions::Exactly(version)) => write!(f, "{name}{VERSION}{version}"),
-            Some(Versions::Matching(req)) => write!(f, "{name}{REQUIREMENT}{req}"),
+        let Self { name, expr } = self;
+        match expr {
+            Some(Expr::Exactly(ver)) => write!(f, "{name}{VERSION}{ver}"),
+            Some(Expr::Matching(req)) => write!(f, "{name}{REQUIREMENT}{req}"),
             None => write!(f, "{name}"),
         }
     }
@@ -91,80 +91,67 @@ impl PkgExpr {
             bail!("{origin} {expr:?} is not a package name")
         }
         let mut chars = rest.chars();
-        let versions = match chars.next() {
+        let expr = match chars.next() {
             None => None,
-            Some(separator) => {
+            Some(sep) => {
                 let rest = chars.as_str();
-                let spelled = spelling(name, separator, rest)
+                let spelled = spelling(name, sep, rest)
                     .map_err(|e| anyhow!("{origin} {expr:?} is not valid: {e}"))?;
                 if spelled != expr {
-                    // The one rewrite changing what's matched: only requirements leave pre-releases out
-                    let but = if spelled == name {
-                        format!(": mind that it also covers pre-releases, which {expr:?} doesn't")
-                    } else {
-                        String::new()
-                    };
-                    bail!("{origin} {expr:?} is to be written {spelled:?}{but}")
+                    bail!("{origin} {expr:?} is to be written {spelled:?}")
                 }
-                Some(match separator {
-                    VERSION => Versions::Exactly(rest.to_owned()),
-                    _ => Versions::Matching(rest.to_owned()),
-                })
+                let variant = if sep == VERSION { Expr::Exactly } else { Expr::Matching };
+                Some(variant(rest.to_owned()))
             }
         };
-        Ok(Self { name: name.to_owned(), versions })
+        Ok(Self { name: name.to_owned(), expr })
     }
 
     #[must_use]
-    pub(crate) fn is_about(&self, name: &str, version: &Version) -> bool {
+    pub(crate) fn is_about(&self, name: &str, version: &SemVer) -> bool {
         self.name == name
             && self
-                .versions
+                .expr
                 .as_ref()
-                .is_none_or(|versions| versions.requirement().is_ok_and(|req| req.matches(version)))
+                .is_none_or(|exprs| exprs.requirement().is_ok_and(|req| req.matches(version)))
     }
 
-    /// Ranks expressions about a same version: any version, then those matching a requirement, then
-    /// those at a version, the more precise the better.
+    /// Ranks expressions the more precise the better
     #[must_use]
     pub(crate) fn specificity(&self) -> usize {
-        match &self.versions {
+        match &self.expr {
             None => 0,
-            Some(Versions::Matching(_)) => 1,
-            Some(Versions::Exactly(version)) => {
+            Some(Expr::Matching(_)) => 1,
+            Some(Expr::Exactly(version)) => {
                 1 + version.split(['-', '+']).next().unwrap_or_default().split('.').count()
             }
         }
     }
 
-    /// Whether these are requirements that some version of a same package matches both.
+    /// Whether requirements match more than once
     #[must_use]
     pub(crate) fn overlaps(&self, other: &Self) -> bool {
-        let (Some(Versions::Matching(a)), Some(Versions::Matching(b))) =
-            (&self.versions, &other.versions)
-        else {
-            return false;
-        };
-        let (Ok(a), Ok(b)) = (VersionReq::parse(a), VersionReq::parse(b)) else { return false };
-        // Whatever both match, some edge of either is in there
-        self.name == other.name
-            && a.comparators
-                .iter()
-                .chain(&b.comparators)
-                .flat_map(edges)
-                .chain([Version::new(0, 0, 0)])
-                .any(|version| a.matches(&version) && b.matches(&version))
+        let true = self.name == other.name else { return false };
+        let Some(Expr::Matching(a)) = &self.expr else { return false };
+        let Some(Expr::Matching(b)) = &other.expr else { return false };
+        let (Ok(a), Ok(b)) = (SemVerReq::parse(a), SemVerReq::parse(b)) else { return false };
+        a.comparators
+            .iter()
+            .chain(&b.comparators)
+            .flat_map(edges)
+            .chain([SemVer::new(0, 0, 0)])
+            .any(|semver| a.matches(&semver) && b.matches(&semver))
     }
 }
 
 type Triple = (u64, u64, u64);
 
-fn first_of(Comparator { major, minor, patch, .. }: &Comparator) -> Triple {
+fn first_of(SemVerCmp { major, minor, patch, .. }: &SemVerCmp) -> Triple {
     (*major, minor.unwrap_or(0), patch.unwrap_or(0))
 }
 
 /// The first version past those the (maybe partial) version of this comparator names.
-fn past(Comparator { major, minor, patch, .. }: &Comparator) -> Triple {
+fn past(SemVerCmp { major, minor, patch, .. }: &SemVerCmp) -> Triple {
     match (minor, patch) {
         (Some(minor), Some(patch)) => (*major, *minor, patch.saturating_add(1)),
         (Some(minor), None) => (*major, minor.saturating_add(1), 0),
@@ -172,17 +159,17 @@ fn past(Comparator { major, minor, patch, .. }: &Comparator) -> Triple {
     }
 }
 
-fn edges(comparator: &Comparator) -> Vec<Version> {
+fn edges(comparator: &SemVerCmp) -> Vec<SemVer> {
     let (major, minor, patch) = first_of(comparator);
-    let mut edges = vec![Version::new(major, minor, patch)];
+    let mut edges = vec![SemVer::new(major, minor, patch)];
     let (major_, minor_, patch_) = past(comparator);
-    edges.push(Version::new(major_, minor_, patch_));
+    edges.push(SemVer::new(major_, minor_, patch_));
     if !comparator.pre.is_empty() {
         let pre = comparator.pre.as_str();
         edges.extend(
             [pre.to_owned(), format!("{pre}.0"), "0".to_owned()]
                 .iter()
-                .filter_map(|pre| Version::parse(&format!("{major}.{minor}.{patch}-{pre}")).ok()),
+                .filter_map(|pre| SemVer::parse(&format!("{major}.{minor}.{patch}-{pre}")).ok()),
         );
     }
     edges
@@ -190,21 +177,21 @@ fn edges(comparator: &Comparator) -> Vec<Version> {
 
 /// The releases a requirement matches: from the first version, up to but excluding the second.
 /// Only for requirements without pre-releases.
-fn bounds(req: &VersionReq) -> Result<(Triple, Option<Triple>)> {
+fn bounds(req: &SemVerReq) -> Result<(Triple, Option<Triple>)> {
     let (mut from, mut to) = ((0, 0, 0), None::<Triple>);
     for c in &req.comparators {
         let (first, past) = (first_of(c), past(c));
         let (lower, upper) = match c.op {
-            Op::Exact | Op::Wildcard => (Some(first), Some(past)),
-            Op::Greater => (Some(past), None),
-            Op::GreaterEq => (Some(first), None),
-            Op::Less => (None, Some(first)),
-            Op::LessEq => (None, Some(past)),
-            Op::Tilde if c.minor.is_some() => {
+            SemVerOp::Exact | SemVerOp::Wildcard => (Some(first), Some(past)),
+            SemVerOp::Greater => (Some(past), None),
+            SemVerOp::GreaterEq => (Some(first), None),
+            SemVerOp::Less => (None, Some(first)),
+            SemVerOp::LessEq => (None, Some(past)),
+            SemVerOp::Tilde if c.minor.is_some() => {
                 (Some(first), Some((c.major, first.1.saturating_add(1), 0)))
             }
-            Op::Tilde => (Some(first), Some(past)),
-            Op::Caret => {
+            SemVerOp::Tilde => (Some(first), Some(past)),
+            SemVerOp::Caret => {
                 let upper = match (c.major, c.minor, c.patch) {
                     (0, Some(0), Some(_)) => past,
                     (0, Some(minor), _) => (0, minor.saturating_add(1), 0),
@@ -220,7 +207,7 @@ fn bounds(req: &VersionReq) -> Result<(Triple, Option<Triple>)> {
     Ok((from, to))
 }
 
-/// The one way to write what `name` followed by `separator` then `rest` is about.
+/// Canonicalize an expr
 fn spelling(name: &str, separator: char, rest: &str) -> Result<String> {
     // Digits and dots, but for pre-release and build metadata: no operators, no wildcards
     let core = rest.split(['-', '+']).next().unwrap_or_default();
@@ -228,24 +215,23 @@ fn spelling(name: &str, separator: char, rest: &str) -> Result<String> {
         && !core.is_empty()
         && core.chars().all(|c| c.is_ascii_digit() || c == '.')
     {
-        VersionReq::parse(&format!("={rest}"))?;
+        SemVerReq::parse(&format!("={rest}"))?;
         // Requirements ignore build metadata
         let version = rest.split('+').next().unwrap_or_default();
         return Ok(format!("{name}{VERSION}{version}"));
     }
-    let req = VersionReq::parse(rest)?;
+    let req = SemVerReq::parse(rest)?;
 
     // Pre-releases only match requirements naming them: don't reason about these, only tidy up
     if req.comparators.iter().any(|c| !c.pre.is_empty()) {
-        if let [c @ Comparator { op: Op::Exact, minor: Some(minor), patch: Some(patch), .. }] =
-            &*req.comparators
+        if let [c @ SemVerCmp { op: SemVerOp::Exact, minor: Some(minor), patch: Some(patch), .. }] =
+            req.comparators.as_slice()
         {
-            let Comparator { major, pre, .. } = c;
+            let SemVerCmp { major, pre, .. } = c;
             return Ok(format!("{name}{VERSION}{major}.{minor}.{patch}-{pre}"));
         }
-        let comparators: Vec<_> =
-            req.comparators.iter().map(|c| c.to_string().replace('^', "")).collect();
-        return Ok(format!("{name}{REQUIREMENT}{}", comparators.join(", ")));
+        let comparators = req.comparators.iter().map(|c| c.to_string().replace('^', ""));
+        return Ok(format!("{name}{REQUIREMENT}{}", comparators.collect::<Vec<_>>().join(", ")));
     }
 
     let (from, to) = bounds(&req)?;
@@ -261,7 +247,7 @@ fn spelling(name: &str, separator: char, rest: &str) -> Result<String> {
         [format!("{major}"), format!("{major}.{minor}"), format!("{major}.{minor}.{patch}")];
     for (operator, prefix) in [("=", "@"), ("^", ":"), ("~", ":~")] {
         for partial in &partials {
-            if bounds(&VersionReq::parse(&format!("{operator}{partial}"))?)? == (from, to) {
+            if bounds(&SemVerReq::parse(&format!("{operator}{partial}"))?)? == (from, to) {
                 return Ok(format!("{name}{prefix}{partial}"));
             }
         }
@@ -282,9 +268,9 @@ fn spelling(name: &str, separator: char, rest: &str) -> Result<String> {
 #[must_use]
 pub(crate) fn unmatched(
     mut exprs: Vec<PkgExpr>,
-    packages: &BTreeSet<(String, Version)>,
+    packages: &BTreeSet<(String, SemVer)>,
 ) -> Vec<PkgExpr> {
-    exprs.retain(|expr| !packages.iter().any(|(name, version)| expr.is_about(name, version)));
+    exprs.retain(|expr| !packages.iter().any(|(name, semver)| expr.is_about(name, semver)));
     exprs
 }
 
@@ -321,27 +307,27 @@ pub(crate) fn to_list(exprs: &[PkgExpr]) -> String {
 mod which_ones {
     use std::collections::{BTreeMap, BTreeSet};
 
-    use semver::{Version, VersionReq};
+    use semver::{Version as SemVer, VersionReq as SemVerReq};
     use test_case::test_case;
 
-    use super::{PkgExpr, Versions, is_pkg_name, parse_list, spelling, to_list, unmatched};
+    use super::{Expr, PkgExpr, is_pkg_name, parse_list, spelling, to_list, unmatched};
 
     #[test]
     fn lists_round_trip() {
         let val = "openssl-sys;zipsign-api@0.1.5;something_else:>=0.11, <1;mixed:~3.1.4";
-        let exprs = parse_list(val, "$VAR").unwrap();
-        let expr = |name: &str, versions| PkgExpr { name: name.to_owned(), versions };
-        let matching = |req: &str| Some(Versions::Matching(req.to_owned()));
+        let expr = parse_list(val, "$VAR").unwrap();
+        let mk = |name: &str, expr| PkgExpr { name: name.to_owned(), expr };
+        let matching = |req: &str| Some(Expr::Matching(req.to_owned()));
         assert_eq!(
-            exprs,
+            expr,
             [
-                expr("openssl-sys", None),
-                expr("zipsign-api", Some(Versions::Exactly("0.1.5".to_owned()))),
-                expr("something_else", matching(">=0.11, <1")),
-                expr("mixed", matching("~3.1.4")),
+                mk("openssl-sys", None),
+                mk("zipsign-api", Some(Expr::Exactly("0.1.5".to_owned()))),
+                mk("something_else", matching(">=0.11, <1")),
+                mk("mixed", matching("~3.1.4")),
             ]
         );
-        assert_eq!(to_list(&exprs), val);
+        assert_eq!(to_list(&expr), val);
     }
 
     #[test_case("serde"; "ascii")]
@@ -382,7 +368,7 @@ mod which_ones {
     #[test_case("1.0.0-a;b"; "in a pre release")]
     #[test_case("1.0.0+a;b"; "in build metadata")]
     fn requirements_never_hold_the_separator(req: &str) {
-        assert!(VersionReq::parse(req).is_err());
+        assert!(SemVerReq::parse(req).is_err());
     }
 
     #[test_case("1.4.3", &["1.4.3", "1.4.3+build"], &["1.4.2", "1.4.4", "1.5.0"]; "full")]
@@ -392,7 +378,7 @@ mod which_ones {
     #[test_case("1.0.0-alpha.1", &["1.0.0-alpha.1"], &["1.0.0-alpha.2", "1.0.0"]; "pre release")]
     fn at_a_version(version: &str, matched: &[&str], unmatched: &[&str]) {
         let expr = parse_list(&format!("a@{version}"), "$VAR").unwrap().remove(0);
-        let matches = |version: &&str| expr.is_about("a", &Version::parse(version).unwrap());
+        let matches = |version: &&str| expr.is_about("a", &SemVer::parse(version).unwrap());
         for version in matched {
             assert!(matches(version), "@{version} must match");
         }
@@ -433,11 +419,10 @@ mod which_ones {
     #[test_case("a@*"; "any after at")]
     fn to_be_written_as_the_name(expr: &str) {
         let err = parse_list(expr, "$VAR").unwrap_err().to_string();
-        let but = format!("mind that it also covers pre-releases, which {expr:?} doesn't");
-        assert_eq!(err, format!("$VAR {expr:?} is to be written \"a\": {but}"));
-        let pre = Version::parse("1.0.0-alpha").unwrap();
+        assert_eq!(err, format!("$VAR {expr:?} is to be written \"a\""));
+        let pre = SemVer::parse("1.0.0-alpha").unwrap();
         assert!(parse_list("a", "$VAR").unwrap()[0].is_about("a", &pre));
-        assert!(!VersionReq::STAR.matches(&pre));
+        assert!(!SemVerReq::STAR.matches(&pre));
     }
 
     /// Requirements of one and two comparators, over a few versions.
@@ -459,17 +444,17 @@ mod which_ones {
         let pairs = singles
             .iter()
             .flat_map(|a| singles.iter().map(move |b| format!("{a}, {b}")))
-            .filter(|pair| VersionReq::parse(pair).is_ok())
+            .filter(|pair| SemVerReq::parse(pair).is_ok())
             .collect();
         (singles, pairs)
     }
 
     fn matched(req: &str) -> Vec<bool> {
-        let req = VersionReq::parse(req).unwrap();
+        let req = SemVerReq::parse(req).unwrap();
         let mut matched = vec![];
         for major in 0..5 {
             for minor in 0..5 {
-                matched.extend((0..5).map(|patch| req.matches(&Version::new(major, minor, patch))));
+                matched.extend((0..5).map(|patch| req.matches(&SemVer::new(major, minor, patch))));
             }
         }
         matched
@@ -487,8 +472,7 @@ mod which_ones {
             };
             let known = spellings.entry(versions.clone()).or_insert_with(|| {
                 let expr = parse_list(&spelled, "$VAR").unwrap().remove(0);
-                let requirement =
-                    expr.versions.map_or(VersionReq::STAR, |v| v.requirement().unwrap());
+                let requirement = expr.expr.map_or(SemVerReq::STAR, |v| v.requirement().unwrap());
                 assert_eq!(matched(&requirement.to_string()), versions, "{req:?} as {spelled:?}");
                 spelled.clone()
             });
@@ -496,17 +480,17 @@ mod which_ones {
         }
     }
 
+    fn matching(spec: &str) -> PkgExpr {
+        PkgExpr { name: "a".to_owned(), expr: Some(Expr::Matching(spec.to_owned())) }
+    }
+
     #[test]
     fn overlapping_requirements() {
         let (singles, _) = requirements();
-        let expr = |req: &String| PkgExpr {
-            name: "a".to_owned(),
-            versions: Some(Versions::Matching(req.clone())),
-        };
         for a in &singles {
             for b in &singles {
                 let both = matched(a).iter().zip(matched(b)).any(|(a, b)| *a && b);
-                assert_eq!(expr(a).overlaps(&expr(b)), both, "{a:?} and {b:?}");
+                assert_eq!(matching(a).overlaps(&matching(b)), both, "{a:?} and {b:?}");
             }
         }
     }
@@ -516,19 +500,15 @@ mod which_ones {
     #[test_case(">=1.0.0-beta, <1.0.0", "<=1.0.0-alpha, >=1.0.0-0", false; "apart")]
     #[test_case("<1.0.0-beta, >=1.0.0-0", "<1.0.0-alpha, >=1.0.0-0", true; "lowest")]
     fn overlapping_pre_releases(a: &str, b: &str, overlap: bool) {
-        let expr = |req: &str| PkgExpr {
-            name: "a".to_owned(),
-            versions: Some(Versions::Matching(req.to_owned())),
-        };
-        assert_eq!(expr(a).overlaps(&expr(b)), overlap);
-        assert_eq!(expr(b).overlaps(&expr(a)), overlap);
+        assert_eq!(matching(a).overlaps(&matching(b)), overlap);
+        assert_eq!(matching(b).overlaps(&matching(a)), overlap);
     }
 
     #[test]
     fn all_that_match_nothing() {
         let packages = BTreeSet::from(
             [("a", "1.2.0"), ("a", "2.0.0"), ("b", "0.1.0")]
-                .map(|(name, version)| (name.to_owned(), Version::parse(version).unwrap())),
+                .map(|(name, version)| (name.to_owned(), SemVer::parse(version).unwrap())),
         );
         let exprs = parse_list("a;a@1;a@2.0.0;a@3;b@0.1;b@0.2;c;c@1", "$VAR").unwrap();
         assert_eq!(to_list(&unmatched(exprs, &packages)), "a@3;b@0.2;c;c@1");
@@ -559,9 +539,7 @@ mod which_ones {
     #[test_case("1.0.0", &["1.0.0+21AF26D3"], &[]; "build metadata")]
     fn means_what_it_does_to_cargo(req: &str, matched: &[&str], unmatched: &[&str]) {
         // Whatever its spelling, accepted or not
-        let versions = Some(Versions::Matching(req.to_owned()));
-        let expr = PkgExpr { name: "a".to_owned(), versions };
-        let matches = |version: &&str| expr.is_about("a", &Version::parse(version).unwrap());
+        let matches = |sv| matching(req).is_about("a", &SemVer::parse(sv).unwrap());
         for version in matched {
             assert!(matches(version), "{req:?} must match {version}");
         }

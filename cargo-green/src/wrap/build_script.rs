@@ -170,8 +170,7 @@ async fn do_exec(
     };
 
     let exe = green.paths.rewrite_target_dir(&exe);
-    let network = green.deps.network(pkg_name, &green.cargo_env().pkg_version);
-    run_block.push_str(&format!("RUN{} \\\n", network.run_flag()));
+    run_block.push_str(&format!("RUN{} \\\n", green.run_network_flag(pkg_name)));
     run_block.push_str(&format!(
         "  --mount=from={previous_out_stage},source={previous_out_dst},dst={exe} \\\n"
     ));
