@@ -74,8 +74,12 @@ fn render_reproducer(contexts: &BTreeSet<BuildContext>, call: &str, envs: &str) 
     buf
 }
 
+/// Ends a final path whose Containerfile the builder rejects: see [`crate::md::Compacted`].
+const TOO_BIG: &str = "# Not portable: too big for the builder (BuildKit's 16 MiB limits) as is. \
+Only buildable compacted, along with results cached on the host that wrote this.";
+
 #[must_use]
-fn render_trailing_stage(md: Option<&str>, final_stage: &str) -> String {
+fn render_trailing_stage(md: Option<&str>, final_stage: &str, too_big: bool) -> String {
     let mut buf = String::new();
     if let Some(md) = md {
         buf.push('\n');
@@ -85,6 +89,11 @@ fn render_trailing_stage(md: Option<&str>, final_stage: &str) -> String {
     }
     buf.push('\n');
     buf.push_str(final_stage);
+    if too_big {
+        buf.push('\n');
+        buf.push_str(TOO_BIG);
+        buf.push('\n');
+    }
     buf
 }
 
@@ -135,6 +144,7 @@ impl Green {
         &self,
         md_path: &Utf8Path,
         final_stage: String,
+        too_big: bool,
     ) -> Result<()> {
         let Some(path) = self.should_write_final_path() else { return Ok(()) };
         info!("appending (AW) to final path {path}");
@@ -147,7 +157,8 @@ impl Green {
             })
             .transpose()?;
 
-        fs().append(path, &render_trailing_stage(md.as_deref(), &final_stage))?;
+        let trailing = render_trailing_stage(md.as_deref(), &final_stage, too_big);
+        fs().append(path, &trailing)?;
         Ok(())
     }
 }
@@ -238,7 +249,7 @@ RUN rustc --crate-name crate src/lib.rs
             green
                 .maybe_write_final_path(CONTAINERFILE.into(), &[].into(), "docker build .", "")
                 .unwrap();
-            green.maybe_append_to_final_path(MD.into(), "".into()).unwrap();
+            green.maybe_append_to_final_path(MD.into(), "".into(), false).unwrap();
 
             assert_eq!(fs.written(), [CONTAINERFILE]);
             assert_eq!(fs.read(FINAL), None);
@@ -352,6 +363,7 @@ FROM scratch
 COPY --link --from=out-0123456789abcdef /out/crate /crate
 "
                     .into(),
+                    false,
                 )
                 .unwrap();
 
@@ -372,6 +384,21 @@ COPY --link --from=out-0123456789abcdef /out/crate /crate
 
 "#]]
             );
+        });
+    }
+
+    #[test]
+    fn a_too_big_recipe_ends_saying_it_is_not_portable() {
+        with(green(&[]), async |green, fs| {
+            fs.file(MD, "this = \"0123456789abcdef\"\n");
+            green
+                .maybe_write_final_path(CONTAINERFILE.into(), &[].into(), "docker build .", "")
+                .unwrap();
+            green.maybe_append_to_final_path(MD.into(), "FROM scratch\n".into(), true).unwrap();
+
+            let written = fs.read(FINAL).unwrap();
+            let last = written.lines().last().unwrap();
+            assert!(last.starts_with("# Not portable: too big for the builder"), "{written}");
         });
     }
 }

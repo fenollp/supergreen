@@ -173,16 +173,18 @@ impl Md {
         out_dir: &Utf8Path,
     ) -> Result<Option<Compacted>> {
         let start = Instant::now();
-        let mut compacted = None;
+        let (mut compacted, mut too_big) = (None, false);
         let mut attempt = green.build_out(containerfile_path, stage, &self.contexts, out_dir).await;
         // Only then: compacting hides how dependencies were built, and takes some setup
         if let Err(ref e) = attempt.built
             && is_too_big(e)
-            && let Some(smaller) = self.compact(green, mds, containerfile_path).await?
         {
-            let (built_from, contexts) = self.build_inputs(containerfile_path, Some(&smaller));
-            attempt = green.build_out(built_from, stage, &contexts, out_dir).await;
-            compacted = Some(smaller);
+            too_big = true;
+            if let Some(smaller) = self.compact(green, mds, containerfile_path).await? {
+                let (built_from, contexts) = self.build_inputs(containerfile_path, Some(&smaller));
+                attempt = green.build_out(built_from, stage, &contexts, out_dir).await;
+                compacted = Some(smaller);
+            }
         }
         let Built {
             call,
@@ -278,7 +280,7 @@ impl Md {
         );
 
         green
-            .maybe_append_to_final_path(md_path, final_stage)
+            .maybe_append_to_final_path(md_path, final_stage, too_big)
             .map_err(|e| anyhow!("Failed finishing final path: {e}"))?;
 
         built.map(|()| compacted)
