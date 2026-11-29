@@ -188,7 +188,7 @@ impl Green {
 
         let mut green = Self::try_new(manifest, env)
             .map_err(|e| anyhow!("Failed reading {PKG} configuration: {e}"))?;
-        green.paths.cwd = root;
+        green.paths.wroot = root;
         Ok(green)
     }
 
@@ -208,12 +208,12 @@ impl Green {
 
         // Settings we compute: never from TOML (nor environment variables)
         let Self { verbose, color, paths, pool, buildx_config, builder, base, .. } = &green;
-        let Paths { cargo_home, cwd, host_target_dir, dirs, chitchat_sock } = paths;
+        let Paths { cargo_home, wroot, host_target_dir, dirs, chitchat_sock } = paths;
         for (set, name) in [
             (*verbose, "verbose"),
             (*color, "color"),
             (*cargo_home != "", "paths.cargo-home"),
-            (*cwd != "", "paths.cwd"),
+            (*wroot != "", "paths.wroot"),
             (host_target_dir.is_some(), "paths.host-target-dir"),
             (dirs.is_some(), "paths.dirs"),
             (chitchat_sock.is_some(), "paths.chitchat-sock"),
@@ -374,7 +374,7 @@ mod test_metadata {
         #[test_case::test_case("data = \"/x\"", "data")]
         #[test_case::test_case("base-image-inline = \"FROM x\"", "base-image-inline")]
         #[test_case::test_case("paths = { cargo-home = \"/x\" }", "paths.cargo-home")]
-        #[test_case::test_case("paths = { cwd = \"/x\" }", "paths.cwd")]
+        #[test_case::test_case("paths = { wroot = \"/x\" }", "paths.wroot")]
         #[test_case::test_case("paths = { host-target-dir = \"/x\" }", "paths.host-target-dir")]
         #[test_case::test_case("paths = { chitchat-sock = \"/x.sock\" }", "paths.chitchat-sock")]
         #[test_case::test_case(

@@ -171,7 +171,7 @@ mod as_stage {
     }
 
     fn describe_crate_in(index: &str, name: &str, version: &str) -> String {
-        let cwd: Utf8PathBuf = "/home/u/thecrate".into();
+        let wroot: Utf8PathBuf = "/home/u/thecrate".into();
         let cargo_home: Utf8PathBuf = "/home/u/.cargo".into();
         let manifest_dir = cargo_home.join(format!("registry/src/{index}/{name}-{version}"));
 
@@ -181,8 +181,8 @@ mod as_stage {
 
         let paths = Paths {
             cargo_home,
-            host_target_dir: Some(cwd.join("target")),
-            cwd,
+            host_target_dir: Some(wroot.join("target")),
+            wroot,
             ..Default::default()
         };
         let fut = named_stage(&paths, &manifest_dir);

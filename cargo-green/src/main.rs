@@ -310,12 +310,12 @@ async fn really_actual_main(arg0: String, mut args: env::Args, env: Vars) -> Res
             }
             Some("fetch") => {
                 let true = cmd.status().await?.success() else { return Ok(false) };
-                let lockfile = lockfile::load(&green.paths.cwd)?;
+                let lockfile = lockfile::load(&green.paths.wroot)?;
                 green.prebuild(Some(&lockfile)).await.map(|()| true)
             }
             _ => {
                 // Installs go without: see above, they also have no dependency settings
-                let lockfile = (!is_install).then(|| lockfile::load(&green.paths.cwd));
+                let lockfile = (!is_install).then(|| lockfile::load(&green.paths.wroot));
 
                 // Fail before building
                 if !green.deps.is_empty()
@@ -333,7 +333,7 @@ async fn really_actual_main(arg0: String, mut args: env::Args, env: Vars) -> Res
                     green.env(CARGO_TARGET_DIR!()),
                     cmd.as_std().get_args(),
                     &green.env,
-                    &green.paths.cwd,
+                    &green.paths.wroot,
                     is_install,
                 )?;
                 cmd.env(CARGO_TARGET_DIR!(), target_dir.as_str());

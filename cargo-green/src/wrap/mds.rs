@@ -63,9 +63,9 @@ impl Md {
 
         // Crates for testing (eg. `snapbox`) rely on $CARGO_RUSTC_CURRENT_DIR
         // (cargo support discontinued since https://github.com/rust-lang/cargo/pull/14799)
-        // to locate sources at runtime and we remapped local sources under `VIRTUAL_CWD`
+        // to locate sources at runtime and we remapped local sources under `VIRTUAL_WROOT`
         if locates_sources {
-            let (var, val) = (CARGO_RUSTC_CURRENT_DIR!(), paths.cwd.as_str());
+            let (var, val) = (CARGO_RUSTC_CURRENT_DIR!(), paths.wroot.as_str());
             if export_env!(var, val) {
                 warn!("remmapping ${var}={val:?} env");
             }
@@ -288,15 +288,15 @@ mod do_build {
         },
     };
 
-    macro_rules! CWD {
+    macro_rules! WROOT {
         ($path:literal) => {
             concat!("/home/u/wrk", $path)
         };
     }
 
-    const CONTAINERFILE: &str = CWD!("/target/debug/mycrate-3333333333333333.Dockerfile");
-    const MD: &str = CWD!("/target/debug/3333333333333333.toml");
-    const FINAL: &str = CWD!("/recipe.Dockerfile");
+    const CONTAINERFILE: &str = WROOT!("/target/debug/mycrate-3333333333333333.Dockerfile");
+    const MD: &str = WROOT!("/target/debug/3333333333333333.toml");
+    const FINAL: &str = WROOT!("/recipe.Dockerfile");
 
     fn with<P: AsRef<Utf8Path>>(
         files: impl IntoIterator<Item = P>,
@@ -316,8 +316,8 @@ FROM rust-base AS dep-n-mycrate-0.1.0
             r#final: Final { path: Some(FINAL.into()) },
             experiment: ["finalpathnonprimary".into()].into(),
             paths: Paths {
-                cwd: CWD!("").into(),
-                host_target_dir: Some(CWD!("/target").into()),
+                wroot: WROOT!("").into(),
+                host_target_dir: Some(WROOT!("/target").into()),
                 ..Default::default()
             },
             ..Default::default()
@@ -330,7 +330,7 @@ FROM rust-base AS dep-n-mycrate-0.1.0
     #[test]
     fn cargo_envs_are_set_even_empty() {
         let paths = Paths {
-            cwd: CWD!("").into(),
+            wroot: WROOT!("").into(),
             cargo_home: "/home/u/.cargo".into(),
             ..Default::default()
         };
@@ -394,7 +394,7 @@ FROM rust-base AS dep-n-mycrate-0.1.0
                 MD.into(),
                 CONTAINERFILE.into(),
                 &Stage::output(mdid),
-                CWD!("/target/debug/deps").into(),
+                WROOT!("/target/debug/deps").into(),
             )
             .await
             .unwrap();

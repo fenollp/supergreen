@@ -232,7 +232,7 @@ impl Tree {
             set_envs: self.set_envs.clone(),
             paths: Paths {
                 cargo_home: self.host.cargo_home().into(),
-                cwd: self.host.pwd().into(),
+                wroot: self.host.pwd().into(),
                 host_target_dir: Some(format!("{}/target", self.host.pwd()).into()),
                 ..Default::default()
             },

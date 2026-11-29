@@ -11,9 +11,12 @@ pub(crate) struct Paths {
     #[doc(hidden)]
     pub(crate) cargo_home: Utf8PathBuf,
 
-    /// Memoized initial $PWD
+    /// The workspace's root: where cargo runs `rustc` on local code from, `/work` in containers.
+    ///
+    /// Except for `cargo install` without `--path`: there's no local code then, and no workspace
+    /// yet: it's the dir cargo was run from.
     #[doc(hidden)]
-    pub(crate) cwd: Utf8PathBuf,
+    pub(crate) wroot: Utf8PathBuf,
 
     /// Memoized $CARGO_TARGET_DIR
     #[doc(hidden)]
@@ -42,7 +45,7 @@ impl Paths {
         let path = self.rewrite_target_dir(path);
         let path = rewrite_rustup_home(path.as_str());
         let path = self.rewrite_cargo_home(&path);
-        let path = self.rewrite_cwd_str(&path);
+        let path = self.rewrite_wroot_str(&path);
         path
     }
 
@@ -52,7 +55,7 @@ impl Paths {
         let txt = self.rewrite_target_dir_str(txt);
         let txt = rewrite_rustup_home(&txt);
         let txt = self.rewrite_cargo_home(&txt);
-        let txt = self.rewrite_cwd_str(&txt);
+        let txt = self.rewrite_wroot_str(&txt);
         txt
     }
 
@@ -61,7 +64,7 @@ impl Paths {
     pub(crate) fn un_rewrite_str(&self, txt: &str) -> String {
         let txt = self.un_rewrite_target_dir_str(txt);
         let txt = self.un_rewrite_cargo_home(&txt);
-        let txt = self.un_rewrite_cwd_str(&txt);
+        let txt = self.un_rewrite_wroot_str(&txt);
         txt
     }
 }
@@ -70,7 +73,7 @@ impl Paths {
 fn registry_dirs_names_are_kept() {
     let paths = Paths {
         cargo_home: "/h/.cargo".into(),
-        cwd: "/an/other/path".into(),
+        wroot: "/an/other/path".into(),
         host_target_dir: Some("/some/path".into()),
         ..Default::default()
     };
@@ -89,7 +92,7 @@ fn registry_dirs_names_are_kept() {
 fn test_rewrite_env() {
     let paths = Paths {
         cargo_home: "/some/other/path".into(),
-        cwd: "/an/other/path".into(),
+        wroot: "/an/other/path".into(),
         host_target_dir: Some("/some/path".into()),
         ..Default::default()
     };
@@ -130,15 +133,19 @@ mod paths_for_all {
         ("/[ab]{1,2}(/[ab]{1,2})?", "[ab]{1,3}", any::<bool>(), any::<bool>()).prop_map(
             |(home, proj, target_inside, cargo_inside)| {
                 let home: Utf8PathBuf = home.into();
-                let cwd = home.join(proj);
+                let wroot = home.join(proj);
                 Paths {
-                    cargo_home: if cargo_inside { cwd.join(".cargo") } else { home.join(".cargo") },
+                    cargo_home: if cargo_inside {
+                        wroot.join(".cargo")
+                    } else {
+                        home.join(".cargo")
+                    },
                     host_target_dir: Some(if target_inside {
-                        cwd.join("target")
+                        wroot.join("target")
                     } else {
                         home.join("tgt")
                     }),
-                    cwd,
+                    wroot,
                     ..Default::default()
                 }
             },
@@ -150,7 +157,7 @@ mod paths_for_all {
     /// Any root, any number of times, bare or not.
     fn text(paths: &Paths, sep: &'static str) -> impl Strategy<Value = String> + use<> {
         let roots = vec![
-            paths.cwd.to_string(),
+            paths.wroot.to_string(),
             paths.target_dir().to_string(),
             paths.cargo_home.to_string(),
         ];
@@ -179,7 +186,7 @@ mod paths_for_all {
         #[test]
         fn no_host_path_is_left_in_what_the_container_gets(sep in prop_oneof![Just(" "), Just(":"), Just(",")], (paths, txt) in case_sep()) {
             let rewritten = paths.rewrite_str(&txt.replace(' ', sep));
-            for root in [paths.cwd.as_str(), paths.target_dir().as_str(), paths.cargo_home.as_str()] {
+            for root in [paths.wroot.as_str(), paths.target_dir().as_str(), paths.cargo_home.as_str()] {
                 let leaked = rewritten.split(sep).find(|&p: &&str| p == root || p.starts_with(&format!("{root}/")));
                 prop_assert!(leaked.is_none(), "{root} in {rewritten}");
             }
