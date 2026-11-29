@@ -156,14 +156,14 @@ impl<R: Read> Read for Hashing<R> {
     }
 }
 
-// TODO: checkup on (Implement the Default and Better compression levels)[https://github.com/KillingSpark/zstd-rs/pull/135]
 /// The one compression level of results
-pub(crate) const LEVEL: CompressionLevel = CompressionLevel::Fastest;
+pub(crate) const LEVEL: CompressionLevel = CompressionLevel::Default;
 
 pub(crate) fn compress(from: impl Read, into: impl Write) -> io::Result<()> {
     let (mut from, mut into) = (KeepsFirstError::new(from), KeepsFirstError::new(into));
-    // The only level implemented besides `Uncompressed`: on results, ~3x faster than gzip's
-    // default level, though ~50% bigger. No checksum (ruzstd's `hash` feature): less `unsafe`.
+    // As zstd's level 3 (ruzstd PR 135, closed unmerged: see the workspace manifest): on results,
+    // ~30% smaller than `Fastest` and ~40% slower. No checksum (ruzstd's `hash` feature): less
+    // `unsafe`.
     encoding::compress(&mut from, &mut into, LEVEL);
     from.error.or(into.error).map_or(Ok(()), Err)
 }

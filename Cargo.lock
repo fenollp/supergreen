@@ -2215,9 +2215,8 @@ checksum = "b39cdef0fa800fc44525c84ccb54a029961a8215f9619753635a9c0d2538d46d"
 
 [[package]]
 name = "ruzstd"
-version = "0.9.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "69e4ce4a039f42bf25920b95667e4d789e98749ab11bbb8d2c2936f788421bb5"
+version = "0.9.2"
+source = "git+https://github.com/KillingSpark/zstd-rs?rev=b2b3ad3dcc212f0a8735de57d37935f643cefa04#b2b3ad3dcc212f0a8735de57d37935f643cefa04"
 
 [[package]]
 name = "same-file"
