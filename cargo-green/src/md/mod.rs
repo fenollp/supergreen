@@ -27,11 +27,13 @@ use crate::{
 };
 
 mod build_context;
+mod compact;
 mod md_id;
 mod mds;
 mod named_mount;
 
 pub(crate) use build_context::BuildContext;
+pub(crate) use compact::Compacted;
 pub(crate) use md_id::MdId;
 pub(crate) use mds::Mds;
 pub(crate) use named_mount::NamedMount;
@@ -52,14 +54,6 @@ fn append_blocks<'a, B: AsRef<str>>(
             blocks.push('\n');
         }
     }
-}
-
-/// What to build in place of a Containerfile too big for the runner.
-#[derive(Debug)]
-pub(crate) struct Compacted {
-    pub(crate) containerfile: Utf8PathBuf,
-    /// To be given on top of the Md's own
-    pub(crate) contexts: BTreeSet<BuildContext>,
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
@@ -497,38 +491,6 @@ impl Md {
         containerfile.write_to(&containerfile_path)?;
 
         Ok((md_path, containerfile_path))
-    }
-
-    /// Writes beside `containerfile_path` a Containerfile where dependencies with a stored result
-    /// aren't rebuilt. For when the whole one is too big for the runner.
-    pub(crate) fn compact(
-        &self,
-        green: &Green,
-        mds: &[Rc<Self>],
-        containerfile_path: &Utf8Path,
-    ) -> Result<Option<Compacted>> {
-        let true = green.runner.is_buildkit() else { return Ok(None) };
-        let Some(ref dirs) = green.paths.dirs else { return Ok(None) };
-
-        let (mut replaced, mut contexts) = (BTreeSet::new(), BTreeSet::new());
-        for md in mds {
-            match dirs.result_as_context(&md.output_stage()) {
-                Ok(Some(context)) => {
-                    replaced.insert(md.this);
-                    contexts.insert(context);
-                }
-                Ok(None) => info!("no result with a layout for {}: keeping its recipe", md.this),
-                Err(e) => warn!("keeping the recipe of {}: {e}", md.this),
-            }
-        }
-        if replaced.is_empty() {
-            return Ok(None);
-        }
-
-        let path = containerfile_path.with_extension("compact.Dockerfile");
-        info!("compacting: {} of {} dependencies given as results", replaced.len(), mds.len());
-        self.containerfile(green, mds, &replaced).write_to(&path)?;
-        Ok(Some(Compacted { containerfile: path, contexts }))
     }
 }
 

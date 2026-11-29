@@ -113,6 +113,22 @@ impl Stage {
         Self::named(format!("out-{metadata}")).expect("PROOF: hex is valid")
     }
 
+    /// An image of many results, named after (the `short` of) its digest
+    pub(crate) fn chunk(short: &str) -> Result<Self> {
+        Self::named(format!("chunk-{short}"))
+    }
+
+    /// The one stage that mounts from a chunk
+    pub(crate) fn layers(short: &str) -> Result<Self> {
+        Self::named(format!("layers-{short}"))
+    }
+
+    /// A stage's name, as written to disk then read back: `None` if it names none
+    #[must_use]
+    pub(crate) fn read_back(name: &str) -> Option<Self> {
+        Self::try_new(name).ok()
+    }
+
     /// Into a bucket-ed path. One bucket should be enough.
     ///
     /// `out-eb09e02c579e5fe1` => `eb/out-eb09e02c579e5fe1`

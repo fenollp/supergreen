@@ -5,6 +5,7 @@ pub(crate) const EXPERIMENTS: &[&str] = &[
     "bitrepro",
     "buildscriptsources",
     "cachebuildkit",
+    "compactcontexts",
     "finalpathcomments",
     "finalpathnonprimary",
     "incremental",
@@ -24,6 +25,7 @@ impl Green {
     experiment!(bitrepro);
     experiment!(buildscriptsources);
     experiment!(cachebuildkit);
+    experiment!(compactcontexts);
     experiment!(finalpathcomments);
     experiment!(finalpathnonprimary);
     experiment!(incremental);

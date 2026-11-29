@@ -18,6 +18,10 @@ A name that does not match exactly is ignored, with a warning.
   - Write BuildKit build cache to disk
   - Reuse it from disk
 
+* `compactcontexts`:
+  - When a Containerfile is too big for the runner, hand it each dependency's result
+    as an image of its own, instead of grouping them.
+
 * `finalpathcomments`:
   - Write final containerfile on every rustc call.
   - Contains internal debugging structs: as commented TOML

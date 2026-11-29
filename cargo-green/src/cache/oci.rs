@@ -2,8 +2,9 @@
 //! so an `out-<mdid>` stage's recipe can be swapped for an image made of that one (symlinked) layer.
 //!
 //! A result's layout is written as soon as the result is: the image's config needs the hash of
-//! the uncompressed tarball, which results start with (see [`Head`]).
-//! A result without a layout isn't given as a context: it's never read back whole to make one.
+//! the uncompressed tarball, which results start with (see [`Head`]). So a missing layout gets
+//! made again from the result: hashed, not decompressed. Results of former versions start with no
+//! head: they get no layout, and aren't given as contexts.
 //!
 //! # On disk
 //!
@@ -78,12 +79,15 @@
 //! the builder then fetches what it lacks by itself.
 
 use std::{
+    fmt::Display,
     io::{self, ErrorKind, Read},
     process,
 };
 
 use anyhow::{Result, anyhow};
 use camino::{Utf8Path, Utf8PathBuf};
+use log::info;
+use serde_json::Value;
 use sha2::Digest;
 
 use crate::{
@@ -120,7 +124,7 @@ impl Layer {
 }
 
 /// Holds the digest of the layout's manifest
-const MANIFEST_DIGEST: &str = "manifest";
+pub(crate) const MANIFEST_DIGEST: &str = "manifest";
 
 impl Dirs {
     /// The build context that stands for `stage`, if its result and layout were stored.
@@ -134,89 +138,185 @@ impl Dirs {
             Err(e) if e.kind() == ErrorKind::NotFound => return Ok(None),
             Err(e) => return Err(anyhow!("Failed reading OCI layout {layout}: {e}")),
         };
-        let uri = format!("oci-layout://{layout}@sha256:{digest}").into();
+        let uri = layout_uri(&layout, &digest);
         Ok(Some(BuildContext { name: stage.clone(), uri }))
     }
 
+    #[must_use]
     fn layout(&self, stage: &Stage) -> Utf8PathBuf {
         self.cas.join(stage.bucketed())
     }
 
+    /// What the layout of `stage`'s result says of it, if both were stored.
+    pub(crate) fn layer_of(&self, stage: &Stage) -> Result<Option<Layer>> {
+        if !fs().exists(&self.result_from_stage(stage)) {
+            return Ok(None);
+        }
+        let layout = self.layout(stage);
+        let errf = |e: &dyn Display| anyhow!("Failed reading OCI layout {layout}: {e}");
+        let digest = match fs().read_to_string(&layout.join(MANIFEST_DIGEST)) {
+            Ok(digest) => digest,
+            Err(e) if e.kind() == ErrorKind::NotFound => return self.layout_from_result(stage),
+            Err(e) => return Err(errf(&e)),
+        };
+        let blob = |digest: &str| -> Result<Value> {
+            let blob = layout.join("blobs/sha256").join(digest);
+            let json = fs().read_to_string(&blob).map_err(|e| errf(&e))?;
+            serde_json::from_str(&json).map_err(|e| errf(&e))
+        };
+        let hex_of = |value: &Value| -> Result<String> {
+            let digest = value.as_str().and_then(|digest| digest.strip_prefix("sha256:"));
+            digest.map(ToOwned::to_owned).ok_or_else(|| errf(&"no sha256 digest"))
+        };
+        let manifest = blob(&digest)?;
+        let config = blob(&hex_of(&manifest["config"]["digest"])?)?;
+        let layer = &manifest["layers"][0];
+        Ok(Some(Layer {
+            digest: hex_of(&layer["digest"])?,
+            size: layer["size"].as_u64().ok_or_else(|| errf(&"no layer size"))?,
+            diff_id: hex_of(&config["rootfs"]["diff_ids"][0])?,
+        }))
+    }
+
+    /// Makes the missing layout of `stage`'s result, if that result notes its `diff_id`.
+    fn layout_from_result(&self, stage: &Stage) -> Result<Option<Layer>> {
+        let result = self.result_from_stage(stage);
+        let errf = |e: io::Error| anyhow!("Failed reading result {result}: {e}");
+        let Some(layer) = Layer::of_stored(fs().open(&result).map_err(errf)?).map_err(errf)? else {
+            return Ok(None);
+        };
+        self.write_layout(stage, &layer)?;
+        info!("made again the layout of {stage}");
+        Ok(Some(layer))
+    }
+
     /// (Re)writes the layout of `stage`'s result, which `layer` describes.
     pub(crate) fn write_layout(&self, stage: &Stage, layer: &Layer) -> Result<()> {
-        let (result, layout) = (self.result_from_stage(stage), self.layout(stage));
-        let errf = |e| anyhow!("Failed writing OCI layout {layout} of {result}: {e}");
+        let layers = [(stage.clone(), layer.clone())];
+        self.place_image(&self.layout(stage), &Image::of(&layers), &layers, &[])
+    }
 
-        // Written aside, in its bucket, then moved in place: never seen partly written
-        let bucket = layout.parent().expect("PROOF: layouts are bucketed");
-        fs().create_dir_all(bucket).map_err(errf)?;
-        let aside = |what: &str| bucket.join(format!(".{stage}.{}.{what}", process::id()));
-        let (new, old) = (aside("new"), aside("old"));
+    /// Writes at `layout` the OCI layout of an `image` made of the results of `layers`, along with
+    /// our own `extra` files.
+    pub(crate) fn place_image(
+        &self,
+        layout: &Utf8Path,
+        image: &Image,
+        layers: &[(Stage, Layer)],
+        extra: &[(&str, &str)],
+    ) -> Result<()> {
+        let errf = |e| anyhow!("Failed writing OCI layout {layout}: {e}");
+
+        // Written aside, next to where it goes, then moved in place: never seen partly written
+        let parent = layout.parent().expect("PROOF: layouts are in dirs");
+        fs().create_dir_all(parent).map_err(errf)?;
+        let (new, old) = (aside(layout, "new"), aside(layout, "old"));
         for leftover in [&new, &old] {
             let _ = fs().remove_dir_all(leftover);
         }
 
         let blobs = new.join("blobs/sha256");
         fs().create_dir_all(&blobs).map_err(errf)?;
-        let blob = |data: &str| -> Result<String> {
-            let digest = sha256_hex(data);
-            fs().write_atomic(&blobs.join(&digest), data).map_err(errf)?;
-            Ok(digest)
-        };
+        for blob in [&image.config, &image.manifest] {
+            fs().write_atomic(&blobs.join(sha256_hex(blob)), blob).map_err(errf)?;
+        }
 
-        // An OCI layout needs the tarball under a second name (its hash): a symlink provides that
+        // An OCI layout needs each tarball under a second name (its hash): a symlink provides that
         // without a second copy on disk (buildx follows it). Relative, so the cache dir can be moved.
         // Not mandatory: if linking fails we copy, at double the space.
         // (as seen from where it ends up, which is as deep as where it's made)
-        let link = blobs.join(&layer.digest);
-        let from = layout.join("blobs/sha256").join(&layer.digest);
-        if fs().symlink_file(&up_to(&from, &result), &link).is_err() {
-            let mut copy = fs().atomic_writer(&link, TAR_MODE).map_err(errf)?;
-            let _ = io::copy(&mut fs().open(&result).map_err(errf)?, &mut copy).map_err(errf)?;
-            copy.commit().map_err(errf)?;
+        for (stage, layer) in layers {
+            let result = self.result_from_stage(stage);
+            let link = blobs.join(&layer.digest);
+            let from = layout.join("blobs/sha256").join(&layer.digest);
+            if fs().symlink_file(&up_to(&from, &result), &link).is_err() {
+                let mut copy = fs().atomic_writer(&link, TAR_MODE).map_err(errf)?;
+                let _ =
+                    io::copy(&mut fs().open(&result).map_err(errf)?, &mut copy).map_err(errf)?;
+                copy.commit().map_err(errf)?;
+            }
         }
 
-        let config = format!(
-            r#"{{"architecture":"{arch}","os":"linux","config":{{}},"rootfs":{{"type":"layers","diff_ids":["sha256:{diff_id}"]}}}}"#,
-            arch = oci_arch(),
-            diff_id = layer.diff_id,
-        );
-        let manifest = format!(
-            r#"{{"schemaVersion":2,"mediaType":"application/vnd.oci.image.manifest.v1+json","config":{{"mediaType":"application/vnd.oci.image.config.v1+json","digest":"sha256:{config_digest}","size":{config_size}}},"layers":[{{"mediaType":"application/vnd.oci.image.layer.v1.tar+zstd","digest":"sha256:{layer_digest}","size":{layer_size}}}]}}"#,
-            config_digest = blob(&config)?,
-            config_size = config.len(),
-            layer_digest = layer.digest,
-            layer_size = layer.size,
-        );
-        let digest = blob(&manifest)?;
-        let index = format!(
-            r#"{{"schemaVersion":2,"manifests":[{{"mediaType":"application/vnd.oci.image.manifest.v1+json","digest":"sha256:{digest}","size":{size}}}]}}"#,
-            size = manifest.len(),
-        );
-
-        for (name, data) in [
+        let ours = [
             ("oci-layout", r#"{"imageLayoutVersion":"1.0.0"}"#),
-            ("index.json", &index),
-            (MANIFEST_DIGEST, &digest),
-        ] {
+            ("index.json", image.index.as_str()),
+            (MANIFEST_DIGEST, image.digest.as_str()),
+        ];
+        for (name, data) in ours.iter().chain(extra) {
             fs().write_atomic(&new.join(name), data).map_err(errf)?;
         }
 
-        if fs().rename(&new, &layout).is_ok() {
+        if fs().rename(&new, layout).is_ok() {
             return Ok(());
         }
         // There's one there already: made by another build just now, or of a result since replaced
-        if fs().read_to_string(&layout.join(MANIFEST_DIGEST)).is_ok_and(|there| there == digest) {
+        if fs().read_to_string(&layout.join(MANIFEST_DIGEST)).is_ok_and(|d| d == image.digest) {
             return fs().remove_dir_all(&new).map_err(errf);
         }
         // Moved aside first: removing it in place would let it be seen partly removed
-        fs().rename(&layout, &old).map_err(errf)?;
-        fs().rename(&new, &layout).map_err(errf)?;
+        fs().rename(layout, &old).map_err(errf)?;
+        fs().rename(&new, layout).map_err(errf)?;
         fs().remove_dir_all(&old).map_err(errf)
     }
 }
 
-/// Whether this is a dir [`Dirs::write_layout`] works in: a leftover, unless being written right now.
+/// The documents of an image, as an OCI layout holds them.
+pub(crate) struct Image {
+    config: String,
+    manifest: String,
+    /// Of the manifest: the image's
+    pub(crate) digest: String,
+    index: String,
+}
+
+impl Image {
+    /// One image of these results, their tarballs being its layers.
+    #[must_use]
+    pub(crate) fn of(layers: &[(Stage, Layer)]) -> Self {
+        let diff_ids: Vec<_> =
+            layers.iter().map(|(_, layer)| format!(r#""sha256:{}""#, layer.diff_id)).collect();
+        let config = format!(
+            r#"{{"architecture":"{arch}","os":"linux","config":{{}},"rootfs":{{"type":"layers","diff_ids":[{diff_ids}]}}}}"#,
+            arch = oci_arch(),
+            diff_ids = diff_ids.join(","),
+        );
+        let entries: Vec<_> = layers
+            .iter()
+            .map(|(_, Layer { digest, size, .. })| {
+                format!(
+                    r#"{{"mediaType":"application/vnd.oci.image.layer.v1.tar+zstd","digest":"sha256:{digest}","size":{size}}}"#
+                )
+            })
+            .collect();
+        let manifest = format!(
+            r#"{{"schemaVersion":2,"mediaType":"application/vnd.oci.image.manifest.v1+json","config":{{"mediaType":"application/vnd.oci.image.config.v1+json","digest":"sha256:{config_digest}","size":{config_size}}},"layers":[{entries}]}}"#,
+            config_digest = sha256_hex(&config),
+            config_size = config.len(),
+            entries = entries.join(","),
+        );
+        let digest = sha256_hex(&manifest);
+        let index = format!(
+            r#"{{"schemaVersion":2,"manifests":[{{"mediaType":"application/vnd.oci.image.manifest.v1+json","digest":"sha256:{digest}","size":{size}}}]}}"#,
+            size = manifest.len(),
+        );
+        Self { config, manifest, digest, index }
+    }
+}
+
+/// The `oci-layout://` URI of the image at `layout`.
+#[must_use]
+pub(crate) fn layout_uri(layout: &Utf8Path, digest: &str) -> Utf8PathBuf {
+    format!("oci-layout://{layout}@sha256:{digest}").into()
+}
+
+/// Where to work on what's to become `path`, before moving it in place.
+#[must_use]
+pub(crate) fn aside(path: &Utf8Path, what: &str) -> Utf8PathBuf {
+    let name = path.file_name().unwrap_or_default();
+    path.with_file_name(format!(".{name}.{}.{what}", process::id()))
+}
+
+/// Whether this is a dir some write works in (see [`aside`]): a leftover, unless being written right now.
 #[must_use]
 pub(crate) fn is_aside(path: &Utf8Path) -> bool {
     path.file_name().is_some_and(|name| name.starts_with('.'))
@@ -256,9 +356,11 @@ fn results_become_contexts_once_stored_with_their_layout() {
     fs().create_dir_all(result.parent().unwrap()).unwrap();
     fs().write_atomic_bytes(&result, b"a tarball", TAR_MODE).unwrap();
     assert_eq!(dirs.result_as_context(&stage).unwrap(), None, "no layout");
+    assert_eq!(dirs.layer_of(&stage).unwrap(), None, "no head to make one from");
 
     let layer = |digest: &str| Layer { digest: digest.into(), size: 9, diff_id: "d".into() };
     dirs.write_layout(&stage, &layer("abc")).unwrap();
+    assert_eq!(dirs.layer_of(&stage).unwrap(), Some(layer("abc")));
     let context = dirs.result_as_context(&stage).unwrap().unwrap();
     let layout = "/cas/33/out-3333333333333333";
     assert!(context.uri.as_str().starts_with(&format!("oci-layout://{layout}@sha256:")));
@@ -280,4 +382,29 @@ fn results_become_contexts_once_stored_with_their_layout() {
     // With nothing left aside
     let bucket = Utf8Path::new("/cas/33");
     assert_eq!(fs().read_dir(bucket).unwrap(), [bucket.join(stage.as_str())]);
+}
+
+#[test]
+fn a_missing_layout_is_made_from_the_result() {
+    use ruzstd::encoding::compress_to_vec;
+
+    use crate::{
+        cache::compressing::LEVEL,
+        sys::{Sys, fake::FakeFs},
+    };
+
+    let _guard = Sys::install(Sys { fs: FakeFs::new(), ..Sys::fake() });
+    let (dirs, stage) = (Dirs::faked(), Stage::new("out-3333333333333333"));
+    let tar = [0u8; 1024];
+    let mut zst = Head::of(&tar).frame();
+    zst.extend_from_slice(&compress_to_vec(tar.as_slice(), LEVEL));
+    let result = dirs.result_from_stage(&stage);
+    fs().create_dir_all(result.parent().unwrap()).unwrap();
+    fs().write_atomic_bytes(&result, &zst, TAR_MODE).unwrap();
+
+    let layer =
+        Layer { digest: sha256_hex(&zst), size: zst.len() as u64, diff_id: sha256_hex(tar) };
+    assert_eq!(dirs.layer_of(&stage).unwrap(), Some(layer.clone()));
+    assert!(dirs.result_as_context(&stage).unwrap().is_some(), "now with a layout");
+    assert_eq!(dirs.layer_of(&stage).unwrap(), Some(layer), "read from it");
 }
