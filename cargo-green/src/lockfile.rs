@@ -37,18 +37,6 @@ pub(crate) fn locked_packages(lockfile: &Lockfile) -> BTreeSet<(String, Version)
     lockfile.packages.iter().map(|pkg| (pkg.name.to_string(), pkg.version.clone())).collect()
 }
 
-#[test]
-fn locks_of_this_workspace() -> Result<()> {
-    let lockfile = load(&workspace_root_of(None)?)?;
-
-    // Path packages are listed too, yet have no checksum to be fetched with
-    let ours = |name: &str| name == crate::PKG;
-    assert!(locked_packages(&lockfile).iter().any(|(name, _)| ours(name)));
-    let crates = locked_crates(&lockfile);
-    assert!(!crates.is_empty() && !crates.iter().any(|(name, ..)| ours(name)), "{crates:?}");
-    Ok(())
-}
-
 /// A `cargo update` may (un)bump unrelated crates, in a flaky way.
 ///
 /// Open issues:
@@ -86,44 +74,6 @@ pub(crate) fn changes_flaky_transitives(before: &Lockfile, after: &Lockfile) -> 
     by_dependent(before)
         .into_iter()
         .any(|(dependent, was)| after.get(&dependent).is_some_and(|now| *now != was))
-}
-
-#[test]
-fn flaky_deps_changes() {
-    let lockfile = |rustix: &[&str], tempfile: &[&str]| {
-        let pkg = |name, version, deps| {
-            format!(
-                "[[package]]\nname = {name:?}\nversion = {version:?}\ndependencies = {deps:?}\n"
-            )
-        };
-        let toml = format!(
-            r#"version = 4
-{rustix}
-{tempfile}
-{libc1}
-{libc2}
-{flaky1}
-{flaky2}
-"#,
-            rustix = pkg("rustix", "1.0.0", rustix),
-            tempfile = pkg("tempfile", "3.0.0", tempfile),
-            libc1 = pkg("libc", "0.2.1", &[]),
-            libc2 = pkg("libc", "0.2.2", &[]),
-            flaky1 = pkg("windows-sys", "0.52.0", &[]),
-            flaky2 = pkg("windows-sys", "0.61.2", &[]),
-        );
-        toml.parse::<Lockfile>().unwrap()
-    };
-    let (old, new) = (&["windows-sys 0.52.0"], &["windows-sys 0.61.2"]);
-    let before = lockfile(new, old);
-
-    assert!(!changes_flaky_transitives(&before, &before));
-    assert!(changes_flaky_transitives(&before, &lockfile(old, old)), "a downgrade");
-    assert!(changes_flaky_transitives(&before, &lockfile(new, new)), "an upgrade");
-    assert!(changes_flaky_transitives(&before, &lockfile(new, &[])), "a removal");
-
-    let before = lockfile(&["libc 0.2.1"], &[]);
-    assert!(!changes_flaky_transitives(&before, &lockfile(&["libc 0.2.2"], &[])), "not flaky");
 }
 
 fn package_arg(args: &mut Arguments) -> Result<Option<String>> {
@@ -188,19 +138,81 @@ fn workspace_root_of(manifest_path: Option<String>) -> Result<Utf8PathBuf> {
     Ok(metadata.workspace_root)
 }
 
-#[test]
-fn the_workspace_s_root_not_a_member_s_dir() -> Result<()> {
+#[cfg(test)]
+mod where_the_lock_is_kept {
     use std::env;
 
-    // Tests run from the member's dir, where there's no lockfile.
-    // Read at run time: as compiled by `cargo green`, it's a path in containers.
-    let member_dir = Utf8PathBuf::from(env::var("CARGO_MANIFEST_DIR")?);
-    let (manifest_path, root) = find_manifest(&member_dir)?;
-    assert_eq!(manifest_path, root.join("Cargo.toml"));
-    assert_ne!(root, member_dir);
-    assert!(root.join("Cargo.lock").exists(), "{root}");
+    use anyhow::Result;
+    use camino::Utf8PathBuf;
+    use cargo_lock::Lockfile;
 
-    let member = member_dir.join("Cargo.toml");
-    assert_eq!(workspace_root_of(Some(member.into_string()))?, root);
-    Ok(())
+    use super::{
+        changes_flaky_transitives, find_manifest, load, locked_crates, locked_packages,
+        workspace_root_of,
+    };
+
+    #[test]
+    fn locks_of_this_workspace() -> Result<()> {
+        let lockfile = load(&workspace_root_of(None)?)?;
+
+        // Path packages are listed too, yet have no checksum to be fetched with
+        let ours = |name: &str| name == crate::PKG;
+        assert!(locked_packages(&lockfile).iter().any(|(name, _)| ours(name)));
+        let crates = locked_crates(&lockfile);
+        assert!(!crates.is_empty() && !crates.iter().any(|(name, ..)| ours(name)), "{crates:?}");
+        Ok(())
+    }
+
+    #[test]
+    fn flaky_deps_changes() {
+        let lockfile = |rustix: &[&str], tempfile: &[&str]| {
+            let pkg = |name, version, deps| {
+                format!(
+                    "[[package]]\nname = {name:?}\nversion = {version:?}\ndependencies = {deps:?}\n"
+                )
+            };
+            let toml = format!(
+                r#"version = 4
+{rustix}
+{tempfile}
+{libc1}
+{libc2}
+{flaky1}
+{flaky2}
+"#,
+                rustix = pkg("rustix", "1.0.0", rustix),
+                tempfile = pkg("tempfile", "3.0.0", tempfile),
+                libc1 = pkg("libc", "0.2.1", &[]),
+                libc2 = pkg("libc", "0.2.2", &[]),
+                flaky1 = pkg("windows-sys", "0.52.0", &[]),
+                flaky2 = pkg("windows-sys", "0.61.2", &[]),
+            );
+            toml.parse::<Lockfile>().unwrap()
+        };
+        let (old, new) = (&["windows-sys 0.52.0"], &["windows-sys 0.61.2"]);
+        let before = lockfile(new, old);
+
+        assert!(!changes_flaky_transitives(&before, &before));
+        assert!(changes_flaky_transitives(&before, &lockfile(old, old)), "a downgrade");
+        assert!(changes_flaky_transitives(&before, &lockfile(new, new)), "an upgrade");
+        assert!(changes_flaky_transitives(&before, &lockfile(new, &[])), "a removal");
+
+        let before = lockfile(&["libc 0.2.1"], &[]);
+        assert!(!changes_flaky_transitives(&before, &lockfile(&["libc 0.2.2"], &[])), "not flaky");
+    }
+
+    #[test]
+    fn the_workspace_s_root_not_a_member_s_dir() -> Result<()> {
+        // Tests run from the member's dir, where there's no lockfile.
+        // Read at run time: as compiled by `cargo green`, it's a path in containers.
+        let member_dir = Utf8PathBuf::from(env::var("CARGO_MANIFEST_DIR")?);
+        let (manifest_path, root) = find_manifest(&member_dir)?;
+        assert_eq!(manifest_path, root.join("Cargo.toml"));
+        assert_ne!(root, member_dir);
+        assert!(root.join("Cargo.lock").exists(), "{root}");
+
+        let member = member_dir.join("Cargo.toml");
+        assert_eq!(workspace_root_of(Some(member.into_string()))?, root);
+        Ok(())
+    }
 }
