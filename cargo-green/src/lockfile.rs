@@ -1,41 +1,18 @@
-use std::collections::{BTreeMap, BTreeSet};
+//! The workspace's `Cargo.lock` as it stands (we never write nor update it)
 
-use anyhow::{Result, anyhow};
-use camino::{Utf8Path, Utf8PathBuf};
-use cargo_lock::{Lockfile, Package, SourceId, Version};
-use cargo_metadata::MetadataCommand;
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    str::FromStr,
+};
+
+use anyhow::{Error, Result, anyhow};
+use camino::Utf8Path;
+use cargo_lock::{Lockfile, SourceId, Version as SemVer};
 use log::debug;
-use pico_args::Arguments;
 
 // TODO: when cargo installing or building without a lockfile
 // we can wrap the version picking process to favor cache-hot versions
 // Then this'll help: https://github.com/pubgrub-rs/pubgrub
-
-/// The workspace's `Cargo.lock`, as it stands: we never write nor update it.
-pub(crate) fn load(workspace: &Utf8Path) -> Result<Lockfile> {
-    let path = workspace.join("Cargo.lock");
-    debug!("using lockfile at {path}");
-    Lockfile::load(&path).map_err(|e| anyhow!("Failed to read {path}: {e}"))
-}
-
-/// The crates.io packages, with their checksums.
-#[must_use]
-pub(crate) fn locked_crates(lockfile: &Lockfile) -> Vec<(String, String, String)> {
-    lockfile
-        .packages
-        .iter()
-        .filter(|pkg| pkg.source.as_ref().is_none_or(SourceId::is_default_registry))
-        .filter_map(|Package { name, version, checksum, .. }| {
-            Some((name.to_string(), version.to_string(), checksum.as_ref()?.to_string()))
-        })
-        .collect()
-}
-
-/// Every package, of every platform and feature.
-#[must_use]
-pub(crate) fn locked_packages(lockfile: &Lockfile) -> BTreeSet<(String, Version)> {
-    lockfile.packages.iter().map(|pkg| (pkg.name.to_string(), pkg.version.clone())).collect()
-}
 
 /// A `cargo update` may (un)bump unrelated crates, in a flaky way.
 ///
@@ -49,13 +26,72 @@ const FLAKY: &[&str] = &[
     "windows-sys",
 ];
 
-/// Whether some package, in both lockfiles, now depends on other versions of [`FLAKY`] crates.
-#[must_use]
-pub(crate) fn changes_flaky_transitives(before: &Lockfile, after: &Lockfile) -> bool {
-    type Deps<'a> = BTreeSet<(&'a str, &'a Version)>;
+/// A Cargo.lock file crate entry
+type Locked<'a> = (&'a str, &'a SemVer);
 
-    fn by_dependent(lockfile: &Lockfile) -> BTreeMap<(&str, &Version), Deps<'_>> {
-        lockfile
+/// A crate off crates.io
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) struct Crate {
+    pub(crate) name: String,
+    pub(crate) version: String,
+    pub(crate) checksum: String,
+}
+
+/// A Cargo.lock newtype
+pub(crate) struct CargoLock(Lockfile);
+
+impl FromStr for CargoLock {
+    type Err = Error;
+
+    fn from_str(toml: &str) -> Result<Self> {
+        Ok(Self(toml.parse()?))
+    }
+}
+
+impl CargoLock {
+    /// Reads the `Cargo.lock` of the workspace rooted there.
+    pub(crate) fn read(wroot: &Utf8Path) -> Result<Self> {
+        let path = wroot.join("Cargo.lock");
+        debug!("using lockfile at {path}");
+        Lockfile::load(&path).map(Self).map_err(|e| anyhow!("Bad lockfile {path}: {e}"))
+    }
+
+    /// The crates of crates.io. Local packages have no checksum, so aren't listed.
+    #[must_use]
+    pub(crate) fn crates(&self) -> Vec<Crate> {
+        self.0
+            .packages
+            .iter()
+            .filter(|pkg| pkg.source.as_ref().is_none_or(SourceId::is_default_registry))
+            .filter_map(|pkg| {
+                Some(Crate {
+                    name: pkg.name.to_string(),
+                    version: pkg.version.to_string(),
+                    checksum: pkg.checksum.as_ref()?.to_string(),
+                })
+            })
+            .collect()
+    }
+
+    /// Every package, of every platform and feature.
+    #[must_use]
+    pub(crate) fn packages(&self) -> BTreeSet<(String, SemVer)> {
+        self.0.packages.iter().map(|pkg| (pkg.name.to_string(), pkg.version.clone())).collect()
+    }
+
+    /// Whether some package, depends on other versions of [`FLAKY`] crates.
+    #[must_use]
+    pub(crate) fn has_flaky_changes_since(&self, before: &Self) -> bool {
+        let now = self.flaky_dependencies();
+        before
+            .flaky_dependencies()
+            .into_iter()
+            .any(|(package, then)| now.get(&package).is_some_and(|now| *now != then))
+    }
+
+    /// The [`FLAKY`] crates each package depends on.
+    fn flaky_dependencies(&self) -> BTreeMap<Locked<'_>, BTreeSet<Locked<'_>>> {
+        self.0
             .packages
             .iter()
             .map(|pkg| {
@@ -69,150 +105,63 @@ pub(crate) fn changes_flaky_transitives(before: &Lockfile, after: &Lockfile) -> 
             })
             .collect()
     }
-
-    let after = by_dependent(after);
-    by_dependent(before)
-        .into_iter()
-        .any(|(dependent, was)| after.get(&dependent).is_some_and(|now| *now != was))
-}
-
-fn package_arg(args: &mut Arguments) -> Result<Option<String>> {
-    args.opt_value_from_str(["-p", "--package"])
-        .map_err(|e| anyhow!("Failed parsing cargo args: {e}"))
-}
-
-fn manifest_path_arg(args: &mut Arguments) -> Result<Option<String>> {
-    args.opt_value_from_str("--manifest-path")
-        .map_err(|e| anyhow!("Failed parsing cargo args: {e}"))
-}
-
-/// The root dir of the workspace cargo was called on: whichever dir under it we're called from, that's
-/// where its `Cargo.lock` is and where `rustc` gets run on local code from.
-/// As with cargo, only `--manifest-path` changes it: never `--package`.
-pub(crate) fn workspace_root() -> Result<Utf8PathBuf> {
-    workspace_root_of(manifest_path_arg(&mut Arguments::from_env())?)
-}
-
-/// This build's manifest, and its [`workspace_root`].
-///
-/// FIXME: when cargo install-ing, root crate's code isn't local (yet)
-/// Meaning accessing its TOML metadata nor its locked deps is possible.
-/// cc <https://github.com/rust-lang/cargo/issues/9700>
-pub(crate) fn find_manifest(pwd: &Utf8Path) -> Result<(Utf8PathBuf, Utf8PathBuf)> {
-    let root = workspace_root()?;
-
-    let mut args = Arguments::from_env();
-    if let Some(manifest_path) = manifest_path_arg(&mut args)? {
-        return Ok((manifest_path.into(), root));
-    }
-    // This is probably not correct
-    if let Some(package) = package_arg(&mut args)? {
-        let manifest_path = pwd.join(package).join("Cargo.toml");
-        if manifest_path.exists() {
-            return Ok((manifest_path, root));
-        }
-    }
-    let manifest_path = root.join("Cargo.toml");
-    Ok((manifest_path, root))
-}
-
-/// The dir `cargo install` runs `rustc` on local code from: with `--path`, that workspace's root.
-#[must_use]
-pub(crate) fn install_root(pwd: &Utf8Path) -> Utf8PathBuf {
-    let path: Option<String> = Arguments::from_env().opt_value_from_str("--path").ok().flatten();
-    path.and_then(|path| {
-        let manifest_path = Utf8Path::new(&path).join("Cargo.toml");
-        // Whatever's wrong with it is for cargo to say
-        workspace_root_of(Some(manifest_path.into_string())).ok()
-    })
-    .unwrap_or_else(|| pwd.to_owned())
-}
-
-fn workspace_root_of(manifest_path: Option<String>) -> Result<Utf8PathBuf> {
-    let mut metadata = MetadataCommand::new();
-    metadata.no_deps();
-    if let Some(manifest_path) = manifest_path {
-        metadata.manifest_path(manifest_path);
-    }
-    let metadata = metadata.exec().map_err(|e| anyhow!("Failed running cargo metadata: {e}"))?;
-    Ok(metadata.workspace_root)
 }
 
 #[cfg(test)]
-mod where_the_lock_is_kept {
-    use std::env;
-
+mod what_got_locked {
     use anyhow::Result;
-    use camino::Utf8PathBuf;
-    use cargo_lock::Lockfile;
+    use test_case::test_case;
 
-    use super::{
-        changes_flaky_transitives, find_manifest, load, locked_crates, locked_packages,
-        workspace_root_of,
-    };
+    use super::CargoLock;
+    use crate::{PKG, workspace};
 
     #[test]
-    fn locks_of_this_workspace() -> Result<()> {
-        let lockfile = load(&workspace_root_of(None)?)?;
+    fn this_workspace() -> Result<()> {
+        let lock = CargoLock::read(&workspace::root()?)?;
 
-        // Path packages are listed too, yet have no checksum to be fetched with
-        let ours = |name: &str| name == crate::PKG;
-        assert!(locked_packages(&lockfile).iter().any(|(name, _)| ours(name)));
-        let crates = locked_crates(&lockfile);
-        assert!(!crates.is_empty() && !crates.iter().any(|(name, ..)| ours(name)), "{crates:?}");
+        // Local packages are listed too, yet have no checksum to be fetched with
+        assert!(lock.packages().iter().any(|(name, _)| name == PKG));
+        let crates = lock.crates();
+        assert!(!crates.is_empty() && !crates.iter().any(|c| c.name == PKG), "{crates:?}");
         Ok(())
     }
 
-    #[test]
-    fn flaky_deps_changes() {
-        let lockfile = |rustix: &[&str], tempfile: &[&str]| {
-            let pkg = |name, version, deps| {
-                format!(
-                    "[[package]]\nname = {name:?}\nversion = {version:?}\ndependencies = {deps:?}\n"
-                )
-            };
-            let toml = format!(
-                r#"version = 4
-{rustix}
-{tempfile}
-{libc1}
-{libc2}
-{flaky1}
-{flaky2}
-"#,
-                rustix = pkg("rustix", "1.0.0", rustix),
-                tempfile = pkg("tempfile", "3.0.0", tempfile),
-                libc1 = pkg("libc", "0.2.1", &[]),
-                libc2 = pkg("libc", "0.2.2", &[]),
-                flaky1 = pkg("windows-sys", "0.52.0", &[]),
-                flaky2 = pkg("windows-sys", "0.61.2", &[]),
-            );
-            toml.parse::<Lockfile>().unwrap()
+    /// `rustix` and `tempfile` depending on these, among versions of a flaky crate and of another.
+    fn lock(rustix: &[&str], tempfile: &[&str]) -> CargoLock {
+        let package = |name: &str, version: &str, dependencies: &[&str]| {
+            format!(
+                "[[package]]\nname = {name:?}\nversion = {version:?}\ndependencies = {dependencies:?}\n"
+            )
         };
-        let (old, new) = (&["windows-sys 0.52.0"], &["windows-sys 0.61.2"]);
-        let before = lockfile(new, old);
+        [
+            "version = 4\n".to_owned(),
+            package("rustix", "1.0.0", rustix),
+            package("tempfile", "3.0.0", tempfile),
+            package("libc", "0.2.1", &[]),
+            package("libc", "0.2.2", &[]),
+            package("windows-sys", "0.52.0", &[]),
+            package("windows-sys", "0.61.2", &[]),
+        ]
+        .concat()
+        .parse()
+        .unwrap()
+    }
 
-        assert!(!changes_flaky_transitives(&before, &before));
-        assert!(changes_flaky_transitives(&before, &lockfile(old, old)), "a downgrade");
-        assert!(changes_flaky_transitives(&before, &lockfile(new, new)), "an upgrade");
-        assert!(changes_flaky_transitives(&before, &lockfile(new, &[])), "a removal");
+    const OLD: &str = "windows-sys 0.52.0";
+    const NEW: &str = "windows-sys 0.61.2";
 
-        let before = lockfile(&["libc 0.2.1"], &[]);
-        assert!(!changes_flaky_transitives(&before, &lockfile(&["libc 0.2.2"], &[])), "not flaky");
+    #[test_case(&[NEW], &[OLD], false; "nothing")]
+    #[test_case(&[OLD], &[OLD], true; "a downgrade")]
+    #[test_case(&[NEW], &[NEW], true; "an upgrade")]
+    #[test_case(&[NEW], &[], true; "a removal")]
+    fn flaky_changes(rustix: &[&str], tempfile: &[&str], flaky: bool) {
+        let before = lock(&[NEW], &[OLD]);
+        assert_eq!(lock(rustix, tempfile).has_flaky_changes_since(&before), flaky);
     }
 
     #[test]
-    fn the_workspace_s_root_not_a_member_s_dir() -> Result<()> {
-        // Tests run from the member's dir, where there's no lockfile.
-        // Read at run time: as compiled by `cargo green`, it's a path in containers.
-        let member_dir = Utf8PathBuf::from(env::var("CARGO_MANIFEST_DIR")?);
-        let (manifest_path, root) = find_manifest(&member_dir)?;
-        assert_eq!(manifest_path, root.join("Cargo.toml"));
-        assert_ne!(root, member_dir);
-        assert!(root.join("Cargo.lock").exists(), "{root}");
-
-        let member = member_dir.join("Cargo.toml");
-        assert_eq!(workspace_root_of(Some(member.into_string()))?, root);
-        Ok(())
+    fn changes_to_other_crates() {
+        let before = lock(&["libc 0.2.1"], &[]);
+        assert!(!lock(&["libc 0.2.2"], &[]).has_flaky_changes_since(&before));
     }
 }

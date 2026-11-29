@@ -17,6 +17,7 @@ use crate::{
     coloring::Paint,
     dirs::{create_current_target_dir, hashed_args, our_dirs, tmp},
     green::Green,
+    lockfile::CargoLock,
     logging::setup_logging,
     redact::Vars,
     remote::RemotePool,
@@ -69,6 +70,7 @@ mod stage;
 mod stats;
 mod supergreen;
 mod sys;
+mod workspace;
 mod wrap;
 
 const PKG: &str = env!("CARGO_PKG_NAME");
@@ -233,7 +235,7 @@ async fn really_actual_main(arg0: String, mut args: env::Args, env: Vars) -> Res
 
     // TODO: when cargo install-ing from a registry or from git, the root crate's code isn't local
     // (yet), so neither are its locked deps: nothing tells which packages are to be expected.
-    // See [`lockfile::find_manifest`]. cc <https://github.com/rust-lang/cargo/issues/9700>
+    // See [`workspace::manifest`]. cc <https://github.com/rust-lang/cargo/issues/9700>
     if is_install && env.get_nonempty(CARGOGREEN_DEPS_NETWORK!()).is_some() {
         bail!(
             "`cargo green install` does not support {setting} yet, please report your use case to {REPO}",
@@ -244,13 +246,13 @@ async fn really_actual_main(arg0: String, mut args: env::Args, env: Vars) -> Res
     // Right here as it requires no runner
     if subcommand.as_deref() == Some("update") {
         // Whatever's wrong with the project or its lockfile is for cargo to say
-        let root = lockfile::workspace_root().ok();
-        let load = || root.as_ref().and_then(|root| lockfile::load(root).ok());
-        let before = load();
+        let wroot = workspace::root().ok();
+        let read = || wroot.as_deref().and_then(|wroot| CargoLock::read(wroot).ok());
+        let before = read();
         let success = cmd.status().await?.success();
         if success
-            && let Some((before, after)) = before.zip(load())
-            && lockfile::changes_flaky_transitives(&before, &after)
+            && let Some((before, after)) = before.zip(read())
+            && after.has_flaky_changes_since(&before)
         {
             let _ = cmd.output().await; // Fingers crossed reverts the flakes
         }
@@ -310,24 +312,22 @@ async fn really_actual_main(arg0: String, mut args: env::Args, env: Vars) -> Res
             }
             Some("fetch") => {
                 let true = cmd.status().await?.success() else { return Ok(false) };
-                let lockfile = lockfile::load(&green.paths.wroot)?;
-                green.prebuild(Some(&lockfile)).await.map(|()| true)
+                let locked = CargoLock::read(&green.paths.wroot)?;
+                green.prebuild(Some(&locked)).await.map(|()| true)
             }
             _ => {
-                // Installs go without: see above, they also have no dependency settings
-                let lockfile = (!is_install).then(|| lockfile::load(&green.paths.wroot));
-
-                // Fail before building
+                let locked = (!is_install).then(|| CargoLock::read(&green.paths.wroot));
                 if !green.deps.is_empty()
-                    && let Some(ref lockfile) = lockfile
+                    && let Some(ref locked) = locked
                 {
-                    let lockfile = lockfile.as_ref().map_err(|e| {
-                        anyhow!("Dependency settings can't be checked without a lockfile: {e}")
-                    })?;
-                    green.check_pkg_exprs(&lockfile::locked_packages(lockfile))?;
+                    match locked {
+                        Ok(locked) => green.check_pkg_exprs(&locked.packages())?,
+                        Err(e) => {
+                            bail!("Dependency settings can't be checked without a lockfile: {e}")
+                        }
+                    }
                 }
-
-                green.prebuild(lockfile.as_ref().and_then(|l| l.as_ref().ok())).await?;
+                green.prebuild(locked.as_ref().and_then(|l| l.as_ref().ok())).await?;
 
                 let target_dir = create_current_target_dir(
                     green.env(CARGO_TARGET_DIR!()),
