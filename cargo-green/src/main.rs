@@ -224,10 +224,12 @@ async fn really_actual_main(arg0: String, mut args: env::Args, env: Vars) -> Res
     // Right here as it requires no runner
     if subcommand.as_deref() == Some("update") {
         // Whatever's wrong with the project or its lockfile is for cargo to say
-        let before = lockfile::load_workspace_lockfile();
+        let root = lockfile::workspace_root().ok();
+        let load = || root.as_ref().and_then(|root| lockfile::load(root).ok());
+        let before = load();
         let success = cmd.status().await?.success();
         if success
-            && let Some((before, after)) = before.zip(lockfile::load_workspace_lockfile())
+            && let Some((before, after)) = before.zip(load())
             && lockfile::changes_flaky_transitives(&before, &after)
         {
             let _ = cmd.output().await; // Fingers crossed reverts the flakes
@@ -270,7 +272,7 @@ async fn really_actual_main(arg0: String, mut args: env::Args, env: Vars) -> Res
 
     // TODO: when cargo install-ing from a registry or from git, the root crate's code isn't local
     // (yet), so neither are its locked deps: nothing tells which packages are to be expected.
-    // See [`lockfile::find_manifest_path`]. cc <https://github.com/rust-lang/cargo/issues/9700>
+    // See [`lockfile::find_manifest`]. cc <https://github.com/rust-lang/cargo/issues/9700>
     if is_install && env.get(CARGOGREEN_DEPS_NETWORK!()).is_some_and(|val| !val.is_empty()) {
         bail!(
             "`cargo green install` does not support {CARGOGREEN_DEPS_NETWORK} yet, please report your use case to {REPO}"

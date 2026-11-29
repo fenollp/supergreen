@@ -11,9 +11,9 @@ use pico_args::Arguments;
 // we can wrap the version picking process to favor cache-hot versions
 // Then this'll help: https://github.com/pubgrub-rs/pubgrub
 
-/// This build's `Cargo.lock`, as it stands: we never write nor update it.
-pub(crate) fn load(pwd: &Utf8Path) -> Result<Lockfile> {
-    let path = find_lockfile(pwd)?;
+/// The workspace's `Cargo.lock`, as it stands: we never write nor update it.
+pub(crate) fn load(workspace: &Utf8Path) -> Result<Lockfile> {
+    let path = workspace.join("Cargo.lock");
     debug!("using lockfile at {path}");
     Lockfile::load(&path).map_err(|e| anyhow!("Failed to read {path}: {e}"))
 }
@@ -39,7 +39,7 @@ pub(crate) fn locked_packages(lockfile: &Lockfile) -> BTreeSet<(String, Version)
 
 #[test]
 fn locks_of_this_workspace() -> Result<()> {
-    let lockfile = load(env!("CARGO_MANIFEST_DIR").into())?;
+    let lockfile = load(&workspace_root_of(None)?)?;
 
     // Path packages are listed too, yet have no checksum to be fetched with
     let ours = |name: &str| name == crate::PKG;
@@ -126,28 +126,6 @@ fn flaky_deps_changes() {
     assert!(!changes_flaky_transitives(&before, &lockfile(&["libc 0.2.2"], &[])), "not flaky");
 }
 
-/// Unlike [`find_lockfile`], doesn't take `--package` for a path:
-/// here, PKGs in `cargo update [PKG]...` are crate specs.
-#[must_use]
-pub(crate) fn load_workspace_lockfile() -> Option<Lockfile> {
-    let manifest_path = manifest_path_arg(&mut Arguments::from_env()).ok()?;
-    let manifest_path = workspace_manifest_path(manifest_path).ok()?;
-    let lockfile_path = manifest_path.with_extension("lock");
-    Lockfile::load(lockfile_path).ok()
-}
-
-pub(crate) fn find_lockfile(pwd: &Utf8Path) -> Result<Utf8PathBuf> {
-    let manifest_path = find_manifest_path(pwd)?;
-    let candidate = manifest_path.with_extension("lock");
-    if candidate.exists() {
-        return Ok(candidate);
-    }
-
-    // Fallback on workspace lockfile
-    let manifest_path = workspace_manifest_path(Some(manifest_path.into_string()))?;
-    Ok(manifest_path.with_extension("lock"))
-}
-
 fn package_arg(args: &mut Arguments) -> Result<Option<String>> {
     args.opt_value_from_str(["-p", "--package"])
         .map_err(|e| anyhow!("Failed parsing cargo args: {e}"))
@@ -158,39 +136,71 @@ fn manifest_path_arg(args: &mut Arguments) -> Result<Option<String>> {
         .map_err(|e| anyhow!("Failed parsing cargo args: {e}"))
 }
 
+/// The root dir of the workspace cargo was called on: whichever dir under it we're called from, that's
+/// where its `Cargo.lock` is and where `rustc` gets run on local code from.
+/// As with cargo, only `--manifest-path` changes it: never `--package`.
+pub(crate) fn workspace_root() -> Result<Utf8PathBuf> {
+    workspace_root_of(manifest_path_arg(&mut Arguments::from_env())?)
+}
+
+/// This build's manifest, and its [`workspace_root`].
+///
 /// FIXME: when cargo install-ing, root crate's code isn't local (yet)
 /// Meaning accessing its TOML metadata nor its locked deps is possible.
 /// cc <https://github.com/rust-lang/cargo/issues/9700>
-pub(crate) fn find_manifest_path(pwd: &Utf8Path) -> Result<Utf8PathBuf> {
+pub(crate) fn find_manifest(pwd: &Utf8Path) -> Result<(Utf8PathBuf, Utf8PathBuf)> {
+    let root = workspace_root()?;
+
     let mut args = Arguments::from_env();
     if let Some(manifest_path) = manifest_path_arg(&mut args)? {
-        return Ok(manifest_path.into());
+        return Ok((manifest_path.into(), root));
     }
     // This is probably not correct
     if let Some(package) = package_arg(&mut args)? {
         let manifest_path = pwd.join(package).join("Cargo.toml");
         if manifest_path.exists() {
-            return Ok(manifest_path);
+            return Ok((manifest_path, root));
         }
     }
-
-    workspace_manifest_path(None)
+    let manifest_path = root.join("Cargo.toml");
+    Ok((manifest_path, root))
 }
 
-fn workspace_manifest_path(manifest_path: Option<String>) -> Result<Utf8PathBuf> {
+/// The dir `cargo install` runs `rustc` on local code from: with `--path`, that workspace's root.
+#[must_use]
+pub(crate) fn install_root(pwd: &Utf8Path) -> Utf8PathBuf {
+    let path: Option<String> = Arguments::from_env().opt_value_from_str("--path").ok().flatten();
+    path.and_then(|path| {
+        let manifest_path = Utf8Path::new(&path).join("Cargo.toml");
+        // Whatever's wrong with it is for cargo to say
+        workspace_root_of(Some(manifest_path.into_string())).ok()
+    })
+    .unwrap_or_else(|| pwd.to_owned())
+}
+
+fn workspace_root_of(manifest_path: Option<String>) -> Result<Utf8PathBuf> {
     let mut metadata = MetadataCommand::new();
     metadata.no_deps();
     if let Some(manifest_path) = manifest_path {
         metadata.manifest_path(manifest_path);
     }
     let metadata = metadata.exec().map_err(|e| anyhow!("Failed running cargo metadata: {e}"))?;
-    Ok(metadata.workspace_root.join("Cargo.toml"))
+    Ok(metadata.workspace_root)
 }
 
 #[test]
-fn the_workspace_manifest_not_a_member_s() -> Result<()> {
-    // Tests run from the member's dir, where there's no lockfile
-    let manifest_path = workspace_manifest_path(None)?;
-    assert!(manifest_path.with_extension("lock").exists(), "{manifest_path}");
+fn the_workspace_s_root_not_a_member_s_dir() -> Result<()> {
+    use std::env;
+
+    // Tests run from the member's dir, where there's no lockfile.
+    // Read at run time: as compiled by `cargo green`, it's a path in containers.
+    let member_dir = Utf8PathBuf::from(env::var("CARGO_MANIFEST_DIR")?);
+    let (manifest_path, root) = find_manifest(&member_dir)?;
+    assert_eq!(manifest_path, root.join("Cargo.toml"));
+    assert_ne!(root, member_dir);
+    assert!(root.join("Cargo.lock").exists(), "{root}");
+
+    let member = member_dir.join("Cargo.toml");
+    assert_eq!(workspace_root_of(Some(member.into_string()))?, root);
     Ok(())
 }
