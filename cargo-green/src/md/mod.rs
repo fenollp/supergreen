@@ -39,7 +39,7 @@ pub(crate) use named_mount::NamedMount;
 
 pub(crate) const DIESES: &str = "##";
 
-pub(crate) const STAMP: u8 = 4; // Compatibility gate
+pub(crate) const STAMP: u8 = 5; // Compatibility gate
 
 /// Sequence stages carefully avoiding duplication
 fn append_blocks<'a, B: AsRef<str>>(

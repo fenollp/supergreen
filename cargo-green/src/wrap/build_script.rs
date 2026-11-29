@@ -13,7 +13,7 @@ use crate::{
     md::{Md, MdId, NamedMount},
     stage::{AsStage, Stage},
     sys::fs,
-    wrap::CrateData,
+    wrap::{CrateData, mds::in_result},
 };
 
 /// Cargo names build scripts after their file: `build.rs` gives `build_script_build`,
@@ -238,7 +238,10 @@ async fn do_exec(
     }
     mds.extend_loading_depth1(&mut extern_mds, md.buildrs_runs())?;
     for NamedMount { name, mount } in md.out_dir_mounts() {
-        run_block.push_str(&format!("  --mount=from={name},src=/out,dst={mount} \\\n"));
+        run_block.push_str(&format!(
+            "  --mount=from={name},src=/{source},dst={mount} \\\n",
+            source = in_result(mount)
+        ));
     }
 
     // $DEP_<LINKS>_<KEY> values may also point into crates' sources: eg. cxx's build script exports
@@ -563,7 +566,7 @@ mod a_build_script_run {
             "{own}"
         );
         let mount = format!(
-            "--mount=from=out-{SSH2_RUN},src=/out,dst=/target/debug/build/libssh2-sys-{SSH2_RUN}/out"
+            "--mount=from=out-{SSH2_RUN},src=/libssh2-sys-{SSH2_RUN}/out,dst=/target/debug/build/libssh2-sys-{SSH2_RUN}/out"
         );
         assert!(own.contains(&mount), "{own}");
     }

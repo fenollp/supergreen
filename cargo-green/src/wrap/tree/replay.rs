@@ -158,13 +158,14 @@ fn call(name: &str, block: &str, blocks: &[(String, String)]) -> (Call, Vec<Stri
     let mdid = name.rsplit('-').next().unwrap();
 
     if name.starts_with("run-") {
-        // It wrote something iff a crate besides its own mounts its OUT_DIR
-        let mount = format!("--mount=from=out-{mdid},src=/out,dst=");
+        // It wrote something iff a crate besides its own mounts its OUT_DIR (stored along with
+        // its package's dir)
+        let mount =
+            Regex::new(&format!(r"--mount=from=out-{mdid},src=/[^/,]+-{mdid}/out,dst=")).unwrap();
         let own = Regex::new(&format!(r"OUT_DIR=\S+-{mdid}/out")).unwrap();
         let wrote = blocks.iter().any(|(n, b)| {
-            let mounted = b
-                .lines()
-                .any(|l| l.contains(&mount) && l.trim_end_matches(" \\").ends_with("/out"));
+            let mounted =
+                b.lines().any(|l| mount.is_match(l) && l.trim_end_matches(" \\").ends_with("/out"));
             n.starts_with("dep-") && mounted && !own.is_match(b)
         });
         let writes = if wrote { vec!["out/x".to_owned()] } else { vec![] };
