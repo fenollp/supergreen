@@ -41,6 +41,7 @@ use crate::{
     stage::Stage,
     stats::{ReplayStats, human_size, ms_since},
     sys::{builds, cargo, fs},
+    wrap::in_result,
 };
 
 pub(crate) const STDCOD: &str = "_";
@@ -775,9 +776,9 @@ impl Paths {
                 }
                 MD_TOML => {} // Results' own
                 _ => {
-                    let base = out_dir.file_name().expect("PROOF: out_dir has filename");
-                    let name = name.strip_prefix(base).unwrap_or(&name);
-                    let false = name.as_str().is_empty() else { continue }; // The base dir itself
+                    let stored = in_result(out_dir);
+                    let false = stored.starts_with(&name) else { continue }; // The dirs leading there
+                    let name = name.strip_prefix(&stored).unwrap_or(&name);
                     u.written.push(name.to_owned());
                     info!("creating (RW) {name:?}");
                     self.write_build_artifact(out_dir.join(name), &mut f).await?;
@@ -1377,6 +1378,14 @@ mod s_un_tarring {
         fakefs.file(src, &good_zst);
         assert!(extract(&paths, src, out_dir).await?);
         assert!(fakefs.written().contains(&out_dir.join("a.rmeta")));
+
+        // Of a build script run's OUT_DIR: along with its package's dir
+        let run =
+            [("1", ""), ("2", ""), ("x-1111111111111111/out/gen.rs", "rs"), (MD_TOML, "stamp = 3")];
+        fakefs.file(src, zst(&tarball(&run).await?));
+        let run_dir = Utf8Path::new("/target/debug/build/x-1111111111111111/out");
+        assert!(extract(&paths, src, run_dir).await?);
+        assert!(fakefs.written().contains(&run_dir.join("gen.rs")));
 
         // A RUN that says nothing still writes its (empty) stdio files
         let silent = [("1", ""), ("2", ""), (MD_TOML, "stamp = 3")];
