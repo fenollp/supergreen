@@ -1,8 +1,10 @@
 #!/usr/bin/env -S bash -eu
 set -o pipefail
 
-export CARGO_TARGET_DIR=$(realpath "$(dirname "$(dirname "$0")")")/target
-cargo install --locked --force --path cargo-green/
+repo_root=$(realpath "$(dirname "$(dirname "$0")")")
+source "$repo_root"/hack/ck.sh
+use_fresh_green_root
+install_green
 
 install_package=buildxargs@1.4.0
 install_root=$(mktemp -d)

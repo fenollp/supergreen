@@ -14,6 +14,22 @@ action__download_artifact='actions/download-artifact@9000827ccba6bdab643e8b6fd33
 action__setup_rust_toolchain='actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1'
 action__upload_artifact='actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2'
 
+
+# Our own `cargo-green` goes into a fresh directory per run, first on $PATH: never into ~/.cargo/bin,
+# and runs don't swap each other's binary, whatever branch they're from.
+
+# Sets $green_root to that directory, and puts its bin/ first on $PATH
+use_fresh_green_root() {
+    [[ $# -eq 0 ]]
+    green_root=$(mktemp -d "${TMPDIR:-/tmp}/cargo-green.XXXXXXXX")
+    export PATH=$green_root/bin:$PATH
+}
+
+# Installs there the `cargo-green` of the checkout at $repo_root. Takes more `cargo install` args.
+install_green() {
+    CARGO_TARGET_DIR=$repo_root/target cargo install --locked --force --root="$green_root" --path="$repo_root"/cargo-green "$@"
+}
+
 jobdef() {
     local name=$1; shift
     [[ $# -eq 0 ]]
