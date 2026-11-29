@@ -48,7 +48,7 @@ ADD --chown=0:0 --unpack --checksum=sha256:d750af042f7ef4f724306de029d18836c26c1
   https://static.crates.io/crates/libc/libc-0.2.172.crate /
 FROM rust-base AS dep-x-libc-0.2.172-511472849bd6a7b9
 WORKDIR /target/release/build/libc-511472849bd6a7b9
-RUN \
+RUN --network=none \
   --mount=from=cratesio-libc-0.2.172,source=/libc-0.2.172,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/libc-0.2.172 \
   <<'EOR'
 export \
@@ -83,7 +83,7 @@ COPY --link --parents --from=dep-x-libc-0.2.172-511472849bd6a7b9 /target/release
 FROM rust-base AS run-z-libc-0.2.172-04a03301ee2772a2
 WORKDIR /target/release/build/libc-04a03301ee2772a2/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/libc-0.2.172
-RUN \
+RUN --network=none \
   --mount=from=out-511472849bd6a7b9,source=/libc-511472849bd6a7b9/_build_script_build-511472849bd6a7b9,dst=/target/release/build/libc-511472849bd6a7b9/build-script-build \
   --mount=from=cratesio-libc-0.2.172,source=/libc-0.2.172,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/libc-0.2.172 \
   <<'EOR'
@@ -150,7 +150,7 @@ COPY --link --parents --from=run-z-libc-0.2.172-04a03301ee2772a2 /target/release
 
 FROM rust-base AS dep-n-libc-0.2.172-392aeff92c0e8f19
 WORKDIR /target/release/deps
-RUN \
+RUN --network=none \
   --mount=from=cratesio-libc-0.2.172,source=/libc-0.2.172,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/libc-0.2.172 \
   --mount=from=out-04a03301ee2772a2,source=/out,dst=/target/release/build/libc-04a03301ee2772a2/out \
   <<'EOR'
@@ -187,7 +187,7 @@ ADD --keep-git-dir=false \
 FROM rust-base AS dep-x-edit-1.2.1-44c0322523d76a12
 WORKDIR /target/release/build/edit-44c0322523d76a12
 WORKDIR $CARGO_HOME/git/checkouts/edit-d235d8189188b09c/91a9a5f
-RUN \
+RUN --network=none \
   --mount=from=checkout-edit-d235d8189188b09c-91a9a5f808af7711810b0d0f9df23c42884263e2,dst=$CARGO_HOME/git/checkouts/edit-d235d8189188b09c/91a9a5f \
   <<'EOR'
 export \
@@ -222,7 +222,7 @@ COPY --link --parents --from=dep-x-edit-1.2.1-44c0322523d76a12 /target/release/b
 FROM rust-base AS run-z-edit-1.2.1-a06d142e94137963
 WORKDIR /target/release/build/edit-a06d142e94137963/out
 WORKDIR $CARGO_HOME/git/checkouts/edit-d235d8189188b09c/91a9a5f
-RUN \
+RUN --network=none \
   --mount=from=out-44c0322523d76a12,source=/edit-44c0322523d76a12/_build_script_build-44c0322523d76a12,dst=/target/release/build/edit-44c0322523d76a12/build-script-build \
   --mount=from=checkout-edit-d235d8189188b09c-91a9a5f808af7711810b0d0f9df23c42884263e2,dst=$CARGO_HOME/git/checkouts/edit-d235d8189188b09c/91a9a5f \
   <<'EOR'
@@ -287,7 +287,7 @@ COPY --link --parents --from=run-z-edit-1.2.1-a06d142e94137963 /target/release/b
 FROM rust-base AS dep-n-edit-1.2.1-fc61facc60a1f0c5
 WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/git/checkouts/edit-d235d8189188b09c/91a9a5f
-RUN \
+RUN --network=none \
   --mount=from=checkout-edit-d235d8189188b09c-91a9a5f808af7711810b0d0f9df23c42884263e2,dst=$CARGO_HOME/git/checkouts/edit-d235d8189188b09c/91a9a5f \
   --mount=from=out-392aeff92c0e8f19,dst=/target/release/deps/liblibc-392aeff92c0e8f19.rmeta,source=/deps/liblibc-392aeff92c0e8f19.rmeta \
   --mount=from=out-a06d142e94137963,source=/out,dst=/target/release/build/edit-a06d142e94137963/out \
@@ -323,7 +323,7 @@ COPY --link --parents --from=dep-n-edit-1.2.1-fc61facc60a1f0c5 /target/release/.
 FROM rust-base AS dep-n-edit-1.2.1-73d72fb205b0cac7
 WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/git/checkouts/edit-d235d8189188b09c/91a9a5f
-RUN \
+RUN --network=none \
   --mount=from=checkout-edit-d235d8189188b09c-91a9a5f808af7711810b0d0f9df23c42884263e2,dst=$CARGO_HOME/git/checkouts/edit-d235d8189188b09c/91a9a5f \
   --mount=from=out-fc61facc60a1f0c5,dst=/target/release/deps/libedit-fc61facc60a1f0c5.rlib,source=/deps/libedit-fc61facc60a1f0c5.rlib \
   --mount=from=out-392aeff92c0e8f19,dst=/target/release/deps/liblibc-392aeff92c0e8f19.rlib,source=/deps/liblibc-392aeff92c0e8f19.rlib \
