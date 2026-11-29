@@ -48,7 +48,7 @@ ADD --chown=0:0 --unpack --checksum=sha256:0fda2ff0d084019ba4d7c6f371c95d8fd75ce
   https://static.crates.io/crates/shlex/shlex-1.3.0.crate /
 FROM rust-base AS dep-n-shlex-1.3.0-7f354ce88450ca8a
 WORKDIR /target/release/deps
-RUN \
+RUN --network=none \
   --mount=from=cratesio-shlex-1.3.0,source=/shlex-1.3.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/shlex-1.3.0 \
   <<'EOR'
 export \
@@ -81,7 +81,7 @@ ADD --chown=0:0 --unpack --checksum=sha256:5be167a7af36ee22fe3115051bc51f6e6c705
   https://static.crates.io/crates/pico-args/pico-args-0.5.0.crate /
 FROM rust-base AS dep-n-pico-args-0.5.0-db641bd845a85f9d
 WORKDIR /target/release/deps
-RUN \
+RUN --network=none \
   --mount=from=cratesio-pico-args-0.5.0,source=/pico-args-0.5.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/pico-args-0.5.0 \
   <<'EOR'
 export \
@@ -114,7 +114,7 @@ ADD --chown=0:0 --unpack --checksum=sha256:56c336e07f5bce0be9c8d586b0fd109382736
   https://static.crates.io/crates/buildxargs/buildxargs-1.4.0.crate /
 FROM rust-base AS dep-n-buildxargs-1.4.0-a655454294ff3f15
 WORKDIR /target/release/deps
-RUN \
+RUN --network=none \
   --mount=from=cratesio-buildxargs-1.4.0,source=/buildxargs-1.4.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/buildxargs-1.4.0 \
   --mount=from=out-db641bd845a85f9d,dst=/target/release/deps/libpico_args-db641bd845a85f9d.rmeta,source=/deps/libpico_args-db641bd845a85f9d.rmeta \
   --mount=from=out-7f354ce88450ca8a,dst=/target/release/deps/libshlex-7f354ce88450ca8a.rmeta,source=/deps/libshlex-7f354ce88450ca8a.rmeta \
@@ -148,7 +148,7 @@ COPY --link --parents --from=dep-n-buildxargs-1.4.0-a655454294ff3f15 /target/rel
 
 FROM rust-base AS dep-n-buildxargs-1.4.0-29fac2e35e462728
 WORKDIR /target/release/deps
-RUN \
+RUN --network=none \
   --mount=from=cratesio-buildxargs-1.4.0,source=/buildxargs-1.4.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/buildxargs-1.4.0 \
   --mount=from=out-a655454294ff3f15,dst=/target/release/deps/libbuildxargs-a655454294ff3f15.rlib,source=/deps/libbuildxargs-a655454294ff3f15.rlib \
   --mount=from=out-db641bd845a85f9d,dst=/target/release/deps/libpico_args-db641bd845a85f9d.rlib,source=/deps/libpico_args-db641bd845a85f9d.rlib \

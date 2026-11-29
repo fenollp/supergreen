@@ -48,7 +48,7 @@ ADD --chown=0:0 --unpack --checksum=sha256:5be167a7af36ee22fe3115051bc51f6e6c705
   https://static.crates.io/crates/pico-args/pico-args-0.5.0.crate /
 FROM rust-base AS dep-n-pico-args-0.5.0-032c3c86f219fdca
 WORKDIR /target/release/deps
-RUN \
+RUN --network=none \
   --mount=from=cratesio-pico-args-0.5.0,source=/pico-args-0.5.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/pico-args-0.5.0 \
   <<'EOR'
 export \
@@ -81,7 +81,7 @@ ADD --chown=0:0 --unpack --checksum=sha256:0fda2ff0d084019ba4d7c6f371c95d8fd75ce
   https://static.crates.io/crates/shlex/shlex-1.3.0.crate /
 FROM rust-base AS dep-n-shlex-1.3.0-0a241a4d93417b0d
 WORKDIR /target/release/deps
-RUN \
+RUN --network=none \
   --mount=from=cratesio-shlex-1.3.0,source=/shlex-1.3.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/shlex-1.3.0 \
   <<'EOR'
 export \
@@ -115,7 +115,7 @@ ADD --keep-git-dir=false \
 FROM rust-base AS dep-n-buildxargs-1.4.0-0cc8c700f758d6b3
 WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/git/checkouts/buildxargs-76dd4ee9dadcdcf0/0060a68
-RUN \
+RUN --network=none \
   --mount=from=checkout-buildxargs-76dd4ee9dadcdcf0-0060a682a2f84b295cfd2cff36602784f36ed9cf,dst=$CARGO_HOME/git/checkouts/buildxargs-76dd4ee9dadcdcf0/0060a68 \
   --mount=from=out-032c3c86f219fdca,dst=/target/release/deps/libpico_args-032c3c86f219fdca.rmeta,source=/deps/libpico_args-032c3c86f219fdca.rmeta \
   --mount=from=out-0a241a4d93417b0d,dst=/target/release/deps/libshlex-0a241a4d93417b0d.rmeta,source=/deps/libshlex-0a241a4d93417b0d.rmeta \
@@ -150,7 +150,7 @@ COPY --link --parents --from=dep-n-buildxargs-1.4.0-0cc8c700f758d6b3 /target/rel
 FROM rust-base AS dep-n-buildxargs-1.4.0-e4b32e5f783993ac
 WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/git/checkouts/buildxargs-76dd4ee9dadcdcf0/0060a68
-RUN \
+RUN --network=none \
   --mount=from=checkout-buildxargs-76dd4ee9dadcdcf0-0060a682a2f84b295cfd2cff36602784f36ed9cf,dst=$CARGO_HOME/git/checkouts/buildxargs-76dd4ee9dadcdcf0/0060a68 \
   --mount=from=out-0cc8c700f758d6b3,dst=/target/release/deps/libbuildxargs-0cc8c700f758d6b3.rlib,source=/deps/libbuildxargs-0cc8c700f758d6b3.rlib \
   --mount=from=out-032c3c86f219fdca,dst=/target/release/deps/libpico_args-032c3c86f219fdca.rlib,source=/deps/libpico_args-032c3c86f219fdca.rlib \
