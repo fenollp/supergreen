@@ -18,13 +18,18 @@ A name that does not match exactly is ignored, with a warning.
   - Write BuildKit build cache to disk
   - Reuse it from disk
 
+When a Containerfile is too big for the runner, dependencies' results are handed to it
+instead. By default: grouped in reusable images of many layers, except for what can't be stacked
+(build scripts' `OUT_DIR`s), which gets unpacked into one local build context. To compare:
+
 * `compactcontexts`:
-  - When a Containerfile is too big for the runner, hand it each dependency's result
-    as an image of its own, instead of grouping them.
+  - Hand each result as an image of its own.
 
 * `compactfolder`:
-  - When a Containerfile is too big for the runner, unpack dependencies' results on this
-    host and hand them all over as one local build context.
+  - Unpack every result into the local build context.
+
+* `compactimages`:
+  - Group what can be into images, hand each other result as an image of its own.
 
 * `finalpathcomments`:
   - Write final containerfile on every rustc call.

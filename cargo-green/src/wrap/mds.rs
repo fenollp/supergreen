@@ -175,8 +175,7 @@ impl Md {
         let start = Instant::now();
         let mut compacted = None;
         let mut attempt = green.build_out(containerfile_path, stage, &self.contexts, out_dir).await;
-        // Only then: compacted builds are slower. BuildKit syncs its databases to disk ~31 times
-        // for each context it is given (~7 for each cached dependency of a full Containerfile).
+        // Only then: compacting hides how dependencies were built, and takes some setup
         if let Err(ref e) = attempt.built
             && is_too_big(e)
             && let Some(smaller) = self.compact(green, mds, containerfile_path).await?

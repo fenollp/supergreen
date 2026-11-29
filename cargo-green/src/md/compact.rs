@@ -1,9 +1,14 @@
 //! For when a crate's whole Containerfile is too big for the runner: dependencies with a stored
-//! result aren't rebuilt, their results are handed over instead. One of these ways:
+//! result aren't rebuilt, their results are handed over instead. In these ways:
 //! * as an image each, standing for their output stage ([`crate::cache::oci`])
 //! * grouped in images of many layers ([`crate::cache::chunks`]), for results whose mounted files
 //!   have names of their own
 //! * unpacked, all in one local build context ([`crate::cache::unpacked`])
+//!
+//! By default: images of many layers for what can be stacked, the local context for the rest
+//! (build scripts' `OUT_DIR`s). The former only costs its first time, and the latter then has little
+//! to send again. Experiments pick one way instead: `compactcontexts`, `compactfolder` or
+//! `compactimages`.
 //!
 //! BuildKit's cache key of a `RUN` depends on what it mounts *and* on how these mounts spread over
 //! distinct sources. Only an image (or context) per result spreads them as a whole Containerfile
@@ -148,9 +153,13 @@ impl Given {
             given.contexts.insert(chunk.context.clone());
             given.aliases.insert(format!("FROM {} AS {}", chunk.context.name, chunk.alias));
         }
-        if green.compactfolder() {
-            let all: Vec<_> = used.iter().map(|&result| result.clone()).collect();
-            let unpacked = dirs.unpack(&all).await;
+        if !green.compactcontexts() && !green.compactimages() {
+            let rest: Vec<_> = used
+                .iter()
+                .filter(|(stage, _)| !moved.contains_key(stage.as_str()))
+                .map(|&result| result.clone())
+                .collect();
+            let unpacked = dirs.unpack(&rest).await;
             for (stage, layer) in &used {
                 if unpacked.contains(stage) {
                     let within = Some(dirs.unpacked_dir(layer));
@@ -223,7 +232,15 @@ impl Md {
 mod squeeze_play {
     use std::collections::BTreeMap;
 
-    use super::{Moved, is_shareable, mounted, remounted};
+    use super::{Given, Moved, is_shareable, mounted, remounted};
+    use crate::{
+        cache::oci::Layer,
+        dirs::Dirs,
+        ext::sha256_hex,
+        green::Green,
+        stage::Stage,
+        sys::{Sys, TAR_MODE, fake::FakeFs, fs},
+    };
 
     const BLOCKS: &str = "\
 FROM rust-base AS dep-n-x
@@ -233,6 +250,55 @@ RUN \\
   --mount=from=out-3333333333333333 \\
     echo --mount=from=out-1111111111111111
 ";
+
+    #[test_case::test_case("", ["chunk-", "unpacked"]; "by default")]
+    #[test_case::test_case("compactcontexts", ["out-1", "out-2"]; "contexts")]
+    #[test_case::test_case("compactfolder", ["unpacked", "unpacked"]; "folder")]
+    #[test_case::test_case("compactimages", ["chunk-", "out-2"]; "images")]
+    #[tokio::test]
+    async fn each_way_of_handing_results_over(experiment: &str, expected: [&str; 2]) {
+        let _guard = Sys::install(Sys { fs: FakeFs::new(), ..Sys::fake() });
+        let dirs = Dirs::faked();
+        let green = Green { experiment: vec![experiment.to_owned()], ..Default::default() };
+
+        // An empty tarball, compressed
+        let zst = ruzstd::encoding::compress_to_vec(
+            [0u8; 1024].as_slice(),
+            ruzstd::encoding::CompressionLevel::Fastest,
+        );
+        let results: Vec<_> = ["out-1111111111111111", "out-2222222222222222"]
+            .into_iter()
+            .map(|name| {
+                let stage = Stage::new(name);
+                let result = dirs.result_from_stage(&stage);
+                fs().create_dir_all(result.parent().unwrap()).unwrap();
+                fs().write_atomic_bytes(&result, &zst, TAR_MODE).unwrap();
+                let digest = sha256_hex(&zst);
+                let layer = Layer { digest, size: zst.len() as u64, diff_id: "d".into() };
+                dirs.write_layout(&stage, &layer).unwrap();
+                (stage, layer)
+            })
+            .collect();
+        let blocks = "\
+  --mount=from=out-1111111111111111,dst=/a,source=/deps/liba.rmeta \\
+  --mount=from=out-2222222222222222,source=/out,dst=/b \\
+";
+
+        let given = Given::new(&green, &dirs, &results, blocks.to_owned()).await.unwrap();
+
+        for (line, expected) in given.blocks.lines().zip(expected) {
+            let from = line.trim().strip_prefix("--mount=from=").unwrap();
+            let name = match expected {
+                "chunk-" => "layers-",
+                "unpacked" => "bundled",
+                name => name,
+            };
+            assert!(from.starts_with(name), "{line}");
+            assert!(given.contexts.iter().any(|c| c.name.starts_with(expected)), "{expected}");
+        }
+        let aliases = given.contexts.iter().filter(|c| !c.name.starts_with("out-")).count();
+        assert_eq!(given.aliases.len(), aliases, "{:?}", given.aliases);
+    }
 
     #[test]
     fn mounts_are_found_then_moved() {

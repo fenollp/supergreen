@@ -43,6 +43,11 @@
 //! ```
 //! Both digests are computed while the result gets compressed: nothing is read back.
 //!
+//! # Many results
+//!
+//! One context per result gets slow to set up: see [`crate::md`]'s compaction for the other ways
+//! results are handed over, which these layouts are what's read from.
+//!
 //! # What the context replaces
 //!
 //! ```text
