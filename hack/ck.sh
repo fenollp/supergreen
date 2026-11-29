@@ -274,15 +274,13 @@ $(cache_cargo_fetch)
         if-no-files-found: error
 
 # \$(login_to_readonly_hub)
-#     - run: cargo green supergreen sync
 #     - uses: $action__setup_rust_toolchain
 #       with:
 #         toolchain: $fixed
 #         cache-on-failure: true
-#     - run: cargo green supergreen sync
 #     - run: cargo green supergreen builder rm || true
-#     - run: sudo du -sh \$(cargo green supergreen sync data 2>/dev/null) || true
-#     - run: sudo cp -r \$(cargo green supergreen sync data 2>/dev/null) /home/runner/builder-cache || true
+#     - run: sudo du -sh \$(cargo green supergreen sync-data 2>/dev/null) || true
+#     - run: sudo cp -r \$(cargo green supergreen sync-data 2>/dev/null) /home/runner/builder-cache || true
 #     - run: sudo chown -R \$(id -u):\$(id -g) /home/runner/builder-cache
 #     - run: du -sh /home/runner/builder-cache || true
 #     - run: ls -lha /home/runner/builder-cache/ || true
@@ -307,9 +305,9 @@ restore_builder_data() {
   # - if: \${{ false }} # TODO: just-sync'd builder cache ends up >500MB (above artifacts free tier)
   #   run: |
   #     set -x
-  #     sudo mkdir -p \$(cargo green supergreen sync data 2>/dev/null)
-  #     sudo mv -v /home/runner/builder-cache/* \$(cargo green supergreen sync data 2>/dev/null)/
-  #     sudo chown -R root:root \$(cargo green supergreen sync data 2>/dev/null)
+  #     sudo mkdir -p \$(cargo green supergreen sync-data 2>/dev/null)
+  #     sudo mv -v /home/runner/builder-cache/* \$(cargo green supergreen sync-data 2>/dev/null)/
+  #     sudo chown -R root:root \$(cargo green supergreen sync-data 2>/dev/null)
 
 EOF
 }

@@ -165,7 +165,7 @@ warn_unless_same() { # <what> <file> <file>
 	reproducible+=("$(printf '%-70s %8s %6s same %6s differ  %s' "$what" "$bitrepro" "$same" "$differ" "$verdict")")
 }
 builder_snapshots() { # => mtime and sha256 of every file in the builder's snapshots (minus their ids and paths)
-	local data; data=$($CARGO green supergreen sync data)
+	local data; data=$($CARGO green supergreen sync-data)
 	if [[ -z "$data" ]]; then echo "WARNING: builder has no data dir (not a docker-container driver?)" >&2; return 0; fi
 	# Read through a container: no need for sudo
 	docker run --rm -v "$data:/data:ro" "$registry_proxy/library/busybox:1" \

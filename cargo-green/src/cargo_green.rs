@@ -142,8 +142,8 @@ async fn init(green: &mut Green, toolchain: &Pinned, remote: Option<&RemoteDaemo
 }
 
 impl Green {
-    /// cargo green supergreen sync
-    /// * no cargo.lock needed, but use deps if available
+    /// Fills the builder's cache with what builds start from.
+    /// * no Cargo.lock needed, but fetches its crates if given
     /// * pull images as they are given (maybe locked)
     /// * TODO: push caches (tags?) ~ find last containerfile and rerun that build with cacheto
     pub(crate) async fn prebuild(&self, lockfile: Option<&Lockfile>) -> Result<()> {
