@@ -115,8 +115,7 @@ async fn do_wrap_rustc(
         bail!("BUG: unhandled input {input:?} ({pkg_manifest_dir})")
     };
     md.push_stage(&code_stage);
-    let network = green.deps.network(pkg_name, &green.cargo_env().pkg_version);
-    rustc_block.push_str(&format!("RUN{} \\\n", network.run_flag()));
+    rustc_block.push_str(&format!("RUN{} \\\n", green.run_network_flag(pkg_name)));
     for (src, dst, swappity) in code_stage.mounts() {
         let name = code_stage.name();
         let dst = green.paths.rewrite(&dst);

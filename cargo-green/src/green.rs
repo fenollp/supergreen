@@ -1,9 +1,8 @@
-use std::collections::{BTreeSet, HashSet};
+use std::collections::HashSet;
 
 use anyhow::{Result, anyhow, bail};
 use camino::{Utf8Path, Utf8PathBuf};
 use cargo_toml::{Manifest, Package};
-use semver::Version;
 use serde::{Deserialize, Serialize};
 
 use crate::{
@@ -15,12 +14,11 @@ use crate::{
     buildkitd::MIRRORS,
     cache::Cache,
     containerfile::Containerfile,
+    deps::Deps,
     dirs::Paths,
     r#final::Final,
     image_uri::{BAD_CHARS, ImageUri},
     lockfile::{find_manifest, install_root},
-    network::Deps,
-    pkg_exprs,
     redact::Vars,
     remote::Pooled,
     runner::Runner,
@@ -109,7 +107,6 @@ pub(crate) struct Green {
     #[serde(flatten)]
     pub(crate) base: BaseImage,
 
-    #[doc = envdocs!(CARGOGREEN_DEPS_NETWORK)]
     #[serde(skip_serializing_if = "Deps::is_empty")]
     pub(crate) deps: Deps,
 
@@ -132,23 +129,6 @@ pub(crate) struct Green {
 impl Green {
     pub(crate) fn new_containerfile(&self) -> Containerfile {
         Containerfile::with_syntax(&self.syntax)
-    }
-
-    /// Fails on [`pkg_exprs`] about none of these `Cargo.lock` packages, listing them all.
-    pub(crate) fn check_pkg_exprs(&self, packages: &BTreeSet<(String, Version)>) -> Result<()> {
-        let unmatched = pkg_exprs::unmatched(self.deps.exprs(), packages);
-        if unmatched.is_empty() {
-            return Ok(());
-        }
-        let origin = if self.env(CARGOGREEN_DEPS_NETWORK!()).is_some() {
-            CARGOGREEN_DEPS_NETWORK.to_owned()
-        } else {
-            toml_name("deps")
-        };
-        let unmatched: String = unmatched.iter().map(|expr| format!("\n  {expr}")).collect();
-        bail!(
-            "{origin} has expressions matching no package of Cargo.lock (is it up to date?):{unmatched}"
-        )
     }
 
     #[cfg(test)]
@@ -325,8 +305,8 @@ impl Green {
 
         validate_csv(&mut green.components, CARGOGREEN_COMPONENTS!(), &green.env)?;
 
-        if let Some(val) = green.env(CARGOGREEN_DEPS_NETWORK!()) {
-            green.deps = Deps::parse(val, CARGOGREEN_DEPS_NETWORK)?;
+        if let Some(val) = green.env.get(CARGOGREEN_DEPS_NETWORK!()) {
+            green.deps.set_network(val, CARGOGREEN_DEPS_NETWORK)?;
         }
 
         let var = CARGOGREEN_BASE_IMAGE!();
@@ -347,7 +327,7 @@ fn env_as_toml(var: &str) -> String {
     var.replace(all_our_envs::PREFIX, "").replace('_', "-").to_lowercase()
 }
 
-fn toml_name(var: &str) -> String {
+pub(crate) fn toml_name(var: &str) -> String {
     format!("[metadata.green.{}]", env_as_toml(var))
 }
 
