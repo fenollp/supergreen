@@ -28,7 +28,7 @@ use crate::{
     PKG,
     cache::result::{self, Blocking, MD_TOML, ResultWriter, Tee, unexpected_header_field},
     cmd::Cmd,
-    dirs::{Paths, virtual_cwd},
+    dirs::{Paths, virtual_wroot},
     dotd::{env_dep, is_dotd},
     green::Green,
     md::{BuildContext, DIESES, MdId},
@@ -776,7 +776,7 @@ impl Paths {
                 let buf = str::from_utf8(&buf).map_err(|e| anyhow!("Corrupted result .d: {e}"))?;
 
                 // Avoid spurious recompilation when testing local code with eg. `snapbox`
-                let buf = buf.replace(&env_dep(CARGO_RUSTC_CURRENT_DIR!(), virtual_cwd()), "");
+                let buf = buf.replace(&env_dep(CARGO_RUSTC_CURRENT_DIR!(), virtual_wroot()), "");
 
                 // NOTE: rewrite text here so cargo shows host paths and keeps the illusion
                 // but really binaries (rlib, rmeta and such) cannot be modified.

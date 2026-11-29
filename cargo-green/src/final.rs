@@ -126,7 +126,7 @@ impl Green {
             fs().write(path, &strip_comments(&whole))?;
         }
 
-        let call = call.replace(self.paths.cwd.as_str(), "$PWD");
+        let call = call.replace(self.paths.wroot.as_str(), "$PWD");
         fs().append(path, &render_reproducer(contexts, &call, envs))?;
         Ok(())
     }
@@ -165,15 +165,15 @@ mod tests {
         sys::{Fs, Sys, fake::FakeFs},
     };
 
-    macro_rules! CWD {
+    macro_rules! WROOT {
         ($path:literal) => {
             concat!("/home/u/wrk", $path)
         };
     }
 
-    const CONTAINERFILE: &str = CWD!("/target/debug/crate-0123456789abcdef.Dockerfile");
-    const MD: &str = CWD!("/target/debug/0123456789abcdef.toml");
-    const FINAL: &str = CWD!("/recipe.Dockerfile");
+    const CONTAINERFILE: &str = WROOT!("/target/debug/crate-0123456789abcdef.Dockerfile");
+    const MD: &str = WROOT!("/target/debug/0123456789abcdef.toml");
+    const FINAL: &str = WROOT!("/recipe.Dockerfile");
 
     fn green(experiments: &[&str]) -> Green {
         Green {
@@ -183,7 +183,7 @@ mod tests {
                 .chain(experiments.iter().copied())
                 .map(ToOwned::to_owned)
                 .collect(),
-            paths: Paths { cwd: CWD!("").into(), ..Default::default() },
+            paths: Paths { wroot: WROOT!("").into(), ..Default::default() },
             ..Default::default()
         }
     }
@@ -298,7 +298,8 @@ RUN rustc --crate-name crate src/lib.rs
     #[test]
     fn local_build_contexts_make_the_recipe_unportable() {
         with(green(&[]), async |green, fs| {
-            let ctxs = [BuildContext { name: "krtsrc".try_into().unwrap(), uri: CWD!("").into() }];
+            let ctxs =
+                [BuildContext { name: "krtsrc".try_into().unwrap(), uri: WROOT!("").into() }];
             green
                 .maybe_write_final_path(CONTAINERFILE.into(), &ctxs.into(), "docker build .", "")
                 .unwrap();
@@ -316,11 +317,11 @@ RUN rustc --crate-name crate src/lib.rs
     }
 
     #[test]
-    fn the_host_cwd_is_hidden_behind_pwd() {
+    fn the_host_workspace_root_is_hidden_behind_pwd() {
         with(green(&[]), async |green, fs| {
             let call = format!(
                 "docker build --output=. --build-context=cwd-0123456789abcdef={} -",
-                CWD!("")
+                WROOT!("")
             );
             green.maybe_write_final_path(CONTAINERFILE.into(), &[].into(), &call, "").unwrap();
 

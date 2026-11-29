@@ -147,7 +147,7 @@ impl Green {
     /// * pull images as they are given (maybe locked)
     /// * TODO: push caches (tags?) ~ find last containerfile and rerun that build with cacheto
     pub(crate) async fn prebuild(&self, lockfile: Option<&Lockfile>) -> Result<()> {
-        info!("{PKG}@{VSN} original args: {:?} pwd={:?}", self.env, self.paths.cwd);
+        info!("{PKG}@{VSN} original args: {:?} wroot={:?}", self.env, self.paths.wroot);
 
         let packages = lockfile.map(locked_crates).unwrap_or_default();
         info!("found {} packages", packages.len());
