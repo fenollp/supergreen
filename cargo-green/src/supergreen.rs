@@ -10,7 +10,7 @@ use tokio::io::BufReader;
 
 use crate::{
     PKG, REPO, VSN, all_our_envs::CARGOGREEN_RUNNER, doctor, green::Green, image_uri::ImageUri,
-    lockfile, remote::RemoteDaemon, wrap::safeify,
+    remote::RemoteDaemon, wrap::safeify,
 };
 
 macro_rules! description {
@@ -67,11 +67,9 @@ enum Supergreen {
     /// Show base stage in use
     ShowRustBase,
 
-    /// Pulls everything, for offline usage
-    Sync {
-        #[command(subcommand)]
-        sub: Option<SyncSub>,
-    },
+    /// Where the builder keeps its data
+    #[command(hide = true)]
+    SyncData,
 
     /// Push cache image (all tags)
     Push,
@@ -84,12 +82,6 @@ enum Supergreen {
 
     /// Diagnose setup, runners, cache dirs, sockets and the builder
     Doctor,
-}
-
-#[derive(Subcommand, Debug)]
-enum SyncSub {
-    #[command(hide = true)]
-    Data,
 }
 
 #[derive(Subcommand, Debug)]
@@ -139,10 +131,7 @@ pub(crate) async fn main(
         Supergreen::Env { vars } => green.envs(vars)?,
         Supergreen::Doc { vars } => green.docs(vars)?,
         Supergreen::ShowRustBase => println!("{}", green.base.image_inline),
-        Supergreen::Sync { sub: None } => {
-            green.prebuild(lockfile::load(&green.paths.cwd).ok().as_ref()).await?
-        }
-        Supergreen::Sync { sub: Some(SyncSub::Data) } => sync_data(&green),
+        Supergreen::SyncData => sync_data(&green),
         Supergreen::Push => green.push().await?,
         Supergreen::Builder { sub: None } => println!("{}", green.inspect_builder().await?),
         Supergreen::Builder { sub: Some(BuilderSub::Create) } => {
