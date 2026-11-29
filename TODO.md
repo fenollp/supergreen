@@ -398,9 +398,6 @@ how should I know which node is selected ? #429
 
 ---
 
-add: alphasort pkgs before containerfile
-
-also
 add: should be per distro
 * one cargotoml to support multiple distros
     * how to detect which distro is in use?
@@ -426,36 +423,11 @@ https://www.ubicloud.com/docs/about/pricing
 
 ---
 
-xx missing SHELL
-
-also use <<EOR
-=> simpler "also-run" string
-
----
-
 https://github.com/fredrik-hammar/egui-android-demo
 
 https://github.com/rust-mobile/xbuild
 
 https://github.com/rust-lang/rustup/blob/2d80024a0fe21bd9f082d89f672a471ef638562e/ci/docker/android/Dockerfile
-
----
-
-image-manifest=true
-
-https://gitlab.com/gitlab-org/container-registry/-/issues/407
-    Docker Buildkit uploading image manifest lists/indexes with invalid references
-
-https://github.com/moby/buildkit/issues/2251
-    Support remote cache based on OCI Image Manifest layout #2251
-
-https://github.com/moby/buildkit/pull/3724
-     Import/export support for OCI compatible image manifest version of cache manifest (opt-in on export, inferred on import) #3724 
-
-https://github.com/moby/buildkit/issues/5864
-    Make image-manifest=true default for cache export #5864
-
-=> add it + note how it's default since april
 
 ---
 
