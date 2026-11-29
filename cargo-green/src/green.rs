@@ -18,7 +18,7 @@ use crate::{
     dirs::Paths,
     r#final::Final,
     image_uri::{BAD_CHARS, ImageUri},
-    lockfile::find_manifest_path,
+    lockfile::{find_manifest, install_root},
     network::Deps,
     pkg_exprs,
     redact::Vars,
@@ -195,17 +195,21 @@ impl Green {
         pwd: &Utf8Path,
         env: Vars,
     ) -> Result<Self> {
-        let manifest = if is_install {
+        let (manifest, root) = if is_install {
             let empty_manifest: Manifest<_> = Manifest::from_str("").unwrap();
-            empty_manifest
+            (empty_manifest, install_root(pwd))
         } else {
-            let manifest_path = find_manifest_path(pwd)
+            let (manifest_path, root) = find_manifest(pwd)
                 .map_err(|e| anyhow!("Can't find package manifest in {pwd}: {e}"))?;
-            Manifest::from_path(&manifest_path)
-                .map_err(|e| anyhow!("Can't read package manifest {manifest_path}: {e}"))?
+            let manifest = Manifest::from_path(&manifest_path)
+                .map_err(|e| anyhow!("Can't read package manifest {manifest_path}: {e}"))?;
+            (manifest, root)
         };
 
-        Self::try_new(manifest, env).map_err(|e| anyhow!("Failed reading {PKG} configuration: {e}"))
+        let mut green = Self::try_new(manifest, env)
+            .map_err(|e| anyhow!("Failed reading {PKG} configuration: {e}"))?;
+        green.paths.cwd = root;
+        Ok(green)
     }
 
     fn try_new(manifest: Manifest, env: Vars) -> Result<Self> {

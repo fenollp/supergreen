@@ -63,7 +63,6 @@ pub(crate) async fn main(
     } else {
         green.paths.setup()?;
     }
-    green.paths.cwd = pwd;
     green.paths.dirs = dirs;
 
     green.pool = remote.and_then(|r| r.pooled(runner, green.paths.dirs.as_ref()));
