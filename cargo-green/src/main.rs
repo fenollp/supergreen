@@ -4,6 +4,7 @@ use std::{
 };
 
 use anyhow::{Result, anyhow, bail};
+use camino::Utf8PathBuf;
 use log::error;
 use tokio::process::Command;
 
@@ -54,6 +55,7 @@ mod lockfile;
 mod logging;
 mod md;
 mod network;
+mod on_path;
 mod pkg_exprs;
 mod progress;
 mod rechrome;
@@ -274,6 +276,11 @@ async fn really_actual_main(arg0: String, mut args: env::Args, env: Vars) -> Res
             "`cargo green install` does not support {CARGOGREEN_DEPS_NETWORK} yet, please report your use case to {REPO}"
         )
     }
+
+    // Fail early rather than at the first build script
+    let me = env::current_exe().map_err(|e| anyhow!("Failed to find our own binary: {e}"))?;
+    let me = Utf8PathBuf::try_from(me)?;
+    on_path::only_me(env.get("PATH").map(String::as_str).unwrap_or_default(), &me)?;
 
     let mut runner = Runner::default();
     if let Some(val) = env.get(CARGOGREEN_RUNNER!()) {
