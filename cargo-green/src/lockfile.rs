@@ -4,28 +4,49 @@ use anyhow::{Result, anyhow};
 use camino::{Utf8Path, Utf8PathBuf};
 use cargo_lock::{Lockfile, Package, SourceId, Version};
 use cargo_metadata::MetadataCommand;
+use log::debug;
 use pico_args::Arguments;
 
 // TODO: when cargo installing or building without a lockfile
 // we can wrap the version picking process to favor cache-hot versions
 // Then this'll help: https://github.com/pubgrub-rs/pubgrub
 
-pub(crate) fn locked_crates(
-    manifest_path_lockfile: &Utf8Path,
-) -> Result<Vec<(String, String, String)>> {
-    let lockfile = Lockfile::load(manifest_path_lockfile)?;
+/// This build's `Cargo.lock`, as it stands: we never write nor update it.
+pub(crate) fn load(pwd: &Utf8Path) -> Result<Lockfile> {
+    let path = find_lockfile(pwd)?;
+    debug!("using lockfile at {path}");
+    Lockfile::load(&path).map_err(|e| anyhow!("Failed to read {path}: {e}"))
+}
 
-    let packages = lockfile
+/// The crates.io packages, with their checksums.
+#[must_use]
+pub(crate) fn locked_crates(lockfile: &Lockfile) -> Vec<(String, String, String)> {
+    lockfile
         .packages
-        .into_iter()
+        .iter()
         .filter(|pkg| pkg.source.as_ref().is_none_or(SourceId::is_default_registry))
-        .filter(|pkg| pkg.checksum.is_some())
-        .map(|Package { name, version, checksum, .. }| {
-            (name.to_string(), version.to_string(), checksum.unwrap().to_string())
+        .filter_map(|Package { name, version, checksum, .. }| {
+            Some((name.to_string(), version.to_string(), checksum.as_ref()?.to_string()))
         })
-        .collect::<Vec<_>>();
+        .collect()
+}
 
-    Ok(packages)
+/// Every package, of every platform and feature.
+#[must_use]
+pub(crate) fn locked_packages(lockfile: &Lockfile) -> BTreeSet<(String, Version)> {
+    lockfile.packages.iter().map(|pkg| (pkg.name.to_string(), pkg.version.clone())).collect()
+}
+
+#[test]
+fn locks_of_this_workspace() -> Result<()> {
+    let lockfile = load(env!("CARGO_MANIFEST_DIR").into())?;
+
+    // Path packages are listed too, yet have no checksum to be fetched with
+    let ours = |name: &str| name == crate::PKG;
+    assert!(locked_packages(&lockfile).iter().any(|(name, _)| ours(name)));
+    let crates = locked_crates(&lockfile);
+    assert!(!crates.is_empty() && !crates.iter().any(|(name, ..)| ours(name)), "{crates:?}");
+    Ok(())
 }
 
 /// A `cargo update` may (un)bump unrelated crates, in a flaky way.
@@ -123,7 +144,7 @@ pub(crate) fn find_lockfile(pwd: &Utf8Path) -> Result<Utf8PathBuf> {
     }
 
     // Fallback on workspace lockfile
-    let manifest_path = workspace_manifest_path(None)?;
+    let manifest_path = workspace_manifest_path(Some(manifest_path.into_string()))?;
     Ok(manifest_path.with_extension("lock"))
 }
 

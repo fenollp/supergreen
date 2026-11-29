@@ -1,14 +1,15 @@
-use std::collections::HashSet;
+use std::collections::{BTreeSet, HashSet};
 
 use anyhow::{Result, anyhow, bail};
 use camino::{Utf8Path, Utf8PathBuf};
 use cargo_toml::{Manifest, Package};
+use semver::Version;
 use serde::{Deserialize, Serialize};
 
 use crate::{
     PKG,
     add::Add,
-    all_our_envs::{self},
+    all_our_envs::{self, CARGOGREEN_DEPS_NETWORK},
     base_image::BaseImage,
     builder::Builder,
     buildkitd::MIRRORS,
@@ -19,6 +20,7 @@ use crate::{
     image_uri::{BAD_CHARS, ImageUri},
     lockfile::find_manifest_path,
     network::Deps,
+    pkg_exprs,
     redact::Vars,
     remote::Pooled,
     runner::Runner,
@@ -130,6 +132,23 @@ pub(crate) struct Green {
 impl Green {
     pub(crate) fn new_containerfile(&self) -> Containerfile {
         Containerfile::with_syntax(&self.syntax)
+    }
+
+    /// Fails on [`pkg_exprs`] about none of these `Cargo.lock` packages, listing them all.
+    pub(crate) fn check_pkg_exprs(&self, packages: &BTreeSet<(String, Version)>) -> Result<()> {
+        let unmatched = pkg_exprs::unmatched(self.deps.exprs(), packages);
+        if unmatched.is_empty() {
+            return Ok(());
+        }
+        let origin = if self.env(CARGOGREEN_DEPS_NETWORK!()).is_some() {
+            CARGOGREEN_DEPS_NETWORK.to_owned()
+        } else {
+            toml_name("deps")
+        };
+        let unmatched: String = unmatched.iter().map(|expr| format!("\n  {expr}")).collect();
+        bail!(
+            "{origin} has expressions matching no package of Cargo.lock (is it up to date?):{unmatched}"
+        )
     }
 
     #[cfg(test)]
@@ -302,9 +321,8 @@ impl Green {
 
         validate_csv(&mut green.components, CARGOGREEN_COMPONENTS!(), &green.env)?;
 
-        let var = CARGOGREEN_DEPS_NETWORK!();
-        if let Some(val) = green.env(var) {
-            green.deps = Deps::parse(val, &format!("${var}"))?;
+        if let Some(val) = green.env(CARGOGREEN_DEPS_NETWORK!()) {
+            green.deps = Deps::parse(val, CARGOGREEN_DEPS_NETWORK)?;
         } else {
             green.deps.validate(&toml_name("deps"))?;
         }

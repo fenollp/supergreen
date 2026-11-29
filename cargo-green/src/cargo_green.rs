@@ -2,6 +2,7 @@ use std::mem;
 
 use anyhow::{Error, Result, anyhow, bail};
 use camino::Utf8PathBuf;
+use cargo_lock::Lockfile;
 use log::{debug, info, warn};
 
 use crate::{
@@ -18,7 +19,7 @@ use crate::{
     r#final::Final,
     green::{Green, validate_csv},
     image_uri::{SYNTAX_IMAGE_LOCKED, fetch_digest},
-    lockfile::{find_lockfile, locked_crates},
+    lockfile::locked_crates,
     redact::Vars,
     remote::RemoteDaemon,
     runner::Runner,
@@ -146,25 +147,11 @@ impl Green {
     /// * no cargo.lock needed, but use deps if available
     /// * pull images as they are given (maybe locked)
     /// * TODO: push caches (tags?) ~ find last containerfile and rerun that build with cacheto
-    pub(crate) async fn prebuild(&self, require_lockfile: bool, is_install: bool) -> Result<()> {
+    pub(crate) async fn prebuild(&self, lockfile: Option<&Lockfile>) -> Result<()> {
         info!("{PKG}@{VSN} original args: {:?} pwd={:?}", self.env, self.paths.cwd);
 
-        let mut packages = vec![];
-        if !is_install {
-            let locked = find_lockfile(&self.paths.cwd).and_then(|manifest_path_lockfile| {
-                debug!("using lockfile at {manifest_path_lockfile}");
-                locked_crates(&manifest_path_lockfile)
-            });
-            match locked {
-                Ok(locked) => {
-                    packages = locked;
-                    info!("found {} packages", packages.len());
-                }
-                // TODO: probably drop `require_lockfile`
-                Err(e) if require_lockfile => return Err(e),
-                Err(_) => {}
-            }
-        }
+        let packages = lockfile.map(locked_crates).unwrap_or_default();
+        info!("found {} packages", packages.len());
 
         let stage = Stage::new("prebuild").unwrap();
         let mut containerfile = self.new_containerfile();
