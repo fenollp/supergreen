@@ -93,6 +93,9 @@ pub(crate) trait Fs: Send + Sync {
     /// What a file, dir or symlink (not followed) takes on disk
     fn allocated(&self, path: &Utf8Path) -> io::Result<Allocated>;
 
+    /// What's left to us on the filesystem `path` is on, in bytes
+    fn free_space(&self, path: &Utf8Path) -> io::Result<u64>;
+
     /// Removes a file or fails if it does not exist
     fn remove_file(&self, path: &Utf8Path) -> io::Result<()>;
 

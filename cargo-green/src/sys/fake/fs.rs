@@ -425,6 +425,13 @@ impl Fs for FakeFs {
         Ok(())
     }
 
+    fn free_space(&self, path: &Utf8Path) -> io::Result<u64> {
+        if !self.lock().dirs.contains(path) {
+            return Err(Self::missing(path));
+        }
+        Ok(u64::MAX)
+    }
+
     fn exists(&self, path: &Utf8Path) -> bool {
         let inner = self.lock();
         inner.files.contains_key(path)

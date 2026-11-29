@@ -63,6 +63,7 @@ mod relative;
 mod remote;
 mod retrier;
 mod runner;
+mod runner_limits;
 mod rustc_arguments;
 mod rustup;
 mod stage;
@@ -365,6 +366,10 @@ async fn really_actual_main(arg0: String, mut args: env::Args, env: Vars) -> Res
                     Some(chitchat) => chitchat.shutdown().await,
                     None => Default::default(),
                 };
+
+                if green.runner.is_buildkit() {
+                    green.warn_if_nearly_full().await;
+                }
 
                 let report = Report::new(built, replayed, stored, wall_ms);
                 if !report.is_empty() {
