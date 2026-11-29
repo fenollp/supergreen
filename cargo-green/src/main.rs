@@ -221,6 +221,27 @@ async fn really_actual_main(arg0: String, mut args: env::Args, env: Vars) -> Res
         return Ok(cmd.status().await?.success());
     }
 
+    // Shortcut here just for `cargo green supergreen --help` to avoid some calculations
+    if supergreen::just_help() {
+        supergreen::help();
+        return Ok(true);
+    }
+
+    // Fail early rather than at the first build script
+    let me = env::current_exe().map_err(|e| anyhow!("Failed to find {PKG} binary: {e}"))?;
+    let me = Utf8PathBuf::try_from(me).map_err(|e| anyhow!("Corrupted {PKG} path: {e}"))?;
+    on_path::only_me(env.get(PATH!()).map(String::as_str).unwrap_or_default(), &me)?;
+
+    // TODO: when cargo install-ing from a registry or from git, the root crate's code isn't local
+    // (yet), so neither are its locked deps: nothing tells which packages are to be expected.
+    // See [`lockfile::find_manifest`]. cc <https://github.com/rust-lang/cargo/issues/9700>
+    if is_install && env.get_nonempty(CARGOGREEN_DEPS_NETWORK!()).is_some() {
+        bail!(
+            "`cargo green install` does not support {setting} yet, please report your use case to {REPO}",
+            setting = CARGOGREEN_DEPS_NETWORK,
+        )
+    }
+
     // Right here as it requires no runner
     if subcommand.as_deref() == Some("update") {
         // Whatever's wrong with the project or its lockfile is for cargo to say
@@ -263,26 +284,6 @@ async fn really_actual_main(arg0: String, mut args: env::Args, env: Vars) -> Res
 
     assert!(env.get(CARGOGREEN!()).is_none());
     assert!(env.get(CARGOGREEN_PLUGINSETTINGS!()).is_none());
-
-    // Shortcut here just for `cargo green supergreen --help` to avoid some calculations
-    if supergreen::just_help() {
-        supergreen::help();
-        return Ok(true);
-    }
-
-    // TODO: when cargo install-ing from a registry or from git, the root crate's code isn't local
-    // (yet), so neither are its locked deps: nothing tells which packages are to be expected.
-    // See [`lockfile::find_manifest`]. cc <https://github.com/rust-lang/cargo/issues/9700>
-    if is_install && env.get(CARGOGREEN_DEPS_NETWORK!()).is_some_and(|val| !val.is_empty()) {
-        bail!(
-            "`cargo green install` does not support {CARGOGREEN_DEPS_NETWORK} yet, please report your use case to {REPO}"
-        )
-    }
-
-    // Fail early rather than at the first build script
-    let me = env::current_exe().map_err(|e| anyhow!("Failed to find our own binary: {e}"))?;
-    let me = Utf8PathBuf::try_from(me)?;
-    on_path::only_me(env.get("PATH").map(String::as_str).unwrap_or_default(), &me)?;
 
     let mut runner = Runner::default();
     if let Some(val) = env.get(CARGOGREEN_RUNNER!()) {
