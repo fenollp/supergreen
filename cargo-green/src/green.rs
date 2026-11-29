@@ -327,8 +327,6 @@ impl Green {
 
         if let Some(val) = green.env(CARGOGREEN_DEPS_NETWORK!()) {
             green.deps = Deps::parse(val, CARGOGREEN_DEPS_NETWORK)?;
-        } else {
-            green.deps.validate(&toml_name("deps"))?;
         }
 
         let var = CARGOGREEN_BASE_IMAGE!();

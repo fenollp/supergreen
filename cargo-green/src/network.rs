@@ -12,6 +12,7 @@
 use std::{collections::BTreeMap, fmt};
 
 use anyhow::{Result, bail};
+use semver::Version;
 use serde::{Deserialize, Serialize};
 
 use crate::pkg_exprs::{self, PkgExpr};
@@ -48,103 +49,81 @@ impl Network {
     }
 }
 
-/// `[package.metadata.green.deps]`: settings of dependencies, by package name.
+/// `[package.metadata.green.deps]`: settings of dependencies, by [`pkg_exprs`].
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
-pub(crate) struct Deps(BTreeMap<String, Dep>);
-
-#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
-struct Dep {
-    /// For all versions
-    #[serde(skip_serializing_if = "Option::is_none")]
-    network: Option<Network>,
-
-    /// For versions matching a requirement, written as in `Cargo.toml`'s `[dependencies]`
-    #[serde(flatten)]
-    versions: BTreeMap<String, DepVersions>,
-}
+#[serde(try_from = "BTreeMap<PkgExpr, Dep>")]
+pub(crate) struct Deps(BTreeMap<PkgExpr, Dep>);
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
-struct DepVersions {
+struct Dep {
     network: Network,
 }
 
+impl TryFrom<BTreeMap<PkgExpr, Dep>> for Deps {
+    type Error = anyhow::Error;
+
+    fn try_from(settings: BTreeMap<PkgExpr, Dep>) -> Result<Self> {
+        Self::checked(settings, "Dependency settings")
+    }
+}
+
 impl Deps {
+    /// Fails on requirements some version matches both: neither would win.
+    fn checked(settings: BTreeMap<PkgExpr, Dep>, origin: &str) -> Result<Self> {
+        let mut exprs = settings.keys();
+        while let Some(a) = exprs.next() {
+            if let Some(b) = exprs.clone().find(|b| a.overlaps(b)) {
+                let (a, b) = (a.to_string(), b.to_string());
+                bail!("{origin} has overlapping expressions: {a:?} and {b:?}")
+            }
+        }
+        Ok(Self(settings))
+    }
+
     #[must_use]
     pub(crate) fn is_empty(&self) -> bool {
         self.0.is_empty()
     }
 
-    /// What `name@version` is granted: by the requirements it matches (the most, if many),
-    /// otherwise by its name.
+    /// What `name@version` is granted: by the most specific of the expressions about it.
     #[must_use]
     pub(crate) fn network(&self, name: &str, version: &str) -> Network {
-        let Some(Dep { network, versions }) = self.0.get(name) else { return Network::None };
-        pkg_exprs::matching(versions, version)
-            .map(|v| v.network)
-            .max()
-            .or(*network)
+        let version = Version::parse(version).ok();
+        self.0
+            .iter()
+            .filter(|(expr, _)| match &version {
+                Some(version) => expr.is_about(name, version),
+                None => expr.name == name && expr.versions.is_none(),
+            })
+            .max_by_key(|(expr, _)| expr.specificity())
+            .map(|(_, dep)| dep.network)
             .unwrap_or_default()
     }
 
     /// What each setting is about, granting or not.
     #[must_use]
     pub(crate) fn exprs(&self) -> Vec<PkgExpr> {
-        self.0
-            .iter()
-            .flat_map(|(name, Dep { network, versions })| {
-                let reqs = network.map(|_| None).into_iter();
-                reqs.chain(versions.keys().cloned().map(Some))
-                    .map(|req| PkgExpr { name: name.clone(), req })
-            })
-            .collect()
-    }
-
-    pub(crate) fn validate(&self, origin: &str) -> Result<()> {
-        for (name, Dep { network, versions }) in &self.0 {
-            if !pkg_exprs::is_pkg_name(name) {
-                bail!("{origin} {name:?} is not a package name")
-            }
-            if network.is_none() && versions.is_empty() {
-                bail!("{origin} sets nothing for {name:?}")
-            }
-            for req in versions.keys() {
-                pkg_exprs::check_requirement(req, name, origin)?;
-            }
-        }
-        Ok(())
+        self.0.keys().cloned().collect()
     }
 
     /// Grants what each of the [`pkg_exprs`] listed is about.
     pub(crate) fn parse(val: &str, origin: &str) -> Result<Self> {
-        let mut deps = Self::default();
-        for PkgExpr { name, req } in pkg_exprs::parse_list(val, origin)? {
-            let dep = deps.0.entry(name).or_default();
-            match req {
-                Some(req) => {
-                    dep.versions.insert(req, DepVersions { network: Network::Default });
-                }
-                None => dep.network = Some(Network::Default),
-            }
-        }
-        Ok(deps)
+        let exprs = pkg_exprs::parse_list(val, origin)?;
+        let granted = exprs.into_iter().map(|expr| (expr, Dep { network: Network::Default }));
+        Self::checked(granted.collect(), origin)
     }
 }
 
 /// As [`Deps::parse`] reads them. Grants only: what isn't granted isn't listed.
 impl fmt::Display for Deps {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let mut exprs = vec![];
-        for (name, Dep { network, versions }) in &self.0 {
-            if *network == Some(Network::Default) {
-                exprs.push(PkgExpr { name: name.clone(), req: None });
-            }
-            for (req, v) in versions {
-                if v.network == Network::Default {
-                    exprs.push(PkgExpr { name: name.clone(), req: Some(req.clone()) });
-                }
-            }
-        }
+        let exprs: Vec<_> = self
+            .0
+            .iter()
+            .filter(|(_, dep)| dep.network == Network::Default)
+            .map(|(expr, _)| expr.clone())
+            .collect();
         write!(f, "{}", pkg_exprs::to_list(&exprs))
     }
 }
@@ -161,15 +140,23 @@ mod who_gets_to_phone_home {
             r#"
 [openssl-sys]
 network = true
-[zipsign-api.'0.1.5']
+['zipsign-api@0.1.5']
 network = true
-[something_else.'0, >=0.11']
+['something_else:>=0.11, <1']
 network = true
 [mixed]
 network = true
-[mixed.'=2.0.0']
+['mixed@2.0.0']
 network = false
-[mixed.'^3']
+['mixed@3']
+network = true
+['mixed@3.1']
+network = false
+['mixed:>=2, <4']
+network = false
+['mixed:>=4, <6']
+network = false
+['mixed@4.1']
 network = true
 "#,
         )
@@ -179,7 +166,7 @@ network = true
     #[test_case("openssl-sys", "0.9.1", Network::Default; "any version")]
     #[test_case("openssl", "0.9.1", Network::None; "another package")]
     #[test_case("zipsign-api", "0.1.5", Network::Default; "that version")]
-    #[test_case("zipsign-api", "0.1.9", Network::Default; "compatible, as in Cargo")]
+    #[test_case("zipsign-api", "0.1.9", Network::None; "a newer one")]
     #[test_case("zipsign-api", "0.1.4", Network::None; "an older one")]
     #[test_case("zipsign-api", "0.2.0", Network::None; "an incompatible one")]
     #[test_case("something_else", "0.11.0", Network::Default; "within the range")]
@@ -187,7 +174,10 @@ network = true
     #[test_case("something_else", "1.0.0", Network::None; "above the range")]
     #[test_case("mixed", "1.0.0", Network::Default; "by name")]
     #[test_case("mixed", "2.0.0", Network::None; "denied by version")]
-    #[test_case("mixed", "3.1.0", Network::Default; "granted by version")]
+    #[test_case("mixed", "3.0.0", Network::Default; "at wins over requirement")]
+    #[test_case("mixed", "3.1.0", Network::None; "the more precise at wins")]
+    #[test_case("mixed", "4.0.0", Network::None; "requirement wins over name")]
+    #[test_case("mixed", "4.1.0", Network::Default; "at within a requirement")]
     fn grants(name: &str, version: &str, network: Network) {
         assert_eq!(deps().network(name, version), network);
     }
@@ -196,7 +186,8 @@ network = true
     fn every_setting_is_about_something() {
         assert_eq!(
             pkg_exprs::to_list(&deps().exprs()),
-            "mixed;mixed@=2.0.0;mixed@^3;openssl-sys;something_else@0, >=0.11;zipsign-api@0.1.5"
+            "mixed;mixed@2.0.0;mixed@3;mixed@3.1;mixed@4.1;mixed:>=2, <4;mixed:>=4, <6;openssl-sys;\
+             something_else:>=0.11, <1;zipsign-api@0.1.5"
         );
     }
 
@@ -207,7 +198,7 @@ network = true
 
     #[test]
     fn env_values() {
-        let val = "openssl-sys;zipsign-api@0.1.5;something_else@0, >=0.11;mixed@^3";
+        let val = "openssl-sys;zipsign-api@0.1.5;something_else:>=0.11, <1;mixed@3";
         let deps = Deps::parse(val, "$VAR").unwrap();
         assert_eq!(deps.network("openssl-sys", "0.9.1"), Network::Default);
         assert_eq!(deps.network("zipsign-api", "0.1.5"), Network::Default);
@@ -216,15 +207,33 @@ network = true
         assert_eq!(deps.network("mixed", "3.0.0"), Network::Default);
         assert_eq!(
             deps.to_string(),
-            "mixed@^3;openssl-sys;something_else@0, >=0.11;zipsign-api@0.1.5"
+            "mixed@3;openssl-sys;something_else:>=0.11, <1;zipsign-api@0.1.5"
         );
         assert_eq!(Deps::parse(&deps.to_string(), "$VAR").unwrap(), deps);
+    }
+
+    #[test]
+    fn overlapping_env_values() {
+        let err = Deps::parse("a:>=1.5;a:1.2", "$VAR").unwrap_err().to_string();
+        assert_eq!(err, r#"$VAR has overlapping expressions: "a:1.2" and "a:>=1.5""#);
+        Deps::parse("a:>=1, <1.5;a:>=1.5;a@1.7;a;b:>=1", "$VAR").unwrap();
     }
 
     #[test]
     fn bad_env_values() {
         let err = Deps::parse("a,b", "$VAR").unwrap_err().to_string();
         assert!(err.starts_with("$VAR "), "{err}");
+    }
+
+    #[test_case("[a]"; "nothing set")]
+    #[test_case("[a]\nnetwork = true\nnope = 1"; "unknown setting")]
+    #[test_case("[a.'1']\nnetwork = true"; "requirement as a subtable")]
+    #[test_case("['a@^1']\nnetwork = true"; "bad version")]
+    #[test_case("['a:nope']\nnetwork = true"; "bad requirement")]
+    #[test_case("['a:^1.2']\nnetwork = true"; "another spelling")]
+    #[test_case("['a:>=1']\nnetwork = true\n['a:>=2']\nnetwork = true"; "overlapping")]
+    fn bad_toml(val: &str) {
+        assert!(toml::from_str::<Deps>(val).is_err());
     }
 
     #[test]
