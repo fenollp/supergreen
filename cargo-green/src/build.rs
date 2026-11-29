@@ -324,7 +324,7 @@ impl Green {
             for img in self.cache.to_images.iter().chain(self.cache.images.iter()) {
                 let img = img.noscheme();
                 cmd.arg(format!(
-                    "--cache-to=type=registry,ref={img}{mode}{compression},ignore-error={ignore_error}",
+                    "--cache-to=type=registry,ref={img}{mode}{compression},ignore-error={ignore_error},{manifest}",
 
                     // ERROR: Cache export is not supported for the docker driver.
                     // Switch to a different driver, or turn on the containerd image store, and try again.
@@ -333,6 +333,13 @@ impl Green {
 
                     // TODO? compression=zstd,force-compression=true
                     compression = "",
+
+                    // Some registries reject manifest lists as caches: export an OCI image manifest.
+                    // The default since BuildKit v0.21 (April 2025): set for older builders too.
+                    // * <https://github.com/moby/buildkit/issues/2251>
+                    // * <https://github.com/moby/buildkit/pull/3724>
+                    // * <https://gitlab.com/gitlab-org/container-registry/-/issues/407>
+                    manifest = "oci-mediatypes=true,image-manifest=true",
 
                     // TODO? if error when registry is unreachable, possible setting language: =1:my.org;0:some.org 1|0
                     ignore_error = "false",
@@ -1494,10 +1501,10 @@ docker build --output=. --build-context=cwd-0000000000000001=/home/u/mycrate --b
   build
   --cache-from=type=registry,ref=r.io/from
   --cache-from=type=registry,ref=r.io/both
-  --cache-to=type=registry,ref=r.io/to,ignore-error=false
+  --cache-to=type=registry,ref=r.io/to,ignore-error=false,oci-mediatypes=true,image-manifest=true
   --tag=r.io/to:out-0000000000000001
   --tag=r.io/to:latest
-  --cache-to=type=registry,ref=r.io/both,ignore-error=false
+  --cache-to=type=registry,ref=r.io/both,ignore-error=false,oci-mediatypes=true,image-manifest=true
   --tag=r.io/both:out-0000000000000001
   --tag=r.io/both:latest
   --build-arg=BUILDKIT_INLINE_CACHE=1
@@ -1530,7 +1537,7 @@ docker build --tag=r.io/to:out-0000000000000001 --tag=r.io/to:latest --tag=r.io/
 /usr/bin/docker
   build
   --cache-from=type=registry,ref=r.io/both
-  --cache-to=type=registry,ref=r.io/both,mode=max,ignore-error=false
+  --cache-to=type=registry,ref=r.io/both,mode=max,ignore-error=false,oci-mediatypes=true,image-manifest=true
   --platform=local
   --pull=false
   --target=out-0000000000000001
