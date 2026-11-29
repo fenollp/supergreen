@@ -8,7 +8,7 @@ repo_root=$(realpath "$(dirname "$(dirname "$0")")")
 #
 # Usage: $0 clean                #=> Drop all profiles (and instrumented builds)
 # Usage: $0 test                 #=> Run unit tests, keeping their profiles
-# Usage: $0 install <dir>        #=> Put an instrumented cargo-green in <dir> (e.g. target/bin)
+# Usage: $0 install <dir>        #=> Put an instrumented cargo-green in <dir>
 # Usage: $0 env                  #=> Print LLVM_PROFILE_FILE, to set when running that binary
 # Usage: $0 report [<args>..]    #=> Merge all profiles: a summary, or e.g. --html, --lcov --output-path lcov.info
 #

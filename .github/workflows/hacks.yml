@@ -115,6 +115,7 @@ jobs:
     - run: which cargo && cargo -Vv
     - run: which rustc && rustc -Vv
     - run: rustup show
+    - run: cargo uninstall cargo-green || true
 
     - name: Cache `cargo fetch`
       uses: actions/cache@v6.1.0

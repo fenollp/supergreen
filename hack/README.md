@@ -21,11 +21,13 @@
 # Usage:   reset=1 $0 ..                           #=> cargo green supergreen builder rm --clean; cargo ...
 # Usage:   clean=1 $0 ..                           #=> Both reset=1 + rmrf=1
 # Usage:   final=0 $0 ..                           #=> Don't generate final Containerfile
-# Usage:   build=0 $0 ..                           #=> Use already installed cargo-green
+# Usage:   build=0 $0 ..                           #=> Use the cargo-green found on $PATH
 # Usage: release=0 $0 ..                           #=> Install cargo-green with --debug (quicker to build, slower to run)
 # Usage:     cov=1 $0 ..                           #=> Aggregate coverage (from an instrumented cargo-green, see ./hack/cov.sh)
 # Usage:       x=1 $0 ..                           #=> set -x
 # Usage:  tmpdir=.. $0 <name> ..                   #=> Where target dirs, logs and bin/ go (default: /tmp)
+#
+# Runs may overlap (reset=1 aside): each installs its own cargo-green into a fresh temp dir.
 #
 # Usage:          CARGO=.. $0 ..                   #   CARGO='nightly' $0 ..
 # Usage:    DOCKER_HOST=.. $0 ..                   #=> Overrides machine

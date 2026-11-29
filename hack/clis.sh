@@ -18,11 +18,13 @@ source "$repo_root"/hack/binaries.sh
 # Usage:   reset=1 $0 ..                           #=> cargo green supergreen builder rm --clean; cargo ...
 # Usage:   clean=1 $0 ..                           #=> Both reset=1 + rmrf=1
 # Usage:   final=0 $0 ..                           #=> Don't generate final Containerfile
-# Usage:   build=0 $0 ..                           #=> Use already installed cargo-green
+# Usage:   build=0 $0 ..                           #=> Use the cargo-green found on $PATH
 # Usage: release=0 $0 ..                           #=> Install cargo-green with --debug (quicker to build, slower to run)
 # Usage:     cov=1 $0 ..                           #=> Aggregate coverage (from an instrumented cargo-green, see ./hack/cov.sh)
 # Usage:       x=1 $0 ..                           #=> set -x
 # Usage:  tmpdir=.. $0 <name> ..                   #=> Where target dirs, logs and bin/ go (default: /tmp)
+#
+# Runs may overlap (reset=1 aside): each installs its own cargo-green into a fresh temp dir.
 #
 # Usage:          CARGO=.. $0 ..                   #   CARGO='nightly' $0 ..
 # Usage:    DOCKER_HOST=.. $0 ..                   #=> Overrides machine
@@ -392,25 +394,38 @@ x=${x:-0} ; [[ "$x" = 1 ]] && x='set -x' ; [[ "$x" = 0 ]] && x=:
 
 envvars=()
 
-install_dir=$repo_root/target
+orig_PATH=$PATH
 
-# Ad-hoc $PATH otherwise macOS has troubles with string length
-shortPATH=$install_dir/bin
-for cmd in cargo docker; do
-  shortPATH="$shortPATH:"$(dirname "$(which $cmd)")""
-done
-while read -d: -r path; do
-  if ! [[ "$shortPATH" =~ (^"$path":|:"$path":|:"$path"$) ]]; then
-    shortPATH="$shortPATH:$path"
+# Installs our `cargo-green` (unless build=0), and has envvars lead to it
+setup_green() {
+  [[ $# -eq 0 ]]
+  if [[ "$cov" = 1 ]]; then
+    use_fresh_green_root
+    "$repo_root"/hack/cov.sh install "$green_root"/bin
+    envvars+=("$("$repo_root"/hack/cov.sh env)")
+  elif [[ "$build" = 1 ]]; then
+    use_fresh_green_root
+    install_green $release ${frozen#--locked}
   fi
-done <<<"$PATH"
-envvars+=(PATH=$shortPATH)
+  local green
+  if ! green=$(command -v cargo-green); then
+    echo 'There is no cargo-green on $PATH: leave build=1' >&2
+    exit 1
+  fi
+  ls -lha "$green"
 
-if [[ "$cov" = 1 ]]; then
-  "$repo_root"/hack/cov.sh install "$install_dir"/bin
-  build=0
-  envvars+=("$("$repo_root"/hack/cov.sh env)")
-fi
+  # Ad-hoc $PATH otherwise macOS has troubles with string length
+  shortPATH=$(dirname "$green")
+  for cmd in cargo docker; do
+    shortPATH="$shortPATH:"$(dirname "$(which $cmd)")""
+  done
+  while read -d: -r path; do
+    if ! [[ "$shortPATH" =~ (^"$path":|:"$path":|:"$path"$) ]]; then
+      shortPATH="$shortPATH:$path"
+    fi
+  done <<<"$PATH"
+  envvars+=(PATH=$shortPATH)
+}
 
 
 # Special first arg handling..
@@ -431,13 +446,20 @@ case "$arg1" in
   build | package | test)
     $x
     # Keep target dir within PWD so it emulates a local build somewhat
+    # Concurrent runs each get their own: the first free of tmp-$arg1, tmp-$arg1-2, ..
+    mkdir -p "$PWD"/target
     tmptrgt=$PWD/target/tmp-$arg1
+    n=1
+    until mkdir "$tmptrgt".lock 2>/dev/null; do
+      [[ -d "$tmptrgt".lock ]] || exit 1 # Failed for another reason
+      n=$((n+1)); tmptrgt=$PWD/target/tmp-$arg1-$n
+    done
+    trap 'rmdir "$tmptrgt".lock; rm -rf "${green_root:-}"' EXIT
     tmplogs=$tmptrgt.logs.txt
     mkdir -p "$tmptrgt"
     if [[ "$rmrf" = '1' ]]; then rm -rf "$tmptrgt"/* || exit 1; fi
-    if [[ "$reset" = 1 ]]; then cargo green supergreen builder rm --clean || exit 1; fi
-    if [[ "$build" = 1 ]]; then CARGO_TARGET_DIR=$install_dir cargo install $release $frozen --force --root=$install_dir --path="$PWD"/cargo-green || exit 1; fi
-    ls -lha $install_dir/bin/cargo-green
+    setup_green
+    if [[ "$reset" = 1 ]]; then env PATH="$shortPATH" cargo green supergreen builder rm --clean || exit 1; fi
     rm $tmplogs >/dev/null 2>&1 || true
     touch $tmplogs
 
@@ -483,13 +505,22 @@ case "$arg1" in
 esac
 
 
-session_name=$(slugify "$name_at_version") #$(slugify "${DOCKER_HOST:-}")
+slug=$(slugify "$name_at_version") #$(slugify "${DOCKER_HOST:-}")
+setup_green
+# Concurrent runs each get their own session, target dir and logs: the first free of slug, slug-2, ..
+# Always target our own session ("=" is an exact match): untargeted tmux commands hit whichever pane/session
+# is current, e.g. the one running this very script when it is itself inside tmux.
+session_name=$slug
+n=1
+until tmux new-session -d -s "$session_name" 2>/dev/null; do
+  tmux has-session -t "=$session_name" || exit 1 # Failed for another reason
+  n=$((n+1)); session_name=$slug-$n
+done
 tmpdir=${tmpdir:-/tmp}
 mkdir -p "$tmpdir"
 tmpdir=$(cd "$tmpdir" && pwd) # Absolute: tmux panes may not share our cwd
 tmptrgt=$tmpdir/clis-$session_name
 tmplogs=$tmptrgt.logs.txt
-tmpgooo=$tmptrgt.state
 tmpbins=$tmpdir
 
 envvars+=(CARGO_INCREMENTAL=0)
@@ -596,10 +627,6 @@ if [[ "$rmrf" = '1' ]]; then
   rm -rf "$tmptrgt"/*
 fi
 
-rm -f "$tmpgooo".*
-# Always target our own session ("=" is an exact match): untargeted tmux commands hit whichever pane/session
-# is current, e.g. the one running this very script when it is itself inside tmux.
-tmux new-session -d -s "$session_name"
 tmux_t="=$session_name:"
 tmux select-window -t "=$session_name:0"
 
@@ -607,12 +634,8 @@ send() {
   tmux send-keys -t "$tmux_t" " $* && tmux select-layout -t \"$tmux_t\" even-vertical && exit" C-m
 }
 
-gitdir=$(realpath "$(dirname "$(dirname "$0")")")
-send \
-  "$x" \
-    '&&' 'if' '[[ ' "$build" = 1 ']];' 'then' CARGO_TARGET_DIR=$install_dir cargo install $release $frozen --force --root=$install_dir --path="$gitdir"/cargo-green '||' 'exit' '1;' 'fi' \
-    '&&' touch "$tmpgooo".installed \
-    '&&' "rm $tmplogs >/dev/null 2>&1; touch $tmplogs; tail -f $tmplogs; :"
+rm -f "$tmplogs"; touch "$tmplogs"
+send "$x" '&&' "tail -f $tmplogs; :"
 tmux select-layout -t "$tmux_t" even-vertical
 tmux split-window -t "$tmux_t"
 
@@ -620,17 +643,18 @@ tmux split-window -t "$tmux_t"
 
 as_env "$name_at_version"
 send \
-  'until' '[[' -f "$tmpgooo".installed ']];' 'do' sleep '.1;' 'done' '&&' rm "$tmpgooo".* \
-  '&&' 'if' '[[' "$reset" '=' '1' ']];' 'then' $cargo green supergreen builder rm --clean '||' 'exit' '1;' 'fi' \
+  'if' '[[' "$reset" '=' '1' ']];' 'then' env "$(printf '%q' PATH="$shortPATH")" $cargo green supergreen builder rm --clean '||' 'exit' '1;' 'fi' \
   '&&' "$(printf '%q ' "${envvars[@]}")" $cargo green -vv install $timings $jobs --root=$tmpbins $frozen --force "$(as_install "$name_at_version")" "$args" \
   '&&' tmux kill-session -t "=$session_name"
 tmux select-layout -t "$tmux_t" even-vertical
 
 tmux attach-session -t "$tmux_t"
+# A session still there (detached from, or failed) may still be using our cargo-green
+tmux has-session -t "=$session_name" 2>/dev/null || rm -rf "${green_root:-}"
 
 if [[ "$final" = '1' ]]; then
-  cat recipes/$name_at_version.Dockerfile | sed "s%/home/$USER/%/home/runner/%g" >recipes/$name_at_version.Dockerfile-
-  mv recipes/$name_at_version.Dockerfile- recipes/$name_at_version.Dockerfile
+  cat recipes/$name_at_version.Dockerfile | sed "s%/home/$USER/%/home/runner/%g" >recipes/$name_at_version.Dockerfile-$$
+  mv recipes/$name_at_version.Dockerfile-$$ recipes/$name_at_version.Dockerfile
 fi
 
 echo "$name_at_version"
@@ -638,5 +662,5 @@ echo "Target dir: $tmptrgt"
 echo "Logs: $tmplogs"
 
 for arg in "$@"; do
-  "$0" "$arg"
+  PATH=$orig_PATH "$0" "$arg" # Only that run's cargo-green is to be on $PATH
 done
