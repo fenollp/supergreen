@@ -19,7 +19,7 @@ use self::{
         COPY_REUSE, copy_reuses_its_cached_output_whatever_its_sources_mtimes,
     },
     cratesio_sources_have_their_crates::{CRATESIO_CRATES, cratesio_sources_have_their_crates},
-    dir_is_usable::{XDG_BUILDKIT, XDG_CAS, XDG_RESULTS, XDG_VAR_RUN, dir_is_usable},
+    dir_is_usable::{XDG_BUILDKIT, XDG_CAS, XDG_RESULTS, XDG_UNPACKED, XDG_VAR_RUN, dir_is_usable},
     host::{XDG_CACHE_RUN, XDG_RUNTIME, cache_sizes, envs_in_use, layouts_in, runners, sockets_in},
     mount_stubs_leave_their_parent_dirs_as_the_run_did::{
         MOUNT_STUBS, mount_stubs_leave_their_parent_dirs_as_the_run_did,
@@ -166,7 +166,7 @@ pub(crate) async fn main(mut green: Green, startup_error: Option<Error>) -> Resu
     println!("{}", envs_in_use(&paint, &green));
     println!("{}", runners(&paint, green.runner).await);
 
-    if let Some(Dirs { results, cas, var_run, .. }) = &green.paths.dirs {
+    if let Some(Dirs { results, cas, unpacked, var_run, .. }) = &green.paths.dirs {
         let sizes = match results.parent().map(|root| cache_sizes(&paint, root)) {
             Some(sizes) => sizes
                 .await
@@ -174,7 +174,7 @@ pub(crate) async fn main(mut green: Green, startup_error: Option<Error>) -> Resu
             None => paint.section("Cache sizes", &format!("unavailable: {results} has no parent")),
         };
         println!("{sizes}");
-        println!("{}", layouts_in(&paint, cas).await);
+        println!("{}", layouts_in(&paint, cas, unpacked).await);
 
         // Falls back to under the cache dir when there's no $XDG_RUNTIME_DIR
         let under_cache = results.parent().is_some_and(|root| var_run.starts_with(root));
@@ -249,6 +249,7 @@ pub(crate) async fn main(mut green: Green, startup_error: Option<Error>) -> Resu
 
     tell!(&XDG_RESULTS, dir(|d| &d.results, None));
     tell!(&XDG_CAS, dir(|d| &d.cas, None));
+    tell!(&XDG_UNPACKED, dir(|d| &d.unpacked, None));
     tell!(&XDG_BUILDKIT, dir(|d| &d.buildkit, None));
     tell!(&XDG_VAR_RUN, dir(|d| &d.var_run, Some(VAR_RUN_MODE)));
     tell!(&CRATESIO_CRATES, cratesio_sources_have_their_crates(&green.paths).into());

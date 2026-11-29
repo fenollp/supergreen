@@ -194,11 +194,17 @@ fn render_sizes(
 }
 
 /// What's amiss in the OCI layouts under `dir`: links to results, which may get removed since
-/// (such layouts are never used), and dirs left aside by interrupted writes.
-pub(super) async fn layouts_in(paint: &Paint, dir: &Utf8Path) -> String {
+/// (such layouts are never used), and dirs left aside by interrupted writes, there or among
+/// `unpacked` results.
+pub(super) async fn layouts_in(paint: &Paint, dir: &Utf8Path, unpacked: &Utf8Path) -> String {
     let title = format!("Layouts in {dir}");
-    let root = dir.to_owned();
-    match spawn_blocking(move || survey(&root)).await {
+    let (root, unpacked) = (dir.to_owned(), unpacked.to_owned());
+    let surveying = move || {
+        let mut found = survey(&root);
+        found.aside += asides_in(&unpacked);
+        found
+    };
+    match spawn_blocking(surveying).await {
         Ok(Survey { links, broken, aside, unreadable }) => {
             let mut text = format!(
                 "{links} links, {broken} broken\n{aside} unfinished (left by interrupted builds, or being written)\n"
@@ -221,6 +227,13 @@ struct Survey {
     /// Dirs of unfinished layouts
     aside: u64,
     unreadable: bool,
+}
+
+/// How many dirs of unfinished writes are right in `dir`.
+#[must_use]
+fn asides_in(dir: &Utf8Path) -> u64 {
+    let entries = fs().read_dir(dir).unwrap_or_default();
+    entries.iter().filter(|entry| is_aside(entry)).count() as u64
 }
 
 /// Walks `dir`, not following links nor going into unfinished layouts.

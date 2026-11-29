@@ -465,7 +465,7 @@ impl Green {
             .filter(|flag| !flag.starts_with("--target="))
             // Results given in place of recipes: the final path has the recipes
             .filter(|flag| {
-                !["out-", "chunk-"]
+                !["out-", "chunk-", "unpacked="]
                     .iter()
                     .any(|given| flag.starts_with(&format!("--build-context={given}")))
             })
@@ -1646,6 +1646,7 @@ docker build --output=. --build-context=cwd-0000000000000001=/home/u/mycrate --b
                 dirs: Some(Dirs {
                     results: "/results".into(),
                     cas: "/cas".into(),
+                    unpacked: "/unpacked".into(),
                     stats: "/stats".into(),
                     buildkit: "/cache".into(),
                     var_run: "/run".into(),

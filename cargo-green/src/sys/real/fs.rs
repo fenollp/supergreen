@@ -1,7 +1,7 @@
 use std::{
     fs, io,
     io::Write,
-    os::unix::fs::{DirBuilderExt, FileTypeExt, MetadataExt, OpenOptionsExt},
+    os::unix::fs::{DirBuilderExt, FileTypeExt, MetadataExt, OpenOptionsExt, PermissionsExt},
 };
 
 use atomic_write_file::AtomicWriteFile;
@@ -117,6 +117,10 @@ impl Fs for RealFs {
     fn free_space(&self, path: &Utf8Path) -> io::Result<u64> {
         let StatVfs { f_bavail, f_frsize, .. } = statvfs(path.as_std_path())?;
         Ok(f_bavail.saturating_mul(f_frsize))
+    }
+
+    fn set_mode(&self, path: &Utf8Path, mode: u32) -> io::Result<()> {
+        fs::set_permissions(path, fs::Permissions::from_mode(mode))
     }
 
     fn remove_file(&self, path: &Utf8Path) -> io::Result<()> {

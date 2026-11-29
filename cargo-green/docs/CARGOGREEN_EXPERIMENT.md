@@ -22,6 +22,10 @@ A name that does not match exactly is ignored, with a warning.
   - When a Containerfile is too big for the runner, hand it each dependency's result
     as an image of its own, instead of grouping them.
 
+* `compactfolder`:
+  - When a Containerfile is too big for the runner, unpack dependencies' results on this
+    host and hand them all over as one local build context.
+
 * `finalpathcomments`:
   - Write final containerfile on every rustc call.
   - Contains internal debugging structs: as commented TOML

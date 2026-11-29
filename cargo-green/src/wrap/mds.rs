@@ -179,7 +179,7 @@ impl Md {
         // for each context it is given (~7 for each cached dependency of a full Containerfile).
         if let Err(ref e) = attempt.built
             && is_too_big(e)
-            && let Some(smaller) = self.compact(green, mds, containerfile_path)?
+            && let Some(smaller) = self.compact(green, mds, containerfile_path).await?
         {
             let (built_from, contexts) = self.build_inputs(containerfile_path, Some(&smaller));
             attempt = green.build_out(built_from, stage, &contexts, out_dir).await;
@@ -198,8 +198,11 @@ impl Md {
 
         if built.is_ok() {
             progress.check_contexts()?;
-            if let Err(e) = progress.check_previous() {
-                previous_reran(green, &e)?;
+            match progress.check_previous() {
+                Ok(()) => {}
+                // Recipes kept in a compacted Containerfile may well not have been built that way
+                Err(e) if compacted.is_some() => info!("compacted: {e}"),
+                Err(e) => previous_reran(green, &e)?,
             }
         }
 

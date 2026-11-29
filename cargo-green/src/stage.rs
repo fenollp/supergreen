@@ -5,7 +5,7 @@ use camino::{Utf8Path, Utf8PathBuf};
 use nutype::nutype;
 use serde::{Deserialize, Serialize};
 
-use crate::{checkouts, cratesio, md::MdId, relative};
+use crate::{cache::unpacked, checkouts, cratesio, md::MdId, relative};
 
 #[cfg(test)]
 pub(crate) mod bona_fide_bases {
@@ -121,6 +121,12 @@ impl Stage {
     /// The one stage that mounts from a chunk
     pub(crate) fn layers(short: &str) -> Result<Self> {
         Self::named(format!("layers-{short}"))
+    }
+
+    /// The build context results unpacked on this host are handed over as
+    #[must_use]
+    pub(crate) fn unpacked() -> Self {
+        Self::named(unpacked::CONTEXT.to_owned()).expect("PROOF: a valid name")
     }
 
     /// A stage's name, as written to disk then read back: `None` if it names none

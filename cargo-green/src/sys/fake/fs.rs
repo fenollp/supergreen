@@ -445,6 +445,17 @@ impl Fs for FakeFs {
         Ok(self.lock().free.unwrap_or(u64::MAX))
     }
 
+    fn set_mode(&self, path: &Utf8Path, mode: u32) -> io::Result<()> {
+        let mut inner = self.lock();
+        inner.writable(path)?;
+        if !inner.files.contains_key(path) && !inner.dirs.contains(path) {
+            return Err(Self::missing(path));
+        }
+        let _ = inner.modes.insert(path.to_owned(), mode);
+        drop(inner);
+        Ok(())
+    }
+
     fn remove_dir_all(&self, path: &Utf8Path) -> io::Result<()> {
         let mut inner = self.lock();
         inner.writable(path)?;

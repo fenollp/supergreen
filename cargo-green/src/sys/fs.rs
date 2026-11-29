@@ -97,6 +97,9 @@ pub(crate) trait Fs: Send + Sync {
     /// What's left to us on the filesystem `path` is on, in bytes
     fn free_space(&self, path: &Utf8Path) -> io::Result<u64>;
 
+    /// Sets the permission bits of a file or dir, whatever the umask
+    fn set_mode(&self, path: &Utf8Path, mode: u32) -> io::Result<()>;
+
     /// Removes a file or fails if it does not exist
     fn remove_file(&self, path: &Utf8Path) -> io::Result<()>;
 
