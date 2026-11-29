@@ -23,6 +23,7 @@ use crate::{
     redact::Vars,
     remote::RemoteDaemon,
     runner::Runner,
+    runner_limits::reserve_for,
     rustup::Pinned,
     stage::{Script, Stage},
     supergreen,
@@ -98,7 +99,7 @@ async fn init(green: &mut Green, toolchain: &Pinned, remote: Option<&RemoteDaemo
 
     let builder = green.runner_env(BUILDX_BUILDER!()).map(ToOwned::to_owned);
     if !supergreen::creating_builder() {
-        green.maybe_setup_builder(builder.as_deref(), remote).await?;
+        green.maybe_setup_builder(builder.as_deref(), remote, reserve_for(green)).await?;
         green.maybe_inspect_builder().await?;
     }
 

@@ -229,7 +229,7 @@ fn scaled(decimal: &str, scale: u64) -> Option<u64> {
 }
 
 /// `2B`, `11.33kB`, `1.2MB`, `3GB` (decimal units)
-fn parse_size(txt: &str) -> Option<u64> {
+pub(crate) fn parse_size(txt: &str) -> Option<u64> {
     let digits = txt.find(|c: char| !c.is_ascii_digit() && c != '.')?;
     let (n, unit) = txt.split_at(digits);
     let mult = match unit {

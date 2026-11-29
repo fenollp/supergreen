@@ -6,20 +6,26 @@ use serde::{Deserialize, Serialize};
 /// Hit me if you have more!
 pub(crate) const MIRRORS: &[&str] = &["mirror.gcr.io", "public.ecr.aws/docker"];
 
+/// A `buildkitd.toml`
+/// <https://docs.docker.com/build/buildkit/toml-configuration/>
 #[derive(Debug, Default, Serialize, Deserialize, PartialEq)]
 #[serde(default, rename_all = "kebab-case")]
 pub(crate) struct Config {
+    /// Per registry host (e.g. `docker.io`), how to reach it.
     /// An IndexMap, not a BTreeMap: inherited ordering
     #[serde(skip_serializing_if = "IndexMap::is_empty")]
     pub(crate) registry: IndexMap<String, Registry>,
 
+    /// Per worker kind (`oci`, `containerd`), its settings.
     /// An IndexMap, not a BTreeMap: inherited ordering
     #[serde(skip_serializing_if = "IndexMap::is_empty")]
     pub(crate) worker: IndexMap<String, Worker>,
 
+    /// Entitlements builds may be granted, e.g. `network.host`
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(crate) insecure_entitlements: Vec<String>,
 
+    /// What RUN steps resolve names with
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) dns: Option<Dns>,
 }
@@ -34,12 +40,15 @@ impl Config {
 #[derive(Debug, Default, Serialize, Deserialize, PartialEq)]
 #[serde(default, rename_all = "kebab-case")]
 pub(crate) struct Registry {
+    /// Hosts to pull from first, in order, before the registry itself
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(crate) mirrors: Vec<String>,
 
+    /// Over plain HTTP, not HTTPS
     #[serde(skip_serializing_if = "<&bool as std::ops::Not>::not")]
     pub(crate) http: bool,
 
+    /// Without verifying its TLS certificate
     #[serde(skip_serializing_if = "<&bool as std::ops::Not>::not")]
     pub(crate) insecure: bool,
 }
@@ -47,6 +56,7 @@ pub(crate) struct Registry {
 #[derive(Debug, Default, Serialize, Deserialize, PartialEq)]
 #[serde(default, rename_all = "kebab-case")]
 pub(crate) struct Dns {
+    /// Servers' IPs
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(crate) nameservers: Vec<String>,
 }
@@ -54,14 +64,36 @@ pub(crate) struct Dns {
 #[derive(Debug, Default, Serialize, Deserialize, PartialEq)]
 #[serde(default, rename_all = "kebab-case")]
 pub(crate) struct Worker {
+    /// Whether this kind of worker runs builds
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) enabled: Option<bool>,
 
+    /// How many build steps may run at once. `0`: no limit
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) max_parallelism: Option<u8>,
 
+    /// containerd's namespace, for the `containerd` worker
     #[serde(skip_serializing_if = "String::is_empty")]
     pub(crate) namespace: String,
+
+    /// Garbage collection of the build cache. Setting one of the sizes unsets the defaults of all.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) gc: Option<bool>,
+
+    /// In bytes: cleanups don't take the cache below this
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(rename = "reservedSpace")]
+    pub(crate) reserved_space: Option<String>,
+
+    /// In bytes: above this the cache gets cleaned
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(rename = "maxUsedSpace")]
+    pub(crate) max_used_space: Option<String>,
+
+    /// Of the disk, e.g. `20%`
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(rename = "minFreeSpace")]
+    pub(crate) min_free_space: Option<String>,
 }
 
 #[test]

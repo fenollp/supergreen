@@ -10,7 +10,7 @@ use tokio::io::BufReader;
 
 use crate::{
     PKG, REPO, VSN, all_our_envs::CARGOGREEN_RUNNER, doctor, green::Green, image_uri::ImageUri,
-    remote::RemoteDaemon, wrap::safeify,
+    remote::RemoteDaemon, runner_limits::reserve_for, wrap::safeify,
 };
 
 macro_rules! description {
@@ -135,7 +135,7 @@ pub(crate) async fn main(
         Supergreen::Push => green.push().await?,
         Supergreen::Builder { sub: None } => println!("{}", green.inspect_builder().await?),
         Supergreen::Builder { sub: Some(BuilderSub::Create) } => {
-            green.create_new_builder(remote).await?
+            green.create_new_builder(remote, reserve_for(&green)).await?
         }
         Supergreen::Builder { sub: Some(BuilderSub::Rm { clean }) } => {
             green.rm_builder(!clean).await?
@@ -257,7 +257,7 @@ impl Green {
     ) -> Result<()> {
         let Some(name) = self.builder.name.clone() else { return Ok(()) };
         self.remove_builder(&name, keep_state).await?;
-        self.create_builder(&name, &self.managed(remote)).await?;
+        self.create_builder(&name, &self.managed(remote), reserve_for(self)).await?;
         println!("{}", self.inspect_builder().await?);
         Ok(())
     }

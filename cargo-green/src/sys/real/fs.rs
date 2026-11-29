@@ -7,6 +7,7 @@ use std::{
 use atomic_write_file::AtomicWriteFile;
 use camino::{Utf8Path, Utf8PathBuf};
 use futures::future::BoxFuture;
+use rustix::fs::{StatVfs, statvfs};
 use sha2::{Digest, Sha256};
 use tokio::{fs::File, io::AsyncReadExt};
 
@@ -111,6 +112,11 @@ impl Fs for RealFs {
             is_dir: md.is_dir(),
             hard_linked: (md.nlink() > 1 && !md.is_dir()).then(|| (md.dev(), md.ino())),
         })
+    }
+
+    fn free_space(&self, path: &Utf8Path) -> io::Result<u64> {
+        let StatVfs { f_bavail, f_frsize, .. } = statvfs(path.as_std_path())?;
+        Ok(f_bavail.saturating_mul(f_frsize))
     }
 
     fn remove_file(&self, path: &Utf8Path) -> io::Result<()> {

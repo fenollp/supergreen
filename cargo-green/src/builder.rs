@@ -3,7 +3,7 @@ use std::{convert::Infallible, ffi::OsStr, fmt, str::FromStr, sync::LazyLock, ti
 use anyhow::{Result, anyhow, bail};
 use camino::{Utf8Path, Utf8PathBuf};
 use indexmap::IndexSet;
-use log::info;
+use log::{info, warn};
 use serde::{Deserialize, Serialize};
 use serde_with::{DeserializeFromStr, SerializeDisplay};
 use url::{Host, Url};
@@ -16,6 +16,7 @@ use crate::{
     image_uri::{ImageUri, fetch_digest},
     remote::{Pooled, RemoteDaemon, TlsFiles, shadow_buildx_config},
     retrier::Retrier,
+    runner_limits::{GcPolicy, keeping, reserving, total_du},
     sys::fs,
     tmp,
 };
@@ -359,6 +360,7 @@ Try `docker buildx inspect --bootstrap {name}`
         &mut self,
         env: Option<&str>,
         remote: Option<&RemoteDaemon>,
+        reserve: Option<u64>,
     ) -> Result<()> {
         if self.runner.is_none() {
             info!("Skipping builder setup (runner:{})", self.runner);
@@ -384,18 +386,26 @@ Try `docker buildx inspect --bootstrap {name}`
         let builder = find_builder(name, &builders);
         info!("found builder {builder:?}");
         let pooled = self.pool.as_ref().map(|Pooled { var, .. }| var.as_str());
-        let wanted = Wanted { name, managed, ours: &ours, image: self.builder.image.as_ref() };
+        let wanted =
+            Wanted { name, managed, ours: &ours, image: self.builder.image.as_ref(), reserve };
+        let reserved = builder.and_then(BuildxBuilder::gc_policy).map(|rule| rule.reserved_space);
+        let keeping = keeping(reserve, reserved);
         let (chosen, advice) = wanted.setup(builder, pooled)?;
         for msg in advice {
             eprintln!("{msg}");
         }
         match chosen {
             Setup::Use => {}
-            Setup::Create => self.create_builder(name, &ours).await?,
+            Setup::Create => self.create_builder(name, &ours, keeping).await?,
             Setup::Recreate => {
                 self.remove_builder(name, true).await?;
-                self.create_builder(name, &ours).await?;
+                self.create_builder(name, &ours, keeping).await?;
             }
+            Setup::Grow => match self.try_removing_builder(name, true).await {
+                Ok(()) => self.create_builder(name, &ours, keeping).await?,
+                // Not worth losing the cache over
+                Err(e) => warn!("not growing builder {name:?}: {e}"),
+            },
         }
 
         if self.builder.image.is_none() {
@@ -406,6 +416,33 @@ Try `docker buildx inspect --bootstrap {name}`
             if managed { Some(ours.driver) } else { builder.map(|bb| bb.driver.clone()) };
         self.builder.name = Some(name.to_owned());
         Ok(())
+    }
+
+    /// Warns when the builder's cache is about to be cleaned. Quiet about failing to tell.
+    pub(crate) async fn warn_if_nearly_full(&self) {
+        let Some(ref name) = self.builder.name else { return };
+        let Some(Driver::DockerContainer) = self.builder.driver else { return };
+        let used = async {
+            let mut cmd = self.cmd()?;
+            cmd.args(["buildx", "du", "--builder", name]);
+            let (true, stdout, _) = cmd.exec().await? else { bail!("Failed `buildx du`") };
+            total_du(&String::from_utf8_lossy(&stdout)).ok_or_else(|| anyhow!("No total"))
+        };
+        let (used, builders) = match (used.await, self.list_builders().await) {
+            (Ok(used), Ok(builders)) => (used, builders),
+            (used, builders) => {
+                info!("not checking builder limits: {:?} {:?}", used.err(), builders.err());
+                return;
+            }
+        };
+        let Some(rule) = find_builder(name, &builders).and_then(BuildxBuilder::gc_policy) else {
+            return;
+        };
+        // Only seen for builders keeping their data on this host
+        let free = self.builder.data.as_deref().and_then(|data| fs().free_space(data).ok());
+        if let Some(warning) = rule.nearly_full(used, free) {
+            eprintln!("{warning}");
+        }
     }
 
     pub(crate) async fn remove_builder(&mut self, name: &str, keep_state: bool) -> Result<()> {
@@ -421,16 +458,25 @@ Try `docker buildx inspect --bootstrap {name}`
     }
 
     /// Same as what the managed builder gets created with: buildx has no way to clone a builder.
-    pub(crate) async fn create_new_builder(&mut self, remote: Option<&RemoteDaemon>) -> Result<()> {
+    pub(crate) async fn create_new_builder(
+        &mut self,
+        remote: Option<&RemoteDaemon>,
+        reserve: Option<u64>,
+    ) -> Result<()> {
         let ours = self.managed(remote);
         let name = new_builder_name(self.runner_env(BUILDX_BUILDER!()), &ours.name)?;
         if find_builder(&name, &self.list_builders().await?).is_some() {
             bail!("Builder {name:?} already exists")
         }
-        self.create_builder(&name, &ours).await
+        self.create_builder(&name, &ours, reserve).await
     }
 
-    pub(crate) async fn create_builder(&mut self, name: &str, ours: &Managed) -> Result<()> {
+    pub(crate) async fn create_builder(
+        &mut self,
+        name: &str,
+        ours: &Managed,
+        reserve: Option<u64>,
+    ) -> Result<()> {
         if let Some(args) = ours.remote_args(name) {
             if let Some(ref img) = self.builder.image {
                 bail!("{CARGOGREEN_BUILDER_IMAGE}={img:?} cannot apply to {BUILDKIT_HOST}'s daemon")
@@ -468,7 +514,11 @@ Try `docker buildx inspect --bootstrap {name}`
             }
         }
 
-        let config = buildkitd_config(&self.registry_mirrors, http_only, upstream_nameservers());
+        let mut config =
+            buildkitd_config(&self.registry_mirrors, http_only, upstream_nameservers());
+        if let Some(reserve) = reserve {
+            reserving(&mut config, reserve);
+        }
         let cfg = if config != buildkitd::Config::default() {
             let config = toml::to_string_pretty(&config)
                 .map_err(|e| anyhow!("Cannot serialize {config:?}: {e}"))?;
@@ -578,6 +628,7 @@ enum Setup {
     Use,
     Create,
     Recreate,
+    Grow,
 }
 
 /// The builder builds should use
@@ -587,6 +638,8 @@ struct Wanted<'a> {
     managed: bool,
     ours: &'a Managed,
     image: Option<&'a ImageUri>,
+    /// What its cache is to reserve for this project, if more than by default
+    reserve: Option<u64>,
 }
 
 impl Wanted<'_> {
@@ -597,7 +650,7 @@ impl Wanted<'_> {
         existing: Option<&BuildxBuilder>,
         pooled: Option<&str>,
     ) -> Result<(Setup, Vec<String>)> {
-        let Self { name, managed, ours, image } = *self;
+        let Self { name, managed, ours, image, reserve } = *self;
         let Some(existing) = existing else {
             if !managed {
                 bail!("{BUILDX_BUILDER}={name} does not exist")
@@ -647,7 +700,31 @@ then run your cargo command again.
             }
         }
 
-        Ok((if recreate { Setup::Recreate } else { Setup::Use }, advice))
+        let mut grow = false;
+        if let Some(reserve) = reserve
+            && let Some(GcPolicy { reserved_space, .. }) = existing.gc_policy()
+            && reserved_space < reserve
+        {
+            if managed && ours.driver == Driver::DockerContainer {
+                grow = true;
+                advice.push(format!(
+                    "Growing builder {name:?}'s cache for this project, keeping its content"
+                ));
+            } else {
+                advice.push(format!(
+                    "{BUILDX_BUILDER}={name:?} reserves {has}GB for its cache, this project may need {wants}GB",
+                    has = reserved_space / 1_000_000_000,
+                    wants = reserve / 1_000_000_000,
+                ));
+            }
+        }
+
+        let setup = match (recreate, grow) {
+            (true, _) => Setup::Recreate,
+            (false, true) => Setup::Grow,
+            (false, false) => Setup::Use,
+        };
+        Ok((setup, advice))
     }
 }
 
@@ -816,6 +893,7 @@ mod setup {
             nodes: vec![BuilderNode {
                 version: Some(version.to_owned()),
                 endpoint: Some(endpoint.to_owned()),
+                gc_policy: None,
                 driver_opts: image.map(|i| DriverOpts { image: Some(i.to_owned()) }),
             }],
         }
@@ -835,7 +913,7 @@ mod setup {
         existing: Option<&BuildxBuilder>,
         pooled: Option<&str>,
     ) -> Result<(Setup, Vec<String>)> {
-        Wanted { name: "b", managed, ours, image }.setup(existing, pooled)
+        Wanted { name: "b", managed, ours, image, reserve: None }.setup(existing, pooled)
     }
 
     #[test]
@@ -1027,7 +1105,14 @@ fn find_builder<'a>(name: &str, builders: &'a [BuildxBuilder]) -> Option<&'a Bui
 #[test]
 fn find_builders() {
     let json_bla = include_str!("../fixtures/buildx_ls_bla.json");
-    let builders_bla = parse_builders(json_bla.trim()).unwrap();
+    let mut builders_bla = parse_builders(json_bla.trim()).unwrap();
+    // Garbage collection rules get read too, the fixtures' being long
+    for node in builders_bla.iter_mut().flat_map(|builder| &mut builder.nodes) {
+        let rules = node.gc_policy.take();
+        assert!(rules.is_none_or(|rules| {
+            rules.iter().any(|rule| rule.all && rule.max_used_space + rule.reserved_space > 0)
+        }));
+    }
     assert_eq!(find_builder("beepboop", &builders_bla), None);
     assert_eq!(
         find_builder("bla", &builders_bla).unwrap(),
@@ -1037,6 +1122,7 @@ fn find_builders() {
             nodes: vec![BuilderNode {
                 version: Some("v0.22.0".to_owned()),
                 endpoint: Some("unix:///var/run/docker.sock".to_owned()),
+                gc_policy: None,
                 driver_opts: Some(DriverOpts {
                     image: Some("docker.io/moby/buildkit:buildx-stable-1".to_owned()),
                 }),
@@ -1045,7 +1131,14 @@ fn find_builders() {
     );
 
     let json_default = include_str!("../fixtures/buildx_ls_default.json");
-    let builders_default = parse_builders(json_default.trim()).unwrap();
+    let mut builders_default = parse_builders(json_default.trim()).unwrap();
+    // Garbage collection rules get read too, the fixtures' being long
+    for node in builders_default.iter_mut().flat_map(|builder| &mut builder.nodes) {
+        let rules = node.gc_policy.take();
+        assert!(rules.is_none_or(|rules| {
+            rules.iter().any(|rule| rule.all && rule.max_used_space + rule.reserved_space > 0)
+        }));
+    }
     assert_eq!(
         find_builder("default", &builders_default).unwrap(),
         &BuildxBuilder {
@@ -1054,6 +1147,7 @@ fn find_builders() {
             nodes: vec![BuilderNode {
                 version: Some("v0.23.2".to_owned()),
                 endpoint: Some("default".to_owned()),
+                gc_policy: None,
                 driver_opts: None,
             }],
         }
@@ -1067,6 +1161,8 @@ struct BuilderNode {
     driver_opts: Option<DriverOpts>,
     endpoint: Option<String>,
     version: Option<String>,
+    #[serde(rename = "GCPolicy")]
+    gc_policy: Option<Vec<GcPolicy>>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -1087,6 +1183,13 @@ struct BuildxBuilder {
 }
 
 impl BuildxBuilder {
+    /// The rule of last resort of its garbage collection
+    #[must_use]
+    fn gc_policy(&self) -> Option<GcPolicy> {
+        let rules = self.nodes.iter().filter_map(|node| node.gc_policy.as_ref()).flatten();
+        rules.filter(|rule| rule.all).copied().max_by_key(|rule| rule.reserved_space)
+    }
+
     fn uses_image(&self, img: &ImageUri) -> bool {
         self.nodes.iter().any(|BuilderNode { driver_opts, .. }| {
             driver_opts.iter().any(|DriverOpts { image }| {
@@ -1138,4 +1241,48 @@ struct DockerInspect {
 #[serde(rename_all = "PascalCase")]
 struct InspectMount {
     source: Utf8PathBuf,
+}
+
+#[cfg(test)]
+mod room_to_grow {
+    use super::{BuilderNode, BuildxBuilder, Driver, Managed, Setup, Wanted};
+    use crate::runner_limits::GcPolicy;
+
+    const GB: u64 = 1_000_000_000;
+
+    #[test_case::test_case(true, 10, Some(40), Setup::Grow; "managed and small")]
+    #[test_case::test_case(true, 40, Some(40), Setup::Use; "big enough already")]
+    #[test_case::test_case(true, 10, None, Setup::Use; "defaults are enough")]
+    #[test_case::test_case(false, 10, Some(40), Setup::Use; "not ours to change")]
+    fn only_a_too_small_managed_builder_grows(
+        managed: bool,
+        reserved: u64,
+        reserve: Option<u64>,
+        expected: Setup,
+    ) {
+        let rule = GcPolicy { all: true, reserved_space: reserved * GB, ..Default::default() };
+        let existing = BuildxBuilder {
+            name: "b".to_owned(),
+            driver: Driver::DockerContainer,
+            nodes: vec![BuilderNode {
+                driver_opts: None,
+                endpoint: None,
+                version: Some("v99.0.0".to_owned()),
+                gc_policy: Some(vec![rule]),
+            }],
+        };
+        let ours = Managed::default();
+        let wanted = Wanted {
+            name: "b",
+            managed,
+            ours: &ours,
+            image: None,
+            reserve: reserve.map(|n| n * GB),
+        };
+
+        let (setup, advice) = wanted.setup(Some(&existing), None).unwrap();
+
+        assert_eq!(setup, expected);
+        assert_eq!(advice.is_empty(), managed && setup == Setup::Use, "{advice:?}");
+    }
 }
