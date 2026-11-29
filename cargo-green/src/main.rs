@@ -9,7 +9,8 @@ use tokio::process::Command;
 
 use crate::{
     all_our_envs::{
-        CARGOGREEN_LOG_PATH, CARGOGREEN_PLUGINSETTINGS, CARGOGREEN_RUNNER, RUSTC_WRAPPER,
+        CARGOGREEN_DEPS_NETWORK, CARGOGREEN_LOG_PATH, CARGOGREEN_PLUGINSETTINGS, CARGOGREEN_RUNNER,
+        RUSTC_WRAPPER,
     },
     cargo_green::Startup,
     coloring::Paint,
@@ -265,6 +266,15 @@ async fn really_actual_main(arg0: String, mut args: env::Args, env: Vars) -> Res
         return Ok(true);
     }
 
+    // TODO: when cargo install-ing from a registry or from git, the root crate's code isn't local
+    // (yet), so neither are its locked deps: nothing tells which packages are to be expected.
+    // See [`lockfile::find_manifest_path`]. cc <https://github.com/rust-lang/cargo/issues/9700>
+    if is_install && env.get(CARGOGREEN_DEPS_NETWORK!()).is_some_and(|val| !val.is_empty()) {
+        bail!(
+            "`cargo green install` does not support {CARGOGREEN_DEPS_NETWORK} yet, please report your use case to {REPO}"
+        )
+    }
+
     let mut runner = Runner::default();
     if let Some(val) = env.get(CARGOGREEN_RUNNER!()) {
         runner = val.parse().map_err(|e| anyhow!("{CARGOGREEN_RUNNER}={val:?} {e}"))?;
@@ -291,10 +301,24 @@ async fn really_actual_main(arg0: String, mut args: env::Args, env: Vars) -> Res
             }
             Some("fetch") => {
                 let true = cmd.status().await?.success() else { return Ok(false) };
-                green.prebuild(true, is_install).await.map(|()| true)
+                let lockfile = lockfile::load(&green.paths.cwd)?;
+                green.prebuild(Some(&lockfile)).await.map(|()| true)
             }
             _ => {
-                green.prebuild(false, is_install).await?;
+                // Installs go without: see above, they also have no dependency settings
+                let lockfile = (!is_install).then(|| lockfile::load(&green.paths.cwd));
+
+                // Fail before building
+                if !green.deps.is_empty()
+                    && let Some(ref lockfile) = lockfile
+                {
+                    let lockfile = lockfile.as_ref().map_err(|e| {
+                        anyhow!("Dependency settings can't be checked without a lockfile: {e}")
+                    })?;
+                    green.check_pkg_exprs(&lockfile::locked_packages(lockfile))?;
+                }
+
+                green.prebuild(lockfile.as_ref().and_then(|l| l.as_ref().ok())).await?;
 
                 let target_dir = create_current_target_dir(
                     green.env(CARGO_TARGET_DIR!()),

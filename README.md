@@ -517,7 +517,7 @@ export CARGOGREEN_SET_ENVS="GIT_AUTH_TOKEN,TYPENUM_BUILD_CONSTS,TYPENUM_BUILD_OP
 
 ### `$CARGOGREEN_DEPS_NETWORK`
 
-Grants network access to some dependencies. `rustc` calls and build scripts otherwise run without any (`RUN --network=none`).
+By default, neither `rustc` calls nor build script runs have access to the network. This setting grants access to some dependencies.
 
 Settings are per package name, optionally per version requirement:
 
@@ -532,13 +532,11 @@ network = true
 
 A grant covers both compiling the package and running its build script. A version requirement's setting wins over the package's.
 
-Base stages (installing the toolchain and the OS packages of `add`) always have network access, as does fetching sources (`ADD`).
-
-When installing (`cargo green install`) there is no `Cargo.toml` to edit: use the environment variable. Its `;`-separated values are package expressions:
-* `name`: all versions of that package
+The environment variable setting uses semicolons (`;`) to separate package expressions:
+* `name`: all versions of that crate
 * `name@requirement`: the versions matching that requirement
 
-Names are those Cargo accepts. Requirements are Cargo's, as written in `Cargo.toml`'s `[dependencies]` (see [Specifying Dependencies](https://doc.rust-lang.org/cargo/reference/specifying-dependencies.html)):
+Requirements are `cargo`'s, as written in `[dependencies]` (see [Specifying Dependencies](https://doc.rust-lang.org/cargo/reference/specifying-dependencies.html)):
 * `0.1.5` or `^0.1.5`: `>=0.1.5, <0.2.0`
 * `~1.2.3`: `>=1.2.3, <1.3.0`
 * `1.2.*`: `>=1.2.0, <1.3.0`
@@ -546,7 +544,9 @@ Names are those Cargo accepts. Requirements are Cargo's, as written in `Cargo.to
 * `>=1.2, <1.5`: all of these comparisons
 * pre-releases only match requirements naming one, such as `1.0.0-alpha`
 
-The build fails when some setting, from either source, matches none of its packages: all of those are then listed. This is checked once `cargo` ran, against `Cargo.lock`. When installing, it is checked against what got compiled, and only when that succeeded: the binary is then installed already.
+This is not how [package ID specs](https://doc.rust-lang.org/cargo/reference/pkgid-spec.html) read, though they look alike: there `name@1.4` is any `1.4.x` and `name@1.4.3` that version only. Here they are `>=1.4.0, <2.0.0` and `>=1.4.3, <2.0.0`.
+
+If a setting matches nothing that's an error. Make sure your `Cargo.lock` is up to date as `cargo green` will not refresh it (unless asked to). So run e.g. `cargo generate-lockfile` first.
 
 *This environment variable takes precedence over any `Cargo.toml` settings:*
 ```shell
