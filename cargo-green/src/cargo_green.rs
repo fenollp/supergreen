@@ -2,7 +2,6 @@ use std::mem;
 
 use anyhow::{Error, Result, anyhow, bail};
 use camino::Utf8PathBuf;
-use cargo_lock::Lockfile;
 use log::{debug, info, warn};
 
 use crate::{
@@ -19,7 +18,7 @@ use crate::{
     r#final::Final,
     green::{Green, validate_csv},
     image_uri::{SYNTAX_IMAGE_LOCKED, fetch_digest},
-    lockfile::locked_crates,
+    lockfile::{CargoLock, Crate},
     redact::Vars,
     remote::RemoteDaemon,
     runner::Runner,
@@ -146,11 +145,11 @@ impl Green {
     /// * no Cargo.lock needed, but fetches its crates if given
     /// * pull images as they are given (maybe locked)
     /// * TODO: push caches (tags?) ~ find last containerfile and rerun that build with cacheto
-    pub(crate) async fn prebuild(&self, lockfile: Option<&Lockfile>) -> Result<()> {
+    pub(crate) async fn prebuild(&self, lock: Option<&CargoLock>) -> Result<()> {
         info!("{PKG}@{VSN} original args: {:?} wroot={:?}", self.env, self.paths.wroot);
 
-        let packages = lockfile.map(locked_crates).unwrap_or_default();
-        info!("found {} packages", packages.len());
+        let crates = lock.map(CargoLock::crates).unwrap_or_default();
+        info!("found {} packages", crates.len());
 
         let stage = Stage::new("prebuild").unwrap();
         let mut containerfile = self.new_containerfile();
@@ -160,20 +159,15 @@ impl Green {
         let stager = |i| format!("{stage}-{i}");
         let mut leaves = 0;
         // 127: https://github.com/docker/docs/issues/8230
-        for (i, pkgs) in packages.chunks(127).enumerate() {
+        for (i, crates) in crates.chunks(127).enumerate() {
             leaves = i;
 
             containerfile.push(&format!("FROM scratch AS {}\n", stager(i)));
 
-            let (name, version, hash) = &pkgs[0];
-            let name_dash_version = format!("{name}-{version}");
-            debug!("will fetch crate {name_dash_version}");
-            containerfile.pushln(cratesio::add_step(name, &name_dash_version, hash).trim());
-
-            for (name, version, hash) in &pkgs[1..] {
+            for Crate { name, version, checksum } in crates {
                 let name_dash_version = format!("{name}-{version}");
                 debug!("will fetch crate {name_dash_version}");
-                containerfile.pushln(cratesio::add_step(name, &name_dash_version, hash).trim());
+                containerfile.pushln(cratesio::add_step(name, &name_dash_version, checksum).trim());
             }
         }
 

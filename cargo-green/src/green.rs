@@ -18,10 +18,10 @@ use crate::{
     dirs::Paths,
     r#final::Final,
     image_uri::{BAD_CHARS, ImageUri},
-    lockfile::{find_manifest, install_root},
     redact::Vars,
     remote::Pooled,
     runner::Runner,
+    workspace,
 };
 
 // from https://github.com/PRQL/prql/pull/3773/files
@@ -175,20 +175,21 @@ impl Green {
         pwd: &Utf8Path,
         env: Vars,
     ) -> Result<Self> {
-        let (manifest, root) = if is_install {
+        let (manifest, wroot) = if is_install {
             let empty_manifest: Manifest<_> = Manifest::from_str("").unwrap();
-            (empty_manifest, install_root(pwd))
+            (empty_manifest, workspace::install_root(pwd))
         } else {
-            let (manifest_path, root) = find_manifest(pwd)
+            let (manifest_path, wroot) = workspace::root()
+                .and_then(|wroot| Ok((workspace::manifest(&wroot, pwd)?, wroot)))
                 .map_err(|e| anyhow!("Can't find package manifest in {pwd}: {e}"))?;
             let manifest = Manifest::from_path(&manifest_path)
                 .map_err(|e| anyhow!("Can't read package manifest {manifest_path}: {e}"))?;
-            (manifest, root)
+            (manifest, wroot)
         };
 
         let mut green = Self::try_new(manifest, env)
             .map_err(|e| anyhow!("Failed reading {PKG} configuration: {e}"))?;
-        green.paths.wroot = root;
+        green.paths.wroot = wroot;
         Ok(green)
     }
 
