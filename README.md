@@ -37,6 +37,7 @@
   - [`$CARGOGREEN_ADD_APT`](#cargogreen_add_apt)
   - [`$CARGOGREEN_ADD_APK`](#cargogreen_add_apk)
   - [`$CARGOGREEN_EXPERIMENT`](#cargogreen_experiment)
+- [Crate version expressions](#crate-version-expressions)
 - [Alternatives](#alternatives)
 - [Origins](#origins)
 
@@ -516,12 +517,10 @@ export CARGOGREEN_SET_ENVS="GIT_AUTH_TOKEN,TYPENUM_BUILD_CONSTS,TYPENUM_BUILD_OP
 
 ### `$CARGOGREEN_DEPS_NETWORK`
 
-By default, neither `rustc` calls nor build script runs have access to the network. This setting grants access to some dependencies.
+By default, neither `rustc` calls nor build script runs have access to the network. This setting grants it to some dependencies.
+A grant covers both compiling the package and running its build script.
 
-Settings are per package expression, `;` separating them in the environment variable:
-* `name`: all versions of that crate
-* `name@version`: that version only, a partial one such as `1.4` being any `1.4.x`
-* `name:requirement`: the versions matching that requirement
+It takes [crate version expressions](#crate-version-expressions).
 
 ```toml
 [package.metadata.green.deps.openssl-sys]
@@ -531,32 +530,6 @@ network = true
 [package.metadata.green.deps.'something_else:>=0.11, <1']
 network = true
 ```
-
-A grant covers both compiling the package and running its build script.
-
-Requirements are `cargo`'s, as written in `[dependencies]` (see [Specifying Dependencies](https://doc.rust-lang.org/cargo/reference/specifying-dependencies.html)):
-* `name:1.2.3`: `>=1.2.3, <2.0.0`
-* `name:0.1.5`: `>=0.1.5, <0.2.0`
-* `name:~1.2.3`: `>=1.2.3, <1.3.0`
-* `name:>=1.2`, `name:<1.5` or `name:>=1.2, <1.5`: comparisons, all of which must hold
-* pre-releases only match requirements naming one, such as `name:>=1.0.0-alpha`
-
-Each set of versions has one spelling, others fail and name it. For example write:
-* `name@1.2.3`, not `name@=1.2.3` nor `name:=1.2.3`
-* `name@1.2`, not `name:~1.2` nor `name:1.2.*`
-* `name@1`, not `name:1`
-* `name:1.2`, not `name:^1.2.0`
-* `name:>=0.11, <1`, not `name:0, >=0.11`
-* `name`, not `name:*` (and unlike it, this is also about pre-releases)
-
-A setting for some version wins over the crate's versionless one.
-A setting for an `@`-specific version wins over a `:`-expression.
-However, overlapping `:`-expressions are an error.
-Between `@`s, the most precise wins: `name@1.4.3` over `name@1.4`.
-
-[`cargo-deny` reads these the same way](https://embarkstudios.github.io/cargo-deny/checks/cfg.html#package-specs), as do [package ID specs](https://doc.rust-lang.org/cargo/reference/pkgid-spec.html) for `name@version`. Not for `name:requirement` though: there `name:1.4` is `name@1.4`, any `1.4.x`, whereas here it is `>=1.4.0, <2.0.0`.
-
-If a setting matches nothing that's an error. Make sure your `Cargo.lock` is up to date as `cargo green` will not refresh it (unless asked to). So run e.g. `cargo generate-lockfile` first.
 
 *This environment variable takes precedence over any `Cargo.toml` settings:*
 ```shell
@@ -672,6 +645,41 @@ A name that does not match exactly is ignored, with a warning.
 ```shell
 export CARGOGREEN_EXPERIMENT="finalpathnonprimary,repro"
 ```
+
+## Crate version expressions
+
+Entries under `[package.metadata.green.deps]` allow some per-dependency settings using *version expressions*. See also:
+* [`$CARGOGREEN_DEPS_NETWORK`](#cargogreen_deps_network)
+
+An expression as in [package ID specs](https://doc.rust-lang.org/cargo/reference/pkgid-spec.html) is one of:
+* `name`: all versions of that crate
+* `name@version`: that version only, a partial one such as `1.4` being any `1.4.x`
+* `name:requirement`: the versions matching that *requirement*
+
+Requirements are the same as `cargo`'s, as written in [`[dependencies]`](https://doc.rust-lang.org/cargo/reference/specifying-dependencies.html#version-requirement-syntax):
+* `name:>=1.2`, `name:<1.5` or `name:>=1.2, <1.5`: comparisons comma (`,`) separated, all of which must hold
+* `name:1.2.3`: `>=1.2.3, <2.0.0`
+* `name:0.1.5`: `>=0.1.5, <0.2.0`
+* `name:~1.2.3`: `>=1.2.3, <1.3.0`
+* Note that pre-releases only match requirements naming one, such as `name:>=1.0.0-alpha`
+
+Each set of versions has one spelling. For instance write:
+* `name@1.2.3`, not `name@=1.2.3` nor `name:=1.2.3`
+* `name@1.2`, not `name:~1.2` nor `name:1.2.*`
+* `name@1`, not `name:1`
+* `name:1.2`, not `name:^1.2.0`
+* `name:>=0.11, <1`, not `name:0, >=0.11`
+* `name`, not `name:*` (the former also matches pre-releases)
+
+A setting for some version wins over the crate's versionless one.
+A setting for an `@`-specific version wins over a `:`-expression.
+Note that `:`-expressions must not overlap.
+Between `@`s, the most precise wins: `name@1.4.3` over `name@1.4`.
+
+As environment variable values, expressions are semicolon (`;`) separated.
+
+A setting must match at least one crate from the lockfile.
+Make sure your `Cargo.lock` is up to date as `cargo green` will not refresh it (unless asked to). So run e.g. `cargo generate-lockfile` first.
 
 ## Alternatives
 In no particular order:
