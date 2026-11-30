@@ -2,6 +2,7 @@ use std::mem;
 
 use anyhow::{Error, Result, anyhow, bail};
 use camino::Utf8PathBuf;
+use cargo_toml::Manifest;
 use log::{debug, info, warn};
 
 use crate::{
@@ -30,8 +31,8 @@ use crate::{
 
 pub(crate) struct Startup {
     pub(crate) toolchain: Pinned,
-    pub(crate) is_install: bool,
-    pub(crate) pwd: Utf8PathBuf,
+    pub(crate) manifest: Manifest,
+    pub(crate) wroot: Utf8PathBuf,
     pub(crate) env: Vars,
     pub(crate) verbose: bool,
     pub(crate) runner: Runner,
@@ -39,10 +40,11 @@ pub(crate) struct Startup {
 }
 
 pub(crate) async fn main(
-    Startup { toolchain, is_install, pwd, env, verbose, runner, dirs }: Startup,
+    Startup { toolchain, manifest, wroot, env, verbose, runner, dirs }: Startup,
     remote: Option<&RemoteDaemon>,
 ) -> Result<(Green, Option<Error>)> {
-    let mut green = Green::new_from_env_then_manifest(is_install, &pwd, env)?;
+    let mut green = Green::new_from_env_then_manifest(env, manifest)?;
+    green.paths.wroot = wroot;
 
     // Needed by every cmd call below
     green.verbose = verbose;
