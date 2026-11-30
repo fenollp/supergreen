@@ -4,7 +4,6 @@ use std::{
 };
 
 use anyhow::{Result, anyhow, bail};
-use camino::Utf8PathBuf;
 use cargo_toml::Manifest;
 use tokio::process::Command;
 
@@ -229,11 +228,6 @@ async fn really_actual_main(arg0: String, mut args: env::Args, env: Vars) -> Res
         return Ok(true);
     }
 
-    // Fail early rather than at the first build script
-    let me = env::current_exe().map_err(|e| anyhow!("Failed to find {PKG} binary: {e}"))?;
-    let me = Utf8PathBuf::try_from(me).map_err(|e| anyhow!("Corrupted {PKG} path: {e}"))?;
-    on_path::only_me(env.get(PATH!()).map(String::as_str).unwrap_or_default(), &me)?;
-
     // TODO: TUI above cargo output (? https://docs.rs/prodash )
 
     if let Some(log) = env.get(CARGOGREEN_LOG!()) {
@@ -334,6 +328,8 @@ async fn really_actual_main(arg0: String, mut args: env::Args, env: Vars) -> Res
                 green.prebuild(Some(&locked)).await.map(|()| true)
             }
             _ => {
+                on_path::check(&green.env)?; // Check before wrapping
+
                 let locked = match (!is_install).then(|| CargoLock::read(&green.paths.wroot)) {
                     Some(Err(e)) if !green.deps.is_empty() => {
                         bail!("Dependency settings can't be checked without a lockfile: {e}")

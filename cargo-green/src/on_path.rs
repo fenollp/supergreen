@@ -9,13 +9,20 @@ use std::{
 use anyhow::{Result, anyhow, bail};
 use camino::{Utf8Path, Utf8PathBuf};
 
-use crate::{PKG, sys::fs};
+use crate::{PKG, redact::Vars, sys::fs};
 
 const WHY: &str = "build scripts get wrapped to call it back by name, through $PATH, \
                    and another version may not understand the settings of this one";
 
+/// Fails unless `$PATH` leads to the running binary, and to no other of ours.
+pub(crate) fn check(env: &Vars) -> Result<()> {
+    let me = env::current_exe().map_err(|e| anyhow!("Failed to find {PKG} binary: {e}"))?;
+    let me = Utf8PathBuf::try_from(me).map_err(|e| anyhow!("Corrupted {PKG} path: {e}"))?;
+    only_me(env.get(PATH!()).map(String::as_str).unwrap_or_default(), &me)
+}
+
 /// Fails unless `$PATH` leads to `me`, and to no other binary of ours.
-pub(crate) fn only_me(path: &str, me: &Utf8Path) -> Result<()> {
+fn only_me(path: &str, me: &Utf8Path) -> Result<()> {
     let me = fs().canonicalize(me).map_err(|e| anyhow!("Failed to canonicalize {me}: {e}"))?;
     let name = format!("{PKG}{EXE_SUFFIX}");
 
