@@ -276,7 +276,7 @@ async fn really_actual_main(arg0: String, mut args: env::Args, env: Vars) -> Res
     let manifest = if is_install {
         Manifest::from_str("").map_err(|e| anyhow!("BUG: unreadable empty manifest: {e}"))
     } else {
-        workspace::manifest(&wroot, &pwd).and_then(|path| {
+        workspace::manifest(&wroot).and_then(|path| {
             Manifest::from_path(&path)
                 .map_err(|e| anyhow!("Can't read package manifest {path}: {e}"))
         })
