@@ -345,7 +345,7 @@ async fn really_actual_main(arg0: String, mut args: env::Args, env: Vars) -> Res
                     }
                     locked => locked.and_then(Result::ok),
                 };
-                if !fetching && let Some(ref locked) = locked {
+                if let Some(ref locked) = locked {
                     green.check_pkg_exprs(&locked.packages())?;
                 }
 
