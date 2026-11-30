@@ -97,3 +97,44 @@ impl Green {
         )
     }
 }
+
+#[cfg(test)]
+mod who_matches_nothing {
+    use std::collections::BTreeSet;
+
+    use cargo_toml::Manifest;
+    use semver::Version as SemVer;
+    use test_case::test_case;
+
+    use crate::{green::Green, redact::Vars};
+
+    #[test_case(None, "[metadata.green.deps]", "from-toml")]
+    #[test_case(Some("from-env"), "$CARGOGREEN_DEPS_NETWORK", "from-env")]
+    fn is_told_wherever_it_was_set(var: Option<&str>, origin: &str, expr: &str) {
+        let manifest = Manifest::from_str(
+            r#"
+[package]
+name = "test-package"
+
+[package.metadata.green.deps.from-toml]
+network = true
+"#,
+        )
+        .unwrap();
+        let env: Vars = var
+            .map(|val| ("CARGOGREEN_DEPS_NETWORK".to_owned(), val.to_owned()))
+            .into_iter()
+            .collect();
+        let green = Green::new_from_env_then_manifest(env, manifest).unwrap();
+
+        let packages = BTreeSet::from([("itoa".to_owned(), SemVer::new(1, 0, 0))]);
+        let err = green.check_pkg_exprs(&packages).unwrap_err().to_string();
+        assert_eq!(
+            err,
+            format!(
+                "{origin} has expressions matching no package of Cargo.lock (is it up to date?):\n  \
+                 {expr}"
+            )
+        );
+    }
+}
