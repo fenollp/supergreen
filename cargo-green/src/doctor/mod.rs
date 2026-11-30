@@ -39,6 +39,7 @@ use crate::{
     coloring::Paint,
     dirs::{Dirs, Paths},
     green::Green,
+    on_path,
     sys::{VAR_RUN_MODE, fs},
 };
 
@@ -75,6 +76,18 @@ const RUNNER_FOUND: Check = Check {
     fixes: &[concat!(
         "Install it, or pick one of the runners listed above with $",
         CARGOGREEN_RUNNER!()
+    )],
+    builder: false,
+};
+
+const ONLY_ME_ON_PATH: Check = Check {
+    name: "build scripts can call us back",
+    expected: concat!("$", PATH!(), " leads to the running cargo-green and to no other"),
+    why: "Wrapped build scripts call cargo-green back by name. Another version may not understand the settings of the one in use, so builds don't start.",
+    fixes: &[concat!(
+        "Add the directory of the one you mean to run to $",
+        PATH!(),
+        ", and remove the others"
     )],
     builder: false,
 };
@@ -237,6 +250,7 @@ pub(crate) async fn main(mut green: Green, startup_error: Option<Error>) -> Resu
     tell!(&XDG_BUILDKIT, dir(|d| &d.buildkit, None));
     tell!(&XDG_VAR_RUN, dir(|d| &d.var_run, Some(VAR_RUN_MODE)));
     tell!(&CRATESIO_CRATES, cratesio_sources_have_their_crates(&green.paths).into());
+    tell!(&ONLY_ME_ON_PATH, on_path::check(&green.env).into());
     tell!(&RUNNER_FOUND, runner_found);
     tell!(&BUILDER_READY, builder_ready);
     tell!(&TAR_EXPORTER_REWRITES, unless_skipped!(tar_exporter_rewrites_produced_files_timestamps));
