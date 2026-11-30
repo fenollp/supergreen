@@ -1,26 +1,4 @@
-//! Expressions saying which packages a setting is about.
-//!
-//! * `name` is the package `name`: all of its versions
-//! * `name@version`: that version of it, a partial one such as `1.4` being any `1.4.x`
-//! * `name:requirement`: the versions of it matching that requirement
-//!
-//! Each set of versions has one spelling (see [`spelling`]), others are rejected naming it.
-//!
-//! Requirements are Cargo's, as in `Cargo.toml`'s `[dependencies]` (`0.1.5` means `>=0.1.5, <0.2.0`,
-//! pre-releases only match when asked for). They are parsed and matched by `semver`, as Cargo does:
-//! <https://doc.rust-lang.org/cargo/reference/specifying-dependencies.html#version-requirement-syntax>
-//!
-//! `cargo-deny` reads these the same way:
-//! <https://embarkstudios.github.io/cargo-deny/checks/cfg.html#package-specs>
-//!
-//! As do package ID specs for `name@version`, but not for `name:requirement`: there `name:1.4` is
-//! `name@1.4`, meaning `1.4.*` rather than `^1.4`:
-//! <https://doc.rust-lang.org/cargo/reference/pkgid-spec.html>
-//!
-//! Package names are those Cargo accepts, not only ASCII ones.
-//!
-//! Lists of them are `;`-separated: requirements hold commas (`0, >=0.11`), while neither they nor
-//! package names can hold a `;`.
+#![doc = include_str!("../../docs/crate-version-expressions.md")]
 
 use std::{collections::BTreeSet, fmt};
 
