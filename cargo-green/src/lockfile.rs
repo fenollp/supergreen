@@ -81,7 +81,8 @@ impl CargoLock {
 
     /// Whether some package, depends on other versions of [`FLAKY`] crates.
     #[must_use]
-    pub(crate) fn has_flaky_changes_since(&self, before: &Self) -> bool {
+    pub(crate) fn has_flaky_changes_since(&self, before: Option<&Self>) -> bool {
+        let Some(before) = before else { return false };
         let now = self.flaky_dependencies();
         before
             .flaky_dependencies()
@@ -156,12 +157,12 @@ mod what_got_locked {
     #[test_case(&[NEW], &[], true; "a removal")]
     fn flaky_changes(rustix: &[&str], tempfile: &[&str], flaky: bool) {
         let before = lock(&[NEW], &[OLD]);
-        assert_eq!(lock(rustix, tempfile).has_flaky_changes_since(&before), flaky);
+        assert_eq!(lock(rustix, tempfile).has_flaky_changes_since(Some(&before)), flaky);
     }
 
     #[test]
     fn changes_to_other_crates() {
         let before = lock(&["libc 0.2.1"], &[]);
-        assert!(!lock(&["libc 0.2.2"], &[]).has_flaky_changes_since(&before));
+        assert!(!lock(&["libc 0.2.2"], &[]).has_flaky_changes_since(Some(&before)));
     }
 }

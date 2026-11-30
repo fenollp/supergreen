@@ -28,6 +28,6 @@ Between `@`s, the most precise wins: `name@1.4.3` over `name@1.4`.
 
 As environment variable values, expressions are semicolon (`;`) separated.
 
-A setting must match at least one crate from the lockfile.
+A setting must match at least one crate from the lockfile (`cargo green update` only warns about those that don't).
 Make sure your `Cargo.lock` is up to date as `cargo green` will not refresh it (unless asked to). So run e.g. `cargo generate-lockfile` first.
 

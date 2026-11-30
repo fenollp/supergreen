@@ -234,52 +234,6 @@ async fn really_actual_main(arg0: String, mut args: env::Args, env: Vars) -> Res
     let me = Utf8PathBuf::try_from(me).map_err(|e| anyhow!("Corrupted {PKG} path: {e}"))?;
     on_path::only_me(env.get(PATH!()).map(String::as_str).unwrap_or_default(), &me)?;
 
-    // TODO: when cargo install-ing from a registry or from git, the root crate's code isn't local
-    // (yet), so neither are its locked deps: nothing tells which packages are to be expected.
-    // See [`workspace::manifest`]. cc <https://github.com/rust-lang/cargo/issues/9700>
-    if is_install && env.get_nonempty(CARGOGREEN_DEPS_NETWORK!()).is_some() {
-        bail!(
-            "`cargo green install` does not support {setting} yet, please report your use case to {REPO}",
-            setting = CARGOGREEN_DEPS_NETWORK,
-        )
-    }
-
-    // Resolved just this once, though only failed on by those needing it:
-    // on `update`, it's for cargo to say what's wrong with the project
-    let pwd = tools::pwd();
-    let project = if is_install { Ok(workspace::install_root(&pwd)) } else { workspace::root() }
-        .map(|wroot| {
-            // TODO: find a way to read cfg on `cargo install <non-local code>` cc https://github.com/rust-lang/cargo/issues/9700#issuecomment-2748617896
-            let manifest = if is_install {
-                Manifest::from_str("").map_err(|e| anyhow!("BUG: unreadable empty manifest: {e}"))
-            } else {
-                workspace::manifest(&wroot, &pwd).and_then(|path| {
-                    Manifest::from_path(&path)
-                        .map_err(|e| anyhow!("Can't read package manifest {path}: {e}"))
-                })
-            };
-            (wroot, manifest)
-        });
-
-    // Right here as it requires no runner
-    if subcommand.as_deref() == Some("update") {
-        // Whatever's wrong with the lockfile is also for cargo to say
-        let read = || project.as_ref().ok().and_then(|(wroot, _)| CargoLock::read(wroot).ok());
-        let before = read();
-        let success = cmd.status().await?.success();
-        if success
-            && let Some((before, after)) = before.zip(read())
-            && after.has_flaky_changes_since(&before)
-        {
-            let _ = cmd.output().await; // Fingers crossed reverts the flakes
-        }
-        return Ok(success);
-    }
-
-    let (wroot, manifest) =
-        project.map_err(|e| anyhow!("Can't find package manifest in {pwd}: {e}"))?;
-    let manifest = manifest?;
-
     // TODO: TUI above cargo output (? https://docs.rs/prodash )
 
     if let Some(log) = env.get(CARGOGREEN_LOG!()) {
@@ -307,9 +261,40 @@ async fn really_actual_main(arg0: String, mut args: env::Args, env: Vars) -> Res
     assert!(env.get(CARGOGREEN!()).is_none());
     assert!(env.get(CARGOGREEN_PLUGINSETTINGS!()).is_none());
 
+    // TODO: when cargo install-ing from a registry or from git, the root crate's code isn't local
+    // (yet), so neither are its locked deps: nothing tells which packages are to be expected.
+    // See [`workspace::manifest`]. cc <https://github.com/rust-lang/cargo/issues/9700>
+    if is_install && env.get_nonempty(CARGOGREEN_DEPS_NETWORK!()).is_some() {
+        bail!(
+            "`cargo green install` does not support {setting} yet, please report your use case to {REPO}",
+            setting = CARGOGREEN_DEPS_NETWORK,
+        )
+    }
+
+    let pwd = tools::pwd();
+    let wroot = if is_install {
+        workspace::install_root(&pwd)
+    } else {
+        workspace::root().map_err(|e| anyhow!("Can't find package manifest in {pwd}: {e}"))?
+    };
+
+    // TODO: find a way to read cfg on `cargo install <non-local code>` cc https://github.com/rust-lang/cargo/issues/9700#issuecomment-2748617896
+    let manifest = if is_install {
+        Manifest::from_str("").map_err(|e| anyhow!("BUG: unreadable empty manifest: {e}"))
+    } else {
+        workspace::manifest(&wroot, &pwd).and_then(|path| {
+            Manifest::from_path(&path)
+                .map_err(|e| anyhow!("Can't read package manifest {path}: {e}"))
+        })
+    }?;
+
     let mut runner = Runner::default();
     if let Some(val) = env.get(CARGOGREEN_RUNNER!()) {
         runner = val.parse().map_err(|e| anyhow!("{CARGOGREEN_RUNNER}={val:?} {e}"))?;
+    }
+    let is_update = subcommand.as_deref() == Some("update");
+    if is_update {
+        runner = Runner::None; // No (yet) need for a runner / remote
     }
 
     let dirs = our_dirs()?;
@@ -319,7 +304,7 @@ async fn really_actual_main(arg0: String, mut args: env::Args, env: Vars) -> Res
         _ => {}
     }
 
-    let remote = env.remote_daemon(runner)?;
+    let remote = if is_update { None } else { env.remote_daemon(runner)? };
     let shutdown = RemotePool::maybe_start(remote.as_ref(), runner, dirs.as_ref()).await?;
 
     let toolchain = rustup::pinned(&toolchain, &rustup::home()?)?; // Eg resolve "stable" to "1.94.1"
@@ -330,16 +315,26 @@ async fn really_actual_main(arg0: String, mut args: env::Args, env: Vars) -> Res
             Some("supergreen") => {
                 supergreen::main(green, remote.as_ref(), apptmt).await.map(|()| true)
             }
-            subcommand => {
-                let fetching = subcommand == Some("fetch");
-                // Fetching goes first: it may well write the lockfile
-                if fetching && !cmd.status().await?.success() {
-                    return Ok(false);
+            Some("update") => {
+                let before = CargoLock::read(&green.paths.wroot).ok(); // Whatever's wrong with the lockfile is for cargo to say
+                let true = cmd.status().await?.success() else { return Ok(false) };
+                let locked = CargoLock::read(&green.paths.wroot)?; // Re-read
+                if let Err(e) = green.check_pkg_exprs(&locked.packages()) {
+                    green.warn(&e.to_string()); // Don't fail: just updated
                 }
-
-                // Installs go without
+                if locked.has_flaky_changes_since(before.as_ref()) {
+                    let _ = cmd.output().await; // Silently reverts the flakes 🤞
+                }
+                Ok(true)
+            }
+            Some("fetch") => {
+                let true = cmd.status().await?.success() else { return Ok(false) }; // May write Cargo.lock
+                let locked = CargoLock::read(&green.paths.wroot)?; // Re-read
+                green.check_pkg_exprs(&locked.packages())?;
+                green.prebuild(Some(&locked)).await.map(|()| true)
+            }
+            _ => {
                 let locked = match (!is_install).then(|| CargoLock::read(&green.paths.wroot)) {
-                    Some(Err(e)) if fetching => return Err(e),
                     Some(Err(e)) if !green.deps.is_empty() => {
                         bail!("Dependency settings can't be checked without a lockfile: {e}")
                     }
@@ -348,11 +343,7 @@ async fn really_actual_main(arg0: String, mut args: env::Args, env: Vars) -> Res
                 if let Some(ref locked) = locked {
                     green.check_pkg_exprs(&locked.packages())?;
                 }
-
                 green.prebuild(locked.as_ref()).await?;
-                if fetching {
-                    return Ok(true);
-                }
 
                 let target_dir = create_current_target_dir(
                     green.env(CARGO_TARGET_DIR!()),
