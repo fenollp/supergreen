@@ -44,12 +44,23 @@ impl Vars {
 /// What a warning looks like, the way cargo shows its own: a bold yellow `warning:` then the message.
 #[must_use]
 fn warning_line(color: bool, message: &str) -> String {
+    labelled_line(color, Color::Yellow, "warning", message) // Cargo's WARN
+}
+
+/// Same, for errors: a bold red `error:` then the message.
+#[must_use]
+fn error_line(color: bool, message: &str) -> String {
+    labelled_line(color, Color::Red, "error", message) // Cargo's ERROR
+}
+
+#[must_use]
+fn labelled_line(color: bool, hue: Color, label: &str, message: &str) -> String {
     let label = if color {
-        let mut style = CompoundStyle::with_fg(Color::Yellow); // Cargo's WARN
+        let mut style = CompoundStyle::with_fg(hue);
         style.add_attr(Attribute::Bold);
-        style.apply_to("warning").to_string()
+        style.apply_to(label).to_string()
     } else {
-        "warning".to_owned()
+        label.to_owned()
     };
     format!("{label}: {message}")
 }
@@ -62,23 +73,33 @@ impl Green {
         log::warn!("{message}");
         eprintln!("{}", warning_line(self.env.color_stderr(), message));
     }
+
+    /// Same, for what we're stopping on.
+    pub(crate) fn error(&self, message: &str) {
+        log::error!("{message}");
+        eprintln!("{}", error_line(self.env.color_stderr(), message));
+    }
 }
 
 #[cfg(test)]
-mod warnings_are_cargo_shaped {
-    use super::warning_line;
+mod diagnostics_are_cargo_shaped {
+    use super::{error_line, warning_line};
 
     #[test]
     fn plain() {
         assert_eq!(warning_line(false, "it is off"), "warning: it is off");
+        assert_eq!(error_line(false, "it broke"), "error: it broke");
     }
 
     #[test]
     fn colored() {
-        let line = warning_line(true, "it is off");
-        assert!(line.starts_with('\u{1b}'), "{line:?}");
-        assert!(line.contains("warning"), "{line:?}");
-        assert!(line.ends_with(": it is off"), "{line:?}");
+        for (line, label) in
+            [(warning_line(true, "it is off"), "warning"), (error_line(true, "it is off"), "error")]
+        {
+            assert!(line.starts_with('\u{1b}'), "{line:?}");
+            assert!(line.contains(label), "{line:?}");
+            assert!(line.ends_with(": it is off"), "{line:?}");
+        }
     }
 }
 

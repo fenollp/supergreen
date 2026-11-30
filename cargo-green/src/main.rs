@@ -6,7 +6,6 @@ use std::{
 use anyhow::{Result, anyhow, bail};
 use camino::Utf8PathBuf;
 use cargo_toml::Manifest;
-use log::error;
 use tokio::process::Command;
 
 use crate::{
@@ -88,8 +87,9 @@ fn main() -> ExitCode {
         Ok(true) => ExitCode::SUCCESS,
         Ok(false) => ExitCode::FAILURE,
         Err(e) => {
-            error!("Error: {e}");
-            eprintln!("Error: {e}");
+            // Only the environment matters here, for colors
+            let green = Green { env: env::vars().collect(), ..Default::default() };
+            green.error(&e.to_string());
             ExitCode::FAILURE
         }
     }
