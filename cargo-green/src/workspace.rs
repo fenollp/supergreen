@@ -17,18 +17,8 @@ pub(crate) fn root() -> Result<Utf8PathBuf> {
 /// FIXME: when cargo install-ing, root crate's code isn't local (yet)
 /// Meaning accessing its TOML metadata nor its locked deps is possible.
 /// cc <https://github.com/rust-lang/cargo/issues/9700>
-pub(crate) fn manifest(wroot: &Utf8Path, pwd: &Utf8Path) -> Result<Utf8PathBuf> {
-    if let Some(manifest) = argument("--manifest-path")? {
-        return Ok(manifest);
-    }
-    // This is probably not correct: `--package` names a package, not its dir
-    if let Some(package) = argument(["-p", "--package"])? {
-        let manifest = manifest_in(&pwd.join(package));
-        if manifest.exists() {
-            return Ok(manifest);
-        }
-    }
-    Ok(manifest_in(wroot))
+pub(crate) fn manifest(wroot: &Utf8Path) -> Result<Utf8PathBuf> {
+    Ok(argument("--manifest-path")?.unwrap_or_else(|| manifest_in(wroot)))
 }
 
 /// The dir `cargo install` runs `rustc` on local code from: with `--path`, that workspace's root.
@@ -47,7 +37,7 @@ fn manifest_in(dir: &Utf8Path) -> Utf8PathBuf {
 }
 
 /// The value cargo was given for this option, if any.
-fn argument(option: impl Into<pico_args::Keys>) -> Result<Option<Utf8PathBuf>> {
+fn argument(option: &'static str) -> Result<Option<Utf8PathBuf>> {
     let value: Option<String> = Arguments::from_env()
         .opt_value_from_str(option)
         .map_err(|e| anyhow!("Failed parsing cargo args: {e}"))?;
@@ -82,7 +72,7 @@ mod where_cargo_was_pointed {
         let wroot = root()?;
         assert_ne!(wroot, member);
         assert!(wroot.join("Cargo.lock").exists(), "{wroot}");
-        assert_eq!(manifest(&wroot, &member)?, manifest_in(&wroot));
+        assert_eq!(manifest(&wroot)?, manifest_in(&wroot));
         assert_eq!(root_of(Some(&manifest_in(&member)))?, wroot);
         Ok(())
     }
