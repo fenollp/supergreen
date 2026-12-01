@@ -46,7 +46,7 @@ impl Add {
     /// The stage [`Self::as_block`] installs packages with, if there are any to install
     #[must_use]
     pub(crate) fn xx(&self) -> Option<Script> {
-        let stage = Stage::new("xx").expect("PROOF: a valid name");
+        let stage = Stage::xx();
         let script = format!("FROM --platform=$BUILDPLATFORM {XX} AS {stage}");
         (!self.is_empty()).then_some(Script { stage, script })
     }

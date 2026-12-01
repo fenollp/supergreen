@@ -7,7 +7,7 @@ use super::{
     Check,
     buildkit::{IMAGE, OURS, build_tarball, exported, ours},
 };
-use crate::{build::STDOUT, green::Green, sys::TAR_BLOCK};
+use crate::{build::STDOUT, green::Green, stage::Stage, sys::TAR_BLOCK};
 
 pub(super) const DETERMINISTIC_TARBALLS: Check = Check {
     name: "tar exporter is deterministic",
@@ -42,7 +42,7 @@ COPY --link --parents --from=run-{OURS} /./o /./{STDOUT} /
             ),
         )
     };
-    let target = format!("out-{OURS}");
+    let target = Stage::output(OURS.into());
 
     let mut tarballs = vec![];
     for (order, mtime) in [("a b c", 1), ("c b a", 2_000_000_000), ("b c a", 3)] {

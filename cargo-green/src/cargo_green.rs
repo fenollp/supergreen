@@ -147,7 +147,7 @@ impl Green {
         let crates = lock.map(CargoLock::crates).unwrap_or_default();
         info!("found {} packages", crates.len());
 
-        let stage = Stage::new("prebuild").unwrap();
+        let stage = Stage::prebuild();
         let mut containerfile = self.new_containerfile();
 
         let base = self.rust_base();

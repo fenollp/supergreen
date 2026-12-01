@@ -65,8 +65,8 @@ type Exported = BTreeMap<String, (u64, Vec<u8>)>;
 pub(super) async fn build(
     green: &mut Green,
     containerfile: &str,
-    target: &str,
-    contexts: &[(&str, &Utf8Path)],
+    target: &Stage,
+    contexts: &[(Stage, &Utf8Path)],
     rewritten: bool,
 ) -> Result<(Exported, Progress)> {
     let (tarball, progress) = build_tarball(green, containerfile, target, contexts, false).await?;
@@ -78,23 +78,22 @@ pub(super) async fn build(
 pub(super) async fn build_tarball(
     green: &mut Green,
     containerfile: &str,
-    target: &str,
-    contexts: &[(&str, &Utf8Path)],
+    target: &Stage,
+    contexts: &[(Stage, &Utf8Path)],
     no_cache: bool,
 ) -> Result<(Vec<u8>, Progress)> {
     green.experiment = if no_cache { vec!["repro".to_owned()] } else { vec![] };
-    let target = Stage::new(target)?;
     let contexts: BTreeSet<_> = contexts
         .iter()
-        .map(|(name, uri)| Ok(BuildContext { name: Stage::new(name)?, uri: uri.to_path_buf() }))
-        .collect::<Result<_>>()?;
+        .map(|(name, uri)| BuildContext { name: name.clone(), uri: uri.to_path_buf() })
+        .collect();
 
     let mut cmd = green.cmd()?;
     cmd.arg("build");
     let (_call, _envs) = green.with_docker_args(
         &mut cmd,
         "-".into(),
-        &target,
+        target,
         &contexts,
         Some("/out".into()),
         None,

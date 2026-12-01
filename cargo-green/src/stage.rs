@@ -34,21 +34,56 @@ pub(crate) mod bona_fide_bases {
 #[nutype(
     sanitize(with = oci_name),
     validate(error = Error, with = tag_name),
-    derive(Clone, Debug, Display, Deref, TryFrom, Serialize, Deserialize, Eq, PartialEq, Ord, PartialOrd, Hash))
+    constructor(visibility = private),
+    derive(Clone, Debug, Display, Deref, Serialize, Deserialize, Eq, PartialEq, Ord, PartialOrd, Hash))
 ]
 pub(crate) struct Stage(String);
 
 impl Stage {
-    pub(crate) fn new(name: &str) -> Result<Self> {
-        Self::try_new(name).map_err(|e| anyhow!("BUG: not stageable {name:?}: {e}"))
+    /// Any name, for tests: panics on those that make no stage
+    #[cfg(test)]
+    pub(crate) fn new(name: &str) -> Self {
+        Self::try_new(name).unwrap()
+    }
+
+    fn named(name: String) -> Result<Self> {
+        Self::try_new(&name).map_err(|e| anyhow!("BUG: not stageable {name:?}: {e}"))
     }
 
     pub(crate) fn dep(crate_id: &str) -> Result<Self> {
-        Self::new(&format!("dep-{crate_id}"))
+        Self::named(format!("dep-{crate_id}"))
+    }
+
+    /// Where a build script runs
+    pub(crate) fn run(crate_id: &str) -> Result<Self> {
+        Self::named(format!("run-{crate_id}"))
     }
 
     pub(crate) fn local(metadata: MdId) -> Self {
-        Self::new(&format!("cwd-{metadata}")).expect("PROOF: hex is valid")
+        Self::named(format!("cwd-{metadata}")).expect("PROOF: hex is valid")
+    }
+
+    /// Where `rustup-init` of `toolchain` gets downloaded
+    pub(crate) fn rustup(toolchain: &str) -> Result<Self> {
+        Self::named(format!("rustup-{toolchain}"))
+    }
+
+    /// A Rust base stage, named after a `hash` of it
+    #[must_use]
+    pub(crate) fn rust(hash: u64) -> Self {
+        Self::named(format!("rust-{hash:016x}")).expect("PROOF: hex is valid")
+    }
+
+    /// Where xx's tools come from
+    #[must_use]
+    pub(crate) fn xx() -> Self {
+        Self::named("xx".to_owned()).expect("PROOF: a valid name")
+    }
+
+    /// What `cargo green fetch` builds
+    #[must_use]
+    pub(crate) fn prebuild() -> Self {
+        Self::named("prebuild".to_owned()).expect("PROOF: a valid name")
     }
 
     #[must_use]
@@ -62,19 +97,19 @@ impl Stage {
     }
 
     pub(crate) fn cratesio(name_dash_version: &str) -> Result<Self> {
-        Self::new(&format!("cratesio-{name_dash_version}"))
+        Self::named(format!("cratesio-{name_dash_version}"))
     }
 
     pub(crate) fn checkout(dir: &str, commit: &str) -> Result<Self> {
-        Self::new(&format!("checkout-{dir}-{commit}"))
+        Self::named(format!("checkout-{dir}-{commit}"))
     }
 
     pub(crate) fn incremental(metadata: MdId) -> Self {
-        Self::new(&format!("inc-{metadata}")).expect("PROOF: hex is valid")
+        Self::named(format!("inc-{metadata}")).expect("PROOF: hex is valid")
     }
 
     pub(crate) fn output(metadata: MdId) -> Self {
-        Self::new(&format!("out-{metadata}")).expect("PROOF: hex is valid")
+        Self::named(format!("out-{metadata}")).expect("PROOF: hex is valid")
     }
 
     /// Into a bucket-ed path. One bucket should be enough.
@@ -298,11 +333,11 @@ fn stage_names_get_shortened() {
     let stage = Stage::dep(&crate_id).unwrap();
     assert_eq!(stage.len(), 128);
     assert!(stage.starts_with(&format!("dep-n-{name}-1.0.0-alpha.")), "{stage}");
-    assert_eq!(Stage::new(&stage).unwrap(), stage);
+    assert_eq!(Stage::new(&stage), stage);
     let other = Stage::dep(&crate_id.replace("0123456789abcdef", "0123456789abcdee")).unwrap();
     assert_ne!(stage, other);
     // Not cut in the middle of a multi-byte char, nor ending with dashes
-    let stage = Stage::new(&format!("{}-{}", "é".repeat(60), "-".repeat(20))).unwrap();
+    let stage = Stage::new(&format!("{}-{}", "é".repeat(60), "-".repeat(20)));
     assert!(stage.len() <= 128, "{stage}");
 }
 
@@ -342,7 +377,7 @@ mod stages_for_all {
             ] {
                 let stage = stage.unwrap();
                 prop_assert!(valid(&stage), "{stage}");
-                prop_assert_eq!(Stage::new(&stage).unwrap(), stage.clone(), "a stage name is its own name");
+                prop_assert_eq!(Stage::new(&stage), stage.clone(), "a stage name is its own name");
             }
         }
     }

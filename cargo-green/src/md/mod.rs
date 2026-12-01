@@ -542,7 +542,7 @@ fn set_envs_round_trip_reads_back_in_order_build_scripts_printed_them() {
 
     let mut md: Md = MdId::from(0x711ba64e1183a234).into();
     md.stages.insert(NamedStage::Script(Script {
-        stage: Stage::new(X86_64).unwrap(),
+        stage: Stage::new(X86_64),
         script: format!("FROM rust AS {X86_64}"),
     }));
     md.set_envs.insert("B".to_owned(), "1".to_owned());
@@ -614,7 +614,7 @@ fn does_depend_on_transitive_externs() {
 fn md_ser() {
     use crate::stage::bona_fide_bases::X86_64;
 
-    let rust = Stage::new(X86_64).unwrap();
+    let rust = Stage::new(X86_64);
 
     let md = Md {
         stamp: STAMP,
@@ -625,11 +625,8 @@ fn md_ser() {
         writes_to: None,
         out_dir_mounts: [].into(),
         set_envs: [].into(),
-        contexts: [BuildContext {
-            name: "rust".try_into().unwrap(),
-            uri: "/some/local/path".into(),
-        }]
-        .into(),
+        contexts: [BuildContext { name: Stage::new("rust"), uri: "/some/local/path".into() }]
+            .into(),
         stages: [NamedStage::Script(Script {
             stage: rust,
             script: format!("FROM rust AS {X86_64}"),
@@ -692,17 +689,17 @@ stages = []
 
     let contexts = [
         BuildContext {
-            name: "input_src_lib_rs--rustversion-1.0.9".try_into().unwrap(),
+            name: Stage::new("input_src_lib_rs--rustversion-1.0.9"),
             uri: "/home/maison/.cargo/registry/src/github.com-1ecc6299db9ec823/rustversion-1.0.9"
                 .into(),
         },
         BuildContext {
-            name: "crate_out-...".try_into().unwrap(),
+            name: Stage::new("crate_out-..."),
             uri: "/home/maison/code/thing.git/target/debug/build/rustversion-ae69baa7face5565/out"
                 .into(),
         },
         BuildContext {
-            name: "cwd-5b79a479b19b5f41".try_into().unwrap(),
+            name: Stage::new("cwd-5b79a479b19b5f41"),
             uri: "/tmp/cwd-5b79a479b19b5f41".into(),
         },
     ];

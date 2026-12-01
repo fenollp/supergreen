@@ -1434,13 +1434,10 @@ mod docker_args {
         cmd.arg("build");
         let contexts = [
             BuildContext {
-                name: "cwd-0000000000000001".try_into().unwrap(),
+                name: Stage::new("cwd-0000000000000001"),
                 uri: "/home/u/mycrate".into(),
             },
-            BuildContext {
-                name: "cwd-0000000000000002".try_into().unwrap(),
-                uri: "/home/u/other".into(),
-            },
+            BuildContext { name: Stage::new("cwd-0000000000000002"), uri: "/home/u/other".into() },
         ]
         .into();
         let target = Stage::output(1_u64.into());

@@ -122,13 +122,13 @@ impl Green {
 ///
 /// SipHash, as its output doesn't change from a release of Rust (or of ours) to the next,
 /// unlike `std`'s `DefaultHasher`'s.
-fn name_base(needs: &[Script], unnamed: &str) -> Result<Stage> {
+fn name_base(needs: &[Script], unnamed: &str) -> Stage {
     let mut hasher = SipHasher13::new();
     for Script { script, .. } in needs {
         script.hash(&mut hasher);
     }
     unnamed.hash(&mut hasher);
-    Stage::new(&format!("rust-{:016x}", hasher.finish()))
+    Stage::rust(hasher.finish())
 }
 
 /// What the base stage is named while its name gets computed
@@ -167,7 +167,7 @@ impl RustBaseSpec {
         //   you must ensure your active toolchain meets those requirements before running the install command.
         //   Cargo won't auto-switch for you based on the dependency tree.
 
-        let rustup = Stage::new(&format!("rustup-{toolchain}"))?;
+        let rustup = Stage::rustup(toolchain)?;
         let rustup_block = format!(
             r#"
 FROM scratch AS {rustup}
@@ -228,7 +228,7 @@ chmod -R a+w $RUSTUP_HOME $CARGO_HOME
 
         let rustup = Script { stage: rustup.clone(), script: rustup_block.trim().to_owned() };
         let mut stages: Vec<_> = [rustup].into_iter().chain(add.xx()).collect();
-        let stage = name_base(&stages, &base_block(UNNAMED))?;
+        let stage = name_base(&stages, &base_block(UNNAMED));
         let script = base_block(&stage);
         stages.push(Script { stage, script });
         Ok(RustBase { stages })

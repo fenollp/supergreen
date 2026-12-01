@@ -9,7 +9,7 @@ use super::{
     Check,
     buildkit::{ContextDir, IMAGE, OURS, build, mtimes, nonce, ours, text_of},
 };
-use crate::{build::SOURCE_DATE_EPOCH, green::Green};
+use crate::{build::SOURCE_DATE_EPOCH, green::Green, stage::Stage};
 
 pub(super) const CONTEXT_MTIMES: Check = Check {
     name: "build contexts' mtimes don't matter",
@@ -38,7 +38,7 @@ pub(super) async fn context_files_mtimes_are_neither_cache_keys_nor_exported(
     };
     set_mtime(1_000_000)?;
 
-    let name = format!("cwd-{OURS}");
+    let name = Stage::local(OURS.into());
     let containerfile = ours(
         green,
         &format!(
@@ -50,8 +50,8 @@ COPY --link --from=run-{OURS} /o /
 "#
         ),
     );
-    let target = format!("out-{OURS}");
-    let contexts = [(name.as_str(), ctx.0.as_path())];
+    let target = Stage::output(OURS.into());
+    let contexts = [(name, ctx.0.as_path())];
 
     let (exported, progress) = build(green, &containerfile, &target, &contexts, true).await?;
     progress.some_ran()?;

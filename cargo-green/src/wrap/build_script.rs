@@ -138,7 +138,7 @@ async fn do_exec(
     fs().create_dir_all(out_dir_var)
         .map_err(|e| anyhow!("Failed to `mkdir -p {out_dir_var}`: {e}"))?;
 
-    let run_stage = Stage::try_new(format!("run-{crate_id}"))?;
+    let run_stage = Stage::run(&crate_id)?;
     let out_stage = Stage::output(mdid);
 
     let mut mds = green.paths.new_mds_cache(&target_path);
