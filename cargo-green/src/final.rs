@@ -162,6 +162,7 @@ mod tests {
     use crate::{
         dirs::Paths,
         md::BuildContext,
+        stage::Stage,
         sys::{Fs, Sys, fake::FakeFs},
     };
 
@@ -298,8 +299,7 @@ RUN rustc --crate-name crate src/lib.rs
     #[test]
     fn local_build_contexts_make_the_recipe_unportable() {
         with(green(&[]), async |green, fs| {
-            let ctxs =
-                [BuildContext { name: "krtsrc".try_into().unwrap(), uri: WROOT!("").into() }];
+            let ctxs = [BuildContext { name: Stage::new("krtsrc"), uri: WROOT!("").into() }];
             green
                 .maybe_write_final_path(CONTAINERFILE.into(), &ctxs.into(), "docker build .", "")
                 .unwrap();

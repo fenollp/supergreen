@@ -519,7 +519,7 @@ mod are_ya_winning {
 
         fakefs.readonly("/ro");
         let dirs = Dirs { results: "/ro".into(), ..Dirs::faked() };
-        let target = Stage::new("out-3333333333333333")?;
+        let target = Stage::new("out-3333333333333333");
         assert!(dirs.new_result(&target).is_err(), "read-only");
 
         let compressing = Compressing::start("/results/out.tar.zst".into(), Box::new(Broken));
@@ -582,7 +582,7 @@ mod are_ya_winning {
         let end = (exported.len() - MARKER) as u64;
 
         let dirs = Dirs::faked();
-        let target = Stage::new("out-3333333333333333")?;
+        let target = Stage::new("out-3333333333333333");
 
         // Stops short of the end-of-archive marker
         let mut tee = Tee::new(&exported[..exported.len() - MARKER], dirs.new_result(&target)?);
@@ -633,6 +633,6 @@ mod are_ya_winning {
     #[test]
     #[should_panic(expected = "BUG")]
     fn cant_bucket_nonhashed() {
-        let _ = Stage::new("short").unwrap().bucketed();
+        let _ = Stage::new("short").bucketed();
     }
 }

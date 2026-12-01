@@ -6,7 +6,7 @@ use super::{
     Check,
     buildkit::{IMAGE, OURS, build, mtime_of, nonce, without_global_arg},
 };
-use crate::{build::SOURCE_DATE_EPOCH, green::Green};
+use crate::{build::SOURCE_DATE_EPOCH, green::Green, stage::Stage};
 
 pub(super) const COPY_REUSE: Check = Check {
     name: "COPY's cache key ignores mtimes",
@@ -39,7 +39,7 @@ COPY --link --parents --from=run-{OURS} /t/./deps /
 "#
         )
     };
-    let target = format!("out-{OURS}");
+    let target = Stage::output(OURS.into());
 
     let (first, progress) = build(green, &containerfile("a"), &target, &[], false).await?;
     progress.some_ran()?;

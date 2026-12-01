@@ -344,13 +344,13 @@ FROM rust-9ef82522f11b51bd AS dep-n-mycrate-0.1.0
         ]);
         for buildrs in [false, true] {
             let mut md: Md = MdId::from(0x3333333333333333_u64).into();
-            md.push_block(&X86_64.try_into().unwrap(), "FROM rust AS rust-9ef82522f11b51bd");
+            md.push_block(&Stage::new(X86_64), "FROM rust AS rust-9ef82522f11b51bd");
             if buildrs {
                 md.build_script_writes_to(
                     "/target/debug/build/mycrate-3333333333333333/out".into(),
                 );
             }
-            let stage = Stage::try_new("dep-n-mycrate-0.1.0").unwrap();
+            let stage = Stage::new("dep-n-mycrate-0.1.0");
             md.call_block(
                 (&stage, String::new()),
                 None,
@@ -376,7 +376,7 @@ FROM rust-9ef82522f11b51bd AS dep-n-mycrate-0.1.0
     fn the_recipe_ends_with_the_crate_s_artifacts() {
         let mdid: MdId = 0x3333333333333333_u64.into();
         let mut md: Md = mdid.into();
-        md.push_block(&X86_64.try_into().unwrap(), "FROM rust AS rust-9ef82522f11b51bd");
+        md.push_block(&Stage::new(X86_64), "FROM rust AS rust-9ef82522f11b51bd");
 
         let written = [
             // Kept

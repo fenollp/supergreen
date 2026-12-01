@@ -7,6 +7,7 @@ use super::{
 use crate::{
     build::{SOURCE_DATE_EPOCH, STDOUT},
     green::Green,
+    stage::Stage,
 };
 
 pub(super) const TAR_EXPORTER_REWRITES: Check = Check {
@@ -34,7 +35,7 @@ COPY --link --from=run-{OURS} /{STDOUT} /
 "#
         )
     };
-    let target = format!("out-{OURS}");
+    let target = Stage::output(OURS.into());
 
     let containerfile = ours(green, &stages(""));
     let (rewritten, _) = build(green, &containerfile, &target, &[], true).await?;

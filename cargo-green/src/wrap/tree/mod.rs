@@ -171,7 +171,7 @@ impl Host {
 
 /// A Rust base of one short stage, named `name`
 fn fake_base(name: &str) -> RustBase {
-    let stage = Stage::new(name).unwrap();
+    let stage = Stage::new(name);
     let script = format!("FROM docker.io/library/rust:1.99.0-slim AS {stage}");
     RustBase { stages: vec![Script { stage, script }] }
 }

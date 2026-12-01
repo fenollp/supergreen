@@ -6,7 +6,7 @@ use super::{
     Check,
     buildkit::{IMAGE, OURS, build_tarball, exported, ours, text_of},
 };
-use crate::{build::SOURCE_DATE_EPOCH, green::Green};
+use crate::{build::SOURCE_DATE_EPOCH, green::Green, stage::Stage};
 
 pub(super) const WORKDIR_LEAF: Check = Check {
     name: "WORKDIR only timestamps its leaf dir",
@@ -36,7 +36,7 @@ COPY --link --from=run-{OURS} /o /
 "#
         ),
     );
-    let target = format!("out-{OURS}");
+    let target = Stage::output(OURS.into());
     let (tarball, progress) = build_tarball(green, &containerfile, &target, &[], true).await?;
     progress.some_ran()?;
     let exported = exported(&tarball, true).await?;

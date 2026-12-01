@@ -4,7 +4,7 @@ use super::{
     Check,
     buildkit::{IMAGE, OURS, build_tarball, exported, ours, text_of},
 };
-use crate::green::Green;
+use crate::{green::Green, stage::Stage};
 
 pub(super) const MOUNT_STUBS: Check = Check {
     name: "mount stubs get cleaned up",
@@ -40,7 +40,7 @@ COPY --link --from=check-{OURS} /o /
 "#
         ),
     );
-    let target = format!("out-{OURS}");
+    let target = Stage::output(OURS.into());
     let (tarball, progress) = build_tarball(green, &containerfile, &target, &[], true).await?;
     progress.some_ran()?;
     let exported = exported(&tarball, true).await?;
