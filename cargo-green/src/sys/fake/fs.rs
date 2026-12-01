@@ -1,6 +1,6 @@
 use std::{
     collections::{BTreeMap, BTreeSet},
-    io::{self, Cursor, Write},
+    io::{self, Cursor, Seek, SeekFrom, Write},
     sync::{Arc, Mutex, MutexGuard},
 };
 
@@ -23,7 +23,7 @@ struct FakeAtomicWriter {
     inner: Arc<Mutex<Inner>>,
     path: Utf8PathBuf,
     mode: u32,
-    contents: Vec<u8>,
+    contents: Cursor<Vec<u8>>,
 }
 
 impl Write for FakeAtomicWriter {
@@ -36,11 +36,17 @@ impl Write for FakeAtomicWriter {
     }
 }
 
+impl Seek for FakeAtomicWriter {
+    fn seek(&mut self, pos: SeekFrom) -> io::Result<u64> {
+        self.contents.seek(pos)
+    }
+}
+
 impl AtomicWriter for FakeAtomicWriter {
     fn commit(self: Box<Self>) -> io::Result<()> {
         let mut inner = self.inner.lock().unwrap();
         inner.writable(&self.path)?;
-        inner.insert_file(&self.path, &self.contents);
+        inner.insert_file(&self.path, self.contents.get_ref());
         let _ = inner.modes.insert(self.path.clone(), self.mode);
         drop(inner);
         Ok(())
@@ -58,6 +64,7 @@ struct Inner {
     uids: BTreeMap<Utf8PathBuf, u32>,      // Set explicitly, else `OWNER`
     sockets: BTreeSet<Utf8PathBuf>,        // Also in `files`, so they get listed
     inodes: BTreeMap<Utf8PathBuf, u64>,    // Hard links: names of a same file share an inode
+    free: Option<u64>,                     // Space left on any disk, else plenty
 }
 
 /// Who owns what, unless told otherwise
@@ -134,6 +141,11 @@ impl FakeFs {
     }
 
     /// Nothing can be written under `dir` (which exists).
+    /// Bytes left on any disk
+    pub(crate) fn free_space_left(&self, bytes: u64) {
+        self.lock().free = Some(bytes);
+    }
+
     pub(crate) fn readonly(&self, dir: impl AsRef<Utf8Path>) {
         let mut inner = self.lock();
         let dir = inner.resolve(dir.as_ref());
@@ -274,7 +286,7 @@ impl Fs for FakeFs {
             inner: Arc::clone(&self.inner),
             path: path.to_owned(),
             mode,
-            contents: vec![],
+            contents: Cursor::default(),
         }))
     }
 
@@ -429,7 +441,7 @@ impl Fs for FakeFs {
         if !self.lock().dirs.contains(path) {
             return Err(Self::missing(path));
         }
-        Ok(u64::MAX)
+        Ok(self.lock().free.unwrap_or(u64::MAX))
     }
 
     fn exists(&self, path: &Utf8Path) -> bool {

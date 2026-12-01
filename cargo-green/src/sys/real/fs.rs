@@ -150,7 +150,7 @@ impl Fs for RealFs {
             loop {
                 let n = file.read(&mut buf).await?;
                 if n == 0 {
-                    return Ok(hex(hasher));
+                    return Ok(hex(&hasher.finalize()));
                 }
                 hasher.update(&buf[..n]);
             }

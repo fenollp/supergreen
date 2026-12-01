@@ -2,7 +2,7 @@
 
 use std::{
     future::poll_fn,
-    io::{self, Cursor, Read, Write},
+    io::{self, Cursor, Read, Seek, SeekFrom, Write},
     mem,
     task::{Context, Poll, ready},
 };
@@ -10,13 +10,17 @@ use std::{
 use anyhow::{Result, anyhow};
 use camino::{Utf8Path, Utf8PathBuf};
 use ruzstd::encoding::{self, CompressionLevel};
+use sha2::{Digest, Sha256};
 use tokio::{
     sync::mpsc::{Receiver, channel},
     task::{JoinHandle, spawn_blocking},
 };
 use tokio_util::sync::PollSender;
 
+use self::head::Head;
 use crate::sys::AtomicWriter;
+
+pub(crate) mod head;
 
 /// How much of what's fed is held back from compression, so it can still be cut off: where results'
 /// entries end, and ours go, is only known once all of the tarball was read. Far more than the two
@@ -43,7 +47,13 @@ impl Compressing {
         // Bounded: a slow compression slows reading down, instead of filling memory
         let (chunks, received) = channel(16);
         let task = spawn_blocking(move || {
-            compress(Chunks { received, chunk: Cursor::default() }, &mut zst)?;
+            // Room for what's only known once all was compressed
+            zst.write_all(&[0; head::LEN])?;
+            let mut raw = Hashing::new(Chunks { received, chunk: Cursor::default() });
+            compress(&mut raw, &mut zst)?;
+            let Hashing { hasher, read, .. } = raw;
+            let _ = zst.seek(SeekFrom::Start(0))?;
+            zst.write_all(&Head { sha256: hasher.finalize().into(), size: read }.frame())?;
             Ok(zst)
         });
         Self { dst, chunks: PollSender::new(chunks), task, held: vec![], sent: 0 }
@@ -124,12 +134,37 @@ impl Read for Chunks {
     }
 }
 
+/// Hashes and counts what's read through it
+struct Hashing<R> {
+    inner: R,
+    hasher: Sha256,
+    read: u64,
+}
+
+impl<R> Hashing<R> {
+    fn new(inner: R) -> Self {
+        Self { inner, hasher: Sha256::new(), read: 0 }
+    }
+}
+
+impl<R: Read> Read for Hashing<R> {
+    fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+        let n = self.inner.read(buf)?;
+        self.hasher.update(&buf[..n]);
+        self.read += n as u64;
+        Ok(n)
+    }
+}
+
 // TODO: checkup on (Implement the Default and Better compression levels)[https://github.com/KillingSpark/zstd-rs/pull/135]
+/// The one compression level of results
+pub(crate) const LEVEL: CompressionLevel = CompressionLevel::Fastest;
+
 pub(crate) fn compress(from: impl Read, into: impl Write) -> io::Result<()> {
     let (mut from, mut into) = (KeepsFirstError::new(from), KeepsFirstError::new(into));
     // The only level implemented besides `Uncompressed`: on results, ~3x faster than gzip's
     // default level, though ~50% bigger. No checksum (ruzstd's `hash` feature): less `unsafe`.
-    encoding::compress(&mut from, &mut into, CompressionLevel::Fastest);
+    encoding::compress(&mut from, &mut into, LEVEL);
     from.error.or(into.error).map_or(Ok(()), Err)
 }
 
@@ -175,7 +210,7 @@ impl<W: Write> Write for KeepsFirstError<W> {
 
 #[cfg(test)]
 pub(crate) mod tests {
-    use std::io::{self, Read, Write};
+    use std::io::{self, Read, Seek, SeekFrom, Write};
 
     use super::compress;
     use crate::sys::AtomicWriter;
@@ -204,6 +239,12 @@ pub(crate) mod tests {
 
         fn flush(&mut self) -> io::Result<()> {
             Ok(())
+        }
+    }
+
+    impl Seek for Broken {
+        fn seek(&mut self, _: SeekFrom) -> io::Result<u64> {
+            Err(io::Error::new(io::ErrorKind::StorageFull, "disk full"))
         }
     }
 
