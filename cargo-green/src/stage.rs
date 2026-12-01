@@ -11,11 +11,7 @@ use crate::{checkouts, cratesio, md::MdId, relative};
 pub(crate) mod bona_fide_bases {
     use test_case::test_case;
 
-    use crate::{
-        add::Add,
-        base_image::{BASE_IMAGE, RustBaseSpec},
-        rustup::Pinned,
-    };
+    use crate::{green::Green, rustup::Pinned};
 
     /// On and for `x86_64-unknown-linux-gnu`
     pub(crate) const X86_64: &str = "rust-9ef82522f11b51bd";
@@ -30,7 +26,7 @@ pub(crate) mod bona_fide_bases {
     fn are_the_real_ones(arch: &str, target: Option<&str>) -> String {
         let toolchain = format!("1.99.0-{arch}-unknown-linux-gnu");
         let toolchain = Pinned::parse(&toolchain).unwrap();
-        let spec = RustBaseSpec::new(&toolchain, &BASE_IMAGE, &[], target, &Add::default(), false);
+        let spec = Green::default().rust_base_spec(&toolchain, target);
         spec.make_block().unwrap().stage().to_string()
     }
 }
