@@ -3,10 +3,15 @@
 //! BuildKit (cf. its `cmd/buildkitd/config`) by default keeps at most `min(100GB, 80%)` of its disk,
 //! less if that is needed to leave 20% of it free, but never goes below `min(10GB, 10%)`:
 //! what is *reserved*. Which is all a build gets to count on, on a rather full disk.
+//!
+//! Nor can it take in all Containerfiles: past some size, builds fail with nothing to retry.
 
+use anyhow::{Error, anyhow};
+use camino::Utf8Path;
+use log::warn;
 use serde::Deserialize;
 
-use crate::{buildkitd, green::Green, lockfile::CargoLock, progress::parse_size};
+use crate::{PKG, buildkitd, green::Green, lockfile::CargoLock, progress::parse_size, sys::fs};
 
 /// Bytes per locked package
 const PER_PACKAGE: u64 = 10_000_000;
@@ -114,6 +119,65 @@ impl GcPolicy {
             used = gb(used),
             keeps = gb(keeps),
         ))
+    }
+}
+
+/// Says why, if BuildKit failed to build `containerfile` for it being too big.
+#[must_use]
+pub(crate) fn explain_if_too_big(containerfile: &Utf8Path, e: Error) -> Error {
+    if is_too_big(&e) { too_big(containerfile, &e) } else { e }
+}
+
+/// BuildKit's frontend sends the daemon a request ~4 times the size of its Containerfile,
+/// which gRPC caps at 16MiB. <https://github.com/moby/buildkit/issues/6097>
+/// Over HTTP/2 this may instead show as a `COMPRESSION_ERROR`, believed to be the same issue.
+/// <https://github.com/moby/buildkit/issues/5217>
+/// A big enough Containerfile (16MiB too) isn't even read.
+#[must_use]
+fn is_too_big(e: &Error) -> bool {
+    let e = e.to_string();
+    (e.contains("ResourceExhausted") && e.contains("message larger than max"))
+        || e.contains("connection error: COMPRESSION_ERROR")
+        || e.contains("Dockerfile exceeds maximum allowed size")
+}
+
+/// Says why BuildKit can't take this Containerfile in: there's nothing to retry.
+#[must_use]
+fn too_big(containerfile: &Utf8Path, e: &Error) -> Error {
+    let mib = fs().read_to_string(containerfile).map_or(0, |txt| txt.len() >> 20);
+    warn!("too big to build ({mib}MiB): {e}");
+    anyhow!(
+        r#"
+    {containerfile} ({mib}MiB) is too big for BuildKit to build:
+    its gRPC messages are capped at 16MiB, and sending a Containerfile takes ~4 times its size.
+    See https://github.com/moby/buildkit/issues/6097
+    The crate depends on too many others for `{PKG}` to build it, for now.
+    {e}
+"#
+    )
+}
+
+#[cfg(test)]
+mod sixteen_mib_ought_to_be_enough_for_anybody {
+    use anyhow::anyhow;
+
+    use super::is_too_big;
+
+    #[test]
+    fn too_big_for_the_runner() {
+        let e = anyhow!(
+            "Runner failed to build: failed to solve: ResourceExhausted: trying to send message larger than max (16939723 vs. 16777216)"
+        );
+        assert!(is_too_big(&e));
+        assert!(is_too_big(&anyhow!(
+            "Runner failed to build: failed to receive status: rpc error: code = Unavailable desc = error reading from server: connection error: COMPRESSION_ERROR"
+        )));
+        assert!(is_too_big(&anyhow!(
+            "Runner failed to build: failed to solve: failed to read dockerfile: Dockerfile exceeds maximum allowed size of 16777216 bytes"
+        )));
+        assert!(!is_too_big(&anyhow!(
+            "Runner failed to build: failed to solve: ResourceExhausted: no space"
+        )));
     }
 }
 
