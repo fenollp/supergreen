@@ -26,7 +26,10 @@ use tokio_stream::StreamExt;
 
 use crate::{
     PKG,
-    cache::result::{self, Blocking, MD_TOML, ResultWriter, Tee, unexpected_header_field},
+    cache::{
+        compressing::head::Head,
+        result::{self, Blocking, MD_TOML, ResultWriter, Tee, unexpected_header_field},
+    },
     cmd::Cmd,
     dirs::{Paths, virtual_wroot},
     dotd::{env_dep, is_dotd},
@@ -36,7 +39,7 @@ use crate::{
     rechrome,
     retrier::Retrier,
     stage::Stage,
-    stats::{ReplayStats, ms_since},
+    stats::{ReplayStats, human_size, ms_since},
     sys::{builds, cargo, fs},
 };
 
@@ -51,19 +54,28 @@ impl Paths {
     /// Returns whether `target`'s result was extracted into `out_dir`.
     ///
     /// Results' dir may hold anything (others than us can write there): a bad result isn't worth
-    /// stopping compilation for, whatever comes next builds it.
-    pub(crate) async fn reuse_out(&self, mdid: MdId, out_dir: &Utf8Path) -> bool {
+    /// stopping compilation for, whatever comes next builds it. A disk too full to extract it is.
+    pub(crate) async fn reuse_out(&self, mdid: MdId, out_dir: &Utf8Path) -> Result<bool> {
         let target = Stage::output(mdid);
         debug!("trying to reuse exported result for {target}");
-        let Some(ref dirs) = self.dirs else { return false };
+        let Some(ref dirs) = self.dirs else { return Ok(false) };
         let src = dirs.result_from_stage(&target);
         if !fs().exists(&src) {
-            return false;
+            return Ok(false);
         }
         info!("reusing exported result {src}");
 
         let start = Instant::now();
-        let reused = self.extract_result(&src, out_dir).await.unwrap_or_else(|e| {
+        let reused = match result::stream(&src) {
+            Ok((head, tar)) => {
+                if let Some(Head { size, .. }) = head {
+                    room_for(&src, size, out_dir)?;
+                }
+                self.extract_result(tar, &src, out_dir).await
+            }
+            Err(e) => Err(e),
+        };
+        let reused = reused.unwrap_or_else(|e| {
             warn!("ignoring unusable result {src}: {e}");
             false
         });
@@ -76,17 +88,22 @@ impl Paths {
             chitchat.replayed(mdid, replay, &dirs.stats_from_stage(&target));
         }
 
-        reused
+        Ok(reused)
     }
 
-    async fn extract_result(&self, src: &Utf8Path, out_dir: &Utf8Path) -> Result<bool> {
-        let tar = result::stream(src)?;
-
+    async fn extract_result(
+        &self,
+        mut tar: impl AsyncRead + Unpin,
+        src: &Utf8Path,
+        out_dir: &Utf8Path,
+    ) -> Result<bool> {
         fs().create_dir_all(out_dir).map_err(|e| anyhow!("Failed to `mkdir -p {out_dir}`: {e}"))?;
 
         // NOTE: checks as it extracts: what comes out of a bad result gets replaced once it's built
-        let untarred = self.untar_into(tar, out_dir).await?;
+        let untarred = self.untar_into(&mut tar, out_dir).await?;
         untarred.ensure_sound()?;
+        // Unread: the end of the archive. Reaching it checks all of the tarball against its head
+        let _ = copy(&mut tar, &mut sink()).await.map_err(|e| anyhow!("Bad result: {e}"))?;
         let Untarred { cod, out, err, written, .. } = untarred;
 
         // Shouldn't happen: we're not caching build failures
@@ -104,6 +121,21 @@ impl Paths {
         info!("reused {} files from {src}", written.len());
         Ok(true)
     }
+}
+
+/// Fails when `out_dir`'s disk can't take the `size` bytes `src` unpacks to: no use building
+/// either, then. Quiet about failing to tell.
+fn room_for(src: &Utf8Path, size: u64, out_dir: &Utf8Path) -> Result<()> {
+    let _ = fs().create_dir_all(out_dir);
+    let Ok(free) = fs().free_space(out_dir) else { return Ok(()) };
+    if free < size {
+        bail!(
+            "Not enough disk space for {out_dir}: {free} free, {needs} needed to extract {src}",
+            free = human_size(free >> 10),
+            needs = human_size(size.div_ceil(1 << 10)),
+        )
+    }
+    Ok(())
 }
 
 /// What came out of a TAR
@@ -1264,7 +1296,10 @@ mod s_un_tarring {
 
     use crate::{
         build::{STDCOD, STDERR, STDOUT, Untarred},
-        cache::result::{MD_TOML, header_for},
+        cache::{
+            compressing::head::Head,
+            result::{self, MD_TOML, header_for},
+        },
         dirs::{Dirs, Paths},
         md::MdId,
         stage::Stage,
@@ -1281,11 +1316,41 @@ mod s_un_tarring {
         let paths = Paths { dirs: Some(dirs), ..Default::default() };
         let out_dir = Utf8Path::new("/target/debug/deps");
 
-        assert!(!paths.reuse_out(mdid, out_dir).await, "nothing there");
+        assert!(!paths.reuse_out(mdid, out_dir).await?, "nothing there");
 
         fs.file(&src, "nonsense");
-        assert!(!paths.reuse_out(mdid, out_dir).await, "not a result");
+        assert!(!paths.reuse_out(mdid, out_dir).await?, "not a result");
         assert_eq!(fs.written(), [src], "nothing extracted, bad result left there");
+        Ok(())
+    }
+
+    async fn extract(paths: &Paths, src: &Utf8Path, out_dir: &Utf8Path) -> Result<bool> {
+        let (_, tar) = result::stream(src)?;
+        paths.extract_result(tar, src, out_dir).await
+    }
+
+    #[tokio::test]
+    async fn too_little_room_to_extract_fails() -> Result<()> {
+        let fakefs = FakeFs::new();
+        let _guard = Sys::install(Sys { fs: fakefs.clone(), ..Sys::fake() });
+        let dirs = Dirs::faked();
+        let mdid = MdId::from("3333333333333333");
+        let src = dirs.result_from_stage(&Stage::output(mdid));
+        let paths = Paths { dirs: Some(dirs), ..Default::default() };
+        let out_dir = Utf8Path::new("/target/debug/deps");
+
+        let tar = tarball(&[("1", ""), ("2", ""), (MD_TOML, "stamp = 3")]).await?;
+        let mut zst = Head::of(&tar).frame();
+        zst.extend_from_slice(&compress_to_vec(tar.as_slice(), CompressionLevel::Fastest));
+        fs().write_atomic_bytes(&src, &zst, 0o644)?;
+
+        fakefs.free_space_left(tar.len() as u64 - 1);
+        let e = paths.reuse_out(mdid, out_dir).await.unwrap_err().to_string();
+        assert!(e.starts_with("Not enough disk space for /target/debug/deps: "), "{e}");
+        assert!(e.ends_with(" needed to extract /results/33/out-3333333333333333.tar.zst"), "{e}");
+
+        fakefs.free_space_left(tar.len() as u64);
+        assert!(paths.reuse_out(mdid, out_dir).await?);
         Ok(())
     }
 
@@ -1310,13 +1375,24 @@ mod s_un_tarring {
         let good = [("1", "out"), ("2", "err"), ("deps/a.rmeta", "rmeta"), (MD_TOML, "stamp = 3")];
         let good_zst = zst(&tarball(&good).await?);
         fs().write_atomic_bytes(src, &good_zst, 0o644)?;
-        assert!(paths.extract_result(src, out_dir).await?);
+        assert!(extract(&paths, src, out_dir).await?);
         assert!(fakefs.written().contains(&out_dir.join("a.rmeta")));
 
         // A RUN that says nothing still writes its (empty) stdio files
         let silent = [("1", ""), ("2", ""), (MD_TOML, "stamp = 3")];
         fs().write_atomic_bytes(src, &zst(&tarball(&silent).await?), 0o644)?;
-        assert!(paths.extract_result(src, out_dir).await?);
+        assert!(extract(&paths, src, out_dir).await?);
+
+        // Results starting with a head get checked against it
+        let good_tar = tarball(&good).await?;
+        let digest = Head::of(&good_tar).sha256;
+        let headed = |sha256: [u8; 32], size: usize| {
+            let mut zst = Head { sha256, size: size as u64 }.frame();
+            zst.extend_from_slice(&good_zst);
+            zst
+        };
+        fs().write_atomic_bytes(src, &headed(digest, good_tar.len()), 0o644)?;
+        assert!(extract(&paths, src, out_dir).await?);
 
         let surprise = {
             let mut header = header_for("deps/a.rmeta", "rmeta".len())?;
@@ -1336,9 +1412,12 @@ mod s_un_tarring {
             (zst(&tarball(&good[..3]).await?), "Last entry"),
             (good_zst[..good_zst.len() - 8].to_vec(), "Failed streaming"),
             (zst(&surprise), "Unexpected uid"),
+            (headed([0; 32], good_tar.len()), "not the sha256:0000"),
+            (headed(digest, good_tar.len() - 1), "more than the"),
+            (headed(digest, good_tar.len() + 1), "bytes, not the"),
         ] {
             fs().write_atomic_bytes(src, &bad, 0o644)?;
-            let e = paths.extract_result(src, out_dir).await.expect_err(why).to_string();
+            let e = extract(&paths, src, out_dir).await.expect_err(why).to_string();
             assert!(e.contains(why), "{why:?} not in {e:?}");
         }
         Ok(())

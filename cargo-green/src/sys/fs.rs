@@ -16,7 +16,8 @@ pub(crate) const TAR_MODE: u32 = 0o644;
 pub(crate) const TAR_BLOCK: u64 = 512;
 
 /// What's being written through a temporary file: it appears, whole, once `commit`ted.
-pub(crate) trait AtomicWriter: io::Write + Send {
+/// Seeks: some files get written over where they start once all of them was.
+pub(crate) trait AtomicWriter: io::Write + io::Seek + Send {
     /// Makes the file appear. Dropping the writer instead leaves nothing behind.
     fn commit(self: Box<Self>) -> io::Result<()>;
 }

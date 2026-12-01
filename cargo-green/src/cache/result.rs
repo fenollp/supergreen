@@ -16,7 +16,7 @@ use tokio::io::{AsyncRead, AsyncWrite, ReadBuf};
 
 use crate::{
     build::SOURCE_DATE_EPOCH,
-    cache::compressing::{Compressing, HELD_BACK},
+    cache::compressing::{Compressing, HELD_BACK, head::Head},
     dirs::Dirs,
     stage::Stage,
     sys::{TAR_BLOCK, TAR_MODE, fs},
@@ -250,10 +250,19 @@ impl<W: Write + Unpin> AsyncWrite for Blocking<W> {
 }
 
 /// Reads a result as it decompresses: the tar exporter's tarball, with [`MD_TOML`] last.
-pub(crate) fn stream(src: &Utf8Path) -> Result<impl AsyncRead + Unpin + Send + use<>> {
+///
+/// Held to its [`Head`], when it has one: reading it to its end checks it all.
+pub(crate) fn stream(
+    src: &Utf8Path,
+) -> Result<(Option<Head>, impl AsyncRead + Unpin + Send + use<>)> {
     let zst = fs().open(src).map_err(|e| anyhow!("Failed reading tarball {src}: {e}"))?;
+    let (head, zst) = Head::read(zst).map_err(|e| anyhow!("Failed reading {src}: {e}"))?;
     let tar = StreamingDecoder::new(zst).map_err(|e| anyhow!("Failed decoding {src}: {e}"))?;
-    Ok(Blocking(tar))
+    let tar: Box<dyn Read + Send> = match head.clone() {
+        Some(head) => Box::new(head.checking(tar)),
+        None => Box::new(tar),
+    };
+    Ok((head, Blocking(tar)))
 }
 
 pub(crate) fn header_for(fname: &str, len: usize) -> Result<Header> {
@@ -306,19 +315,16 @@ mod are_ya_winning {
     use anyhow::{Result, anyhow};
     use async_tar::{Archive as TarArchive, Builder as TarBuilder, EntryType, Header};
     use camino::{Utf8Path, Utf8PathBuf};
-    use ruzstd::{
-        decoding::StreamingDecoder,
-        encoding::{CompressionLevel, compress_to_vec},
-    };
+    use ruzstd::{decoding::StreamingDecoder, encoding::compress_to_vec};
     use tokio::io::{AsyncReadExt, copy, sink};
     use tokio_stream::StreamExt;
 
     use super::{
-        HELD_BACK, MAX_HEADER_SIZE, MD_TOML, ResultWriter, Tee, assert_tarball_header, entry_end,
-        header_for, stream,
+        HELD_BACK, Head, MAX_HEADER_SIZE, MD_TOML, ResultWriter, Tee, assert_tarball_header,
+        entry_end, header_for, stream,
     };
     use crate::{
-        cache::compressing::{Compressing, compress, tests::Broken},
+        cache::compressing::{Compressing, LEVEL, compress, tests::Broken},
         dirs::Dirs,
         md::MdId,
         stage::Stage,
@@ -346,12 +352,23 @@ mod are_ya_winning {
     }
 
     fn decompress(src: &Utf8Path, zst: &[u8]) -> Result<Vec<u8>> {
-        let mut tar = vec![];
-        StreamingDecoder::new(zst)
-            .map_err(|e| anyhow!("Failed decoding {src}: {e}"))?
-            .read_to_end(&mut tar)
-            .map_err(|e| anyhow!("Failed decompressing {src}: {e}"))?;
-        Ok(tar)
+        let (head, zst) = Head::read(zst)?;
+        let tar = StreamingDecoder::new(zst).map_err(|e| anyhow!("Failed decoding {src}: {e}"))?;
+        let mut tar: Box<dyn Read> = match head {
+            Some(head) => Box::new(head.checking(tar)),
+            None => Box::new(tar),
+        };
+        let mut buf = vec![];
+        let _ =
+            tar.read_to_end(&mut buf).map_err(|e| anyhow!("Failed decompressing {src}: {e}"))?;
+        Ok(buf)
+    }
+
+    /// A result's file for that tarball: its head, then it compressed
+    fn stored_as(tar: &[u8]) -> Vec<u8> {
+        let mut zst = Head::of(tar).frame();
+        zst.extend_from_slice(&compress_to_vec(tar, LEVEL));
+        zst
     }
 
     /// Reads a result: the tar exporter's tarball, with [`MD_TOML`] last.
@@ -450,7 +467,7 @@ mod are_ya_winning {
         let mut zst = vec![];
         compress(tar.as_slice(), &mut zst)?;
         assert_eq!(zst[..4], [0x28, 0xb5, 0x2f, 0xfd]); // zstd's magic number
-        assert_eq!(zst, compress_to_vec(tar.as_slice(), CompressionLevel::Fastest));
+        assert_eq!(zst, compress_to_vec(tar.as_slice(), LEVEL));
         let buf = decompress("some.tar.zst".into(), &zst)?;
         let r = TarArchive::new(buf.as_slice());
 
@@ -493,7 +510,7 @@ mod are_ya_winning {
         whole.extend_from_slice(header_for(MD_TOML, "stamp = 3\n".len())?.as_bytes());
         whole.extend_from_slice(b"stamp = 3\n");
         whole.resize(whole.len().next_multiple_of(TAR_BLOCK as usize) + MARKER, 0);
-        assert_eq!(written[0], compress_to_vec(whole.as_slice(), CompressionLevel::Fastest));
+        assert_eq!(written[0], stored_as(&whole));
 
         // Each header, ours included, is as results' must be
         let tar = read("/a/out-3333333333333333.tar.zst".into())?;
@@ -551,10 +568,7 @@ mod are_ya_winning {
         whole.extend_from_slice(b"stamp = 3");
         whole.resize(whole.len().next_multiple_of(TAR_BLOCK as usize) + MARKER, 0);
         assert_eq!(read(dst.into())?, whole);
-        assert_eq!(
-            stored(dst.into())?,
-            compress_to_vec(whole.as_slice(), CompressionLevel::Fastest)
-        );
+        assert_eq!(stored(dst.into())?, stored_as(&whole));
 
         // Too much after the entries to hold back
         let mut padded = exported.clone();
@@ -608,7 +622,7 @@ mod are_ya_winning {
         // The exporter's entries come first, untouched: only its end-of-archive marker moved
         let tar = read(&dst)?;
         let mut streamed = vec![];
-        let _ = stream(&dst)?.read_to_end(&mut streamed).await?;
+        let _ = stream(&dst)?.1.read_to_end(&mut streamed).await?;
         assert_eq!(streamed, tar);
         assert_eq!(tar[..exported.len() - MARKER], exported[..exported.len() - MARKER]);
         assert_eq!(tar[tar.len() - MARKER..], vec![0; MARKER]);

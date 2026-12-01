@@ -3,14 +3,14 @@ use sha2::{Digest, Sha256};
 /// Lowercase hex of the SHA-256 of `data`
 #[must_use]
 pub(crate) fn sha256_hex(data: impl AsRef<[u8]>) -> String {
-    hex(Sha256::new_with_prefix(data))
+    hex(&Sha256::digest(data))
 }
 
-/// Lowercase hex of what was hashed
+/// Lowercase hex of these bytes, e.g. a digest
 #[must_use]
-pub(crate) fn hex(hasher: Sha256) -> String {
+pub(crate) fn hex(bytes: &[u8]) -> String {
     // Byte by byte: what sha2 returns has no hex formatting
-    hasher.finalize().iter().map(|byte| format!("{byte:02x}")).collect()
+    bytes.iter().map(|byte| format!("{byte:02x}")).collect()
 }
 
 pub(crate) trait Popped: Clone {
