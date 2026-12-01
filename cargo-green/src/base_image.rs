@@ -15,6 +15,7 @@ use crate::{
     all_our_envs::RUSTUP_TOOLCHAIN,
     dirs::{Paths, replace_tokens},
     doctor::SETUP,
+    green::Green,
     image_uri::ImageUri,
     rustup::{CHECKSUMS, Pinned, VERSION},
     stage::{Script, Stage},
@@ -87,6 +88,32 @@ pub(crate) struct RustBaseSpec {
     bitrepro: bool,
 }
 
+/// The OS packages every Rust base installs
+fn baseline() -> Add {
+    Add {
+        // From https://github.com/rust-lang/docker-rust/blob/d14e1ad7efeb270012b1a7e88fea699b1d1082f2/nightly/alpine3.20/Dockerfile
+        apk: vec!["ca-certificates".to_owned(), "gcc".to_owned()],
+        // From https://github.com/rust-lang/docker-rust/blob/d14e1ad7efeb270012b1a7e88fea699b1d1082f2/nightly/bullseye/slim/Dockerfile
+        apt: vec!["ca-certificates".to_owned(), "gcc".to_owned(), "libc6-dev".to_owned()],
+    }
+}
+
+impl Green {
+    /// What the Rust base of `toolchain` is made of, when building for `target`
+    pub(crate) fn rust_base_spec(&self, toolchain: &Pinned, target: Option<&str>) -> RustBaseSpec {
+        let Pinned { name, host } = toolchain;
+        RustBaseSpec {
+            toolchain: name.clone(),
+            host: host.clone(),
+            image: self.base.image.clone(),
+            components: self.components.clone(),
+            target: target.map(ToOwned::to_owned),
+            add: baseline().union(&self.add),
+            bitrepro: self.bitrepro(),
+        }
+    }
+}
+
 /// Names the base stage: bases that differ never share a name.
 ///
 /// It is a hash of the text of the base and of the stages it `needs`, so anything that changes
@@ -108,31 +135,6 @@ fn name_base(needs: &[Script], unnamed: &str) -> Result<Stage> {
 const UNNAMED: &str = "rust";
 
 impl RustBaseSpec {
-    pub(crate) fn new(
-        Pinned { name, host }: &Pinned,
-        image: &ImageUri,
-        components: &[String],
-        target: Option<&str>,
-        add: &Add,
-        bitrepro: bool,
-    ) -> Self {
-        let baseline = Add {
-            // From https://github.com/rust-lang/docker-rust/blob/d14e1ad7efeb270012b1a7e88fea699b1d1082f2/nightly/alpine3.20/Dockerfile
-            apk: vec!["ca-certificates".to_owned(), "gcc".to_owned()],
-            // From https://github.com/rust-lang/docker-rust/blob/d14e1ad7efeb270012b1a7e88fea699b1d1082f2/nightly/bullseye/slim/Dockerfile
-            apt: vec!["ca-certificates".to_owned(), "gcc".to_owned(), "libc6-dev".to_owned()],
-        };
-        Self {
-            toolchain: name.clone(),
-            host: host.clone(),
-            image: image.clone(),
-            components: components.to_vec(),
-            target: target.map(ToOwned::to_owned),
-            add: baseline.union(add),
-            bitrepro,
-        }
-    }
-
     /// Produce a recipe for a Rust base image
     ///
     /// * <https://rust-lang.github.io/rustup/environment-variables.html>
@@ -332,8 +334,8 @@ mod guest_link {
 
 #[cfg(test)]
 mod duplo {
-    use super::{Add, BASE_IMAGE_LOCKED, RustBase, RustBaseSpec};
-    use crate::rustup::Pinned;
+    use super::{Add, BASE_IMAGE_LOCKED, BaseImage, RustBase};
+    use crate::{green::Green, rustup::Pinned};
 
     const STABLE: &str = "1.94.0-x86_64-unknown-linux-gnu";
 
@@ -342,12 +344,15 @@ mod duplo {
     }
 
     fn block_with(components: &[&str], target: Option<&str>, add: Add, bitrepro: bool) -> RustBase {
-        let components: Vec<_> = components.iter().map(ToString::to_string).collect();
+        let green = Green {
+            base: BaseImage { image: BASE_IMAGE_LOCKED.clone() },
+            components: components.iter().map(ToString::to_string).collect(),
+            add,
+            experiment: if bitrepro { vec!["bitrepro".to_owned()] } else { vec![] },
+            ..Default::default()
+        };
         let toolchain = Pinned::parse(STABLE).unwrap();
-        let image = &BASE_IMAGE_LOCKED;
-        RustBaseSpec::new(&toolchain, image, &components, target, &add, bitrepro)
-            .make_block()
-            .unwrap()
+        green.rust_base_spec(&toolchain, target).make_block().unwrap()
     }
 
     #[test]
@@ -425,15 +430,12 @@ EOR
     fn bases_share_their_common_stages() {
         let host = block(&[], None, Add::default());
         let arm = block(&[], Some("armv7-unknown-linux-musleabihf"), Add::default());
-        let shared: Vec<_> = host.stages.iter().filter(|s| arm.stages.contains(s)).collect();
-        let shared: Vec<_> = shared.iter().map(|s| s.stage.as_str()).collect();
-        assert_eq!(shared, ["rustup-1.94.0-x86_64-unknown-linux-gnu", "xx"]);
         let names =
-            |base: &RustBase| base.stages.iter().map(|s| s.stage.clone()).collect::<Vec<_>>();
-        let (host, arm) = (names(&host), names(&arm));
-        assert_eq!(host.len(), 3);
-        assert_eq!(host[..2], arm[..2]);
-        assert_ne!(host[2], arm[2]);
+            |base: &RustBase| base.stages.iter().map(|s| s.stage.to_string()).collect::<Vec<_>>();
+        let (host_names, arm_names) = (names(&host), names(&arm));
+        assert_eq!(host_names[..2], ["rustup-1.94.0-x86_64-unknown-linux-gnu", "xx"]);
+        assert_eq!(host.stages[..2], arm.stages[..2]);
+        assert_ne!(host_names[2], arm_names[2]);
     }
 
     #[test]
@@ -458,8 +460,8 @@ EOR
 
 #[cfg(test)]
 mod a_rewrite_and_a_block_walk_into_a_bar {
-    use super::{BASE_IMAGE_LOCKED, Paths, RustBaseSpec, rewrite_rustup_home};
-    use crate::{add::Add, rustup::Pinned};
+    use super::{BASE_IMAGE_LOCKED, BaseImage, Paths, rewrite_rustup_home};
+    use crate::{green::Green, rustup::Pinned};
 
     #[test]
     fn test_rewrite_rustup_home() {
@@ -485,9 +487,8 @@ mod a_rewrite_and_a_block_walk_into_a_bar {
     fn base_make_block(toolchain: &str) {
         let base_image = BASE_IMAGE_LOCKED.clone();
         let toolchain = Pinned::parse(toolchain).unwrap();
-        let res = RustBaseSpec::new(&toolchain, &base_image, &[], None, &Add::default(), false)
-            .make_block()
-            .unwrap();
+        let green = Green { base: BaseImage { image: base_image.clone() }, ..Default::default() };
+        let res = green.rust_base_spec(&toolchain, None).make_block().unwrap();
         let script = res.script();
         assert!(
             script.contains(&format!(" {} AS {}\n", base_image.noscheme(), res.stage())),
@@ -500,8 +501,8 @@ mod a_rewrite_and_a_block_walk_into_a_bar {
 mod same_ingredients_same_name {
     use test_case::test_case;
 
-    use super::{Add, RustBaseSpec};
-    use crate::{image_uri::ImageUri, rustup::Pinned};
+    use super::{Add, BaseImage};
+    use crate::{green::Green, image_uri::ImageUri, rustup::Pinned};
 
     const ARM: &str = "aarch64-unknown-linux-gnu";
 
@@ -513,14 +514,15 @@ mod same_ingredients_same_name {
     #[test_case(&[], None, &["libssl-dev"], false => "rust-b0bdbe4e99414bd3"; "a package")]
     #[test_case(&[], None, &[], true => "rust-122f32c4a5060ae9"; "bitrepro")]
     fn stage(components: &[&str], target: Option<&str>, apt: &[&str], bitrepro: bool) -> String {
-        let toolchain = Pinned::parse("1.99.0-x86_64-unknown-linux-gnu").unwrap();
-        let image = ImageUri::std("debian:trixie-slim");
         let owned = |xs: &[&str]| xs.iter().map(ToString::to_string).collect::<Vec<_>>();
-        let add = Add { apt: owned(apt), apk: vec![] };
-        RustBaseSpec::new(&toolchain, &image, &owned(components), target, &add, bitrepro)
-            .make_block()
-            .unwrap()
-            .stage()
-            .to_string()
+        let green = Green {
+            base: BaseImage { image: ImageUri::std("debian:trixie-slim") },
+            components: owned(components),
+            add: Add { apt: owned(apt), apk: vec![] },
+            experiment: if bitrepro { vec!["bitrepro".to_owned()] } else { vec![] },
+            ..Default::default()
+        };
+        let toolchain = Pinned::parse("1.99.0-x86_64-unknown-linux-gnu").unwrap();
+        green.rust_base_spec(&toolchain, target).make_block().unwrap().stage().to_string()
     }
 }
