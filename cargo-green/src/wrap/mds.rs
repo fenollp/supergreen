@@ -12,6 +12,7 @@ use crate::{
     green::Green,
     md::{Md, MdId},
     redact::{Redacted, Vars},
+    runner_limits::explain_if_too_big,
     rustc_arguments::reencode_rustflags,
     stage::Stage,
     stats::{BuildStats, ms_since},
@@ -162,6 +163,7 @@ impl Md {
             built,
         } = green.build_out(containerfile_path, stage, &self.contexts, out_dir).await;
         let building_ms = ms_since(start);
+        let built = built.map_err(|e| explain_if_too_big(containerfile_path, e));
 
         if built.is_ok() {
             progress.check_contexts()?;
@@ -370,6 +372,28 @@ FROM rust-9ef82522f11b51bd AS dep-n-mycrate-0.1.0
             assert!(!md.contains(" RUSTFLAGS="), "{md}");
             assert_eq!(md.contains("CARGO_ENCODED_RUSTFLAGS= "), buildrs, "{md}");
         }
+    }
+
+    #[test]
+    fn a_too_big_containerfile_fails_saying_so() {
+        let mdid: MdId = 0x3333333333333333_u64.into();
+        let mut md: Md = mdid.into();
+        md.push_block(&Stage::new(X86_64), "FROM rust AS rust-9ef82522f11b51bd");
+
+        with([""; 0], async |green, _, builds| {
+            let out = WROOT!("/target/debug/deps").into();
+            let stage = Stage::output(mdid);
+
+            builds.fail_next("Runner failed to build: something else");
+            let e = md.do_build(&green, MD.into(), CONTAINERFILE.into(), &stage, out).await;
+            assert_eq!(e.unwrap_err().to_string(), "Runner failed to build: something else");
+
+            builds.fail_next("failed to solve: ResourceExhausted: trying to send message larger than max (16939723 vs. 16777216)");
+            let e = md.do_build(&green, MD.into(), CONTAINERFILE.into(), &stage, out).await;
+            let e = e.unwrap_err().to_string();
+            assert!(e.contains(&format!("{CONTAINERFILE} (0MiB) is too big for BuildKit")), "{e}");
+            assert!(e.contains("trying to send message larger than max"), "{e}");
+        });
     }
 
     #[test]
