@@ -332,8 +332,8 @@ fn buildscriptsources_mounts_dependencies_sources() {
 /// Cargo still names some build scripts `build_script_main`. (corpus: typenum, in cargo-authors)
 #[test]
 fn a_legacy_build_script_name() {
-    let t = Tree::new();
-    t.buildrs.set("build_script_main");
+    let mut t = Tree::new();
+    t.buildrs = "build_script_main";
     t.autocfg();
     assert!(
         t.num_traits_buildrs()

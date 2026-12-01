@@ -312,7 +312,7 @@ fn replay(r: Recipe) {
     }
     for (dir, head, db) in r.git {
         t.fs.file(&db, head);
-        t.git.borrow_mut().push((dir, db));
+        t.git.push((dir, db));
     }
 
     let mut last = String::new();
