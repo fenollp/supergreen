@@ -1,6 +1,6 @@
 use std::{collections::HashSet, time::Instant};
 
-use anyhow::{Result, anyhow};
+use anyhow::{Result, anyhow, bail};
 use camino::Utf8Path;
 use log::{debug, info, warn};
 
@@ -168,8 +168,7 @@ impl Md {
         if built.is_ok() {
             progress.check_contexts()?;
             if let Err(e) = progress.check_previous() {
-                warn!("{e}"); // Highly irregular
-                return Err(anyhow!("{e}\n{}", Self::unkempt(green.paths.target_dir())));
+                previous_reran(green, &e)?;
             }
         }
 
@@ -247,6 +246,18 @@ impl Md {
     }
 }
 
+/// Maybe BuildKit's GC dropped some previously cached layers,
+/// or we switched to another builder since `cargo` built these crates.
+/// Highly irregular: fails, unless the `rerunswarn` experiment is on.
+fn previous_reran(green: &Green, e: &anyhow::Error) -> Result<()> {
+    if green.rerunswarn() {
+        green.warn(&format!("{e} (rerunswarn: carrying on)"));
+        return Ok(());
+    }
+    warn!("{e}");
+    bail!("{e}\n{}", Md::unkempt(green.paths.target_dir()))
+}
+
 /// What a RUN wrote lands in its layer with the time it was written at.
 ///
 /// Set it to `$SOURCE_DATE_EPOCH`, for the (runner) build cache to be bit-reproducible.
@@ -277,9 +288,10 @@ fn touch_what_run_wrote(
 mod do_build {
     use std::sync::Arc;
 
+    use anyhow::anyhow;
     use camino::Utf8Path;
 
-    use super::{Green, Md, Stage};
+    use super::{Green, Md, Stage, previous_reran};
     use crate::{
         dirs::Paths,
         r#final::Final,
@@ -372,6 +384,19 @@ FROM rust-9ef82522f11b51bd AS dep-n-mycrate-0.1.0
             assert!(!md.contains(" RUSTFLAGS="), "{md}");
             assert_eq!(md.contains("CARGO_ENCODED_RUSTFLAGS= "), buildrs, "{md}");
         }
+    }
+
+    #[test]
+    fn previous_stages_that_ran_again_fail_unless_told_otherwise() {
+        let e = anyhow!("1 step of previous stages ran again");
+        let paths = Paths { host_target_dir: Some(WROOT!("/target").into()), ..Default::default() };
+        let mut green = Green { paths, ..Default::default() };
+        let err = previous_reran(&green, &e).unwrap_err().to_string();
+        assert!(err.starts_with("1 step of previous stages ran again\n"), "{err}");
+        assert!(err.contains(concat!(" ", WROOT!("/target"), "\n")), "{err}");
+
+        green.experiment = vec!["rerunswarn".into()];
+        previous_reran(&green, &e).unwrap();
     }
 
     #[test]
