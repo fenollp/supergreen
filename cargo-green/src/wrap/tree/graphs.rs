@@ -360,7 +360,7 @@ fn tree(g: &Graph, mut host: Host) -> Tree {
 
 /// Grows `g` on `t` in `order`, returning each call's Containerfile by its MdId.
 #[expect(clippy::too_many_lines)]
-fn grow(t: &Tree, g: &Graph, order: &[usize], how: Grow) -> BTreeMap<String, String> {
+fn grow(t: &mut Tree, g: &Graph, order: &[usize], how: Grow) -> BTreeMap<String, String> {
     let host_too = if g.cross { g.on_host() } else { vec![false; g.nodes.len()] };
     // (pkg, version) of each crate
     let mut names: Vec<(String, String)> = vec![];
@@ -430,7 +430,7 @@ fn grow(t: &Tree, g: &Graph, order: &[usize], how: Grow) -> BTreeMap<String, Str
             } else {
                 format!("{}/{member}", t.host.checkout())
             };
-            t.git.borrow_mut().push((dir, t.host.fetch_head()));
+            t.git.push((dir, t.host.fetch_head()));
         }
         if let Src::Member(member) = src {
             t.fs.file(format!("{}/{member}/Cargo.toml", t.host.pwd()), "");
@@ -449,7 +449,7 @@ fn grow(t: &Tree, g: &Graph, order: &[usize], how: Grow) -> BTreeMap<String, Str
             let mut args = vec![];
             if let Some(b) = &node.buildrs {
                 let built = mdid(2, i);
-                t.buildrs.set(if b.legacy { "build_script_main" } else { "build_script_build" });
+                t.buildrs = if b.legacy { "build_script_main" } else { "build_script_build" };
                 if !built_buildrs[i] {
                     built_buildrs[i] = true;
                     let k = Krate {
@@ -665,22 +665,22 @@ mod graphs_for_all {
 
         #[test]
         fn any_graph((g, order) in graph_and_order()) {
-            let t = tree(&g, Host::default());
-            let first = grow(&t, &g, &order, Grow::default());
-            prop_assert_eq!(grow(&t, &g, &order, Grow::default()), first);
+            let mut t = tree(&g, Host::default());
+            let first = grow(&mut t, &g, &order, Grow::default());
+            prop_assert_eq!(grow(&mut t, &g, &order, Grow::default()), first);
         }
 
         #[test]
         fn build_order_does_not_matter((g, order) in graph_and_order()) {
-            let a = grow(&tree(&g, Host::default()), &g, &natural(&g), Grow::default());
-            prop_assert_eq!(grow(&tree(&g, Host::default()), &g, &order, Grow::default()), a);
+            let a = grow(&mut tree(&g, Host::default()), &g, &natural(&g), Grow::default());
+            prop_assert_eq!(grow(&mut tree(&g, Host::default()), &g, &order, Grow::default()), a);
         }
 
         #[test]
         fn extern_order_does_not_matter(g in graph()) {
-            let a = grow(&tree(&g, Host::default()), &g, &natural(&g), Grow::default());
+            let a = grow(&mut tree(&g, Host::default()), &g, &natural(&g), Grow::default());
             let how = Grow { externs_reversed: true, ..Default::default() };
-            let b = grow(&tree(&g, Host::default()), &g, &natural(&g), how);
+            let b = grow(&mut tree(&g, Host::default()), &g, &natural(&g), how);
             for (mdid, cf) in &a {
                 let first_diff = || cf.lines().zip(b[mdid].lines()).find(|(x, y)| x != y);
                 prop_assert_eq!(cf, &b[mdid], "{} {:?}", mdid, first_diff());
@@ -689,11 +689,13 @@ mod graphs_for_all {
 
         #[test]
         fn bumping_the_root_rebuilds_only_it((g, order) in graph_and_order(), version in root_bump()) {
-            let t = tree(&g, Host::default());
-            let a = hashes(&t, &grow(&t, &g, &order, Grow::default()));
-            let t = tree(&g, Host::default());
+            let mut t = tree(&g, Host::default());
+            let grown = grow(&mut t, &g, &order, Grow::default());
+            let a = hashes(&t, &grown);
+            let mut t = tree(&g, Host::default());
             let how = Grow { root_version: Some(&version), ..Default::default() };
-            let b = hashes(&t, &grow(&t, &g, &order, how));
+            let grown = grow(&mut t, &g, &order, how);
+            let b = hashes(&t, &grown);
 
             let (a_root, a_deps): (BTreeMap<_, _>, BTreeMap<_, _>) = a.into_iter().partition(|(m, _)| of_root(m));
             let (b_root, b_deps): (BTreeMap<_, _>, BTreeMap<_, _>) = b.into_iter().partition(|(m, _)| of_root(m));
@@ -712,7 +714,8 @@ mod graphs_for_all {
                 let mut t = tree(&g, Host::default());
                 let target = g.cross.then_some(TRIPLE);
                 t.toolchain(&format!("{version}-x86_64-unknown-linux-gnu"), target);
-                hashes(&t, &grow(&t, &g, &natural(&g), Grow::default()))
+                let grown = grow(&mut t, &g, &natural(&g), Grow::default());
+                hashes(&t, &grown)
             };
             let (a, b) = (with("1.99.0"), with(other));
             for (mdid, (recipe, md)) in &a {
@@ -730,7 +733,7 @@ mod graphs_for_all {
             linker in any::<bool>(),
         ) {
             prop_assume!(home != "/home/u");
-            let a = grow(&tree(&g, Host::default()), &g, &natural(&g), Grow::default());
+            let a = grow(&mut tree(&g, Host::default()), &g, &natural(&g), Grow::default());
 
             let mut there = tree(&g, Host { home, project, ..Default::default() });
             there.set_envs.extend(["UNSET".into(), "EMPTY".into()]);
@@ -741,7 +744,7 @@ mod graphs_for_all {
             if linker {
                 vars.push(("CARGO_TARGET_ARMV7_UNKNOWN_LINUX_MUSLEABIHF_LINKER", "arm-linux-gnueabihf-gcc"));
             }
-            let b = grow(&there, &g, &natural(&g), Grow { vars: &vars, ..Default::default() });
+            let b = grow(&mut there, &g, &natural(&g), Grow { vars: &vars, ..Default::default() });
 
             let but_empty = |cf: &str| cf.lines().filter(|l| !l.contains("EMPTY=")).collect::<Vec<_>>().join("\n");
             for (mdid, cf) in &a {

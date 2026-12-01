@@ -11,10 +11,7 @@
 //! Each step is a real [`wrap_rustc`] or [`exec_build_script`] call.
 //! Only the runner's output is faked, and each step's Md is read by the next.
 
-use std::{
-    cell::{Cell, RefCell},
-    sync::Arc,
-};
+use std::sync::Arc;
 
 use super::{exec_build_script, wrap_rustc};
 use crate::{
@@ -186,12 +183,12 @@ pub(crate) struct Tree {
     /// What cargo got to read, across all calls.
     pub(crate) cargo: Arc<FakeCargo>,
     /// `build_script_build`, or its legacy name.
-    pub(crate) buildrs: Cell<&'static str>,
+    buildrs: &'static str,
     pub(crate) experiments: Vec<&'static str>,
     /// `$CARGOGREEN_SET_ENVS`
     pub(crate) set_envs: Vec<String>,
     /// More checkouts, by dir, and the `FETCH_HEAD` of each.
-    pub(crate) git: RefCell<Vec<(String, String)>>,
+    git: Vec<(String, String)>,
     /// The base stage every Containerfile starts from.
     rust_base: RustBase,
 }
@@ -216,7 +213,7 @@ impl Tree {
             host,
             fs,
             cargo: FakeCargo::new(),
-            buildrs: Cell::new("build_script_build"),
+            buildrs: "build_script_build",
             experiments: vec!["finalpathnonprimary"],
             set_envs: vec![],
             git: Default::default(),
@@ -262,7 +259,7 @@ impl Tree {
         let members = ["", "/pb", "/ostd/libs/align_ext"];
         let heads =
             members.map(|m| (format!("{}{m}", self.host.checkout()), self.host.fetch_head()));
-        let git = FakeGit::with_heads(heads.into_iter().chain(self.git.borrow().iter().cloned()));
+        let git = FakeGit::with_heads(heads.into_iter().chain(self.git.iter().cloned()));
         let _guard = Sys::install(Sys {
             fs: self.fs.clone(),
             builds: builds.clone(),
@@ -346,7 +343,7 @@ impl Tree {
     /// Compiles `k`'s build script.
     pub(crate) fn buildrs(&self, k: Krate) -> String {
         let out_dir = Some(format!("{}/build/{}-{}", self.host.profile(None), k.pkg, k.mdid));
-        let name = Some(self.buildrs.get());
+        let name = Some(self.buildrs);
         self.compile(Krate { name, crate_types: &["bin"], input: Some("build.rs"), out_dir, ..k })
     }
 
@@ -362,8 +359,7 @@ impl Tree {
         vars.extend(r.vars);
         let green = self.green(&vars);
         let host = self.host.profile(None);
-        let exe =
-            format!("{host}/build/{}-{}/{}", r.pkg, r.built, self.buildrs.get().replace('_', "-"));
+        let exe = format!("{host}/build/{}-{}/{}", r.pkg, r.built, self.buildrs.replace('_', "-"));
         let sets = r.sets.iter().map(|(k, v)| format!("cargo:rustc-env={k}={v}"));
         let stdout: Vec<_> = r.stdout.iter().map(|&l| l.to_owned()).chain(sets).collect();
         let writes: Vec<_> = r.writes.iter().map(|&w| w.to_owned()).collect();
