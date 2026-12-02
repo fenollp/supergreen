@@ -224,7 +224,6 @@ impl Green {
         let stager = |i| format!("{stage}-{i}");
         // 127: https://github.com/docker/docs/issues/8230
         let leaves = adds.chunks(127).len();
-        let leaves = if leaves > 1 { leaves } else { 0 };
         for (i, adds) in adds.chunks(127).enumerate() {
             containerfile.push(&format!("FROM scratch AS {}\n", stager(i)));
             for add in adds {
@@ -294,6 +293,28 @@ ADD --keep-git-dir=false \
 FROM scratch AS prebuild
 COPY --link --from=prebuild-0 / /prebuild-0
 COPY --link --from=prebuild-1 / /prebuild-1
+
+"#]]
+        );
+    }
+
+    #[test]
+    fn fetches_a_lone_crate() {
+        let crates =
+            [Crate { name: "c".to_owned(), version: "1.0.0".to_owned(), checksum: "0".repeat(64) }];
+
+        let green = Green::default();
+        let containerfile = green.prebuild_containerfile(&Stage::prebuild(), &[], &crates, &[]);
+
+        assert_snapshots_eq!(
+            containerfile.as_str(),
+            snapbox::str![[r#"
+...
+FROM scratch AS prebuild-0
+ADD --chown=0:0 --unpack --checksum=sha256:0000000000000000000000000000000000000000000000000000000000000000 \
+  https://static.crates.io/crates/c/c-1.0.0.crate /
+FROM scratch AS prebuild
+COPY --link --from=prebuild-0 / /prebuild-0
 
 "#]]
         );
