@@ -4184,14 +4184,14 @@ EOR
 FROM scratch AS out-e2a91cc126f48129
 COPY --link --parents --from=dep-n-url-2.5.4-e2a91cc126f48129 /target/release/./deps /target/release/./[_12] /
 
-FROM scratch AS checkout-eb719bd-eb719bdd6c7b4a22b640d33ea55c6d440a5a850d
+FROM scratch AS checkout-verso-144ecdd6ab82f47d-eb719bdd6c7b4a22b640d33ea55c6d440a5a850d
 ADD --keep-git-dir=false \
   https://github.com/versotile-org/verso.git#eb719bdd6c7b4a22b640d33ea55c6d440a5a850d /
 FROM rust-0911c90d14888a10 AS dep-n-versoview_messages-0.0.1-8fee4a569ad3736f
 WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/git/checkouts/verso-144ecdd6ab82f47d/eb719bd
 RUN --network=none \
-  --mount=from=checkout-eb719bd-eb719bdd6c7b4a22b640d33ea55c6d440a5a850d,dst=$CARGO_HOME/git/checkouts/verso-144ecdd6ab82f47d/eb719bd \
+  --mount=from=checkout-verso-144ecdd6ab82f47d-eb719bdd6c7b4a22b640d33ea55c6d440a5a850d,dst=$CARGO_HOME/git/checkouts/verso-144ecdd6ab82f47d/eb719bd \
   --mount=from=out-3743a1edb60f268c,dst=/target/release/deps/libbase64-3743a1edb60f268c.rmeta,source=/deps/libbase64-3743a1edb60f268c.rmeta \
   --mount=from=out-01177e4120a5f32a,dst=/target/release/deps/libbincode-01177e4120a5f32a.rmeta,source=/deps/libbincode-01177e4120a5f32a.rmeta \
   --mount=from=out-ee117781975f9a73,dst=/target/release/deps/libbitflags-ee117781975f9a73.rmeta,source=/deps/libbitflags-ee117781975f9a73.rmeta \
@@ -4301,7 +4301,7 @@ FROM rust-0911c90d14888a10 AS dep-n-versoview_build-0.0.3-a5a1c6fb1d61fe96
 WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/git/checkouts/verso-144ecdd6ab82f47d/eb719bd
 RUN --network=none \
-  --mount=from=checkout-eb719bd-eb719bdd6c7b4a22b640d33ea55c6d440a5a850d,dst=$CARGO_HOME/git/checkouts/verso-144ecdd6ab82f47d/eb719bd \
+  --mount=from=checkout-verso-144ecdd6ab82f47d-eb719bdd6c7b4a22b640d33ea55c6d440a5a850d,dst=$CARGO_HOME/git/checkouts/verso-144ecdd6ab82f47d/eb719bd \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=versoview_build \
@@ -4332,7 +4332,7 @@ FROM rust-0911c90d14888a10 AS dep-x-verso-0.0.3-ced6f7a8e395d530
 WORKDIR /target/release/build/verso-ced6f7a8e395d530
 WORKDIR $CARGO_HOME/git/checkouts/verso-144ecdd6ab82f47d/eb719bd
 RUN --network=none \
-  --mount=from=checkout-eb719bd-eb719bdd6c7b4a22b640d33ea55c6d440a5a850d,dst=$CARGO_HOME/git/checkouts/verso-144ecdd6ab82f47d/eb719bd \
+  --mount=from=checkout-verso-144ecdd6ab82f47d-eb719bdd6c7b4a22b640d33ea55c6d440a5a850d,dst=$CARGO_HOME/git/checkouts/verso-144ecdd6ab82f47d/eb719bd \
   --mount=from=out-a5a1c6fb1d61fe96,dst=/target/release/deps/libversoview_build-a5a1c6fb1d61fe96.rlib,source=/deps/libversoview_build-a5a1c6fb1d61fe96.rlib \
   <<'EOR'
 export \
@@ -4369,7 +4369,7 @@ WORKDIR /target/release/build/verso-f7185de04a6ee86c/out
 WORKDIR $CARGO_HOME/git/checkouts/verso-144ecdd6ab82f47d/eb719bd/verso
 RUN --network=none \
   --mount=from=out-ced6f7a8e395d530,source=/verso-ced6f7a8e395d530/_build_script_build-ced6f7a8e395d530,dst=/target/release/build/verso-ced6f7a8e395d530/build-script-build \
-  --mount=from=checkout-eb719bd-eb719bdd6c7b4a22b640d33ea55c6d440a5a850d,dst=$CARGO_HOME/git/checkouts/verso-144ecdd6ab82f47d/eb719bd \
+  --mount=from=checkout-verso-144ecdd6ab82f47d-eb719bdd6c7b4a22b640d33ea55c6d440a5a850d,dst=$CARGO_HOME/git/checkouts/verso-144ecdd6ab82f47d/eb719bd \
   <<'EOR'
 export \
   CARGO_CFG_FEATURE= \
@@ -4421,7 +4421,7 @@ FROM rust-0911c90d14888a10 AS dep-n-verso-0.0.3-1659012287ecf968
 WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/git/checkouts/verso-144ecdd6ab82f47d/eb719bd
 RUN --network=none \
-  --mount=from=checkout-eb719bd-eb719bdd6c7b4a22b640d33ea55c6d440a5a850d,dst=$CARGO_HOME/git/checkouts/verso-144ecdd6ab82f47d/eb719bd \
+  --mount=from=checkout-verso-144ecdd6ab82f47d-eb719bdd6c7b4a22b640d33ea55c6d440a5a850d,dst=$CARGO_HOME/git/checkouts/verso-144ecdd6ab82f47d/eb719bd \
   --mount=from=out-3743a1edb60f268c,dst=/target/release/deps/libbase64-3743a1edb60f268c.rmeta,source=/deps/libbase64-3743a1edb60f268c.rmeta \
   --mount=from=out-01177e4120a5f32a,dst=/target/release/deps/libbincode-01177e4120a5f32a.rmeta,source=/deps/libbincode-01177e4120a5f32a.rmeta \
   --mount=from=out-ee117781975f9a73,dst=/target/release/deps/libbitflags-ee117781975f9a73.rmeta,source=/deps/libbitflags-ee117781975f9a73.rmeta \
@@ -4535,7 +4535,7 @@ FROM rust-0911c90d14888a10 AS dep-n-verso-0.0.3-8d4db4d7dfa535fd
 WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/git/checkouts/verso-144ecdd6ab82f47d/eb719bd
 RUN --network=none \
-  --mount=from=checkout-eb719bd-eb719bdd6c7b4a22b640d33ea55c6d440a5a850d,dst=$CARGO_HOME/git/checkouts/verso-144ecdd6ab82f47d/eb719bd \
+  --mount=from=checkout-verso-144ecdd6ab82f47d-eb719bdd6c7b4a22b640d33ea55c6d440a5a850d,dst=$CARGO_HOME/git/checkouts/verso-144ecdd6ab82f47d/eb719bd \
   --mount=from=out-3743a1edb60f268c,dst=/target/release/deps/libbase64-3743a1edb60f268c.rlib,source=/deps/libbase64-3743a1edb60f268c.rlib \
   --mount=from=out-01177e4120a5f32a,dst=/target/release/deps/libbincode-01177e4120a5f32a.rlib,source=/deps/libbincode-01177e4120a5f32a.rlib \
   --mount=from=out-ee117781975f9a73,dst=/target/release/deps/libbitflags-ee117781975f9a73.rlib,source=/deps/libbitflags-ee117781975f9a73.rlib \

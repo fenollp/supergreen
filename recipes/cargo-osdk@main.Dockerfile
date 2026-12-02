@@ -1839,14 +1839,14 @@ EOR
 FROM scratch AS out-2066ed256eac2154
 COPY --link --parents --from=dep-n-number_prefix-0.4.0-2066ed256eac2154 /target/release/./deps /target/release/./[_12] /
 
-FROM scratch AS checkout-libs-48c7c37f50fe80689a04e14d7075c56a17ca6d52
+FROM scratch AS checkout-asterinas-afa2d1b9c5178441-48c7c37f50fe80689a04e14d7075c56a17ca6d52
 ADD --keep-git-dir=false \
   https://github.com/asterinas/asterinas.git#48c7c37f50fe80689a04e14d7075c56a17ca6d52 /
 FROM rust-0911c90d14888a10 AS dep-n-align_ext-0.1.0-2241b30df34fc9ce
 WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/git/checkouts/asterinas-afa2d1b9c5178441/48c7c37/ostd/libs/align_ext
 RUN --network=none \
-  --mount=from=checkout-libs-48c7c37f50fe80689a04e14d7075c56a17ca6d52,dst=$CARGO_HOME/git/checkouts/asterinas-afa2d1b9c5178441/48c7c37 \
+  --mount=from=checkout-asterinas-afa2d1b9c5178441-48c7c37f50fe80689a04e14d7075c56a17ca6d52,dst=$CARGO_HOME/git/checkouts/asterinas-afa2d1b9c5178441/48c7c37 \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=align_ext \
@@ -4961,14 +4961,11 @@ EOR
 FROM scratch AS out-ea6a5eff3e0ce6aa
 COPY --link --parents --from=dep-n-libflate-2.1.0-ea6a5eff3e0ce6aa /target/release/./deps /target/release/./[_12] /
 
-FROM scratch AS checkout-linux-bzimage-48c7c37f50fe80689a04e14d7075c56a17ca6d52
-ADD --keep-git-dir=false \
-  https://github.com/asterinas/asterinas.git#48c7c37f50fe80689a04e14d7075c56a17ca6d52 /
 FROM rust-0911c90d14888a10 AS dep-n-linux-bzimage-builder-0.16.1-c2f2901fe1978394
 WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/git/checkouts/asterinas-afa2d1b9c5178441/48c7c37/ostd/libs/linux-bzimage/builder
 RUN --network=none \
-  --mount=from=checkout-linux-bzimage-48c7c37f50fe80689a04e14d7075c56a17ca6d52,dst=$CARGO_HOME/git/checkouts/asterinas-afa2d1b9c5178441/48c7c37 \
+  --mount=from=checkout-asterinas-afa2d1b9c5178441-48c7c37f50fe80689a04e14d7075c56a17ca6d52,dst=$CARGO_HOME/git/checkouts/asterinas-afa2d1b9c5178441/48c7c37 \
   --mount=from=out-7628f4e86f6d0d20,dst=/target/release/deps/libadler32-7628f4e86f6d0d20.rmeta,source=/deps/libadler32-7628f4e86f6d0d20.rmeta \
   --mount=from=out-f78a03c9232f4b38,dst=/target/release/deps/libahash-f78a03c9232f4b38.rmeta,source=/deps/libahash-f78a03c9232f4b38.rmeta \
   --mount=from=out-2241b30df34fc9ce,dst=/target/release/deps/libalign_ext-2241b30df34fc9ce.rmeta,source=/deps/libalign_ext-2241b30df34fc9ce.rmeta \
@@ -5090,14 +5087,11 @@ EOR
 FROM scratch AS out-f4a03f91f6545036
 COPY --link --parents --from=dep-n-rev_buf_reader-0.3.0-f4a03f91f6545036 /target/release/./deps /target/release/./[_12] /
 
-FROM scratch AS checkout-48c7c37-48c7c37f50fe80689a04e14d7075c56a17ca6d52
-ADD --keep-git-dir=false \
-  https://github.com/asterinas/asterinas.git#48c7c37f50fe80689a04e14d7075c56a17ca6d52 /
 FROM rust-0911c90d14888a10 AS dep-n-cargo-osdk-0.16.1-68d1e4f59383100f
 WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/git/checkouts/asterinas-afa2d1b9c5178441/48c7c37/osdk
 RUN --network=none \
-  --mount=from=checkout-48c7c37-48c7c37f50fe80689a04e14d7075c56a17ca6d52,dst=$CARGO_HOME/git/checkouts/asterinas-afa2d1b9c5178441/48c7c37 \
+  --mount=from=checkout-asterinas-afa2d1b9c5178441-48c7c37f50fe80689a04e14d7075c56a17ca6d52,dst=$CARGO_HOME/git/checkouts/asterinas-afa2d1b9c5178441/48c7c37 \
   --mount=from=out-7628f4e86f6d0d20,dst=/target/release/deps/libadler32-7628f4e86f6d0d20.rlib,source=/deps/libadler32-7628f4e86f6d0d20.rlib \
   --mount=from=out-f78a03c9232f4b38,dst=/target/release/deps/libahash-f78a03c9232f4b38.rlib,source=/deps/libahash-f78a03c9232f4b38.rlib \
   --mount=from=out-c9bf50a322278878,dst=/target/release/deps/libaho_corasick-c9bf50a322278878.rlib,source=/deps/libaho_corasick-c9bf50a322278878.rlib \
