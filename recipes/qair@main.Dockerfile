@@ -5909,14 +5909,14 @@ EOR
 FROM scratch AS out-fcca7385f4d6f01e
 COPY --link --parents --from=dep-n-mount-0.4.0-fcca7385f4d6f01e /target/release/./deps /target/release/./[_12] /
 
-FROM scratch AS checkout-qair-5daa2baba829307c-d1143641607cae3a6cd21a293c7a03fc3da5dd99
+FROM scratch AS checkout-qair-5daa2baba829307c-73ebd7dd4f360c7d4fedddab06a83810e6d4bd31
 ADD --keep-git-dir=false \
-  https://codeberg.org/willempx/qair.git#d1143641607cae3a6cd21a293c7a03fc3da5dd99 /
+  https://codeberg.org/willempx/qair.git#73ebd7dd4f360c7d4fedddab06a83810e6d4bd31 /
 FROM rust-006aaa1738f0ac78 AS dep-n-qair-0.7.0-f17e94dcb81936a2
 WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/git/checkouts/qair-5daa2baba829307c/73ebd7d
 RUN --network=none \
-  --mount=from=checkout-qair-5daa2baba829307c-d1143641607cae3a6cd21a293c7a03fc3da5dd99,dst=$CARGO_HOME/git/checkouts/qair-5daa2baba829307c/73ebd7d \
+  --mount=from=checkout-qair-5daa2baba829307c-73ebd7dd4f360c7d4fedddab06a83810e6d4bd31,dst=$CARGO_HOME/git/checkouts/qair-5daa2baba829307c/73ebd7d \
   --mount=from=out-f5eefd696371b08c,dst=/target/release/deps/libansi_term-f5eefd696371b08c.rmeta,source=/deps/libansi_term-f5eefd696371b08c.rmeta \
   --mount=from=out-8b6b445778268057,dst=/target/release/deps/libarc_swap-8b6b445778268057.rmeta,source=/deps/libarc_swap-8b6b445778268057.rmeta \
   --mount=from=out-f80314101a81f9c1,dst=/target/release/deps/libatty-f80314101a81f9c1.rmeta,source=/deps/libatty-f80314101a81f9c1.rmeta \
@@ -6046,7 +6046,7 @@ FROM rust-006aaa1738f0ac78 AS dep-n-qair-0.7.0-6eebcfaaf2961728
 WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/git/checkouts/qair-5daa2baba829307c/73ebd7d
 RUN --network=none \
-  --mount=from=checkout-qair-5daa2baba829307c-d1143641607cae3a6cd21a293c7a03fc3da5dd99,dst=$CARGO_HOME/git/checkouts/qair-5daa2baba829307c/73ebd7d \
+  --mount=from=checkout-qair-5daa2baba829307c-73ebd7dd4f360c7d4fedddab06a83810e6d4bd31,dst=$CARGO_HOME/git/checkouts/qair-5daa2baba829307c/73ebd7d \
   --mount=from=out-f5eefd696371b08c,dst=/target/release/deps/libansi_term-f5eefd696371b08c.rlib,source=/deps/libansi_term-f5eefd696371b08c.rlib \
   --mount=from=out-8b6b445778268057,dst=/target/release/deps/libarc_swap-8b6b445778268057.rlib,source=/deps/libarc_swap-8b6b445778268057.rlib \
   --mount=from=out-f80314101a81f9c1,dst=/target/release/deps/libatty-f80314101a81f9c1.rlib,source=/deps/libatty-f80314101a81f9c1.rlib \

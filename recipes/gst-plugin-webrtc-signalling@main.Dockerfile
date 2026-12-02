@@ -5207,14 +5207,14 @@ EOR
 FROM scratch AS out-ddafc9827a32b7c2
 COPY --link --parents --from=dep-n-async-tungstenite-0.33.0-ddafc9827a32b7c2 /target/release/./deps /target/release/./[_12] /
 
-FROM scratch AS checkout-webrtc-20e66ccac15ff9aa2140ea96610ae9e0c7fa53d7
+FROM scratch AS checkout-gst-plugins-rs-b9642f372a0151a2-e289ae08f768b9f34feebdf10f786c996454ac49
 ADD --keep-git-dir=false \
-  https://gitlab.freedesktop.org/gstreamer/gst-plugins-rs.git#20e66ccac15ff9aa2140ea96610ae9e0c7fa53d7 /
+  https://gitlab.freedesktop.org/gstreamer/gst-plugins-rs.git#e289ae08f768b9f34feebdf10f786c996454ac49 /
 FROM rust-0911c90d14888a10 AS dep-n-gst-plugin-webrtc-signalling-protocol-0.16.0-alpha-e954740e25e3c619
 WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/git/checkouts/gst-plugins-rs-b9642f372a0151a2/e289ae0
 RUN --network=none \
-  --mount=from=checkout-webrtc-20e66ccac15ff9aa2140ea96610ae9e0c7fa53d7,dst=$CARGO_HOME/git/checkouts/gst-plugins-rs-b9642f372a0151a2/e289ae0 \
+  --mount=from=checkout-gst-plugins-rs-b9642f372a0151a2-e289ae08f768b9f34feebdf10f786c996454ac49,dst=$CARGO_HOME/git/checkouts/gst-plugins-rs-b9642f372a0151a2/e289ae0 \
   --mount=from=out-2d2af42d415e4772,dst=/target/release/deps/libitoa-2d2af42d415e4772.rmeta,source=/deps/libitoa-2d2af42d415e4772.rmeta \
   --mount=from=out-e8af96be6322e624,dst=/target/release/deps/libmemchr-e8af96be6322e624.rmeta,source=/deps/libmemchr-e8af96be6322e624.rmeta \
   --mount=from=out-db90ca363c77bf8c,dst=/target/release/deps/libproc_macro2-db90ca363c77bf8c.rmeta,source=/deps/libproc_macro2-db90ca363c77bf8c.rmeta \
@@ -5353,7 +5353,7 @@ FROM rust-0911c90d14888a10 AS dep-n-gst-plugin-webrtc-signalling-0.16.0-alpha-20
 WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/git/checkouts/gst-plugins-rs-b9642f372a0151a2/e289ae0
 RUN --network=none \
-  --mount=from=checkout-webrtc-20e66ccac15ff9aa2140ea96610ae9e0c7fa53d7,dst=$CARGO_HOME/git/checkouts/gst-plugins-rs-b9642f372a0151a2/e289ae0 \
+  --mount=from=checkout-gst-plugins-rs-b9642f372a0151a2-e289ae08f768b9f34feebdf10f786c996454ac49,dst=$CARGO_HOME/git/checkouts/gst-plugins-rs-b9642f372a0151a2/e289ae0 \
   --mount=from=out-7026c9502d6ab040,dst=/target/release/deps/libanstream-7026c9502d6ab040.rmeta,source=/deps/libanstream-7026c9502d6ab040.rmeta \
   --mount=from=out-3595d9f7500dff91,dst=/target/release/deps/libanstyle-3595d9f7500dff91.rmeta,source=/deps/libanstyle-3595d9f7500dff91.rmeta \
   --mount=from=out-3c4e0e82db6ce8cf,dst=/target/release/deps/libanstyle_parse-3c4e0e82db6ce8cf.rmeta,source=/deps/libanstyle_parse-3c4e0e82db6ce8cf.rmeta \
@@ -5486,7 +5486,7 @@ FROM rust-0911c90d14888a10 AS dep-n-gst-plugin-webrtc-signalling-0.16.0-alpha-67
 WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/git/checkouts/gst-plugins-rs-b9642f372a0151a2/e289ae0
 RUN --network=none \
-  --mount=from=checkout-webrtc-20e66ccac15ff9aa2140ea96610ae9e0c7fa53d7,dst=$CARGO_HOME/git/checkouts/gst-plugins-rs-b9642f372a0151a2/e289ae0 \
+  --mount=from=checkout-gst-plugins-rs-b9642f372a0151a2-e289ae08f768b9f34feebdf10f786c996454ac49,dst=$CARGO_HOME/git/checkouts/gst-plugins-rs-b9642f372a0151a2/e289ae0 \
   --mount=from=out-7026c9502d6ab040,dst=/target/release/deps/libanstream-7026c9502d6ab040.rlib,source=/deps/libanstream-7026c9502d6ab040.rlib \
   --mount=from=out-3595d9f7500dff91,dst=/target/release/deps/libanstyle-3595d9f7500dff91.rlib,source=/deps/libanstyle-3595d9f7500dff91.rlib \
   --mount=from=out-3c4e0e82db6ce8cf,dst=/target/release/deps/libanstyle_parse-3c4e0e82db6ce8cf.rlib,source=/deps/libanstyle_parse-3c4e0e82db6ce8cf.rlib \

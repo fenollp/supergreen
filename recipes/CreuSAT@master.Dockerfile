@@ -1049,14 +1049,14 @@ EOR
 FROM scratch AS out-e321e70457e18609
 COPY --link --parents --from=dep-n-clap-4.5.4-e321e70457e18609 /target/release/./deps /target/release/./[_12] /
 
-FROM scratch AS checkout-0758fe7-0758fe729d52d8289f3db3508940662e2969ec97
+FROM scratch AS checkout-creusat-eb1f5c5507e0b875-0758fe729d52d8289f3db3508940662e2969ec97
 ADD --keep-git-dir=false \
   https://github.com/sarsko/creusat.git#0758fe729d52d8289f3db3508940662e2969ec97 /
 FROM rust-0911c90d14888a10 AS dep-n-creusat-0.1.0-78a6c5b64c87f6a4
 WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/git/checkouts/creusat-eb1f5c5507e0b875/0758fe7
 RUN --network=none \
-  --mount=from=checkout-0758fe7-0758fe729d52d8289f3db3508940662e2969ec97,dst=$CARGO_HOME/git/checkouts/creusat-eb1f5c5507e0b875/0758fe7 \
+  --mount=from=checkout-creusat-eb1f5c5507e0b875-0758fe729d52d8289f3db3508940662e2969ec97,dst=$CARGO_HOME/git/checkouts/creusat-eb1f5c5507e0b875/0758fe7 \
   --mount=from=out-c213c02dafc60daf,dst=/target/release/deps/libanstream-c213c02dafc60daf.rmeta,source=/deps/libanstream-c213c02dafc60daf.rmeta \
   --mount=from=out-e6ca2181067a0e20,dst=/target/release/deps/libanstyle-e6ca2181067a0e20.rmeta,source=/deps/libanstyle-e6ca2181067a0e20.rmeta \
   --mount=from=out-a4d541fdfdd904f7,dst=/target/release/deps/libanstyle_parse-a4d541fdfdd904f7.rmeta,source=/deps/libanstyle_parse-a4d541fdfdd904f7.rmeta \
@@ -1112,7 +1112,7 @@ FROM rust-0911c90d14888a10 AS dep-n-creusat-0.1.0-0d7aee58bbf24793
 WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/git/checkouts/creusat-eb1f5c5507e0b875/0758fe7
 RUN --network=none \
-  --mount=from=checkout-0758fe7-0758fe729d52d8289f3db3508940662e2969ec97,dst=$CARGO_HOME/git/checkouts/creusat-eb1f5c5507e0b875/0758fe7 \
+  --mount=from=checkout-creusat-eb1f5c5507e0b875-0758fe729d52d8289f3db3508940662e2969ec97,dst=$CARGO_HOME/git/checkouts/creusat-eb1f5c5507e0b875/0758fe7 \
   --mount=from=out-78a6c5b64c87f6a4,dst=/target/release/deps/libCreuSAT-78a6c5b64c87f6a4.rlib,source=/deps/libCreuSAT-78a6c5b64c87f6a4.rlib \
   --mount=from=out-c213c02dafc60daf,dst=/target/release/deps/libanstream-c213c02dafc60daf.rlib,source=/deps/libanstream-c213c02dafc60daf.rlib \
   --mount=from=out-e6ca2181067a0e20,dst=/target/release/deps/libanstyle-e6ca2181067a0e20.rlib,source=/deps/libanstyle-e6ca2181067a0e20.rlib \

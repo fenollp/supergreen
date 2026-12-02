@@ -11196,14 +11196,14 @@ EOR
 FROM scratch AS out-db8b7b28299865fa
 COPY --link --parents --from=dep-n-burn-ndarray-0.19.1-db8b7b28299865fa /target/release/./deps /target/release/./[_12] /
 
-FROM scratch AS checkout-72fd089-72fd089764a8fe99e443498104797d91232e5cd1
+FROM scratch AS checkout-harper-49fdd5e7f070f674-72fd089764a8fe99e443498104797d91232e5cd1
 ADD --keep-git-dir=false \
   https://github.com/Automattic/harper.git#72fd089764a8fe99e443498104797d91232e5cd1 /
 FROM rust-0911c90d14888a10 AS dep-n-harper-pos-utils-1.1.0-813e194f2e30f010
 WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/git/checkouts/harper-49fdd5e7f070f674/72fd089
 RUN --network=none \
-  --mount=from=checkout-72fd089-72fd089764a8fe99e443498104797d91232e5cd1,dst=$CARGO_HOME/git/checkouts/harper-49fdd5e7f070f674/72fd089 \
+  --mount=from=checkout-harper-49fdd5e7f070f674-72fd089764a8fe99e443498104797d91232e5cd1,dst=$CARGO_HOME/git/checkouts/harper-49fdd5e7f070f674/72fd089 \
   --mount=from=out-fbfee0dca3051df1,dst=/target/release/deps/libadler2-fbfee0dca3051df1.rmeta,source=/deps/libadler2-fbfee0dca3051df1.rmeta \
   --mount=from=out-2034208ec2038017,dst=/target/release/deps/libahash-2034208ec2038017.rmeta,source=/deps/libahash-2034208ec2038017.rmeta \
   --mount=from=out-27514c7003e3b2d4,dst=/target/release/deps/libaho_corasick-27514c7003e3b2d4.rmeta,source=/deps/libaho_corasick-27514c7003e3b2d4.rmeta \
@@ -12477,7 +12477,7 @@ FROM rust-0911c90d14888a10 AS dep-n-harper-brill-1.1.0-e7da561d7acff9e5
 WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/git/checkouts/harper-49fdd5e7f070f674/72fd089
 RUN --network=none \
-  --mount=from=checkout-72fd089-72fd089764a8fe99e443498104797d91232e5cd1,dst=$CARGO_HOME/git/checkouts/harper-49fdd5e7f070f674/72fd089 \
+  --mount=from=checkout-harper-49fdd5e7f070f674-72fd089764a8fe99e443498104797d91232e5cd1,dst=$CARGO_HOME/git/checkouts/harper-49fdd5e7f070f674/72fd089 \
   --mount=from=out-fbfee0dca3051df1,dst=/target/release/deps/libadler2-fbfee0dca3051df1.rmeta,source=/deps/libadler2-fbfee0dca3051df1.rmeta \
   --mount=from=out-2034208ec2038017,dst=/target/release/deps/libahash-2034208ec2038017.rmeta,source=/deps/libahash-2034208ec2038017.rmeta \
   --mount=from=out-27514c7003e3b2d4,dst=/target/release/deps/libaho_corasick-27514c7003e3b2d4.rmeta,source=/deps/libaho_corasick-27514c7003e3b2d4.rmeta \
@@ -12636,7 +12636,7 @@ FROM rust-0911c90d14888a10 AS dep-n-harper-core-1.1.0-c10a2a57f43c5b51
 WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/git/checkouts/harper-49fdd5e7f070f674/72fd089
 RUN --network=none \
-  --mount=from=checkout-72fd089-72fd089764a8fe99e443498104797d91232e5cd1,dst=$CARGO_HOME/git/checkouts/harper-49fdd5e7f070f674/72fd089 \
+  --mount=from=checkout-harper-49fdd5e7f070f674-72fd089764a8fe99e443498104797d91232e5cd1,dst=$CARGO_HOME/git/checkouts/harper-49fdd5e7f070f674/72fd089 \
   --mount=from=out-fbfee0dca3051df1,dst=/target/release/deps/libadler2-fbfee0dca3051df1.rmeta,source=/deps/libadler2-fbfee0dca3051df1.rmeta \
   --mount=from=out-2034208ec2038017,dst=/target/release/deps/libahash-2034208ec2038017.rmeta,source=/deps/libahash-2034208ec2038017.rmeta \
   --mount=from=out-27514c7003e3b2d4,dst=/target/release/deps/libaho_corasick-27514c7003e3b2d4.rmeta,source=/deps/libaho_corasick-27514c7003e3b2d4.rmeta \
@@ -13464,7 +13464,7 @@ FROM rust-0911c90d14888a10 AS dep-n-harper-tree-sitter-1.1.0-98b89c313265aca0
 WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/git/checkouts/harper-49fdd5e7f070f674/72fd089
 RUN --network=none \
-  --mount=from=checkout-72fd089-72fd089764a8fe99e443498104797d91232e5cd1,dst=$CARGO_HOME/git/checkouts/harper-49fdd5e7f070f674/72fd089 \
+  --mount=from=checkout-harper-49fdd5e7f070f674-72fd089764a8fe99e443498104797d91232e5cd1,dst=$CARGO_HOME/git/checkouts/harper-49fdd5e7f070f674/72fd089 \
   --mount=from=out-fbfee0dca3051df1,dst=/target/release/deps/libadler2-fbfee0dca3051df1.rmeta,source=/deps/libadler2-fbfee0dca3051df1.rmeta \
   --mount=from=out-2034208ec2038017,dst=/target/release/deps/libahash-2034208ec2038017.rmeta,source=/deps/libahash-2034208ec2038017.rmeta \
   --mount=from=out-27514c7003e3b2d4,dst=/target/release/deps/libaho_corasick-27514c7003e3b2d4.rmeta,source=/deps/libaho_corasick-27514c7003e3b2d4.rmeta \
@@ -13719,7 +13719,7 @@ FROM rust-0911c90d14888a10 AS dep-n-harper-python-1.1.0-085ffeb6fd6d6935
 WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/git/checkouts/harper-49fdd5e7f070f674/72fd089
 RUN --network=none \
-  --mount=from=checkout-72fd089-72fd089764a8fe99e443498104797d91232e5cd1,dst=$CARGO_HOME/git/checkouts/harper-49fdd5e7f070f674/72fd089 \
+  --mount=from=checkout-harper-49fdd5e7f070f674-72fd089764a8fe99e443498104797d91232e5cd1,dst=$CARGO_HOME/git/checkouts/harper-49fdd5e7f070f674/72fd089 \
   --mount=from=out-fbfee0dca3051df1,dst=/target/release/deps/libadler2-fbfee0dca3051df1.rmeta,source=/deps/libadler2-fbfee0dca3051df1.rmeta \
   --mount=from=out-2034208ec2038017,dst=/target/release/deps/libahash-2034208ec2038017.rmeta,source=/deps/libahash-2034208ec2038017.rmeta \
   --mount=from=out-27514c7003e3b2d4,dst=/target/release/deps/libaho_corasick-27514c7003e3b2d4.rmeta,source=/deps/libaho_corasick-27514c7003e3b2d4.rmeta \
@@ -16056,7 +16056,7 @@ FROM rust-0911c90d14888a10 AS dep-n-harper-jjdescription-1.1.0-42d5d5df1470f65a
 WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/git/checkouts/harper-49fdd5e7f070f674/72fd089
 RUN --network=none \
-  --mount=from=checkout-72fd089-72fd089764a8fe99e443498104797d91232e5cd1,dst=$CARGO_HOME/git/checkouts/harper-49fdd5e7f070f674/72fd089 \
+  --mount=from=checkout-harper-49fdd5e7f070f674-72fd089764a8fe99e443498104797d91232e5cd1,dst=$CARGO_HOME/git/checkouts/harper-49fdd5e7f070f674/72fd089 \
   --mount=from=out-fbfee0dca3051df1,dst=/target/release/deps/libadler2-fbfee0dca3051df1.rmeta,source=/deps/libadler2-fbfee0dca3051df1.rmeta \
   --mount=from=out-2034208ec2038017,dst=/target/release/deps/libahash-2034208ec2038017.rmeta,source=/deps/libahash-2034208ec2038017.rmeta \
   --mount=from=out-27514c7003e3b2d4,dst=/target/release/deps/libaho_corasick-27514c7003e3b2d4.rmeta,source=/deps/libaho_corasick-27514c7003e3b2d4.rmeta \
@@ -17337,7 +17337,7 @@ FROM rust-0911c90d14888a10 AS dep-n-harper-html-1.1.0-8933d5290cd136ad
 WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/git/checkouts/harper-49fdd5e7f070f674/72fd089
 RUN --network=none \
-  --mount=from=checkout-72fd089-72fd089764a8fe99e443498104797d91232e5cd1,dst=$CARGO_HOME/git/checkouts/harper-49fdd5e7f070f674/72fd089 \
+  --mount=from=checkout-harper-49fdd5e7f070f674-72fd089764a8fe99e443498104797d91232e5cd1,dst=$CARGO_HOME/git/checkouts/harper-49fdd5e7f070f674/72fd089 \
   --mount=from=out-fbfee0dca3051df1,dst=/target/release/deps/libadler2-fbfee0dca3051df1.rmeta,source=/deps/libadler2-fbfee0dca3051df1.rmeta \
   --mount=from=out-2034208ec2038017,dst=/target/release/deps/libahash-2034208ec2038017.rmeta,source=/deps/libahash-2034208ec2038017.rmeta \
   --mount=from=out-27514c7003e3b2d4,dst=/target/release/deps/libaho_corasick-27514c7003e3b2d4.rmeta,source=/deps/libaho_corasick-27514c7003e3b2d4.rmeta \
@@ -18337,7 +18337,7 @@ FROM rust-0911c90d14888a10 AS dep-n-harper-stats-1.1.0-9b6ddbfbbe279ba4
 WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/git/checkouts/harper-49fdd5e7f070f674/72fd089
 RUN --network=none \
-  --mount=from=checkout-72fd089-72fd089764a8fe99e443498104797d91232e5cd1,dst=$CARGO_HOME/git/checkouts/harper-49fdd5e7f070f674/72fd089 \
+  --mount=from=checkout-harper-49fdd5e7f070f674-72fd089764a8fe99e443498104797d91232e5cd1,dst=$CARGO_HOME/git/checkouts/harper-49fdd5e7f070f674/72fd089 \
   --mount=from=out-fbfee0dca3051df1,dst=/target/release/deps/libadler2-fbfee0dca3051df1.rmeta,source=/deps/libadler2-fbfee0dca3051df1.rmeta \
   --mount=from=out-2034208ec2038017,dst=/target/release/deps/libahash-2034208ec2038017.rmeta,source=/deps/libahash-2034208ec2038017.rmeta \
   --mount=from=out-27514c7003e3b2d4,dst=/target/release/deps/libaho_corasick-27514c7003e3b2d4.rmeta,source=/deps/libaho_corasick-27514c7003e3b2d4.rmeta \
@@ -19584,7 +19584,7 @@ FROM rust-0911c90d14888a10 AS dep-n-harper-comments-1.1.0-a9c0b6e166541585
 WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/git/checkouts/harper-49fdd5e7f070f674/72fd089
 RUN --network=none \
-  --mount=from=checkout-72fd089-72fd089764a8fe99e443498104797d91232e5cd1,dst=$CARGO_HOME/git/checkouts/harper-49fdd5e7f070f674/72fd089 \
+  --mount=from=checkout-harper-49fdd5e7f070f674-72fd089764a8fe99e443498104797d91232e5cd1,dst=$CARGO_HOME/git/checkouts/harper-49fdd5e7f070f674/72fd089 \
   --mount=from=out-fbfee0dca3051df1,dst=/target/release/deps/libadler2-fbfee0dca3051df1.rmeta,source=/deps/libadler2-fbfee0dca3051df1.rmeta \
   --mount=from=out-2034208ec2038017,dst=/target/release/deps/libahash-2034208ec2038017.rmeta,source=/deps/libahash-2034208ec2038017.rmeta \
   --mount=from=out-27514c7003e3b2d4,dst=/target/release/deps/libaho_corasick-27514c7003e3b2d4.rmeta,source=/deps/libaho_corasick-27514c7003e3b2d4.rmeta \
@@ -20012,7 +20012,7 @@ FROM rust-0911c90d14888a10 AS dep-n-harper-ink-1.1.0-a9f55a4d41bb0aac
 WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/git/checkouts/harper-49fdd5e7f070f674/72fd089
 RUN --network=none \
-  --mount=from=checkout-72fd089-72fd089764a8fe99e443498104797d91232e5cd1,dst=$CARGO_HOME/git/checkouts/harper-49fdd5e7f070f674/72fd089 \
+  --mount=from=checkout-harper-49fdd5e7f070f674-72fd089764a8fe99e443498104797d91232e5cd1,dst=$CARGO_HOME/git/checkouts/harper-49fdd5e7f070f674/72fd089 \
   --mount=from=out-fbfee0dca3051df1,dst=/target/release/deps/libadler2-fbfee0dca3051df1.rmeta,source=/deps/libadler2-fbfee0dca3051df1.rmeta \
   --mount=from=out-2034208ec2038017,dst=/target/release/deps/libahash-2034208ec2038017.rmeta,source=/deps/libahash-2034208ec2038017.rmeta \
   --mount=from=out-27514c7003e3b2d4,dst=/target/release/deps/libaho_corasick-27514c7003e3b2d4.rmeta,source=/deps/libaho_corasick-27514c7003e3b2d4.rmeta \
@@ -20793,7 +20793,7 @@ FROM rust-0911c90d14888a10 AS dep-n-harper-literate-haskell-1.1.0-dda9807a4c7ecc
 WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/git/checkouts/harper-49fdd5e7f070f674/72fd089
 RUN --network=none \
-  --mount=from=checkout-72fd089-72fd089764a8fe99e443498104797d91232e5cd1,dst=$CARGO_HOME/git/checkouts/harper-49fdd5e7f070f674/72fd089 \
+  --mount=from=checkout-harper-49fdd5e7f070f674-72fd089764a8fe99e443498104797d91232e5cd1,dst=$CARGO_HOME/git/checkouts/harper-49fdd5e7f070f674/72fd089 \
   --mount=from=out-fbfee0dca3051df1,dst=/target/release/deps/libadler2-fbfee0dca3051df1.rmeta,source=/deps/libadler2-fbfee0dca3051df1.rmeta \
   --mount=from=out-2034208ec2038017,dst=/target/release/deps/libahash-2034208ec2038017.rmeta,source=/deps/libahash-2034208ec2038017.rmeta \
   --mount=from=out-27514c7003e3b2d4,dst=/target/release/deps/libaho_corasick-27514c7003e3b2d4.rmeta,source=/deps/libaho_corasick-27514c7003e3b2d4.rmeta \
@@ -21097,7 +21097,7 @@ FROM rust-0911c90d14888a10 AS dep-n-harper-typst-1.1.0-ea3ffdb3eb3ca73c
 WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/git/checkouts/harper-49fdd5e7f070f674/72fd089
 RUN --network=none \
-  --mount=from=checkout-72fd089-72fd089764a8fe99e443498104797d91232e5cd1,dst=$CARGO_HOME/git/checkouts/harper-49fdd5e7f070f674/72fd089 \
+  --mount=from=checkout-harper-49fdd5e7f070f674-72fd089764a8fe99e443498104797d91232e5cd1,dst=$CARGO_HOME/git/checkouts/harper-49fdd5e7f070f674/72fd089 \
   --mount=from=out-fbfee0dca3051df1,dst=/target/release/deps/libadler2-fbfee0dca3051df1.rmeta,source=/deps/libadler2-fbfee0dca3051df1.rmeta \
   --mount=from=out-2034208ec2038017,dst=/target/release/deps/libahash-2034208ec2038017.rmeta,source=/deps/libahash-2034208ec2038017.rmeta \
   --mount=from=out-27514c7003e3b2d4,dst=/target/release/deps/libaho_corasick-27514c7003e3b2d4.rmeta,source=/deps/libaho_corasick-27514c7003e3b2d4.rmeta \
@@ -21363,7 +21363,7 @@ FROM rust-0911c90d14888a10 AS dep-n-harper-ls-1.1.0-0f72574305d93594
 WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/git/checkouts/harper-49fdd5e7f070f674/72fd089
 RUN --network=none \
-  --mount=from=checkout-72fd089-72fd089764a8fe99e443498104797d91232e5cd1,dst=$CARGO_HOME/git/checkouts/harper-49fdd5e7f070f674/72fd089 \
+  --mount=from=checkout-harper-49fdd5e7f070f674-72fd089764a8fe99e443498104797d91232e5cd1,dst=$CARGO_HOME/git/checkouts/harper-49fdd5e7f070f674/72fd089 \
   --mount=from=out-fbfee0dca3051df1,dst=/target/release/deps/libadler2-fbfee0dca3051df1.rlib,source=/deps/libadler2-fbfee0dca3051df1.rlib \
   --mount=from=out-2034208ec2038017,dst=/target/release/deps/libahash-2034208ec2038017.rlib,source=/deps/libahash-2034208ec2038017.rlib \
   --mount=from=out-27514c7003e3b2d4,dst=/target/release/deps/libaho_corasick-27514c7003e3b2d4.rlib,source=/deps/libaho_corasick-27514c7003e3b2d4.rlib \
