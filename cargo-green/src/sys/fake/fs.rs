@@ -128,10 +128,10 @@ impl FakeFs {
         assert!(popped.is_some(), "popd: empty directory stack");
     }
 
-    pub(crate) fn file(&self, path: impl AsRef<Utf8Path>, contents: impl Into<String>) {
+    pub(crate) fn file(&self, path: impl AsRef<Utf8Path>, contents: impl AsRef<[u8]>) {
         let mut inner = self.lock();
         let path = inner.resolve(path.as_ref());
-        inner.insert_file(&path, contents.into().as_bytes());
+        inner.insert_file(&path, contents.as_ref());
     }
 
     pub(crate) fn mkdir(&self, path: impl AsRef<Utf8Path>) {
