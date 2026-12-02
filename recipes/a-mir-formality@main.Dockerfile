@@ -2326,14 +2326,14 @@ EOR
 FROM scratch AS out-a93935d1e641d08a
 COPY --link --parents --from=dep-n-synstructure-0.13.0-a93935d1e641d08a /target/release/./deps /target/release/./[_12] /
 
-FROM scratch AS checkout-crates-3fc2f38319bb729fbf2f59c38e15e23a9b774716
+FROM scratch AS checkout-a-mir-formality-fb34211473950149-3fc2f38319bb729fbf2f59c38e15e23a9b774716
 ADD --keep-git-dir=false \
   https://github.com/rust-lang/a-mir-formality.git#3fc2f38319bb729fbf2f59c38e15e23a9b774716 /
 FROM rust-0911c90d14888a10 AS dep-n-formality-macros-0.1.0-137f6b4d9674e807
 WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/git/checkouts/a-mir-formality-fb34211473950149/3fc2f38
 RUN --network=none \
-  --mount=from=checkout-crates-3fc2f38319bb729fbf2f59c38e15e23a9b774716,dst=$CARGO_HOME/git/checkouts/a-mir-formality-fb34211473950149/3fc2f38 \
+  --mount=from=checkout-a-mir-formality-fb34211473950149-3fc2f38319bb729fbf2f59c38e15e23a9b774716,dst=$CARGO_HOME/git/checkouts/a-mir-formality-fb34211473950149/3fc2f38 \
   --mount=from=out-76fc08bf9f7bf2c1,dst=/target/release/deps/libconvert_case-76fc08bf9f7bf2c1.rlib,source=/deps/libconvert_case-76fc08bf9f7bf2c1.rlib \
   --mount=from=out-0d72fe8a220c03af,dst=/target/release/deps/libonce_cell-0d72fe8a220c03af.rlib,source=/deps/libonce_cell-0d72fe8a220c03af.rlib \
   --mount=from=out-0f9ffc5b8ecc8b9a,dst=/target/release/deps/libpin_project_lite-0f9ffc5b8ecc8b9a.rlib,source=/deps/libpin_project_lite-0f9ffc5b8ecc8b9a.rlib \
@@ -3124,7 +3124,7 @@ FROM rust-0911c90d14888a10 AS dep-n-formality-core-0.1.1-3e3df466b54e8c0c
 WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/git/checkouts/a-mir-formality-fb34211473950149/3fc2f38
 RUN --network=none \
-  --mount=from=checkout-crates-3fc2f38319bb729fbf2f59c38e15e23a9b774716,dst=$CARGO_HOME/git/checkouts/a-mir-formality-fb34211473950149/3fc2f38 \
+  --mount=from=checkout-a-mir-formality-fb34211473950149-3fc2f38319bb729fbf2f59c38e15e23a9b774716,dst=$CARGO_HOME/git/checkouts/a-mir-formality-fb34211473950149/3fc2f38 \
   --mount=from=out-949f10ff17e96809,dst=/target/release/deps/libaho_corasick-949f10ff17e96809.rmeta,source=/deps/libaho_corasick-949f10ff17e96809.rmeta \
   --mount=from=out-0d882a45382f5590,dst=/target/release/deps/libansi_term-0d882a45382f5590.rmeta,source=/deps/libansi_term-0d882a45382f5590.rmeta \
   --mount=from=out-13485cefd2b10efd,dst=/target/release/deps/libanyhow-13485cefd2b10efd.rmeta,source=/deps/libanyhow-13485cefd2b10efd.rmeta \
@@ -3409,7 +3409,7 @@ FROM rust-0911c90d14888a10 AS dep-n-formality-types-0.1.0-c663006fb30d23fb
 WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/git/checkouts/a-mir-formality-fb34211473950149/3fc2f38
 RUN --network=none \
-  --mount=from=checkout-crates-3fc2f38319bb729fbf2f59c38e15e23a9b774716,dst=$CARGO_HOME/git/checkouts/a-mir-formality-fb34211473950149/3fc2f38 \
+  --mount=from=checkout-a-mir-formality-fb34211473950149-3fc2f38319bb729fbf2f59c38e15e23a9b774716,dst=$CARGO_HOME/git/checkouts/a-mir-formality-fb34211473950149/3fc2f38 \
   --mount=from=out-949f10ff17e96809,dst=/target/release/deps/libaho_corasick-949f10ff17e96809.rmeta,source=/deps/libaho_corasick-949f10ff17e96809.rmeta \
   --mount=from=out-0d882a45382f5590,dst=/target/release/deps/libansi_term-0d882a45382f5590.rmeta,source=/deps/libansi_term-0d882a45382f5590.rmeta \
   --mount=from=out-13485cefd2b10efd,dst=/target/release/deps/libanyhow-13485cefd2b10efd.rmeta,source=/deps/libanyhow-13485cefd2b10efd.rmeta \
@@ -3498,7 +3498,7 @@ FROM rust-0911c90d14888a10 AS dep-n-formality-prove-0.1.0-72c3452a91aa9904
 WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/git/checkouts/a-mir-formality-fb34211473950149/3fc2f38
 RUN --network=none \
-  --mount=from=checkout-crates-3fc2f38319bb729fbf2f59c38e15e23a9b774716,dst=$CARGO_HOME/git/checkouts/a-mir-formality-fb34211473950149/3fc2f38 \
+  --mount=from=checkout-a-mir-formality-fb34211473950149-3fc2f38319bb729fbf2f59c38e15e23a9b774716,dst=$CARGO_HOME/git/checkouts/a-mir-formality-fb34211473950149/3fc2f38 \
   --mount=from=out-949f10ff17e96809,dst=/target/release/deps/libaho_corasick-949f10ff17e96809.rmeta,source=/deps/libaho_corasick-949f10ff17e96809.rmeta \
   --mount=from=out-0d882a45382f5590,dst=/target/release/deps/libansi_term-0d882a45382f5590.rmeta,source=/deps/libansi_term-0d882a45382f5590.rmeta \
   --mount=from=out-13485cefd2b10efd,dst=/target/release/deps/libanyhow-13485cefd2b10efd.rmeta,source=/deps/libanyhow-13485cefd2b10efd.rmeta \
@@ -3626,7 +3626,7 @@ FROM rust-0911c90d14888a10 AS dep-n-formality-rust-0.1.0-c4ea9953959db6dd
 WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/git/checkouts/a-mir-formality-fb34211473950149/3fc2f38
 RUN --network=none \
-  --mount=from=checkout-crates-3fc2f38319bb729fbf2f59c38e15e23a9b774716,dst=$CARGO_HOME/git/checkouts/a-mir-formality-fb34211473950149/3fc2f38 \
+  --mount=from=checkout-a-mir-formality-fb34211473950149-3fc2f38319bb729fbf2f59c38e15e23a9b774716,dst=$CARGO_HOME/git/checkouts/a-mir-formality-fb34211473950149/3fc2f38 \
   --mount=from=out-949f10ff17e96809,dst=/target/release/deps/libaho_corasick-949f10ff17e96809.rmeta,source=/deps/libaho_corasick-949f10ff17e96809.rmeta \
   --mount=from=out-0d882a45382f5590,dst=/target/release/deps/libansi_term-0d882a45382f5590.rmeta,source=/deps/libansi_term-0d882a45382f5590.rmeta \
   --mount=from=out-13485cefd2b10efd,dst=/target/release/deps/libanyhow-13485cefd2b10efd.rmeta,source=/deps/libanyhow-13485cefd2b10efd.rmeta \
@@ -3718,7 +3718,7 @@ FROM rust-0911c90d14888a10 AS dep-n-formality-check-0.1.0-e4fdddc3bab5c874
 WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/git/checkouts/a-mir-formality-fb34211473950149/3fc2f38
 RUN --network=none \
-  --mount=from=checkout-crates-3fc2f38319bb729fbf2f59c38e15e23a9b774716,dst=$CARGO_HOME/git/checkouts/a-mir-formality-fb34211473950149/3fc2f38 \
+  --mount=from=checkout-a-mir-formality-fb34211473950149-3fc2f38319bb729fbf2f59c38e15e23a9b774716,dst=$CARGO_HOME/git/checkouts/a-mir-formality-fb34211473950149/3fc2f38 \
   --mount=from=out-949f10ff17e96809,dst=/target/release/deps/libaho_corasick-949f10ff17e96809.rmeta,source=/deps/libaho_corasick-949f10ff17e96809.rmeta \
   --mount=from=out-0d882a45382f5590,dst=/target/release/deps/libansi_term-0d882a45382f5590.rmeta,source=/deps/libansi_term-0d882a45382f5590.rmeta \
   --mount=from=out-13485cefd2b10efd,dst=/target/release/deps/libanyhow-13485cefd2b10efd.rmeta,source=/deps/libanyhow-13485cefd2b10efd.rmeta \
@@ -3809,9 +3809,6 @@ EOR
 FROM scratch AS out-e4fdddc3bab5c874
 COPY --link --parents --from=dep-n-formality-check-0.1.0-e4fdddc3bab5c874 /target/release/./deps /target/release/./[_12] /
 
-FROM scratch AS checkout-a-mir-formality-fb34211473950149-3fc2f38319bb729fbf2f59c38e15e23a9b774716
-ADD --keep-git-dir=false \
-  https://github.com/rust-lang/a-mir-formality.git#3fc2f38319bb729fbf2f59c38e15e23a9b774716 /
 FROM rust-0911c90d14888a10 AS dep-n-a-mir-formality-0.1.0-f8ef26453501cd3a
 WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/git/checkouts/a-mir-formality-fb34211473950149/3fc2f38
