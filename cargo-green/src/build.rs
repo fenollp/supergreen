@@ -1303,7 +1303,7 @@ mod s_un_tarring {
         dirs::{Dirs, Paths},
         md::MdId,
         stage::Stage,
-        sys::{Sys, TAR_BLOCK, fake::FakeFs, fs},
+        sys::{Sys, TAR_BLOCK, fake::FakeFs},
     };
 
     #[tokio::test]
@@ -1342,7 +1342,7 @@ mod s_un_tarring {
         let tar = tarball(&[("1", ""), ("2", ""), (MD_TOML, "stamp = 3")]).await?;
         let mut zst = Head::of(&tar).frame();
         zst.extend_from_slice(&compress_to_vec(tar.as_slice(), CompressionLevel::Fastest));
-        fs().write_atomic_bytes(&src, &zst, 0o644)?;
+        fakefs.file(&src, zst);
 
         fakefs.free_space_left(tar.len() as u64 - 1);
         let e = paths.reuse_out(mdid, out_dir).await.unwrap_err().to_string();
@@ -1374,13 +1374,13 @@ mod s_un_tarring {
 
         let good = [("1", "out"), ("2", "err"), ("deps/a.rmeta", "rmeta"), (MD_TOML, "stamp = 3")];
         let good_zst = zst(&tarball(&good).await?);
-        fs().write_atomic_bytes(src, &good_zst, 0o644)?;
+        fakefs.file(src, &good_zst);
         assert!(extract(&paths, src, out_dir).await?);
         assert!(fakefs.written().contains(&out_dir.join("a.rmeta")));
 
         // A RUN that says nothing still writes its (empty) stdio files
         let silent = [("1", ""), ("2", ""), (MD_TOML, "stamp = 3")];
-        fs().write_atomic_bytes(src, &zst(&tarball(&silent).await?), 0o644)?;
+        fakefs.file(src, zst(&tarball(&silent).await?));
         assert!(extract(&paths, src, out_dir).await?);
 
         // Results starting with a head get checked against it
@@ -1391,7 +1391,7 @@ mod s_un_tarring {
             zst.extend_from_slice(&good_zst);
             zst
         };
-        fs().write_atomic_bytes(src, &headed(digest, good_tar.len()), 0o644)?;
+        fakefs.file(src, headed(digest, good_tar.len()));
         assert!(extract(&paths, src, out_dir).await?);
 
         let surprise = {
@@ -1416,7 +1416,7 @@ mod s_un_tarring {
             (headed(digest, good_tar.len() - 1), "more than the"),
             (headed(digest, good_tar.len() + 1), "bytes, not the"),
         ] {
-            fs().write_atomic_bytes(src, &bad, 0o644)?;
+            fakefs.file(src, bad);
             let e = extract(&paths, src, out_dir).await.expect_err(why).to_string();
             assert!(e.contains(why), "{why:?} not in {e:?}");
         }
