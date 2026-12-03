@@ -138,7 +138,6 @@ jobs:
     - run: |
             # Usually auto-set by actions-rust-lang/setup-rust-toolchain@v1
             # https://github.com/actions-rust-lang/setup-rust-toolchain/blob/fb51252c7ba57d633bc668f941da052e410add48/action.yml#L105
-            unset CARGO_INCREMENTAL
             unset CARGO_PROFILE_DEV_DEBUG
             unset CARGO_REGISTRIES_CRATES_IO_PROTOCOL
             unset CARGO_TERM_COLOR

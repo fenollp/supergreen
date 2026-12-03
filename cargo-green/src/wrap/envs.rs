@@ -94,6 +94,7 @@ pub(crate) fn pass_env(var: &str) -> (bool, bool, bool) {
         "CARGO_BUILD_WARNINGS",                   // cargo-only
         "CARGO_CACHE_AUTO_CLEAN_FREQUENCY",       // cargo-only
         "CARGO_CARGO_NEW_VCS",                    // cargo-only
+        "CARGO_INCREMENTAL",                      // passes '-C incremental=<path>' to path crates
         "CARGO_FUTURE_INCOMPAT_REPORT_FREQUENCY", // cargo-only
         "CARGO_HOME",                             // Set in base image
         "CARGO_LOG",                              // cargo-only
@@ -221,6 +222,8 @@ mod you_shall_maybe_pass {
             "CARGO_BUILD_JOBS",
             "CARGO_BUILD_TARGET",
             "CARGO_BUILD_TARGET_DIR",
+            "CARGO_BUILD_INCREMENTAL",
+            "CARGO_INCREMENTAL",
             "CARGO_MAKEFLAGS",
             "RUSTC_WRAPPER",
             "RUSTUP_HOME",
