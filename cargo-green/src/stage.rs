@@ -11,7 +11,7 @@ use crate::{checkouts, cratesio, md::MdId, relative};
 pub(crate) mod bona_fide_bases {
     use test_case::test_case;
 
-    use crate::{green::Green, rustup::Pinned};
+    use crate::{base_image::BaseImage, green::Green, rustup::Pinned};
 
     /// On and for `x86_64-unknown-linux-gnu`
     pub(crate) const X86_64: &str = "rust-9ef82522f11b51bd";
@@ -25,9 +25,10 @@ pub(crate) mod bona_fide_bases {
     #[test_case("x86_64", Some("armv7-unknown-linux-musleabihf") => ARMV7_MUSL; "cross")]
     fn are_the_real_ones(arch: &str, target: Option<&str>) -> String {
         let toolchain = format!("1.99.0-{arch}-unknown-linux-gnu");
-        let toolchain = Pinned::parse(&toolchain).unwrap();
-        let spec = Green::default().rust_base_spec(&toolchain, target);
-        spec.make_block().unwrap().stage().to_string()
+        let toolchain = Some(Pinned::parse(&toolchain).unwrap());
+        let green =
+            Green { base: BaseImage { toolchain, ..Default::default() }, ..Default::default() };
+        green.make_rust_base(target).unwrap().stage().to_string()
     }
 }
 

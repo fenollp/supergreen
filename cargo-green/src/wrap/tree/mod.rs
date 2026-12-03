@@ -15,7 +15,7 @@ use std::sync::Arc;
 
 use super::{exec_build_script, wrap_rustc};
 use crate::{
-    base_image::RustBase,
+    base_image::{BaseImage, RustBase},
     dirs::Paths,
     r#final::Final,
     green::Green,
@@ -222,8 +222,10 @@ impl Tree {
 
     /// Builds with `toolchain`, as `cargo green` sets it up (for `--target` too, if any).
     pub(crate) fn toolchain(&mut self, toolchain: &str, target: Option<&str>) {
-        let pinned = Pinned::parse(toolchain).unwrap();
-        self.rust_base = Green::default().rust_base_spec(&pinned, target).make_block().unwrap();
+        let base =
+            BaseImage { toolchain: Some(Pinned::parse(toolchain).unwrap()), ..Default::default() };
+        let green = Green { base, ..Default::default() };
+        self.rust_base = green.make_rust_base(target).unwrap();
     }
 
     pub(crate) fn green(&self, vars: &[(&str, &str)]) -> Green {
@@ -231,7 +233,7 @@ impl Tree {
         Green {
             env,
             runner: Runner::Docker,
-            rust_base: Some(self.rust_base.clone()),
+            base: BaseImage { rust: Some(self.rust_base.clone()), ..Default::default() },
             r#final: Final { path: Some(self.host.recipe().into()) },
             experiment: self.experiments.iter().map(|&x| x.to_owned()).collect(),
             set_envs: self.set_envs.clone(),

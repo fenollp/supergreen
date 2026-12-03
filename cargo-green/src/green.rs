@@ -106,13 +106,6 @@ pub(crate) struct Green {
     #[serde(flatten)]
     pub(crate) base: BaseImage,
 
-    /// The base stage builds start from, computed from [`Self::base`] and friends
-    ///
-    /// Cannot be set through environment variables nor TOML
-    #[doc(hidden)]
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub(crate) rust_base: Option<RustBase>,
-
     #[serde(skip_serializing_if = "Deps::is_empty")]
     pub(crate) deps: Deps,
 
@@ -135,7 +128,7 @@ pub(crate) struct Green {
 impl Green {
     /// Set by `cargo green`, passed on to its wrappers.
     pub(crate) fn rust_base(&self) -> &RustBase {
-        self.rust_base.as_ref().expect("BUG: no Rust base stage")
+        self.base.rust.as_ref().expect("BUG: no Rust base stage")
     }
 
     pub(crate) fn new_containerfile(&self) -> Containerfile {
@@ -199,7 +192,7 @@ impl Green {
         green.env = env;
 
         // Settings we compute: never from TOML (nor environment variables)
-        let Self { verbose, color, paths, pool, buildx_config, builder, rust_base, .. } = &green;
+        let Self { verbose, color, paths, pool, buildx_config, builder, base, .. } = &green;
         let Paths { cargo_home, wroot, host_target_dir, dirs, chitchat_sock } = paths;
         for (set, name) in [
             (*verbose, "verbose"),
@@ -214,7 +207,8 @@ impl Green {
             (builder.driver.is_some(), "builder-driver"),
             (builder.id.is_some(), "id"),
             (builder.data.is_some(), "data"),
-            (rust_base.is_some(), "rust-base"),
+            (base.rust.is_some(), "rust-base"),
+            (base.toolchain.is_some(), "toolchain"),
         ] {
             if set {
                 bail!("'{name}' setting cannot be set")
@@ -368,6 +362,7 @@ mod test_metadata {
             "rust-base = { stages = [{ stage = \"rust-x\", script = \"FROM x\" }] }",
             "rust-base"
         )]
+        #[test_case::test_case("toolchain = { name = \"x\", host = \"y\" }", "toolchain")]
         #[test_case::test_case("paths = { cargo-home = \"/x\" }", "paths.cargo-home")]
         #[test_case::test_case("paths = { wroot = \"/x\" }", "paths.wroot")]
         #[test_case::test_case("paths = { host-target-dir = \"/x\" }", "paths.host-target-dir")]
@@ -746,7 +741,8 @@ base-image = "docker-image://docker.io/library/ubuntu:latest"
             )
             .unwrap();
             let green = Green::try_new(manifest, [].into()).unwrap();
-            assert_eq!(green.base, BaseImage { image: ImageUri::std("ubuntu:latest") });
+            let image = ImageUri::std("ubuntu:latest");
+            assert_eq!(green.base, BaseImage { image, ..Default::default() });
         }
 
         #[test]

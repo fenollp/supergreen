@@ -41,11 +41,26 @@ pub(crate) struct BaseImage {
     #[doc = envdocs!(CARGOGREEN_BASE_IMAGE)]
     #[serde(rename = "base-image")]
     pub(crate) image: ImageUri,
+
+    /// The toolchain bases install
+    ///
+    /// Cannot be set through environment variables nor TOML
+    #[doc(hidden)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) toolchain: Option<Pinned>,
+
+    /// The base stage builds start from, computed from the above and friends
+    ///
+    /// Cannot be set through environment variables nor TOML
+    #[doc(hidden)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(rename = "rust-base")]
+    pub(crate) rust: Option<RustBase>,
 }
 
 impl Default for BaseImage {
     fn default() -> Self {
-        Self { image: BASE_IMAGE.clone() }
+        Self { image: BASE_IMAGE.clone(), toolchain: None, rust: None }
     }
 }
 
@@ -99,9 +114,14 @@ fn baseline() -> Add {
 }
 
 impl Green {
-    /// What the Rust base of `toolchain` is made of, when building for `target`
-    pub(crate) fn rust_base_spec(&self, toolchain: &Pinned, target: Option<&str>) -> RustBaseSpec {
-        let Pinned { name, host } = toolchain;
+    /// The base with the host's std, and `target`'s too if given.
+    pub(crate) fn make_rust_base(&self, target: Option<&str>) -> Result<RustBase> {
+        self.rust_base_spec(target).make_block()
+    }
+
+    /// What the Rust base is made of, when building for `target`
+    fn rust_base_spec(&self, target: Option<&str>) -> RustBaseSpec {
+        let Pinned { name, host } = self.base.toolchain.as_ref().expect("BUG: no toolchain");
         RustBaseSpec {
             toolchain: name.clone(),
             host: host.clone(),
@@ -344,15 +364,15 @@ mod duplo {
     }
 
     fn block_with(components: &[&str], target: Option<&str>, add: Add, bitrepro: bool) -> RustBase {
+        let toolchain = Some(Pinned::parse(STABLE).unwrap());
         let green = Green {
-            base: BaseImage { image: BASE_IMAGE_LOCKED.clone() },
+            base: BaseImage { image: BASE_IMAGE_LOCKED.clone(), toolchain, ..Default::default() },
             components: components.iter().map(ToString::to_string).collect(),
             add,
             experiment: if bitrepro { vec!["bitrepro".to_owned()] } else { vec![] },
             ..Default::default()
         };
-        let toolchain = Pinned::parse(STABLE).unwrap();
-        green.rust_base_spec(&toolchain, target).make_block().unwrap()
+        green.make_rust_base(target).unwrap()
     }
 
     #[test]
@@ -487,8 +507,10 @@ mod a_rewrite_and_a_block_walk_into_a_bar {
     fn base_make_block(toolchain: &str) {
         let base_image = BASE_IMAGE_LOCKED.clone();
         let toolchain = Pinned::parse(toolchain).unwrap();
-        let green = Green { base: BaseImage { image: base_image.clone() }, ..Default::default() };
-        let res = green.rust_base_spec(&toolchain, None).make_block().unwrap();
+        let base =
+            BaseImage { image: base_image.clone(), toolchain: Some(toolchain.clone()), rust: None };
+        let green = Green { base, ..Default::default() };
+        let res = green.make_rust_base(None).unwrap();
         let script = res.script();
         assert!(
             script.contains(&format!(" {} AS {}\n", base_image.noscheme(), res.stage())),
@@ -515,14 +537,35 @@ mod same_ingredients_same_name {
     #[test_case(&[], None, &[], true => "rust-122f32c4a5060ae9"; "bitrepro")]
     fn stage(components: &[&str], target: Option<&str>, apt: &[&str], bitrepro: bool) -> String {
         let owned = |xs: &[&str]| xs.iter().map(ToString::to_string).collect::<Vec<_>>();
+        let toolchain = Some(Pinned::parse("1.99.0-x86_64-unknown-linux-gnu").unwrap());
+        let image = ImageUri::std("debian:trixie-slim");
         let green = Green {
-            base: BaseImage { image: ImageUri::std("debian:trixie-slim") },
+            base: BaseImage { image, toolchain, ..Default::default() },
             components: owned(components),
             add: Add { apt: owned(apt), apk: vec![] },
             experiment: if bitrepro { vec!["bitrepro".to_owned()] } else { vec![] },
             ..Default::default()
         };
-        let toolchain = Pinned::parse("1.99.0-x86_64-unknown-linux-gnu").unwrap();
-        green.rust_base_spec(&toolchain, target).make_block().unwrap().stage().to_string()
+        green.make_rust_base(target).unwrap().stage().to_string()
+    }
+}
+
+#[cfg(test)]
+mod reaches_wrappers {
+    use anyhow::Result;
+
+    use super::BaseImage;
+    use crate::{green::Green, rustup::Pinned};
+
+    #[test]
+    fn with_its_computed_fields() -> Result<()> {
+        let toolchain = Some(Pinned::parse("1.99.0-x86_64-unknown-linux-gnu")?);
+        let mut green =
+            Green { base: BaseImage { toolchain, ..Default::default() }, ..Default::default() };
+        green.base.rust = Some(green.make_rust_base(None)?);
+        let read: Green = serde_json::from_str(&serde_json::to_string(&green)?)?;
+        assert_eq!(read.base, green.base);
+        assert!(read.base.toolchain.is_some() && read.base.rust.is_some());
+        Ok(())
     }
 }
