@@ -47,7 +47,6 @@ Branch `uploadresults-merged` already fetches from and publishes to a remote res
 Found by the corpus/property tests.
 
 - [ ] **`.dockerignore` as a CLI arg** — ask upstream to pass dockerignore content along with `--build-context=NAME=DIRPATH` ([moby#40319](https://github.com/moby/moby/issues/40319)).
-- [ ] **Blank lines** — a crates.io stage dropped as a duplicate leaves an empty line (double blank line in the corpus).
 - [ ] **`$PWD` for relative paths** — use `$PWD` in relative TOML; rewrite pwd to `$PWD` in the Containerfile; replace the last `WORKDIR` with `$PWD` in rustc args (`dirs/paths.rs`). `$OLDPWD` is unset after >1 `WORKDIR` ([buildkit#6698](https://github.com/moby/buildkit/issues/6698)). Branch `remappaths-moar` (WIP).
 - [ ] **Handle `^C`** — kill subprocesses, delete sentinels, remove temp, abort sync work; add a property test (sub-ms SIGTERM). `build.rs:194` TODO.
 - [ ] **Interleave stdio in `RUN`s** — keep stdout/stderr ordering.
