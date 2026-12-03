@@ -523,7 +523,6 @@ tmptrgt=$tmpdir/clis-$session_name
 tmplogs=$tmptrgt.logs.txt
 tmpbins=$tmpdir
 
-envvars+=(CARGO_INCREMENTAL=0)
 envvars+=(CARGOGREEN_LOG_PATH="$tmplogs")
 envvars+=(CARGO_TARGET_DIR="$tmptrgt")
 if [[ "$final" = '1' ]]; then
