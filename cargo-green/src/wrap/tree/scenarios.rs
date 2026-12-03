@@ -883,7 +883,7 @@ FROM rust-9ef82522f11b51bd AS dep-x-pb-0.5.0-5a5a5a5a5a5a5a5a
 WORKDIR /target/debug/build/pb-5a5a5a5a5a5a5a5a
 WORKDIR $CARGO_HOME/git/checkouts/remarkable-tools-9f4e9942cc4e93a3/268a3ad
 RUN --network=none \
-  --mount=from=checkout-268a3ad-268a3ad78f33f306d308d1b1372d655215e160b2,dst=$CARGO_HOME/git/checkouts/remarkable-tools-9f4e9942cc4e93a3/268a3ad \
+  --mount=from=checkout-remarkable-tools-9f4e9942cc4e93a3-268a3ad78f33f306d308d1b1372d655215e160b2,dst=$CARGO_HOME/git/checkouts/remarkable-tools-9f4e9942cc4e93a3/268a3ad \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=build_script_build \
@@ -911,7 +911,7 @@ WORKDIR /target/debug/build/pb-5b5b5b5b5b5b5b5b/out
 WORKDIR $CARGO_HOME/git/checkouts/remarkable-tools-9f4e9942cc4e93a3/268a3ad/pb
 RUN --network=none \
   --mount=from=out-5a5a5a5a5a5a5a5a,source=/pb-5a5a5a5a5a5a5a5a/_build_script_build-5a5a5a5a5a5a5a5a,dst=/target/debug/build/pb-5a5a5a5a5a5a5a5a/build-script-build \
-  --mount=from=checkout-268a3ad-268a3ad78f33f306d308d1b1372d655215e160b2,dst=$CARGO_HOME/git/checkouts/remarkable-tools-9f4e9942cc4e93a3/268a3ad \
+  --mount=from=checkout-remarkable-tools-9f4e9942cc4e93a3-268a3ad78f33f306d308d1b1372d655215e160b2,dst=$CARGO_HOME/git/checkouts/remarkable-tools-9f4e9942cc4e93a3/268a3ad \
   <<'EOR'
 export \
   CARGO_MANIFEST_DIR=$CARGO_HOME/git/checkouts/remarkable-tools-9f4e9942cc4e93a3/268a3ad/pb \
@@ -942,7 +942,7 @@ FROM rust-9ef82522f11b51bd AS dep-n-pb-0.5.0-5c5c5c5c5c5c5c5c
 WORKDIR /target/debug/deps
 WORKDIR $CARGO_HOME/git/checkouts/remarkable-tools-9f4e9942cc4e93a3/268a3ad
 RUN --network=none \
-  --mount=from=checkout-268a3ad-268a3ad78f33f306d308d1b1372d655215e160b2,dst=$CARGO_HOME/git/checkouts/remarkable-tools-9f4e9942cc4e93a3/268a3ad \
+  --mount=from=checkout-remarkable-tools-9f4e9942cc4e93a3-268a3ad78f33f306d308d1b1372d655215e160b2,dst=$CARGO_HOME/git/checkouts/remarkable-tools-9f4e9942cc4e93a3/268a3ad \
   --mount=from=out-5b5b5b5b5b5b5b5b,source=/out,dst=/target/debug/build/pb-5b5b5b5b5b5b5b5b/out \
   <<'EOR'
 export \
@@ -959,10 +959,11 @@ EOR
 "#]]
     );
 
-    for (src, pkg, checkout) in [
-        (Src::Git(""), "remarkable-tools", "checkout-remarkable-tools-9f4e9942cc4e93a3-"),
-        (Src::Git("ostd/libs/align_ext"), "align_ext", "checkout-libs-"),
-    ] {
+    // Members of a repository share its checkout
+    let checkout = "checkout-remarkable-tools-9f4e9942cc4e93a3-";
+    for (src, pkg) in
+        [(Src::Git(""), "remarkable-tools"), (Src::Git("ostd/libs/align_ext"), "align_ext")]
+    {
         let version = "0.1.0";
         let k = Krate { pkg, version, mdid: "5d5d5d5d5d5d5d5d", src, ..Default::default() };
         let containerfile = t.compile(k);

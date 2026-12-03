@@ -73,7 +73,8 @@ pub(crate) async fn as_stage(paths: &Paths, pkg_manifest_dir: &Utf8Path) -> Resu
     let commit = checked_out(&workdir);
     let commit = commit.as_deref().unwrap_or(fetched);
 
-    let dir = pkg_manifest_dir.parent().unwrap().file_name().unwrap();
+    // Named after the repository's dir, not the crate's: members of a repository share its checkout
+    let dir = workdir.parent().unwrap().file_name().unwrap();
     let stage = Stage::checkout(dir, commit)?;
 
     Ok(NamedStage::Checkouts(Checkouts {
@@ -293,30 +294,13 @@ ADD --keep-git-dir=false \
         );
     }
 
-    /// The stage is named after the crate's parent dir, so members of one repo@commit
-    /// get distinct stages that each `ADD` the same thing.
-    /// (corpus: asterinas's `checkout-48c7c37-…`, `checkout-libs-…`, `checkout-linux-bzimage-…`)
-    // FIXME: dedupe these on stage content (NOTE: BuildKit's caching handles the duplicates)
+    /// (corpus: asterinas's members used to each get a stage `ADD`ing the same thing)
     #[test]
-    fn workspace_members_each_get_a_stage() {
+    fn workspace_members_share_a_stage() {
         let head = format!("{COMMIT}\t\t{URL}");
         let [root, member, nested] = ["", "member", "crates/nested"].map(|m| stage(m, &head));
-
-        let names = [&root, &member, &nested].map(|ns| ns.name().to_string());
-        assert_eq!(
-            names,
-            [
-                format!("checkout-buildxargs-76dd4ee9dadcdcf0-{COMMIT}"),
-                format!("checkout-df9b810-{COMMIT}"),
-                format!("checkout-crates-{COMMIT}"),
-            ]
-        );
-
-        let add = |ns: &NamedStage| ns.as_block().unwrap().lines().skip(2).collect::<String>();
-        pretty_assertions::assert_eq!(add(&root), add(&member));
-        pretty_assertions::assert_eq!(add(&root), add(&nested));
-        assert!(root.mounts().into_iter().eq(member.mounts()));
-        assert!(root.mounts().into_iter().eq(nested.mounts()));
+        assert_eq!(root, member);
+        assert_eq!(root, nested);
     }
 
     #[test_case::test_case(&[("HEAD", "ref: refs/heads/master\n"), ("refs/heads/master", COMMIT)]; "a branch")]
