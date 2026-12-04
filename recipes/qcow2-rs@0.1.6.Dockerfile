@@ -165,14 +165,14 @@ export \
   1>/target/release/build/proc-macro2-aae4d188d6c03441/1 2>/target/release/build/proc-macro2-aae4d188d6c03441/2 || echo $? >/target/release/build/proc-macro2-aae4d188d6c03441/_
 EOR
 FROM scratch AS out-aae4d188d6c03441
-COPY --link --parents --from=run-z-proc-macro2-1.0.72-aae4d188d6c03441 /target/release/build/proc-macro2-aae4d188d6c03441/./out /target/release/build/proc-macro2-aae4d188d6c03441/./[_12] /
+COPY --link --parents --from=run-z-proc-macro2-1.0.72-aae4d188d6c03441 /target/release/build/./proc-macro2-aae4d188d6c03441/out /target/release/build/proc-macro2-aae4d188d6c03441/./[_12] /
 
 FROM rust-0911c90d14888a10 AS dep-n-proc-macro2-1.0.72-03294668bd92c98b
 WORKDIR /target/release/deps
 RUN --network=none \
   --mount=from=cratesio-proc-macro2-1.0.72,source=/proc-macro2-1.0.72,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/proc-macro2-1.0.72 \
   --mount=from=out-0c2f2fafbcb48759,dst=/target/release/deps/libunicode_ident-0c2f2fafbcb48759.rmeta,source=/deps/libunicode_ident-0c2f2fafbcb48759.rmeta \
-  --mount=from=out-aae4d188d6c03441,source=/out,dst=/target/release/build/proc-macro2-aae4d188d6c03441/out \
+  --mount=from=out-aae4d188d6c03441,source=/proc-macro2-aae4d188d6c03441/out,dst=/target/release/build/proc-macro2-aae4d188d6c03441/out \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=proc_macro2 \
@@ -639,13 +639,13 @@ export \
   1>/target/release/build/libc-0ec84f0e905937d3/1 2>/target/release/build/libc-0ec84f0e905937d3/2 || echo $? >/target/release/build/libc-0ec84f0e905937d3/_
 EOR
 FROM scratch AS out-0ec84f0e905937d3
-COPY --link --parents --from=run-z-libc-0.2.151-0ec84f0e905937d3 /target/release/build/libc-0ec84f0e905937d3/./out /target/release/build/libc-0ec84f0e905937d3/./[_12] /
+COPY --link --parents --from=run-z-libc-0.2.151-0ec84f0e905937d3 /target/release/build/./libc-0ec84f0e905937d3/out /target/release/build/libc-0ec84f0e905937d3/./[_12] /
 
 FROM rust-0911c90d14888a10 AS dep-n-libc-0.2.151-b4b6795cfaee12d8
 WORKDIR /target/release/deps
 RUN --network=none \
   --mount=from=cratesio-libc-0.2.151,source=/libc-0.2.151,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/libc-0.2.151 \
-  --mount=from=out-0ec84f0e905937d3,source=/out,dst=/target/release/build/libc-0ec84f0e905937d3/out \
+  --mount=from=out-0ec84f0e905937d3,source=/libc-0ec84f0e905937d3/out,dst=/target/release/build/libc-0ec84f0e905937d3/out \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=libc \
@@ -761,7 +761,7 @@ export \
   1>/target/release/build/parking_lot_core-8b4ffc34e22daaa1/1 2>/target/release/build/parking_lot_core-8b4ffc34e22daaa1/2 || echo $? >/target/release/build/parking_lot_core-8b4ffc34e22daaa1/_
 EOR
 FROM scratch AS out-8b4ffc34e22daaa1
-COPY --link --parents --from=run-z-parking_lot_core-0.9.9-8b4ffc34e22daaa1 /target/release/build/parking_lot_core-8b4ffc34e22daaa1/./out /target/release/build/parking_lot_core-8b4ffc34e22daaa1/./[_12] /
+COPY --link --parents --from=run-z-parking_lot_core-0.9.9-8b4ffc34e22daaa1 /target/release/build/./parking_lot_core-8b4ffc34e22daaa1/out /target/release/build/parking_lot_core-8b4ffc34e22daaa1/./[_12] /
 
 FROM rust-0911c90d14888a10 AS dep-n-parking_lot_core-0.9.9-1b315e3cb926b47c
 WORKDIR /target/release/deps
@@ -770,7 +770,7 @@ RUN --network=none \
   --mount=from=out-b0660cb6153974f6,dst=/target/release/deps/libcfg_if-b0660cb6153974f6.rmeta,source=/deps/libcfg_if-b0660cb6153974f6.rmeta \
   --mount=from=out-b4b6795cfaee12d8,dst=/target/release/deps/liblibc-b4b6795cfaee12d8.rmeta,source=/deps/liblibc-b4b6795cfaee12d8.rmeta \
   --mount=from=out-748c2c827e3bf583,dst=/target/release/deps/libsmallvec-748c2c827e3bf583.rmeta,source=/deps/libsmallvec-748c2c827e3bf583.rmeta \
-  --mount=from=out-8b4ffc34e22daaa1,source=/out,dst=/target/release/build/parking_lot_core-8b4ffc34e22daaa1/out \
+  --mount=from=out-8b4ffc34e22daaa1,source=/parking_lot_core-8b4ffc34e22daaa1/out,dst=/target/release/build/parking_lot_core-8b4ffc34e22daaa1/out \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=parking_lot_core \
@@ -1096,14 +1096,14 @@ export \
   1>/target/release/build/lock_api-bd74dd39cb6007d6/1 2>/target/release/build/lock_api-bd74dd39cb6007d6/2 || echo $? >/target/release/build/lock_api-bd74dd39cb6007d6/_
 EOR
 FROM scratch AS out-bd74dd39cb6007d6
-COPY --link --parents --from=run-z-lock_api-0.4.11-bd74dd39cb6007d6 /target/release/build/lock_api-bd74dd39cb6007d6/./out /target/release/build/lock_api-bd74dd39cb6007d6/./[_12] /
+COPY --link --parents --from=run-z-lock_api-0.4.11-bd74dd39cb6007d6 /target/release/build/./lock_api-bd74dd39cb6007d6/out /target/release/build/lock_api-bd74dd39cb6007d6/./[_12] /
 
 FROM rust-0911c90d14888a10 AS dep-n-lock_api-0.4.11-df5baad318a965c7
 WORKDIR /target/release/deps
 RUN --network=none \
   --mount=from=cratesio-lock_api-0.4.11,source=/lock_api-0.4.11,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/lock_api-0.4.11 \
   --mount=from=out-e2a46a01604b4060,dst=/target/release/deps/libscopeguard-e2a46a01604b4060.rmeta,source=/deps/libscopeguard-e2a46a01604b4060.rmeta \
-  --mount=from=out-bd74dd39cb6007d6,source=/out,dst=/target/release/build/lock_api-bd74dd39cb6007d6/out \
+  --mount=from=out-bd74dd39cb6007d6,source=/lock_api-bd74dd39cb6007d6/out,dst=/target/release/build/lock_api-bd74dd39cb6007d6/out \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=lock_api \
@@ -1144,7 +1144,7 @@ RUN --network=none \
   --mount=from=out-1b315e3cb926b47c,dst=/target/release/deps/libparking_lot_core-1b315e3cb926b47c.rmeta,source=/deps/libparking_lot_core-1b315e3cb926b47c.rmeta \
   --mount=from=out-e2a46a01604b4060,dst=/target/release/deps/libscopeguard-e2a46a01604b4060.rmeta,source=/deps/libscopeguard-e2a46a01604b4060.rmeta \
   --mount=from=out-748c2c827e3bf583,dst=/target/release/deps/libsmallvec-748c2c827e3bf583.rmeta,source=/deps/libsmallvec-748c2c827e3bf583.rmeta \
-  --mount=from=out-bd74dd39cb6007d6,source=/out,dst=/target/release/build/lock_api-bd74dd39cb6007d6/out \
+  --mount=from=out-bd74dd39cb6007d6,source=/lock_api-bd74dd39cb6007d6/out,dst=/target/release/build/lock_api-bd74dd39cb6007d6/out \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=parking_lot \
@@ -1302,7 +1302,7 @@ RUN --network=none \
   --mount=from=out-3948c93636a039a2,dst=/target/release/deps/libsyn-3948c93636a039a2.rmeta,source=/deps/libsyn-3948c93636a039a2.rmeta \
   --mount=from=out-ee85850e38d729ea,dst=/target/release/deps/libtokio_macros-ee85850e38d729ea.so,source=/deps/libtokio_macros-ee85850e38d729ea.so \
   --mount=from=out-0c2f2fafbcb48759,dst=/target/release/deps/libunicode_ident-0c2f2fafbcb48759.rmeta,source=/deps/libunicode_ident-0c2f2fafbcb48759.rmeta \
-  --mount=from=out-bd74dd39cb6007d6,source=/out,dst=/target/release/build/lock_api-bd74dd39cb6007d6/out \
+  --mount=from=out-bd74dd39cb6007d6,source=/lock_api-bd74dd39cb6007d6/out,dst=/target/release/build/lock_api-bd74dd39cb6007d6/out \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=tokio \
@@ -1419,7 +1419,7 @@ export \
   1>/target/release/build/io-uring-1f5cac17392e45e5/1 2>/target/release/build/io-uring-1f5cac17392e45e5/2 || echo $? >/target/release/build/io-uring-1f5cac17392e45e5/_
 EOR
 FROM scratch AS out-1f5cac17392e45e5
-COPY --link --parents --from=run-z-io-uring-0.5.13-1f5cac17392e45e5 /target/release/build/io-uring-1f5cac17392e45e5/./out /target/release/build/io-uring-1f5cac17392e45e5/./[_12] /
+COPY --link --parents --from=run-z-io-uring-0.5.13-1f5cac17392e45e5 /target/release/build/./io-uring-1f5cac17392e45e5/out /target/release/build/io-uring-1f5cac17392e45e5/./[_12] /
 
 FROM rust-0911c90d14888a10 AS dep-n-io-uring-0.5.13-1cb8311e139965be
 WORKDIR /target/release/deps
@@ -1427,7 +1427,7 @@ RUN --network=none \
   --mount=from=cratesio-io-uring-0.5.13,source=/io-uring-0.5.13,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/io-uring-0.5.13 \
   --mount=from=out-08c2dd43d57ed755,dst=/target/release/deps/libbitflags-08c2dd43d57ed755.rmeta,source=/deps/libbitflags-08c2dd43d57ed755.rmeta \
   --mount=from=out-b4b6795cfaee12d8,dst=/target/release/deps/liblibc-b4b6795cfaee12d8.rmeta,source=/deps/liblibc-b4b6795cfaee12d8.rmeta \
-  --mount=from=out-1f5cac17392e45e5,source=/out,dst=/target/release/build/io-uring-1f5cac17392e45e5/out \
+  --mount=from=out-1f5cac17392e45e5,source=/io-uring-1f5cac17392e45e5/out,dst=/target/release/build/io-uring-1f5cac17392e45e5/out \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=io_uring \
@@ -1687,13 +1687,13 @@ export \
   1>/target/release/build/num-traits-8612d1047c0392fb/1 2>/target/release/build/num-traits-8612d1047c0392fb/2 || echo $? >/target/release/build/num-traits-8612d1047c0392fb/_
 EOR
 FROM scratch AS out-8612d1047c0392fb
-COPY --link --parents --from=run-z-num-traits-0.2.17-8612d1047c0392fb /target/release/build/num-traits-8612d1047c0392fb/./out /target/release/build/num-traits-8612d1047c0392fb/./[_12] /
+COPY --link --parents --from=run-z-num-traits-0.2.17-8612d1047c0392fb /target/release/build/./num-traits-8612d1047c0392fb/out /target/release/build/num-traits-8612d1047c0392fb/./[_12] /
 
 FROM rust-0911c90d14888a10 AS dep-n-num-traits-0.2.17-230ee94a9af09e70
 WORKDIR /target/release/deps
 RUN --network=none \
   --mount=from=cratesio-num-traits-0.2.17,source=/num-traits-0.2.17,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/num-traits-0.2.17 \
-  --mount=from=out-8612d1047c0392fb,source=/out,dst=/target/release/build/num-traits-8612d1047c0392fb/out \
+  --mount=from=out-8612d1047c0392fb,source=/num-traits-8612d1047c0392fb/out,dst=/target/release/build/num-traits-8612d1047c0392fb/out \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=num_traits \
@@ -1883,7 +1883,7 @@ export \
   1>/target/release/build/serde-b94563ff668ce247/1 2>/target/release/build/serde-b94563ff668ce247/2 || echo $? >/target/release/build/serde-b94563ff668ce247/_
 EOR
 FROM scratch AS out-b94563ff668ce247
-COPY --link --parents --from=run-z-serde-1.0.193-b94563ff668ce247 /target/release/build/serde-b94563ff668ce247/./out /target/release/build/serde-b94563ff668ce247/./[_12] /
+COPY --link --parents --from=run-z-serde-1.0.193-b94563ff668ce247 /target/release/build/./serde-b94563ff668ce247/out /target/release/build/serde-b94563ff668ce247/./[_12] /
 
 FROM rust-0911c90d14888a10 AS dep-n-serde-1.0.193-9a9cbdcdf403a21f
 WORKDIR /target/release/deps
@@ -1894,7 +1894,7 @@ RUN --network=none \
   --mount=from=out-e05cb19fa4bd05d9,dst=/target/release/deps/libserde_derive-e05cb19fa4bd05d9.so,source=/deps/libserde_derive-e05cb19fa4bd05d9.so \
   --mount=from=out-3948c93636a039a2,dst=/target/release/deps/libsyn-3948c93636a039a2.rlib,source=/deps/libsyn-3948c93636a039a2.rlib \
   --mount=from=out-0c2f2fafbcb48759,dst=/target/release/deps/libunicode_ident-0c2f2fafbcb48759.rlib,source=/deps/libunicode_ident-0c2f2fafbcb48759.rlib \
-  --mount=from=out-b94563ff668ce247,source=/out,dst=/target/release/build/serde-b94563ff668ce247/out \
+  --mount=from=out-b94563ff668ce247,source=/serde-b94563ff668ce247/out,dst=/target/release/build/serde-b94563ff668ce247/out \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=serde \
@@ -2156,13 +2156,13 @@ export \
   1>/target/release/build/slab-b4f3bfbb7a631418/1 2>/target/release/build/slab-b4f3bfbb7a631418/2 || echo $? >/target/release/build/slab-b4f3bfbb7a631418/_
 EOR
 FROM scratch AS out-b4f3bfbb7a631418
-COPY --link --parents --from=run-z-slab-0.4.9-b4f3bfbb7a631418 /target/release/build/slab-b4f3bfbb7a631418/./out /target/release/build/slab-b4f3bfbb7a631418/./[_12] /
+COPY --link --parents --from=run-z-slab-0.4.9-b4f3bfbb7a631418 /target/release/build/./slab-b4f3bfbb7a631418/out /target/release/build/slab-b4f3bfbb7a631418/./[_12] /
 
 FROM rust-0911c90d14888a10 AS dep-n-slab-0.4.9-4c2c9b0d402e0614
 WORKDIR /target/release/deps
 RUN --network=none \
   --mount=from=cratesio-slab-0.4.9,source=/slab-0.4.9,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/slab-0.4.9 \
-  --mount=from=out-b4f3bfbb7a631418,source=/out,dst=/target/release/build/slab-b4f3bfbb7a631418/out \
+  --mount=from=out-b4f3bfbb7a631418,source=/slab-b4f3bfbb7a631418/out,dst=/target/release/build/slab-b4f3bfbb7a631418/out \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=slab \
@@ -2418,7 +2418,7 @@ RUN --network=none \
   --mount=from=out-4c2c9b0d402e0614,dst=/target/release/deps/libslab-4c2c9b0d402e0614.rmeta,source=/deps/libslab-4c2c9b0d402e0614.rmeta \
   --mount=from=out-3948c93636a039a2,dst=/target/release/deps/libsyn-3948c93636a039a2.rmeta,source=/deps/libsyn-3948c93636a039a2.rmeta \
   --mount=from=out-0c2f2fafbcb48759,dst=/target/release/deps/libunicode_ident-0c2f2fafbcb48759.rmeta,source=/deps/libunicode_ident-0c2f2fafbcb48759.rmeta \
-  --mount=from=out-b4f3bfbb7a631418,source=/out,dst=/target/release/build/slab-b4f3bfbb7a631418/out \
+  --mount=from=out-b4f3bfbb7a631418,source=/slab-b4f3bfbb7a631418/out,dst=/target/release/build/slab-b4f3bfbb7a631418/out \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=futures_util \
@@ -2468,7 +2468,7 @@ RUN --network=none \
   --mount=from=out-4c2c9b0d402e0614,dst=/target/release/deps/libslab-4c2c9b0d402e0614.rmeta,source=/deps/libslab-4c2c9b0d402e0614.rmeta \
   --mount=from=out-3948c93636a039a2,dst=/target/release/deps/libsyn-3948c93636a039a2.rmeta,source=/deps/libsyn-3948c93636a039a2.rmeta \
   --mount=from=out-0c2f2fafbcb48759,dst=/target/release/deps/libunicode_ident-0c2f2fafbcb48759.rmeta,source=/deps/libunicode_ident-0c2f2fafbcb48759.rmeta \
-  --mount=from=out-b4f3bfbb7a631418,source=/out,dst=/target/release/build/slab-b4f3bfbb7a631418/out \
+  --mount=from=out-b4f3bfbb7a631418,source=/slab-b4f3bfbb7a631418/out,dst=/target/release/build/slab-b4f3bfbb7a631418/out \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=futures_executor \
@@ -2655,7 +2655,7 @@ export \
   1>/target/release/build/rustix-60c585c212d6772c/1 2>/target/release/build/rustix-60c585c212d6772c/2 || echo $? >/target/release/build/rustix-60c585c212d6772c/_
 EOR
 FROM scratch AS out-60c585c212d6772c
-COPY --link --parents --from=run-z-rustix-0.38.28-60c585c212d6772c /target/release/build/rustix-60c585c212d6772c/./out /target/release/build/rustix-60c585c212d6772c/./[_12] /
+COPY --link --parents --from=run-z-rustix-0.38.28-60c585c212d6772c /target/release/build/./rustix-60c585c212d6772c/out /target/release/build/rustix-60c585c212d6772c/./[_12] /
 
 FROM rust-0911c90d14888a10 AS dep-n-rustix-0.38.28-44c71b3071805e0d
 WORKDIR /target/release/deps
@@ -2663,7 +2663,7 @@ RUN --network=none \
   --mount=from=cratesio-rustix-0.38.28,source=/rustix-0.38.28,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/rustix-0.38.28 \
   --mount=from=out-f0e5c761bbc997c5,dst=/target/release/deps/libbitflags-f0e5c761bbc997c5.rmeta,source=/deps/libbitflags-f0e5c761bbc997c5.rmeta \
   --mount=from=out-a2755a47de89aa7c,dst=/target/release/deps/liblinux_raw_sys-a2755a47de89aa7c.rmeta,source=/deps/liblinux_raw_sys-a2755a47de89aa7c.rmeta \
-  --mount=from=out-60c585c212d6772c,source=/out,dst=/target/release/build/rustix-60c585c212d6772c/out \
+  --mount=from=out-60c585c212d6772c,source=/rustix-60c585c212d6772c/out,dst=/target/release/build/rustix-60c585c212d6772c/out \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=rustix \
@@ -2811,13 +2811,13 @@ export \
   1>/target/release/build/rustversion-b8fc15da19a43442/1 2>/target/release/build/rustversion-b8fc15da19a43442/2 || echo $? >/target/release/build/rustversion-b8fc15da19a43442/_
 EOR
 FROM scratch AS out-b8fc15da19a43442
-COPY --link --parents --from=run-z-rustversion-1.0.14-b8fc15da19a43442 /target/release/build/rustversion-b8fc15da19a43442/./out /target/release/build/rustversion-b8fc15da19a43442/./[_12] /
+COPY --link --parents --from=run-z-rustversion-1.0.14-b8fc15da19a43442 /target/release/build/./rustversion-b8fc15da19a43442/out /target/release/build/rustversion-b8fc15da19a43442/./[_12] /
 
 FROM rust-0911c90d14888a10 AS dep-n-rustversion-1.0.14-578603ba9d3a2aaf
 WORKDIR /target/release/deps
 RUN --network=none \
   --mount=from=cratesio-rustversion-1.0.14,source=/rustversion-1.0.14,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/rustversion-1.0.14 \
-  --mount=from=out-b8fc15da19a43442,source=/out,dst=/target/release/build/rustversion-b8fc15da19a43442/out \
+  --mount=from=out-b8fc15da19a43442,source=/rustversion-b8fc15da19a43442/out,dst=/target/release/build/rustversion-b8fc15da19a43442/out \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=rustversion \
@@ -3105,13 +3105,13 @@ export \
   1>/target/release/build/memoffset-042d66d85ff91e46/1 2>/target/release/build/memoffset-042d66d85ff91e46/2 || echo $? >/target/release/build/memoffset-042d66d85ff91e46/_
 EOR
 FROM scratch AS out-042d66d85ff91e46
-COPY --link --parents --from=run-z-memoffset-0.7.1-042d66d85ff91e46 /target/release/build/memoffset-042d66d85ff91e46/./out /target/release/build/memoffset-042d66d85ff91e46/./[_12] /
+COPY --link --parents --from=run-z-memoffset-0.7.1-042d66d85ff91e46 /target/release/build/./memoffset-042d66d85ff91e46/out /target/release/build/memoffset-042d66d85ff91e46/./[_12] /
 
 FROM rust-0911c90d14888a10 AS dep-n-memoffset-0.7.1-e9e281ef69b3c7c5
 WORKDIR /target/release/deps
 RUN --network=none \
   --mount=from=cratesio-memoffset-0.7.1,source=/memoffset-0.7.1,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/memoffset-0.7.1 \
-  --mount=from=out-042d66d85ff91e46,source=/out,dst=/target/release/build/memoffset-042d66d85ff91e46/out \
+  --mount=from=out-042d66d85ff91e46,source=/memoffset-042d66d85ff91e46/out,dst=/target/release/build/memoffset-042d66d85ff91e46/out \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=memoffset \
@@ -3151,7 +3151,7 @@ RUN --network=none \
   --mount=from=out-b4b6795cfaee12d8,dst=/target/release/deps/liblibc-b4b6795cfaee12d8.rmeta,source=/deps/liblibc-b4b6795cfaee12d8.rmeta \
   --mount=from=out-e9e281ef69b3c7c5,dst=/target/release/deps/libmemoffset-e9e281ef69b3c7c5.rmeta,source=/deps/libmemoffset-e9e281ef69b3c7c5.rmeta \
   --mount=from=out-a5e54e9e1b814c31,dst=/target/release/deps/libpin_utils-a5e54e9e1b814c31.rmeta,source=/deps/libpin_utils-a5e54e9e1b814c31.rmeta \
-  --mount=from=out-042d66d85ff91e46,source=/out,dst=/target/release/build/memoffset-042d66d85ff91e46/out \
+  --mount=from=out-042d66d85ff91e46,source=/memoffset-042d66d85ff91e46/out,dst=/target/release/build/memoffset-042d66d85ff91e46/out \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=nix \
@@ -3241,7 +3241,7 @@ RUN --network=none \
   --mount=from=out-1b5f8c4ca9e70f8d,dst=/target/release/deps/libtokio-1b5f8c4ca9e70f8d.rmeta,source=/deps/libtokio-1b5f8c4ca9e70f8d.rmeta \
   --mount=from=out-ee85850e38d729ea,dst=/target/release/deps/libtokio_macros-ee85850e38d729ea.so,source=/deps/libtokio_macros-ee85850e38d729ea.so \
   --mount=from=out-0c2f2fafbcb48759,dst=/target/release/deps/libunicode_ident-0c2f2fafbcb48759.rmeta,source=/deps/libunicode_ident-0c2f2fafbcb48759.rmeta \
-  --mount=from=out-bd74dd39cb6007d6,source=/out,dst=/target/release/build/lock_api-bd74dd39cb6007d6/out \
+  --mount=from=out-bd74dd39cb6007d6,source=/lock_api-bd74dd39cb6007d6/out,dst=/target/release/build/lock_api-bd74dd39cb6007d6/out \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=futures_locks \
@@ -3655,7 +3655,7 @@ WORKDIR /target/release/deps
 RUN --network=none \
   --mount=from=cratesio-clap-num-1.0.2,source=/clap-num-1.0.2,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/clap-num-1.0.2 \
   --mount=from=out-230ee94a9af09e70,dst=/target/release/deps/libnum_traits-230ee94a9af09e70.rmeta,source=/deps/libnum_traits-230ee94a9af09e70.rmeta \
-  --mount=from=out-8612d1047c0392fb,source=/out,dst=/target/release/build/num-traits-8612d1047c0392fb/out \
+  --mount=from=out-8612d1047c0392fb,source=/num-traits-8612d1047c0392fb/out,dst=/target/release/build/num-traits-8612d1047c0392fb/out \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=clap_num \
@@ -3769,7 +3769,7 @@ export \
   1>/target/release/build/async-trait-bcf527fe11595d65/1 2>/target/release/build/async-trait-bcf527fe11595d65/2 || echo $? >/target/release/build/async-trait-bcf527fe11595d65/_
 EOR
 FROM scratch AS out-bcf527fe11595d65
-COPY --link --parents --from=run-z-async-trait-0.1.76-bcf527fe11595d65 /target/release/build/async-trait-bcf527fe11595d65/./out /target/release/build/async-trait-bcf527fe11595d65/./[_12] /
+COPY --link --parents --from=run-z-async-trait-0.1.76-bcf527fe11595d65 /target/release/build/./async-trait-bcf527fe11595d65/out /target/release/build/async-trait-bcf527fe11595d65/./[_12] /
 
 FROM rust-0911c90d14888a10 AS dep-n-async-trait-0.1.76-dade4087a774db6e
 WORKDIR /target/release/deps
@@ -3779,7 +3779,7 @@ RUN --network=none \
   --mount=from=out-00e6882e6bc87adf,dst=/target/release/deps/libquote-00e6882e6bc87adf.rlib,source=/deps/libquote-00e6882e6bc87adf.rlib \
   --mount=from=out-3948c93636a039a2,dst=/target/release/deps/libsyn-3948c93636a039a2.rlib,source=/deps/libsyn-3948c93636a039a2.rlib \
   --mount=from=out-0c2f2fafbcb48759,dst=/target/release/deps/libunicode_ident-0c2f2fafbcb48759.rlib,source=/deps/libunicode_ident-0c2f2fafbcb48759.rlib \
-  --mount=from=out-bcf527fe11595d65,source=/out,dst=/target/release/build/async-trait-bcf527fe11595d65/out \
+  --mount=from=out-bcf527fe11595d65,source=/async-trait-bcf527fe11595d65/out,dst=/target/release/build/async-trait-bcf527fe11595d65/out \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=async_trait \
@@ -3830,7 +3830,7 @@ RUN --network=none \
   --mount=from=out-4c2c9b0d402e0614,dst=/target/release/deps/libslab-4c2c9b0d402e0614.rmeta,source=/deps/libslab-4c2c9b0d402e0614.rmeta \
   --mount=from=out-3948c93636a039a2,dst=/target/release/deps/libsyn-3948c93636a039a2.rmeta,source=/deps/libsyn-3948c93636a039a2.rmeta \
   --mount=from=out-0c2f2fafbcb48759,dst=/target/release/deps/libunicode_ident-0c2f2fafbcb48759.rmeta,source=/deps/libunicode_ident-0c2f2fafbcb48759.rmeta \
-  --mount=from=out-b4f3bfbb7a631418,source=/out,dst=/target/release/build/slab-b4f3bfbb7a631418/out \
+  --mount=from=out-b4f3bfbb7a631418,source=/slab-b4f3bfbb7a631418/out,dst=/target/release/build/slab-b4f3bfbb7a631418/out \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=futures \
@@ -3890,8 +3890,8 @@ RUN --network=none \
   --mount=from=out-1b5f8c4ca9e70f8d,dst=/target/release/deps/libtokio-1b5f8c4ca9e70f8d.rmeta,source=/deps/libtokio-1b5f8c4ca9e70f8d.rmeta \
   --mount=from=out-ee85850e38d729ea,dst=/target/release/deps/libtokio_macros-ee85850e38d729ea.so,source=/deps/libtokio_macros-ee85850e38d729ea.so \
   --mount=from=out-0c2f2fafbcb48759,dst=/target/release/deps/libunicode_ident-0c2f2fafbcb48759.rmeta,source=/deps/libunicode_ident-0c2f2fafbcb48759.rmeta \
-  --mount=from=out-bd74dd39cb6007d6,source=/out,dst=/target/release/build/lock_api-bd74dd39cb6007d6/out \
-  --mount=from=out-b4f3bfbb7a631418,source=/out,dst=/target/release/build/slab-b4f3bfbb7a631418/out \
+  --mount=from=out-bd74dd39cb6007d6,source=/lock_api-bd74dd39cb6007d6/out,dst=/target/release/build/lock_api-bd74dd39cb6007d6/out \
+  --mount=from=out-b4f3bfbb7a631418,source=/slab-b4f3bfbb7a631418/out,dst=/target/release/build/slab-b4f3bfbb7a631418/out \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=tokio_uring \
@@ -3931,7 +3931,7 @@ RUN --network=none \
   --mount=from=out-6ead0608ff416c98,dst=/target/release/deps/libfastrand-6ead0608ff416c98.rmeta,source=/deps/libfastrand-6ead0608ff416c98.rmeta \
   --mount=from=out-a2755a47de89aa7c,dst=/target/release/deps/liblinux_raw_sys-a2755a47de89aa7c.rmeta,source=/deps/liblinux_raw_sys-a2755a47de89aa7c.rmeta \
   --mount=from=out-44c71b3071805e0d,dst=/target/release/deps/librustix-44c71b3071805e0d.rmeta,source=/deps/librustix-44c71b3071805e0d.rmeta \
-  --mount=from=out-60c585c212d6772c,source=/out,dst=/target/release/build/rustix-60c585c212d6772c/out \
+  --mount=from=out-60c585c212d6772c,source=/rustix-60c585c212d6772c/out,dst=/target/release/build/rustix-60c585c212d6772c/out \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=tempfile \
@@ -4041,12 +4041,12 @@ RUN --network=none \
   --mount=from=out-fa5d51b0f8e8baa9,dst=/target/release/deps/libtokio_uring-fa5d51b0f8e8baa9.rmeta,source=/deps/libtokio_uring-fa5d51b0f8e8baa9.rmeta \
   --mount=from=out-0c2f2fafbcb48759,dst=/target/release/deps/libunicode_ident-0c2f2fafbcb48759.rmeta,source=/deps/libunicode_ident-0c2f2fafbcb48759.rmeta \
   --mount=from=out-9faa9e5ff48d2c9c,dst=/target/release/deps/libutf8parse-9faa9e5ff48d2c9c.rmeta,source=/deps/libutf8parse-9faa9e5ff48d2c9c.rmeta \
-  --mount=from=out-bd74dd39cb6007d6,source=/out,dst=/target/release/build/lock_api-bd74dd39cb6007d6/out \
-  --mount=from=out-042d66d85ff91e46,source=/out,dst=/target/release/build/memoffset-042d66d85ff91e46/out \
-  --mount=from=out-8612d1047c0392fb,source=/out,dst=/target/release/build/num-traits-8612d1047c0392fb/out \
-  --mount=from=out-60c585c212d6772c,source=/out,dst=/target/release/build/rustix-60c585c212d6772c/out \
-  --mount=from=out-b8fc15da19a43442,source=/out,dst=/target/release/build/rustversion-b8fc15da19a43442/out \
-  --mount=from=out-b4f3bfbb7a631418,source=/out,dst=/target/release/build/slab-b4f3bfbb7a631418/out \
+  --mount=from=out-bd74dd39cb6007d6,source=/lock_api-bd74dd39cb6007d6/out,dst=/target/release/build/lock_api-bd74dd39cb6007d6/out \
+  --mount=from=out-042d66d85ff91e46,source=/memoffset-042d66d85ff91e46/out,dst=/target/release/build/memoffset-042d66d85ff91e46/out \
+  --mount=from=out-8612d1047c0392fb,source=/num-traits-8612d1047c0392fb/out,dst=/target/release/build/num-traits-8612d1047c0392fb/out \
+  --mount=from=out-60c585c212d6772c,source=/rustix-60c585c212d6772c/out,dst=/target/release/build/rustix-60c585c212d6772c/out \
+  --mount=from=out-b8fc15da19a43442,source=/rustversion-b8fc15da19a43442/out,dst=/target/release/build/rustversion-b8fc15da19a43442/out \
+  --mount=from=out-b4f3bfbb7a631418,source=/slab-b4f3bfbb7a631418/out,dst=/target/release/build/slab-b4f3bfbb7a631418/out \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=qcow2_rs \
@@ -4155,12 +4155,12 @@ RUN --network=none \
   --mount=from=out-fa5d51b0f8e8baa9,dst=/target/release/deps/libtokio_uring-fa5d51b0f8e8baa9.rlib,source=/deps/libtokio_uring-fa5d51b0f8e8baa9.rlib \
   --mount=from=out-0c2f2fafbcb48759,dst=/target/release/deps/libunicode_ident-0c2f2fafbcb48759.rlib,source=/deps/libunicode_ident-0c2f2fafbcb48759.rlib \
   --mount=from=out-9faa9e5ff48d2c9c,dst=/target/release/deps/libutf8parse-9faa9e5ff48d2c9c.rlib,source=/deps/libutf8parse-9faa9e5ff48d2c9c.rlib \
-  --mount=from=out-bd74dd39cb6007d6,source=/out,dst=/target/release/build/lock_api-bd74dd39cb6007d6/out \
-  --mount=from=out-042d66d85ff91e46,source=/out,dst=/target/release/build/memoffset-042d66d85ff91e46/out \
-  --mount=from=out-8612d1047c0392fb,source=/out,dst=/target/release/build/num-traits-8612d1047c0392fb/out \
-  --mount=from=out-60c585c212d6772c,source=/out,dst=/target/release/build/rustix-60c585c212d6772c/out \
-  --mount=from=out-b8fc15da19a43442,source=/out,dst=/target/release/build/rustversion-b8fc15da19a43442/out \
-  --mount=from=out-b4f3bfbb7a631418,source=/out,dst=/target/release/build/slab-b4f3bfbb7a631418/out \
+  --mount=from=out-bd74dd39cb6007d6,source=/lock_api-bd74dd39cb6007d6/out,dst=/target/release/build/lock_api-bd74dd39cb6007d6/out \
+  --mount=from=out-042d66d85ff91e46,source=/memoffset-042d66d85ff91e46/out,dst=/target/release/build/memoffset-042d66d85ff91e46/out \
+  --mount=from=out-8612d1047c0392fb,source=/num-traits-8612d1047c0392fb/out,dst=/target/release/build/num-traits-8612d1047c0392fb/out \
+  --mount=from=out-60c585c212d6772c,source=/rustix-60c585c212d6772c/out,dst=/target/release/build/rustix-60c585c212d6772c/out \
+  --mount=from=out-b8fc15da19a43442,source=/rustversion-b8fc15da19a43442/out,dst=/target/release/build/rustversion-b8fc15da19a43442/out \
+  --mount=from=out-b4f3bfbb7a631418,source=/slab-b4f3bfbb7a631418/out,dst=/target/release/build/slab-b4f3bfbb7a631418/out \
   <<'EOR'
 export \
   CARGO_BIN_NAME=rqcow2 \

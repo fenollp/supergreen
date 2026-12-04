@@ -14,7 +14,7 @@ use crate::{
     rustc_arguments::{Arg, RustcArgs, as_rustc},
     stage::{AsStage, Stage},
     sys::fs,
-    wrap::{CrateData, build_script::is_buildrs_executable, envs::safeify},
+    wrap::{CrateData, build_script::is_buildrs_executable, envs::safeify, mds::in_result},
 };
 
 pub(crate) async fn wrap_rustc(
@@ -148,7 +148,10 @@ async fn do_wrap_rustc(
         rustc_block.push_str(&format!("  --mount=from={name},dst={dst},source=/deps/{mount} \\\n"));
     }
     for NamedMount { name, mount } in md.out_dir_mounts() {
-        rustc_block.push_str(&format!("  --mount=from={name},source=/out,dst={mount} \\\n"));
+        rustc_block.push_str(&format!(
+            "  --mount=from={name},source=/{source},dst={mount} \\\n",
+            source = in_result(mount)
+        ));
     }
 
     let out_stage = Stage::output(mdid);

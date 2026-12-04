@@ -38,7 +38,7 @@ pub(crate) use named_mount::NamedMount;
 
 pub(crate) const DIESES: &str = "##";
 
-pub(crate) const STAMP: u8 = 2; // Compatibility gate
+pub(crate) const STAMP: u8 = 3; // Compatibility gate
 
 /// Sequence stages carefully avoiding duplication
 fn append_blocks<'a, B: AsRef<str>>(
@@ -643,7 +643,7 @@ fn md_ser() {
 
     pretty_assertions::assert_eq!(
         r#"
-stamp = 2
+stamp = 3
 this = "711ba64e1183a234"
 deps = [
     "81529f4c2380d9ec",

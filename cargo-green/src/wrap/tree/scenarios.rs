@@ -45,7 +45,7 @@ COPY --link --parents --from=dep-n-autocfg-1.0.1-1111111111111111 /target/debug/
     assert_snapshots_eq!(
         t.md(AUTOCFG),
         snapbox::str![[r#"
-stamp = 2
+stamp = 3
 this = "1111111111111111"
 writes = [
     "libautocfg-1111111111111111.rlib",
@@ -94,7 +94,7 @@ COPY --link --parents --from=dep-x-num-traits-0.2.14-2222222222222222 /target/de
     assert_snapshots_eq!(
         t.md(BUILT),
         snapbox::str![[r#"
-stamp = 2
+stamp = 3
 this = "2222222222222222"
 deps = ["1111111111111111"]
 writes = [
@@ -141,14 +141,14 @@ export \
   …
 EOR
 FROM scratch AS out-3333333333333333
-COPY --link --parents --from=run-z-num-traits-0.2.14-3333333333333333 /target/debug/build/num-traits-3333333333333333/./out /target/debug/build/num-traits-3333333333333333/./[_12] /
+COPY --link --parents --from=run-z-num-traits-0.2.14-3333333333333333 /target/debug/build/./num-traits-3333333333333333/out /target/debug/build/num-traits-3333333333333333/./[_12] /
 
 "#]]
     );
     assert_snapshots_eq!(
         t.md(RUN),
         snapbox::str![[r#"
-stamp = 2
+stamp = 3
 this = "3333333333333333"
 deps = [
     "1111111111111111",
@@ -181,7 +181,7 @@ FROM rust-9ef82522f11b51bd AS dep-n-num-traits-0.2.14-4444444444444444
 WORKDIR /target/debug/deps
 RUN --network=none \
   --mount=from=cratesio-num-traits-0.2.14,source=/num-traits-0.2.14,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/num-traits-0.2.14 \
-  --mount=from=out-3333333333333333,source=/out,dst=/target/debug/build/num-traits-3333333333333333/out \
+  --mount=from=out-3333333333333333,source=/num-traits-3333333333333333/out,dst=/target/debug/build/num-traits-3333333333333333/out \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=num_traits \
@@ -200,7 +200,7 @@ EOR
     assert_snapshots_eq!(
         t.md(NUM_TRAITS),
         snapbox::str![[r#"
-stamp = 2
+stamp = 3
 this = "4444444444444444"
 deps = [
     "1111111111111111",
@@ -240,7 +240,7 @@ RUN --network=none \
   --mount=from=cwd-5555555555555555,dst=/work/Cargo.toml,source=/Cargo.toml \
   --mount=from=cwd-5555555555555555,dst=/work/src,source=/src \
   --mount=from=out-4444444444444444,dst=/target/debug/deps/libnum_traits-4444444444444444.rlib,source=/deps/libnum_traits-4444444444444444.rlib \
-  --mount=from=out-3333333333333333,source=/out,dst=/target/debug/build/num-traits-3333333333333333/out \
+  --mount=from=out-3333333333333333,source=/num-traits-3333333333333333/out,dst=/target/debug/build/num-traits-3333333333333333/out \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=mycrate \
@@ -257,7 +257,7 @@ EOR
     assert_snapshots_eq!(
         t.md(MYCRATE),
         snapbox::str![[r#"
-stamp = 2
+stamp = 3
 this = "5555555555555555"
 deps = [
     "1111111111111111",
@@ -356,7 +356,7 @@ fn mds_as_comments() {
     assert_snapshots_eq!(
         comments,
         snapbox::str![[r###"
-## stamp = 2
+## stamp = 3
 ## this = "1111111111111111"
 ## writes = [
 ##     "libautocfg-1111111111111111.rlib",
@@ -428,7 +428,7 @@ fn an_unkempt_target_dir() {
         error(Some("stamp = 0\nthis = \"1111111111111111\"\nstages = []\n")),
         snapbox::str![[r#"
 
-    Md /home/u/mycrate/target/debug/1111111111111111.toml was written by an incompatible `cargo-green` (stamp: Some(0), expected: 2).
+    Md /home/u/mycrate/target/debug/1111111111111111.toml was written by an incompatible `cargo-green` (stamp: Some(0), expected: 3).
     Let's remove the current $CARGO_TARGET_DIR /home/u/mycrate/target
     then run your command again.
 
@@ -472,7 +472,7 @@ EOR
     assert_snapshots_eq!(
         t.md("2d2d2d2d2d2d2d2d"),
         snapbox::str![[r#"
-stamp = 2
+stamp = 3
 this = "2d2d2d2d2d2d2d2d"
 deps = [
     "2a2a2a2a2a2a2a2a",
@@ -758,7 +758,7 @@ fn an_rlib_without_metadata() {
     assert_snapshots_eq!(
         t.md(VERIFIER),
         snapbox::str![[r#"
-stamp = 2
+stamp = 3
 this = "3b3b3b3b3b3b3b3b"
 writes = [
     "librustls_platform_verifier-3b3b3b3b3b3b3b3b.so",
@@ -860,7 +860,7 @@ EOR
   --mount=from=cratesio-marauder-0.5.0,source=/marauder-0.5.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/marauder-0.5.0
   --mount=from=out-4c4c4c4c4c4c4c4c,dst=/target/armv7-unknown-linux-musleabihf/debug/deps/libanyhow-4c4c4c4c4c4c4c4c.rmeta,source=/deps/libanyhow-4c4c4c4c4c4c4c4c.rmeta
   --mount=from=out-4e4e4e4e4e4e4e4e,dst=/target/debug/deps/libnum_derive-4e4e4e4e4e4e4e4e.so,source=/deps/libnum_derive-4e4e4e4e4e4e4e4e.so
-  --mount=from=out-4b4b4b4b4b4b4b4b,source=/out,dst=/target/armv7-unknown-linux-musleabihf/debug/build/anyhow-4b4b4b4b4b4b4b4b/out
+  --mount=from=out-4b4b4b4b4b4b4b4b,source=/anyhow-4b4b4b4b4b4b4b4b/out,dst=/target/armv7-unknown-linux-musleabihf/debug/build/anyhow-4b4b4b4b4b4b4b4b/out
 
 "#]]
     );
@@ -943,7 +943,7 @@ WORKDIR /target/debug/deps
 WORKDIR $CARGO_HOME/git/checkouts/remarkable-tools-9f4e9942cc4e93a3/268a3ad
 RUN --network=none \
   --mount=from=checkout-remarkable-tools-9f4e9942cc4e93a3-268a3ad78f33f306d308d1b1372d655215e160b2,dst=$CARGO_HOME/git/checkouts/remarkable-tools-9f4e9942cc4e93a3/268a3ad \
-  --mount=from=out-5b5b5b5b5b5b5b5b,source=/out,dst=/target/debug/build/pb-5b5b5b5b5b5b5b5b/out \
+  --mount=from=out-5b5b5b5b5b5b5b5b,source=/pb-5b5b5b5b5b5b5b5b/out,dst=/target/debug/build/pb-5b5b5b5b5b5b5b5b/out \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=pb \
@@ -993,7 +993,7 @@ fn a_build_script_mounting_out_dirs() {
         snapbox::str![[r#"
   --mount=from=cratesio-num-integer-0.1.44,source=/num-integer-0.1.44,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/num-integer-0.1.44
   --mount=from=out-4444444444444444,dst=/target/debug/deps/libnum_traits-4444444444444444.rlib,source=/deps/libnum_traits-4444444444444444.rlib
-  --mount=from=out-3333333333333333,source=/out,dst=/target/debug/build/num-traits-3333333333333333/out
+  --mount=from=out-3333333333333333,source=/num-traits-3333333333333333/out,dst=/target/debug/build/num-traits-3333333333333333/out
 
 "#]]
     );
@@ -1097,7 +1097,7 @@ fn a_native_library_round_trip() {
     assert_snapshots_eq!(
         t.md(RUN),
         snapbox::str![[r#"
-stamp = 2
+stamp = 3
 this = "f0f0f0f0f0f0f0f0"
 deps = ["0f0f0f0f0f0f0f0f"]
 writes_to = "/target/debug/build/ring-f0f0f0f0f0f0f0f0/out"
