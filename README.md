@@ -786,6 +786,13 @@ stored.
 * `rerunsfail`:
   - Fail instead of only warning when steps that should be in cache are ran again (eg. after BuildKit's GC).
 
+* `unpackedresults`:
+  - Give the runner the results of dependencies instead of their recipes: unpacked once into
+    `$XDG_CACHE_HOME/cargo-green/unpacked`, handed over as one local build context.
+  - The runner then never rebuilds what results hold (eg. after BuildKit's GC), and Containerfiles
+    stay small (BuildKit can't take one over ~4MiB in).
+  - Cache keys stay those of the whole Containerfile, which the final path still gets.
+
 *Use by setting this environment variable (no `Cargo.toml` setting):*
 ```shell
 export CARGOGREEN_EXPERIMENT="finalpathnonprimary,repro"

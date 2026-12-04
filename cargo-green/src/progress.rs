@@ -131,6 +131,10 @@ impl Parser {
             _ if instr.starts_with("FROM ") => Kind::Other,
             _ if stage.ends_with(&self.suffix) => Kind::Own,
             _ if instr.starts_with("ADD ") => Kind::Source,
+            // A dependency's result, given (see `Md::given_results`): only copied once per runner
+            _ if instr.starts_with(&format!("COPY --link --from={} ", unpacked::ALIAS)) => {
+                Kind::Source
+            }
             _ if stage == "xx" => Kind::Base,
             _ if stage.starts_with("rust-") => Kind::Base,
             // Same instruction atop the base image, whatever the stage: one vertex for all of them,

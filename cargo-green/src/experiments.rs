@@ -17,6 +17,7 @@ pub(crate) const EXPERIMENTS: &[&str] = &[
     "norwsources",
     "repro",
     "rerunsfail",
+    "unpackedresults",
 ];
 
 /// Experiments that change neither what builds make nor whether they run: with any other on,
@@ -29,6 +30,7 @@ const KEEP_RESULTS: &[&str] = &[
     "finalpathcomments",
     "finalpathnonprimary",
     "rerunsfail",
+    "unpackedresults",
 ];
 
 macro_rules! experiment {
@@ -52,6 +54,7 @@ impl Green {
     experiment!(norwsources);
     experiment!(repro);
     experiment!(rerunsfail);
+    experiment!(unpackedresults);
 
     /// Whether results get reused and stored: not with experiments that may change what builds
     /// make, or that check that they make the same
@@ -146,6 +149,8 @@ mod keeps_results {
                 "compactcontexts" | "compactfolder" | "compactimages" => true,
                 // How reruns get reported
                 "rerunsfail" => true,
+                // How dependencies are handed to builds: as their results, which hold the same bits
+                "unpackedresults" => true,
                 // Rebuild to check builds make the same bits: reusing results would skip that
                 "bitrepro" | "repro" => false,
                 // Builds see more, which they may make use of
