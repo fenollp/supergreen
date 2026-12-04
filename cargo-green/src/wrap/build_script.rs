@@ -24,18 +24,23 @@ pub(crate) fn is_buildrs_executable(name: &str) -> bool {
     [BUILDRS_NAME, BUILDRS_LEGACY].contains(&name)
 }
 
-// NOTE: "build_script_build" vs "build_script_main": cargo's fight with legacy.
-// NOTE: "build_script_build", "build-script-build" also Windows adds ".exe".
-// TODO: one trick even further: pull a quine: a Shell script that calls to PKG
-//       but still manages to embed the whole compiled build script. Thus leaving
-//       only one file.
+/// Only when rustc did produce the executable: else its own error is what's to be reported.
+///
+/// TODO: one trick even further: pull a quine: a Shell script that calls to PKG
+///       but still manages to embed the whole compiled build script. Thus leaving
+///       only one file.
+///
+/// NOTE: "build_script_build" vs "build_script_main": cargo's fight with legacy.
+/// NOTE: "build_script_build", "build-script-build" also Windows adds ".exe".
 #[must_use]
 pub(crate) fn exe_dance(mdid: MdId, crate_name: &str, out_dir: &Utf8Path) -> String {
     format!(
         "
-mv {exe} {out_dir}/_{crate_name}-{mdid}
-printf '#!/bin/sh\\nenv {var}=$0 {PKG}\\n' >{exe}
-chmod +x {exe}
+if [ -e {exe} ]; then
+  mv {exe} {out_dir}/_{crate_name}-{mdid}
+  printf '#!/bin/sh\\nenv {var}=$0 {PKG}\\n' >{exe}
+  chmod +x {exe}
+fi
 ",
         var = CARGOGREEN_EXECUTEBUILDSCRIPT!(),
         exe = format!("{out_dir}/{crate_name}-{mdid}"),
@@ -379,7 +384,7 @@ fn real_exe_is_where_exe_dance_moved_it() {
     );
     assert!(
         exe_dance(mdid, BUILDRS_NAME, out_dir)
-            .starts_with(&format!("mv {out_dir}/{BUILDRS_NAME}-{mdid} {}\n", real_exe(exe, mdid)))
+            .contains(&format!("\n  mv {out_dir}/{BUILDRS_NAME}-{mdid} {}\n", real_exe(exe, mdid)))
     );
 }
 
