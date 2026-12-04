@@ -86,13 +86,16 @@ async fn do_wrap_rustc(
 
     let mut rustc_block = format!("FROM {} AS {rustc_stage}\n", base.stage());
 
-    rustc_block.push_str(&format!("WORKDIR {}\n", green.paths.rewrite_target_dir(&out_dir)));
+    let mut workdir = green.paths.rewrite_target_dir(&out_dir);
+    rustc_block.push_str(&format!("WORKDIR {workdir}\n"));
     let not_a_cratesio_crate = !green.paths.is_cratesio(pwd);
     if not_a_cratesio_crate {
-        rustc_block.push_str(&format!("WORKDIR {}\n", green.paths.rewrite(pwd)));
+        workdir = green.paths.rewrite(pwd).into();
+        rustc_block.push_str(&format!("WORKDIR {workdir}\n"));
     }
     if let Some(ref incremental) = incremental {
-        rustc_block.push_str(&incremental.workdir(&green));
+        workdir = green.paths.rewrite_target_dir(incremental.dir());
+        rustc_block.push_str(&format!("WORKDIR {workdir}\n"));
     }
 
     // TODO: support non-crates.io crates managers + proxies
@@ -141,7 +144,8 @@ async fn do_wrap_rustc(
             green.paths.host_profile_dir(&target_path).as_deref(),
         );
         let dst = green.paths.rewrite_target_dir(&located);
-        rustc_block.push_str(&format!("  --mount=from={name},dst={dst},source=/deps/{mount} \\\n"));
+        let dst = dst.strip_prefix(&workdir).unwrap_or(&dst);
+        rustc_block.push_str(&format!("  --mount=from={name},dst={dst},src=/deps/{mount} \\\n"));
     }
     for NamedMount { name, mount } in md.out_dir_mounts() {
         rustc_block.push_str(&format!("  --mount=from={name},source=/out,dst={mount} \\\n"));
