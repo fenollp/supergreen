@@ -82,9 +82,11 @@ export \
   CARGOGREEN=1
 rustc --crate-name=build_script_build --crate-type=bin --edition=2015 --emit=dep-info,link --extern=autocfg=/target/debug/deps/libautocfg-1111111111111111.rlib --out-dir=/target/debug/build/num-traits-2222222222222222 -Cextra-filename=-2222222222222222 -Ldependency=/target/debug/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/num-traits-0.2.14/build.rs \
   …
-mv ./build_script_build-2222222222222222 ./_build_script_build-2222222222222222
-printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >./build_script_build-2222222222222222
-chmod +x ./build_script_build-2222222222222222
+if [ -e ./build_script_build-2222222222222222 ]; then
+  mv ./build_script_build-2222222222222222 ./_build_script_build-2222222222222222
+  printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >./build_script_build-2222222222222222
+  chmod +x ./build_script_build-2222222222222222
+fi
 EOR
 FROM scratch AS out-2222222222222222
 COPY --link --parents --from=dep-x-num-traits-0.2.14-2222222222222222 /target/debug/build/./num-traits-2222222222222222 /target/debug/build/./[_12] /
@@ -336,8 +338,9 @@ fn a_legacy_build_script_name() {
     t.buildrs = "build_script_main";
     t.autocfg();
     assert!(
-        t.num_traits_buildrs()
-            .contains(&format!("\nmv ./build_script_main-{BUILT} ./_build_script_main-{BUILT}\n"))
+        t.num_traits_buildrs().contains(&format!(
+            "\n  mv ./build_script_main-{BUILT} ./_build_script_main-{BUILT}\n"
+        ))
     );
     assert!(t.num_traits_run(&["out/probe.rs"]).contains(&format!(
         "  --mount=from=out-{BUILT},source=/num-traits-{BUILT}/_build_script_main-{BUILT},dst=/target/debug/build/num-traits-{BUILT}/build-script-main \\\n"
@@ -893,9 +896,11 @@ export \
   CARGOGREEN=1
 rustc --crate-name=build_script_build --crate-type=bin --edition=2021 --emit=dep-info,link --out-dir=/target/debug/build/pb-5a5a5a5a5a5a5a5a -Cextra-filename=-5a5a5a5a5a5a5a5a -Ldependency=/target/debug/deps pb/build.rs \
   …
-mv /target/debug/build/pb-5a5a5a5a5a5a5a5a/build_script_build-5a5a5a5a5a5a5a5a /target/debug/build/pb-5a5a5a5a5a5a5a5a/_build_script_build-5a5a5a5a5a5a5a5a
-printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >/target/debug/build/pb-5a5a5a5a5a5a5a5a/build_script_build-5a5a5a5a5a5a5a5a
-chmod +x /target/debug/build/pb-5a5a5a5a5a5a5a5a/build_script_build-5a5a5a5a5a5a5a5a
+if [ -e /target/debug/build/pb-5a5a5a5a5a5a5a5a/build_script_build-5a5a5a5a5a5a5a5a ]; then
+  mv /target/debug/build/pb-5a5a5a5a5a5a5a5a/build_script_build-5a5a5a5a5a5a5a5a /target/debug/build/pb-5a5a5a5a5a5a5a5a/_build_script_build-5a5a5a5a5a5a5a5a
+  printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >/target/debug/build/pb-5a5a5a5a5a5a5a5a/build_script_build-5a5a5a5a5a5a5a5a
+  chmod +x /target/debug/build/pb-5a5a5a5a5a5a5a5a/build_script_build-5a5a5a5a5a5a5a5a
+fi
 EOR
 
 "#]]
