@@ -55,7 +55,11 @@ impl AsStage for Checkouts {
 /// <https://docs.docker.com/reference/dockerfile/#add---keep-git-dir>
 /// `--build-arg BUILDKIT_CONTEXT_KEEP_GIT_DIR=0` <https://docs.docker.com/engine/reference/builder/#buildkit-built-in-build-args>
 pub(crate) async fn as_stage(paths: &Paths, pkg_manifest_dir: &Utf8Path) -> Result<NamedStage> {
-    let head = git().fetch_head(pkg_manifest_dir)?;
+    let workdir = paths.git_mount(pkg_manifest_dir).expect("we asserted path prefix");
+
+    // From the checkout's root, not from the crate's dir: that may be within a git submodule,
+    // which has its own repository. BuildKit's ADD then fetches the submodule along.
+    let head = git().fetch_head(&workdir)?;
     info!("opening (RO) git db head file: {head}");
     // e.g.: $CARGO_HOME/git/db/remarkable-tools-9f4e9942cc4e93a3/FETCH_HEAD
     let head = fs().read_to_string(&head).map_err(|e| anyhow!("Failed reading {head}: {e}"))?;
@@ -64,7 +68,6 @@ pub(crate) async fn as_stage(paths: &Paths, pkg_manifest_dir: &Utf8Path) -> Resu
     let (fetched, repo) = commit_and_repo(head)?;
     let repo = bare(repo);
 
-    let workdir = paths.git_mount(pkg_manifest_dir).expect("we asserted path prefix");
     // Don't trust FETCH_HEAD for the commit: it is about the last time cargo fetched into this
     // repository's db, not about this checkout. That fetch may have been for another dependency
     // on the same repository, at another revision. And when a dependency asks for an annotated
@@ -245,6 +248,8 @@ mod as_stage {
 
     const COMMIT: &str = "df9b810011cd416b8e3fc02911f2f496acb8475e";
     const URL: &str = "https://github.com/fenollp/buildxargs.git";
+    const SUBMODULE_HEAD: &str =
+        "0123456789abcdef0123456789abcdef01234567\t\thttps://github.com/fenollp/submodule.git";
 
     fn stage(path_within_repo: &str, fetch_head: &str) -> NamedStage {
         stage_of(path_within_repo, fetch_head, &[])
@@ -254,16 +259,21 @@ mod as_stage {
         let cargo_home: Utf8PathBuf = "/home/u/.cargo".into();
         let db = cargo_home.join("git/db/buildxargs-76dd4ee9dadcdcf0/FETCH_HEAD");
         let mut manifest_dir = cargo_home.join("git/checkouts/buildxargs-76dd4ee9dadcdcf0/df9b810");
+        let root = manifest_dir.clone();
         if !path_within_repo.is_empty() {
             manifest_dir = manifest_dir.join(path_within_repo);
         }
         let fs = FakeFs::new();
         fs.file(&db, fetch_head);
-        let checkout = cargo_home.join("git/checkouts/buildxargs-76dd4ee9dadcdcf0/df9b810/.git");
         for (file, content) in git_dir {
-            fs.file(checkout.join(file), content);
+            fs.file(root.join(".git").join(file), content);
         }
-        let git = FakeGit::with_head(&manifest_dir, db);
+        // A submodule has a repository of its own, from another db
+        let submodule_db =
+            cargo_home.join("git/db/buildxargs-submodule-0123456789abcdef/FETCH_HEAD");
+        fs.file(&submodule_db, SUBMODULE_HEAD);
+        let git =
+            FakeGit::with_heads([(&root, db), (&manifest_dir.join("submodule"), submodule_db)]);
         let _guard = Sys::install(Sys { fs, git, ..Sys::fake() });
 
         let paths = Paths { cargo_home, ..Default::default() };
@@ -301,6 +311,13 @@ ADD --keep-git-dir=false \
         let [root, member, nested] = ["", "member", "crates/nested"].map(|m| stage(m, &head));
         assert_eq!(root, member);
         assert_eq!(root, nested);
+    }
+
+    /// (corpus: rapidraw's rawler is in a submodule, at `src-tauri/rawler`)
+    #[test]
+    fn crates_in_a_submodule_get_the_checkout_of_its_repository() {
+        let head = format!("{COMMIT}\t\t{URL}");
+        assert_eq!(stage("submodule", &head), stage("", &head));
     }
 
     #[test_case::test_case(&[("HEAD", "ref: refs/heads/master\n"), ("refs/heads/master", COMMIT)]; "a branch")]
