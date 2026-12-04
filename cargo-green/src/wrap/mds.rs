@@ -190,14 +190,18 @@ impl Md {
         let dst = dirs.map(|dirs| dirs.result_of(stage, self.recipe()));
 
         let start = Instant::now();
-        let (mut compacted, mut too_big) = (None, false);
-        let mut attempt = green
-            .build_out(containerfile_path, stage, &self.contexts, out_dir, dst.as_deref())
-            .await;
+        let mut too_big = false;
+        // Dependencies' results rather than their recipes (see `Md::given_results`)
+        let mut compacted = self.given_results(green, mds, containerfile_path).await?;
+        let given = compacted.is_some();
+        let (built_from, contexts) = self.build_inputs(containerfile_path, compacted.as_ref());
+        let mut attempt =
+            green.build_out(built_from, stage, &contexts, out_dir, dst.as_deref()).await;
         // Only then: compacted builds are slower. BuildKit syncs its databases to disk ~31 times
         // for each context it is given (~7 for each cached dependency of a full Containerfile).
         if let Err(ref e) = attempt.built
             && is_too_big(e)
+            && !given
         {
             too_big = true;
             if let Some(smaller) = self.compact(green, mds, containerfile_path).await? {
@@ -213,7 +217,7 @@ impl Md {
             }
         }
         let Built {
-            call,
+            mut call,
             envs,
             effects: Effects { written, stdout, stderr, rustc_envs, progress },
             result,
@@ -223,12 +227,19 @@ impl Md {
         let built_from = compacted.as_ref().map_or(containerfile_path, |c| &c.containerfile);
         let built = built.map_err(|e| explain_if_too_big(built_from, e));
 
+        // The final path is of the whole Containerfile: it builds without the given results
+        if given && let Some(Compacted { contexts, .. }) = &compacted {
+            for BuildContext { name, uri } in contexts.difference(&self.contexts) {
+                call = call.replace(&format!(" --build-context={name}={uri}"), "");
+            }
+        }
+
         if built.is_ok() {
             progress.check_contexts()?;
             match progress.check_previous() {
                 Ok(()) => {}
                 // Recipes kept in a compacted Containerfile may well not have been built that way
-                Err(e) if compacted.is_some() => info!("compacted: {e}"),
+                Err(e) if compacted.is_some() && !given => info!("compacted: {e}"),
                 Err(e) => previous_reran(green, &e, progress.reran())?,
             }
         }
