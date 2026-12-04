@@ -787,6 +787,7 @@ stored.
   - Fail instead of only warning when steps that should be in cache are ran again (eg. after BuildKit's GC).
 
 * `unpackedresults`:
+  - Reuse stored results without calling the runner, which then only builds crates that have none.
   - Give the runner the results of dependencies instead of their recipes: unpacked once into
     `$XDG_CACHE_HOME/cargo-green/unpacked`, handed over as one local build context.
   - The runner then never rebuilds what results hold (eg. after BuildKit's GC), and Containerfiles
