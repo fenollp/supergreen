@@ -16,11 +16,6 @@ impl FakeGit {
     }
 
     #[must_use]
-    pub(crate) fn with_head(checkout: impl AsRef<Utf8Path>, db: impl AsRef<Utf8Path>) -> Arc<Self> {
-        Self::with_heads([(checkout, db)])
-    }
-
-    #[must_use]
     pub(crate) fn with_heads<C: AsRef<Utf8Path>, D: AsRef<Utf8Path>>(
         heads: impl IntoIterator<Item = (C, D)>,
     ) -> Arc<Self> {
