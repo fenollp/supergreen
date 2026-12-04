@@ -233,13 +233,13 @@ export \
   1>/target/release/build/anyhow-ea3acd71b93ec71d/1 2>/target/release/build/anyhow-ea3acd71b93ec71d/2 || echo $? >/target/release/build/anyhow-ea3acd71b93ec71d/_
 EOR
 FROM scratch AS out-ea3acd71b93ec71d
-COPY --link --parents --from=run-z-anyhow-1.0.100-ea3acd71b93ec71d /target/release/build/anyhow-ea3acd71b93ec71d/./out /target/release/build/anyhow-ea3acd71b93ec71d/./[_12] /
+COPY --link --parents --from=run-z-anyhow-1.0.100-ea3acd71b93ec71d /target/release/build/./anyhow-ea3acd71b93ec71d/out /target/release/build/anyhow-ea3acd71b93ec71d/./[_12] /
 
 FROM rust-0911c90d14888a10 AS dep-n-anyhow-1.0.100-aa9a328f978a9bce
 WORKDIR /target/release/deps
 RUN --network=none \
   --mount=from=cratesio-anyhow-1.0.100,source=/anyhow-1.0.100,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/anyhow-1.0.100 \
-  --mount=from=out-ea3acd71b93ec71d,source=/out,dst=/target/release/build/anyhow-ea3acd71b93ec71d/out \
+  --mount=from=out-ea3acd71b93ec71d,source=/anyhow-ea3acd71b93ec71d/out,dst=/target/release/build/anyhow-ea3acd71b93ec71d/out \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=anyhow \
@@ -355,7 +355,7 @@ export \
   1>/target/release/build/kani-verifier-737549d94e13a8a8/1 2>/target/release/build/kani-verifier-737549d94e13a8a8/2 || echo $? >/target/release/build/kani-verifier-737549d94e13a8a8/_
 EOR
 FROM scratch AS out-737549d94e13a8a8
-COPY --link --parents --from=run-z-kani-verifier-0.66.0-737549d94e13a8a8 /target/release/build/kani-verifier-737549d94e13a8a8/./out /target/release/build/kani-verifier-737549d94e13a8a8/./[_12] /
+COPY --link --parents --from=run-z-kani-verifier-0.66.0-737549d94e13a8a8 /target/release/build/./kani-verifier-737549d94e13a8a8/out /target/release/build/kani-verifier-737549d94e13a8a8/./[_12] /
 
 FROM rust-0911c90d14888a10 AS dep-n-kani-verifier-0.66.0-e96a45def5cfa65b
 WORKDIR /target/release/deps
@@ -365,7 +365,7 @@ RUN --network=none \
   --mount=from=out-384d1fb2cc99fe82,dst=/target/release/deps/libhome-384d1fb2cc99fe82.rmeta,source=/deps/libhome-384d1fb2cc99fe82.rmeta \
   --mount=from=out-5d1f965d123fc9a9,dst=/target/release/deps/liblog-5d1f965d123fc9a9.rmeta,source=/deps/liblog-5d1f965d123fc9a9.rmeta \
   --mount=from=out-99e1b74dcbc37d10,dst=/target/release/deps/libos_info-99e1b74dcbc37d10.rmeta,source=/deps/libos_info-99e1b74dcbc37d10.rmeta \
-  --mount=from=out-737549d94e13a8a8,source=/out,dst=/target/release/build/kani-verifier-737549d94e13a8a8/out \
+  --mount=from=out-737549d94e13a8a8,source=/kani-verifier-737549d94e13a8a8/out,dst=/target/release/build/kani-verifier-737549d94e13a8a8/out \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=kani_verifier \
@@ -404,7 +404,7 @@ RUN --network=none \
   --mount=from=out-e96a45def5cfa65b,dst=/target/release/deps/libkani_verifier-e96a45def5cfa65b.rlib,source=/deps/libkani_verifier-e96a45def5cfa65b.rlib \
   --mount=from=out-5d1f965d123fc9a9,dst=/target/release/deps/liblog-5d1f965d123fc9a9.rlib,source=/deps/liblog-5d1f965d123fc9a9.rlib \
   --mount=from=out-99e1b74dcbc37d10,dst=/target/release/deps/libos_info-99e1b74dcbc37d10.rlib,source=/deps/libos_info-99e1b74dcbc37d10.rlib \
-  --mount=from=out-737549d94e13a8a8,source=/out,dst=/target/release/build/kani-verifier-737549d94e13a8a8/out \
+  --mount=from=out-737549d94e13a8a8,source=/kani-verifier-737549d94e13a8a8/out,dst=/target/release/build/kani-verifier-737549d94e13a8a8/out \
   <<'EOR'
 export \
   CARGO_BIN_NAME=cargo-kani \

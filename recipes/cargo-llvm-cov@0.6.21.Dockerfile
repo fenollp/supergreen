@@ -164,13 +164,13 @@ export \
   1>/target/release/build/fs-err-e6ee0a1d0e2ee980/1 2>/target/release/build/fs-err-e6ee0a1d0e2ee980/2 || echo $? >/target/release/build/fs-err-e6ee0a1d0e2ee980/_
 EOR
 FROM scratch AS out-e6ee0a1d0e2ee980
-COPY --link --parents --from=run-z-fs-err-3.1.3-e6ee0a1d0e2ee980 /target/release/build/fs-err-e6ee0a1d0e2ee980/./out /target/release/build/fs-err-e6ee0a1d0e2ee980/./[_12] /
+COPY --link --parents --from=run-z-fs-err-3.1.3-e6ee0a1d0e2ee980 /target/release/build/./fs-err-e6ee0a1d0e2ee980/out /target/release/build/fs-err-e6ee0a1d0e2ee980/./[_12] /
 
 FROM rust-f5126cc6c4e27f64 AS dep-n-fs-err-3.1.3-0dc2ba873148f21b
 WORKDIR /target/release/deps
 RUN --network=none \
   --mount=from=cratesio-fs-err-3.1.3,source=/fs-err-3.1.3,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/fs-err-3.1.3 \
-  --mount=from=out-e6ee0a1d0e2ee980,source=/out,dst=/target/release/build/fs-err-e6ee0a1d0e2ee980/out \
+  --mount=from=out-e6ee0a1d0e2ee980,source=/fs-err-e6ee0a1d0e2ee980/out,dst=/target/release/build/fs-err-e6ee0a1d0e2ee980/out \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=fs_err \
@@ -532,7 +532,7 @@ export \
   1>/target/release/build/rustix-c98e542ad496958f/1 2>/target/release/build/rustix-c98e542ad496958f/2 || echo $? >/target/release/build/rustix-c98e542ad496958f/_
 EOR
 FROM scratch AS out-c98e542ad496958f
-COPY --link --parents --from=run-z-rustix-1.1.2-c98e542ad496958f /target/release/build/rustix-c98e542ad496958f/./out /target/release/build/rustix-c98e542ad496958f/./[_12] /
+COPY --link --parents --from=run-z-rustix-1.1.2-c98e542ad496958f /target/release/build/./rustix-c98e542ad496958f/out /target/release/build/rustix-c98e542ad496958f/./[_12] /
 
 FROM rust-f5126cc6c4e27f64 AS dep-n-rustix-1.1.2-49a3ad36a33fee25
 WORKDIR /target/release/deps
@@ -540,7 +540,7 @@ RUN --network=none \
   --mount=from=cratesio-rustix-1.1.2,source=/rustix-1.1.2,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/rustix-1.1.2 \
   --mount=from=out-fbd60fb030aaa242,dst=/target/release/deps/libbitflags-fbd60fb030aaa242.rmeta,source=/deps/libbitflags-fbd60fb030aaa242.rmeta \
   --mount=from=out-7c4f7a84f6e59452,dst=/target/release/deps/liblinux_raw_sys-7c4f7a84f6e59452.rmeta,source=/deps/liblinux_raw_sys-7c4f7a84f6e59452.rmeta \
-  --mount=from=out-c98e542ad496958f,source=/out,dst=/target/release/build/rustix-c98e542ad496958f/out \
+  --mount=from=out-c98e542ad496958f,source=/rustix-c98e542ad496958f/out,dst=/target/release/build/rustix-c98e542ad496958f/out \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=rustix \
@@ -658,13 +658,13 @@ export \
   1>/target/release/build/serde_core-5e326ef704195c57/1 2>/target/release/build/serde_core-5e326ef704195c57/2 || echo $? >/target/release/build/serde_core-5e326ef704195c57/_
 EOR
 FROM scratch AS out-5e326ef704195c57
-COPY --link --parents --from=run-z-serde_core-1.0.228-5e326ef704195c57 /target/release/build/serde_core-5e326ef704195c57/./out /target/release/build/serde_core-5e326ef704195c57/./[_12] /
+COPY --link --parents --from=run-z-serde_core-1.0.228-5e326ef704195c57 /target/release/build/./serde_core-5e326ef704195c57/out /target/release/build/serde_core-5e326ef704195c57/./[_12] /
 
 FROM rust-f5126cc6c4e27f64 AS dep-n-serde_core-1.0.228-bddebde7c4d25426
 WORKDIR /target/release/deps
 RUN --network=none \
   --mount=from=cratesio-serde_core-1.0.228,source=/serde_core-1.0.228,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde_core-1.0.228 \
-  --mount=from=out-5e326ef704195c57,source=/out,dst=/target/release/build/serde_core-5e326ef704195c57/out \
+  --mount=from=out-5e326ef704195c57,source=/serde_core-5e326ef704195c57/out,dst=/target/release/build/serde_core-5e326ef704195c57/out \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=serde_core \
@@ -700,7 +700,7 @@ WORKDIR /target/release/deps
 RUN --network=none \
   --mount=from=cratesio-toml_datetime-0.7.3,source=/toml_datetime-0.7.3,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/toml_datetime-0.7.3 \
   --mount=from=out-bddebde7c4d25426,dst=/target/release/deps/libserde_core-bddebde7c4d25426.rmeta,source=/deps/libserde_core-bddebde7c4d25426.rmeta \
-  --mount=from=out-5e326ef704195c57,source=/out,dst=/target/release/build/serde_core-5e326ef704195c57/out \
+  --mount=from=out-5e326ef704195c57,source=/serde_core-5e326ef704195c57/out,dst=/target/release/build/serde_core-5e326ef704195c57/out \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=toml_datetime \
@@ -848,14 +848,14 @@ export \
   1>/target/release/build/proc-macro2-be64c327ef365340/1 2>/target/release/build/proc-macro2-be64c327ef365340/2 || echo $? >/target/release/build/proc-macro2-be64c327ef365340/_
 EOR
 FROM scratch AS out-be64c327ef365340
-COPY --link --parents --from=run-z-proc-macro2-1.0.101-be64c327ef365340 /target/release/build/proc-macro2-be64c327ef365340/./out /target/release/build/proc-macro2-be64c327ef365340/./[_12] /
+COPY --link --parents --from=run-z-proc-macro2-1.0.101-be64c327ef365340 /target/release/build/./proc-macro2-be64c327ef365340/out /target/release/build/proc-macro2-be64c327ef365340/./[_12] /
 
 FROM rust-f5126cc6c4e27f64 AS dep-n-proc-macro2-1.0.101-617118b8aa19e103
 WORKDIR /target/release/deps
 RUN --network=none \
   --mount=from=cratesio-proc-macro2-1.0.101,source=/proc-macro2-1.0.101,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/proc-macro2-1.0.101 \
   --mount=from=out-f2255a6718e0d461,dst=/target/release/deps/libunicode_ident-f2255a6718e0d461.rmeta,source=/deps/libunicode_ident-f2255a6718e0d461.rmeta \
-  --mount=from=out-be64c327ef365340,source=/out,dst=/target/release/build/proc-macro2-be64c327ef365340/out \
+  --mount=from=out-be64c327ef365340,source=/proc-macro2-be64c327ef365340/out,dst=/target/release/build/proc-macro2-be64c327ef365340/out \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=proc_macro2 \
@@ -1006,13 +1006,13 @@ export \
   1>/target/release/build/libc-b17e64d483b739ab/1 2>/target/release/build/libc-b17e64d483b739ab/2 || echo $? >/target/release/build/libc-b17e64d483b739ab/_
 EOR
 FROM scratch AS out-b17e64d483b739ab
-COPY --link --parents --from=run-z-libc-0.2.177-b17e64d483b739ab /target/release/build/libc-b17e64d483b739ab/./out /target/release/build/libc-b17e64d483b739ab/./[_12] /
+COPY --link --parents --from=run-z-libc-0.2.177-b17e64d483b739ab /target/release/build/./libc-b17e64d483b739ab/out /target/release/build/libc-b17e64d483b739ab/./[_12] /
 
 FROM rust-f5126cc6c4e27f64 AS dep-n-libc-0.2.177-a975c95a772380a8
 WORKDIR /target/release/deps
 RUN --network=none \
   --mount=from=cratesio-libc-0.2.177,source=/libc-0.2.177,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/libc-0.2.177 \
-  --mount=from=out-b17e64d483b739ab,source=/out,dst=/target/release/build/libc-b17e64d483b739ab/out \
+  --mount=from=out-b17e64d483b739ab,source=/libc-b17e64d483b739ab/out,dst=/target/release/build/libc-b17e64d483b739ab/out \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=libc \
@@ -1149,7 +1149,7 @@ WORKDIR /target/release/deps
 RUN --network=none \
   --mount=from=cratesio-serde_spanned-1.0.3,source=/serde_spanned-1.0.3,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde_spanned-1.0.3 \
   --mount=from=out-bddebde7c4d25426,dst=/target/release/deps/libserde_core-bddebde7c4d25426.rmeta,source=/deps/libserde_core-bddebde7c4d25426.rmeta \
-  --mount=from=out-5e326ef704195c57,source=/out,dst=/target/release/build/serde_core-5e326ef704195c57/out \
+  --mount=from=out-5e326ef704195c57,source=/serde_core-5e326ef704195c57/out,dst=/target/release/build/serde_core-5e326ef704195c57/out \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=serde_spanned \
@@ -1188,7 +1188,7 @@ RUN --network=none \
   --mount=from=out-4f10f98dc0e4bc76,dst=/target/release/deps/libtoml_datetime-4f10f98dc0e4bc76.rmeta,source=/deps/libtoml_datetime-4f10f98dc0e4bc76.rmeta \
   --mount=from=out-8c7bbc6d30c21592,dst=/target/release/deps/libtoml_parser-8c7bbc6d30c21592.rmeta,source=/deps/libtoml_parser-8c7bbc6d30c21592.rmeta \
   --mount=from=out-e7632c21bf1d7909,dst=/target/release/deps/libwinnow-e7632c21bf1d7909.rmeta,source=/deps/libwinnow-e7632c21bf1d7909.rmeta \
-  --mount=from=out-5e326ef704195c57,source=/out,dst=/target/release/build/serde_core-5e326ef704195c57/out \
+  --mount=from=out-5e326ef704195c57,source=/serde_core-5e326ef704195c57/out,dst=/target/release/build/serde_core-5e326ef704195c57/out \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=toml \
@@ -1704,7 +1704,7 @@ export \
   1>/target/release/build/quote-ad5b76bc1858a3f6/1 2>/target/release/build/quote-ad5b76bc1858a3f6/2 || echo $? >/target/release/build/quote-ad5b76bc1858a3f6/_
 EOR
 FROM scratch AS out-ad5b76bc1858a3f6
-COPY --link --parents --from=run-z-quote-1.0.41-ad5b76bc1858a3f6 /target/release/build/quote-ad5b76bc1858a3f6/./out /target/release/build/quote-ad5b76bc1858a3f6/./[_12] /
+COPY --link --parents --from=run-z-quote-1.0.41-ad5b76bc1858a3f6 /target/release/build/./quote-ad5b76bc1858a3f6/out /target/release/build/quote-ad5b76bc1858a3f6/./[_12] /
 
 FROM rust-f5126cc6c4e27f64 AS dep-n-quote-1.0.41-b8bec49d25e4405e
 WORKDIR /target/release/deps
@@ -1712,7 +1712,7 @@ RUN --network=none \
   --mount=from=cratesio-quote-1.0.41,source=/quote-1.0.41,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/quote-1.0.41 \
   --mount=from=out-617118b8aa19e103,dst=/target/release/deps/libproc_macro2-617118b8aa19e103.rmeta,source=/deps/libproc_macro2-617118b8aa19e103.rmeta \
   --mount=from=out-f2255a6718e0d461,dst=/target/release/deps/libunicode_ident-f2255a6718e0d461.rmeta,source=/deps/libunicode_ident-f2255a6718e0d461.rmeta \
-  --mount=from=out-ad5b76bc1858a3f6,source=/out,dst=/target/release/build/quote-ad5b76bc1858a3f6/out \
+  --mount=from=out-ad5b76bc1858a3f6,source=/quote-ad5b76bc1858a3f6/out,dst=/target/release/build/quote-ad5b76bc1858a3f6/out \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=quote \
@@ -2037,13 +2037,13 @@ export \
   1>/target/release/build/anyhow-f6e379d7abd55f0c/1 2>/target/release/build/anyhow-f6e379d7abd55f0c/2 || echo $? >/target/release/build/anyhow-f6e379d7abd55f0c/_
 EOR
 FROM scratch AS out-f6e379d7abd55f0c
-COPY --link --parents --from=run-z-anyhow-1.0.100-f6e379d7abd55f0c /target/release/build/anyhow-f6e379d7abd55f0c/./out /target/release/build/anyhow-f6e379d7abd55f0c/./[_12] /
+COPY --link --parents --from=run-z-anyhow-1.0.100-f6e379d7abd55f0c /target/release/build/./anyhow-f6e379d7abd55f0c/out /target/release/build/anyhow-f6e379d7abd55f0c/./[_12] /
 
 FROM rust-f5126cc6c4e27f64 AS dep-n-anyhow-1.0.100-b957250d264845bd
 WORKDIR /target/release/deps
 RUN --network=none \
   --mount=from=cratesio-anyhow-1.0.100,source=/anyhow-1.0.100,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/anyhow-1.0.100 \
-  --mount=from=out-f6e379d7abd55f0c,source=/out,dst=/target/release/build/anyhow-f6e379d7abd55f0c/out \
+  --mount=from=out-f6e379d7abd55f0c,source=/anyhow-f6e379d7abd55f0c/out,dst=/target/release/build/anyhow-f6e379d7abd55f0c/out \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=anyhow \
@@ -2160,15 +2160,15 @@ export \
   1>/target/release/build/serde-3d1f2eddadb72934/1 2>/target/release/build/serde-3d1f2eddadb72934/2 || echo $? >/target/release/build/serde-3d1f2eddadb72934/_
 EOR
 FROM scratch AS out-3d1f2eddadb72934
-COPY --link --parents --from=run-z-serde-1.0.228-3d1f2eddadb72934 /target/release/build/serde-3d1f2eddadb72934/./out /target/release/build/serde-3d1f2eddadb72934/./[_12] /
+COPY --link --parents --from=run-z-serde-1.0.228-3d1f2eddadb72934 /target/release/build/./serde-3d1f2eddadb72934/out /target/release/build/serde-3d1f2eddadb72934/./[_12] /
 
 FROM rust-f5126cc6c4e27f64 AS dep-n-serde-1.0.228-d230976cd0e57242
 WORKDIR /target/release/deps
 RUN --network=none \
   --mount=from=cratesio-serde-1.0.228,source=/serde-1.0.228,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.228 \
   --mount=from=out-bddebde7c4d25426,dst=/target/release/deps/libserde_core-bddebde7c4d25426.rmeta,source=/deps/libserde_core-bddebde7c4d25426.rmeta \
-  --mount=from=out-3d1f2eddadb72934,source=/out,dst=/target/release/build/serde-3d1f2eddadb72934/out \
-  --mount=from=out-5e326ef704195c57,source=/out,dst=/target/release/build/serde_core-5e326ef704195c57/out \
+  --mount=from=out-3d1f2eddadb72934,source=/serde-3d1f2eddadb72934/out,dst=/target/release/build/serde-3d1f2eddadb72934/out \
+  --mount=from=out-5e326ef704195c57,source=/serde_core-5e326ef704195c57/out,dst=/target/release/build/serde_core-5e326ef704195c57/out \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=serde \
@@ -2249,8 +2249,8 @@ RUN --network=none \
   --mount=from=out-8c7bbc6d30c21592,dst=/target/release/deps/libtoml_parser-8c7bbc6d30c21592.rmeta,source=/deps/libtoml_parser-8c7bbc6d30c21592.rmeta \
   --mount=from=out-f2255a6718e0d461,dst=/target/release/deps/libunicode_ident-f2255a6718e0d461.rmeta,source=/deps/libunicode_ident-f2255a6718e0d461.rmeta \
   --mount=from=out-e7632c21bf1d7909,dst=/target/release/deps/libwinnow-e7632c21bf1d7909.rmeta,source=/deps/libwinnow-e7632c21bf1d7909.rmeta \
-  --mount=from=out-3d1f2eddadb72934,source=/out,dst=/target/release/build/serde-3d1f2eddadb72934/out \
-  --mount=from=out-5e326ef704195c57,source=/out,dst=/target/release/build/serde_core-5e326ef704195c57/out \
+  --mount=from=out-3d1f2eddadb72934,source=/serde-3d1f2eddadb72934/out,dst=/target/release/build/serde-3d1f2eddadb72934/out \
+  --mount=from=out-5e326ef704195c57,source=/serde_core-5e326ef704195c57/out,dst=/target/release/build/serde_core-5e326ef704195c57/out \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=cargo_config2 \
@@ -2406,13 +2406,13 @@ export \
   1>/target/release/build/camino-51106d19bdac96a3/1 2>/target/release/build/camino-51106d19bdac96a3/2 || echo $? >/target/release/build/camino-51106d19bdac96a3/_
 EOR
 FROM scratch AS out-51106d19bdac96a3
-COPY --link --parents --from=run-z-camino-1.2.1-51106d19bdac96a3 /target/release/build/camino-51106d19bdac96a3/./out /target/release/build/camino-51106d19bdac96a3/./[_12] /
+COPY --link --parents --from=run-z-camino-1.2.1-51106d19bdac96a3 /target/release/build/./camino-51106d19bdac96a3/out /target/release/build/camino-51106d19bdac96a3/./[_12] /
 
 FROM rust-f5126cc6c4e27f64 AS dep-n-camino-1.2.1-ef3c586be2bee98e
 WORKDIR /target/release/deps
 RUN --network=none \
   --mount=from=cratesio-camino-1.2.1,source=/camino-1.2.1,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/camino-1.2.1 \
-  --mount=from=out-51106d19bdac96a3,source=/out,dst=/target/release/build/camino-51106d19bdac96a3/out \
+  --mount=from=out-51106d19bdac96a3,source=/camino-51106d19bdac96a3/out,dst=/target/release/build/camino-51106d19bdac96a3/out \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=camino \
@@ -2562,7 +2562,7 @@ export \
   1>/target/release/build/serde_json-46dabe9b7dee4d7b/1 2>/target/release/build/serde_json-46dabe9b7dee4d7b/2 || echo $? >/target/release/build/serde_json-46dabe9b7dee4d7b/_
 EOR
 FROM scratch AS out-46dabe9b7dee4d7b
-COPY --link --parents --from=run-z-serde_json-1.0.145-46dabe9b7dee4d7b /target/release/build/serde_json-46dabe9b7dee4d7b/./out /target/release/build/serde_json-46dabe9b7dee4d7b/./[_12] /
+COPY --link --parents --from=run-z-serde_json-1.0.145-46dabe9b7dee4d7b /target/release/build/./serde_json-46dabe9b7dee4d7b/out /target/release/build/serde_json-46dabe9b7dee4d7b/./[_12] /
 
 FROM rust-f5126cc6c4e27f64 AS dep-n-serde_json-1.0.145-f475d5a46f28bba6
 WORKDIR /target/release/deps
@@ -2572,8 +2572,8 @@ RUN --network=none \
   --mount=from=out-eddc8ffd536dbdb8,dst=/target/release/deps/libmemchr-eddc8ffd536dbdb8.rmeta,source=/deps/libmemchr-eddc8ffd536dbdb8.rmeta \
   --mount=from=out-87345393560c90b6,dst=/target/release/deps/libryu-87345393560c90b6.rmeta,source=/deps/libryu-87345393560c90b6.rmeta \
   --mount=from=out-bddebde7c4d25426,dst=/target/release/deps/libserde_core-bddebde7c4d25426.rmeta,source=/deps/libserde_core-bddebde7c4d25426.rmeta \
-  --mount=from=out-5e326ef704195c57,source=/out,dst=/target/release/build/serde_core-5e326ef704195c57/out \
-  --mount=from=out-46dabe9b7dee4d7b,source=/out,dst=/target/release/build/serde_json-46dabe9b7dee4d7b/out \
+  --mount=from=out-5e326ef704195c57,source=/serde_core-5e326ef704195c57/out,dst=/target/release/build/serde_core-5e326ef704195c57/out \
+  --mount=from=out-46dabe9b7dee4d7b,source=/serde_json-46dabe9b7dee4d7b/out,dst=/target/release/build/serde_json-46dabe9b7dee4d7b/out \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=serde_json \
@@ -2722,8 +2722,8 @@ RUN --network=none \
   --mount=from=out-a6e6561256141705,dst=/target/release/deps/libwalkdir-a6e6561256141705.rmeta,source=/deps/libwalkdir-a6e6561256141705.rmeta \
   --mount=from=out-e7632c21bf1d7909,dst=/target/release/deps/libwinnow-e7632c21bf1d7909.rmeta,source=/deps/libwinnow-e7632c21bf1d7909.rmeta \
   --mount=from=out-f455083193cb9054,dst=/target/release/deps/libxattr-f455083193cb9054.rmeta,source=/deps/libxattr-f455083193cb9054.rmeta \
-  --mount=from=out-3d1f2eddadb72934,source=/out,dst=/target/release/build/serde-3d1f2eddadb72934/out \
-  --mount=from=out-5e326ef704195c57,source=/out,dst=/target/release/build/serde_core-5e326ef704195c57/out \
+  --mount=from=out-3d1f2eddadb72934,source=/serde-3d1f2eddadb72934/out,dst=/target/release/build/serde-3d1f2eddadb72934/out \
+  --mount=from=out-5e326ef704195c57,source=/serde_core-5e326ef704195c57/out,dst=/target/release/build/serde_core-5e326ef704195c57/out \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=cargo_llvm_cov \
@@ -2805,8 +2805,8 @@ RUN --network=none \
   --mount=from=out-a6e6561256141705,dst=/target/release/deps/libwalkdir-a6e6561256141705.rlib,source=/deps/libwalkdir-a6e6561256141705.rlib \
   --mount=from=out-e7632c21bf1d7909,dst=/target/release/deps/libwinnow-e7632c21bf1d7909.rlib,source=/deps/libwinnow-e7632c21bf1d7909.rlib \
   --mount=from=out-f455083193cb9054,dst=/target/release/deps/libxattr-f455083193cb9054.rlib,source=/deps/libxattr-f455083193cb9054.rlib \
-  --mount=from=out-3d1f2eddadb72934,source=/out,dst=/target/release/build/serde-3d1f2eddadb72934/out \
-  --mount=from=out-5e326ef704195c57,source=/out,dst=/target/release/build/serde_core-5e326ef704195c57/out \
+  --mount=from=out-3d1f2eddadb72934,source=/serde-3d1f2eddadb72934/out,dst=/target/release/build/serde-3d1f2eddadb72934/out \
+  --mount=from=out-5e326ef704195c57,source=/serde_core-5e326ef704195c57/out,dst=/target/release/build/serde_core-5e326ef704195c57/out \
   <<'EOR'
 export \
   CARGO_BIN_NAME=cargo-llvm-cov \
