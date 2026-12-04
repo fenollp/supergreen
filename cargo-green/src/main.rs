@@ -261,16 +261,6 @@ async fn really_actual_main(arg0: String, mut args: env::Args, env: Vars) -> Res
     assert!(env.get(CARGOGREEN!()).is_none());
     assert!(env.get(CARGOGREEN_PLUGINSETTINGS!()).is_none());
 
-    // TODO: when cargo install-ing from a registry or from git, the root crate's code isn't local
-    // (yet), so neither are its locked deps: nothing tells which packages are to be expected.
-    // See [`workspace::manifest`]. cc <https://github.com/rust-lang/cargo/issues/9700>
-    if is_install && env.get_nonempty(CARGOGREEN_DEPS_NETWORK!()).is_some() {
-        bail!(
-            "`cargo green install` does not support {setting} yet, please report your use case to {REPO}",
-            setting = CARGOGREEN_DEPS_NETWORK,
-        )
-    }
-
     let pwd = tools::pwd();
     let wroot = if is_install {
         workspace::install_root(&pwd)
@@ -353,6 +343,13 @@ async fn really_actual_main(arg0: String, mut args: env::Args, env: Vars) -> Res
                 };
                 if let Some(ref locked) = locked {
                     green.check_pkg_exprs(&locked.packages())?;
+                } else if is_install && !green.deps.is_empty() {
+                    // TODO: when `cargo install`-ing, we don't have a lockfile (yet). So nothing tells which
+                    // packages are to be expected. cc <https://github.com/rust-lang/cargo/issues/9700>
+                    green.warn(&format!(
+                        "Deps settings ({}) can't be verified with `cargo green install`",
+                        [CARGOGREEN_DEPS_NETWORK].join(", ")
+                    ));
                 }
                 green.prebuild(locked.as_ref(), &targets).await?;
 
