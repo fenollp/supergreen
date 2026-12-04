@@ -72,7 +72,7 @@ FROM rust-73ef3471d48c7e96 AS dep-x-num-traits-0.2.14-2222222222222222
 WORKDIR /target/debug/build/num-traits-2222222222222222
 RUN --network=none \
   --mount=from=cratesio-num-traits-0.2.14,source=/num-traits-0.2.14,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/num-traits-0.2.14 \
-  --mount=from=out-1111111111111111,dst=/target/debug/deps/libautocfg-1111111111111111.rlib,source=/deps/libautocfg-1111111111111111.rlib \
+  --mount=from=out-1111111111111111,dst=/target/debug/deps/libautocfg-1111111111111111.rlib,src=/deps/libautocfg-1111111111111111.rlib \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=build_script_build \
@@ -241,7 +241,7 @@ WORKDIR /work
 RUN --network=none \
   --mount=from=cwd-5555555555555555,dst=/work/Cargo.toml,source=/Cargo.toml \
   --mount=from=cwd-5555555555555555,dst=/work/src,source=/src \
-  --mount=from=out-4444444444444444,dst=/target/debug/deps/libnum_traits-4444444444444444.rlib,source=/deps/libnum_traits-4444444444444444.rlib \
+  --mount=from=out-4444444444444444,dst=/target/debug/deps/libnum_traits-4444444444444444.rlib,src=/deps/libnum_traits-4444444444444444.rlib \
   --mount=from=out-3333333333333333,source=/out,dst=/target/debug/build/num-traits-3333333333333333/out \
   <<'EOR'
 export \
@@ -457,8 +457,8 @@ FROM rust-73ef3471d48c7e96 AS dep-n-serde_derive-1.0.219-2d2d2d2d2d2d2d2d
 WORKDIR /target/debug/deps
 RUN --network=none \
   --mount=from=cratesio-serde_derive-1.0.219,source=/serde_derive-1.0.219,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde_derive-1.0.219 \
-  --mount=from=out-2a2a2a2a2a2a2a2a,dst=/target/debug/deps/libproc_macro2-2a2a2a2a2a2a2a2a.rlib,source=/deps/libproc_macro2-2a2a2a2a2a2a2a2a.rlib \
-  --mount=from=out-2b2b2b2b2b2b2b2b,dst=/target/debug/deps/libquote-2b2b2b2b2b2b2b2b.rlib,source=/deps/libquote-2b2b2b2b2b2b2b2b.rlib \
+  --mount=from=out-2a2a2a2a2a2a2a2a,dst=libproc_macro2-2a2a2a2a2a2a2a2a.rlib,src=/deps/libproc_macro2-2a2a2a2a2a2a2a2a.rlib \
+  --mount=from=out-2b2b2b2b2b2b2b2b,dst=libquote-2b2b2b2b2b2b2b2b.rlib,src=/deps/libquote-2b2b2b2b2b2b2b2b.rlib \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=serde_derive \
@@ -738,10 +738,10 @@ fn a_diamond() {
         mounts(&regex, "dep-n-regex-1"),
         snapbox::str![[r#"
   --mount=from=cratesio-regex-1.11.1,source=/regex-1.11.1,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/regex-1.11.1
-  --mount=from=out-0c0c0c0c0c0c0c0c,dst=/target/debug/deps/libaho_corasick-0c0c0c0c0c0c0c0c.rmeta,source=/deps/libaho_corasick-0c0c0c0c0c0c0c0c.rmeta
-  --mount=from=out-0a0a0a0a0a0a0a0a,dst=/target/debug/deps/libmemchr-0a0a0a0a0a0a0a0a.rmeta,source=/deps/libmemchr-0a0a0a0a0a0a0a0a.rmeta
-  --mount=from=out-0d0d0d0d0d0d0d0d,dst=/target/debug/deps/libregex_automata-0d0d0d0d0d0d0d0d.rmeta,source=/deps/libregex_automata-0d0d0d0d0d0d0d0d.rmeta
-  --mount=from=out-0b0b0b0b0b0b0b0b,dst=/target/debug/deps/libregex_syntax-0b0b0b0b0b0b0b0b.rmeta,source=/deps/libregex_syntax-0b0b0b0b0b0b0b0b.rmeta
+  --mount=from=out-0c0c0c0c0c0c0c0c,dst=libaho_corasick-0c0c0c0c0c0c0c0c.rmeta,src=/deps/libaho_corasick-0c0c0c0c0c0c0c0c.rmeta
+  --mount=from=out-0a0a0a0a0a0a0a0a,dst=libmemchr-0a0a0a0a0a0a0a0a.rmeta,src=/deps/libmemchr-0a0a0a0a0a0a0a0a.rmeta
+  --mount=from=out-0d0d0d0d0d0d0d0d,dst=libregex_automata-0d0d0d0d0d0d0d0d.rmeta,src=/deps/libregex_automata-0d0d0d0d0d0d0d0d.rmeta
+  --mount=from=out-0b0b0b0b0b0b0b0b,dst=libregex_syntax-0b0b0b0b0b0b0b0b.rmeta,src=/deps/libregex_syntax-0b0b0b0b0b0b0b0b.rmeta
 
 "#]]
     );
@@ -778,8 +778,8 @@ writes = [
         mounts(&ntp_proto, "dep-n-ntp-proto"),
         snapbox::str![[r#"
   --mount=from=cratesio-ntp-proto-1.7.1,source=/ntp-proto-1.7.1,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/ntp-proto-1.7.1
-  --mount=from=out-3a3a3a3a3a3a3a3a,dst=/target/debug/deps/libmemchr-3a3a3a3a3a3a3a3a.rmeta,source=/deps/libmemchr-3a3a3a3a3a3a3a3a.rmeta
-  --mount=from=out-3b3b3b3b3b3b3b3b,dst=/target/debug/deps/librustls_platform_verifier-3b3b3b3b3b3b3b3b.rlib,source=/deps/librustls_platform_verifier-3b3b3b3b3b3b3b3b.rlib
+  --mount=from=out-3a3a3a3a3a3a3a3a,dst=libmemchr-3a3a3a3a3a3a3a3a.rmeta,src=/deps/libmemchr-3a3a3a3a3a3a3a3a.rmeta
+  --mount=from=out-3b3b3b3b3b3b3b3b,dst=librustls_platform_verifier-3b3b3b3b3b3b3b3b.rlib,src=/deps/librustls_platform_verifier-3b3b3b3b3b3b3b3b.rlib
 
 "#]]
     );
@@ -861,8 +861,8 @@ EOR
         mounts(&marauder, "dep-n-marauder"),
         snapbox::str![[r#"
   --mount=from=cratesio-marauder-0.5.0,source=/marauder-0.5.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/marauder-0.5.0
-  --mount=from=out-4c4c4c4c4c4c4c4c,dst=/target/armv7-unknown-linux-musleabihf/debug/deps/libanyhow-4c4c4c4c4c4c4c4c.rmeta,source=/deps/libanyhow-4c4c4c4c4c4c4c4c.rmeta
-  --mount=from=out-4e4e4e4e4e4e4e4e,dst=/target/debug/deps/libnum_derive-4e4e4e4e4e4e4e4e.so,source=/deps/libnum_derive-4e4e4e4e4e4e4e4e.so
+  --mount=from=out-4c4c4c4c4c4c4c4c,dst=libanyhow-4c4c4c4c4c4c4c4c.rmeta,src=/deps/libanyhow-4c4c4c4c4c4c4c4c.rmeta
+  --mount=from=out-4e4e4e4e4e4e4e4e,dst=/target/debug/deps/libnum_derive-4e4e4e4e4e4e4e4e.so,src=/deps/libnum_derive-4e4e4e4e4e4e4e4e.so
   --mount=from=out-4b4b4b4b4b4b4b4b,source=/out,dst=/target/armv7-unknown-linux-musleabihf/debug/build/anyhow-4b4b4b4b4b4b4b4b/out
 
 "#]]
@@ -997,7 +997,7 @@ fn a_build_script_mounting_out_dirs() {
         mounts(&built, "dep-x-num-integer"),
         snapbox::str![[r#"
   --mount=from=cratesio-num-integer-0.1.44,source=/num-integer-0.1.44,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/num-integer-0.1.44
-  --mount=from=out-4444444444444444,dst=/target/debug/deps/libnum_traits-4444444444444444.rlib,source=/deps/libnum_traits-4444444444444444.rlib
+  --mount=from=out-4444444444444444,dst=/target/debug/deps/libnum_traits-4444444444444444.rlib,src=/deps/libnum_traits-4444444444444444.rlib
   --mount=from=out-3333333333333333,source=/out,dst=/target/debug/build/num-traits-3333333333333333/out
 
 "#]]
@@ -1028,7 +1028,7 @@ fn a_build_script_using_a_proc_macro() {
         mounts(&built, "dep-x-bottom"),
         snapbox::str![[r#"
   --mount=from=cratesio-bottom-0.11.4,source=/bottom-0.11.4,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/bottom-0.11.4
-  --mount=from=out-7a7a7a7a7a7a7a7a,dst=/target/debug/deps/libnum_derive-7a7a7a7a7a7a7a7a.so,source=/deps/libnum_derive-7a7a7a7a7a7a7a7a.so
+  --mount=from=out-7a7a7a7a7a7a7a7a,dst=/target/debug/deps/libnum_derive-7a7a7a7a7a7a7a7a.so,src=/deps/libnum_derive-7a7a7a7a7a7a7a7a.so
 
 "#]]
     );

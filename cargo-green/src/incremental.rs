@@ -28,9 +28,8 @@ impl Incremental {
         Ok(Some(Self { stage, dir }))
     }
 
-    /// For rustc to find its directory, in its stage.
-    pub(crate) fn workdir(&self, green: &Green) -> String {
-        format!("WORKDIR {}\n", green.paths.rewrite_target_dir(&self.dir))
+    pub(crate) fn dir(&self) -> &Utf8Path {
+        &self.dir
     }
 
     pub(crate) fn push_block(&self, green: &Green, md: &mut Md, rustc_stage: &Stage) {

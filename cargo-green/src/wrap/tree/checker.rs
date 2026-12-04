@@ -16,7 +16,9 @@ pub(crate) fn violations(containerfile: &str, home: &str, contexts: &[String]) -
         if defined.contains(&name) {
             violation("duplicate stage", name);
         }
-        let mut dsts: Vec<&str> = vec![];
+        // A relative mount dst is relative to the WORKDIR the RUN works in: the last one
+        let workdir = body.lines().rev().find_map(|l| l.strip_prefix("WORKDIR ")).unwrap_or("");
+        let mut dsts: Vec<String> = vec![];
         for mount in body.split_whitespace().filter_map(|w| w.strip_prefix("--mount=")) {
             let field = |key: &str| mount.split(',').find_map(|kv| kv.strip_prefix(key));
             let from = field("from=").unwrap_or_default();
@@ -24,8 +26,10 @@ pub(crate) fn violations(containerfile: &str, home: &str, contexts: &[String]) -
                 violation("undefined mount source", from);
             }
             if let Some(dst) = field("dst=") {
+                let dst =
+                    if dst.starts_with('/') { dst.to_owned() } else { format!("{workdir}/{dst}") };
                 if dsts.contains(&dst) {
-                    violation("dst mounted twice", dst);
+                    violation("dst mounted twice", &dst);
                 }
                 dsts.push(dst);
             }
