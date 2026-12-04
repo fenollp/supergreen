@@ -232,12 +232,15 @@ async fn do_wrap_rustc(
     md.out_block(&out_stage, &rustc_stage, &green.paths, &out_dir);
     md.set_recipe(&green, &mds);
 
-    if green.runner.is_none() {
-        if !green.keeps_results() || !md.reusable(&mds) {
-            return Ok(false);
-        }
+    // Results first, if of this very recipe: the runner is only for what has none
+    if green.runner.is_none() || green.unpackedresults() {
         let md_path = mdid.path(&target_path);
-        return green.paths.reuse_out(mdid, &out_dir, Some((&md, &md_path))).await;
+        let reused = green.keeps_results()
+            && md.reusable(&mds)
+            && green.paths.reuse_out(mdid, &out_dir, Some((&md, &md_path))).await?;
+        if reused || green.runner.is_none() {
+            return Ok(reused);
+        }
     }
 
     let (md_path, containerfile_path) = md.finalize(&green, &target_path, pkg_name, &mds)?;
