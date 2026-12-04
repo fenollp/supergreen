@@ -16,12 +16,11 @@ use crate::{
     wrap::CrateData,
 };
 
-const BUILDRS_NAME: &str = "build_script_build";
-const BUILDRS_LEGACY: &str = "build_script_main";
-
+/// Cargo names build scripts after their file: `build.rs` gives `build_script_build`,
+/// and `build = "src/tablegen.rs"` gives `build_script_tablegen`.
 #[must_use]
 pub(crate) fn is_buildrs_executable(name: &str) -> bool {
-    [BUILDRS_NAME, BUILDRS_LEGACY].contains(&name)
+    name.strip_prefix("build_script_").is_some_and(|stem| !stem.is_empty())
 }
 
 /// Only when rustc did produce the executable: else its own error is what's to be reported.
@@ -30,7 +29,6 @@ pub(crate) fn is_buildrs_executable(name: &str) -> bool {
 ///       but still manages to embed the whole compiled build script. Thus leaving
 ///       only one file.
 ///
-/// NOTE: "build_script_build" vs "build_script_main": cargo's fight with legacy.
 /// NOTE: "build_script_build", "build-script-build" also Windows adds ".exe".
 #[must_use]
 pub(crate) fn exe_dance(mdid: MdId, crate_name: &str, out_dir: &Utf8Path) -> String {
@@ -50,7 +48,7 @@ fi
 
 fn real_exe(exe: &Utf8Path, previous_mdid: MdId) -> Utf8PathBuf {
     let name = exe.file_name().expect("PROOF: exe has file_name");
-    let name = name.replacen('-', "_", 2); // BUILDRS_NAME or BUILDRS_LEGACY
+    let name = name.replace('-', "_"); // its crate name
     exe.with_file_name(format!("_{name}-{previous_mdid}"))
 }
 
@@ -374,17 +372,42 @@ fn cratesio_dirs_in_dep_vars() {
 }
 
 #[test]
+fn build_scripts_are_told_by_crate_name() {
+    for name in ["build_script_build", "build_script_main", "build_script_tablegen"] {
+        assert!(is_buildrs_executable(name), "{name}");
+    }
+    for name in ["build_script_", "build_script", "crc24", "build"] {
+        assert!(!is_buildrs_executable(name), "{name}");
+    }
+}
+
+#[test]
+fn real_exe_of_a_build_script_named_after_its_file() {
+    let mdid = MdId::new("-18991fc328e7fba2");
+    let exe = Utf8Path::new("/t/release/build/crc24-18991fc328e7fba2/build-script-table-gen");
+    let out_dir = exe.parent().unwrap();
+    let name = "build_script_table_gen";
+    assert!(is_buildrs_executable(name));
+    assert!(
+        exe_dance(mdid, name, out_dir)
+            .contains(&format!("\n  mv {out_dir}/{name}-{mdid} {}\n", real_exe(exe, mdid)))
+    );
+}
+
+#[test]
 fn real_exe_is_where_exe_dance_moved_it() {
     let mdid = MdId::new("-2f938e044e3f79bf");
-    let exe = Utf8Path::new("/t/debug/build/proc-macro2-2f938e044e3f79bf/build-script-build");
+    let exe = Utf8Path::new("/t/debug/build/proc-macro2-2f938e044e3f79bf/build-script-bop");
     let out_dir = exe.parent().unwrap();
     assert_eq!(
         real_exe(exe, mdid),
-        "/t/debug/build/proc-macro2-2f938e044e3f79bf/_build_script_build-2f938e044e3f79bf"
+        "/t/debug/build/proc-macro2-2f938e044e3f79bf/_build_script_bop-2f938e044e3f79bf"
     );
     assert!(
-        exe_dance(mdid, BUILDRS_NAME, out_dir)
-            .contains(&format!("\n  mv {out_dir}/{BUILDRS_NAME}-{mdid} {}\n", real_exe(exe, mdid)))
+        exe_dance(mdid, "build_script_bop", out_dir).contains(&format!(
+            "\n  mv {out_dir}/build_script_bop-{mdid} {}\n",
+            real_exe(exe, mdid)
+        ))
     );
 }
 
