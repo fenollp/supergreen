@@ -192,11 +192,11 @@ mod tests {
     fn with(green: Green, f: impl AsyncFnOnce(Green, Arc<FakeFs>) -> ()) {
         /// A crate's Containerfile with [`crate::md::DIESES`]
         const GENERATED: &str = "\
-FROM rust AS rust-9ef82522f11b51bd
+FROM rust AS rust-73ef3471d48c7e96
 ##
 ## this = \"0123456789abcdef\"
 ##
-FROM rust-9ef82522f11b51bd AS dep-N-crate
+FROM rust-73ef3471d48c7e96 AS dep-N-crate
 RUN rustc --crate-name crate src/lib.rs
 ";
         let fs = FakeFs::new();
@@ -256,8 +256,8 @@ RUN rustc --crate-name crate src/lib.rs
             assert_snapshots_eq!(
                 fs.read(FINAL).unwrap(),
                 snapbox::str![[r#"
-FROM rust AS rust-9ef82522f11b51bd
-FROM rust-9ef82522f11b51bd AS dep-N-crate
+FROM rust AS rust-73ef3471d48c7e96
+FROM rust-73ef3471d48c7e96 AS dep-N-crate
 RUN rustc --crate-name crate src/lib.rs
 
 # Pipe this file to:
@@ -280,11 +280,11 @@ RUN rustc --crate-name crate src/lib.rs
             assert_snapshots_eq!(
                 fs.read(FINAL).unwrap(),
                 snapbox::str![[r#"
-FROM rust AS rust-9ef82522f11b51bd
+FROM rust AS rust-73ef3471d48c7e96
 ##
 ## this = "0123456789abcdef"
 ##
-FROM rust-9ef82522f11b51bd AS dep-N-crate
+FROM rust-73ef3471d48c7e96 AS dep-N-crate
 RUN rustc --crate-name crate src/lib.rs
 
 # Pipe this file to:
@@ -359,8 +359,8 @@ COPY --link --from=out-0123456789abcdef /out/crate /crate
             assert_snapshots_eq!(
                 fs.read(FINAL).unwrap(),
                 snapbox::str![[r#"
-FROM rust AS rust-9ef82522f11b51bd
-FROM rust-9ef82522f11b51bd AS dep-N-crate
+FROM rust AS rust-73ef3471d48c7e96
+FROM rust-73ef3471d48c7e96 AS dep-N-crate
 RUN rustc --crate-name crate src/lib.rs
 
 # Pipe this file to:

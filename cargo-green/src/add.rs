@@ -2,6 +2,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     build::SOURCE_DATE_EPOCH,
+    image_uri::ImageUri,
     stage::{Script, Stage},
 };
 
@@ -51,18 +52,39 @@ impl Add {
         (!self.is_empty()).then_some(Script { stage, script })
     }
 
-    // TODO: finer package installs per os/distro
-    pub(crate) fn as_block(&self, last: &str, bitrepro: bool) -> String {
-        if self.is_empty() {
-            let block = format!("\n{last}\n", last = last.trim());
-            return block;
+    /// The instructions installing packages atop `image`, if there are any to install
+    ///
+    /// TODO: finer package installs per os/distro (using crate-version-expressions)
+    #[must_use]
+    pub(crate) fn as_block(&self, image: &ImageUri, bitrepro: bool) -> String {
+        // TODO: do better once baseimage is overridable
+        let alpine = image.noscheme().contains("alpine");
+
+        // TODO: remove dep on xx? rustup-init
+        // calling apt before ADDing toolchain should help share apt layer
+        //   with also TODO: replace rustup usage with ADDs/RUNs at least in common case
+
+        let pkgs = if alpine { &self.apk } else { &self.apt };
+        if pkgs.is_empty() {
+            return "".to_owned();
         }
+        let pkgs = quote_pkgs(pkgs);
+
+        // Output only the correct package manager command
+        // (Helps support eg. yum without breaking cached apt builds)
+        let install = if alpine {
+            format!("xx-apk add --no-cache {pkgs}\n")
+        } else {
+            format!(
+                "xx-apt-get update && DEBIAN_FRONTEND=noninteractive xx-apt-get satisfy --no-install-recommends -y {pkgs}\n{}",
+                cleanup_apt_leftovers(bitrepro)
+            )
+        };
+        // TODO? install packages using RUN --network=none, using ADDs and URLs to DEBs
 
         // NOTE: `ARG TARGETPLATFORM` is needed by xx
         let block = format!(
-            r#"
-{last}
-ARG TARGETPLATFORM
+            r#"ARG TARGETPLATFORM
 RUN \
   --mount=from=xx,source=/usr/bin/xx-apk,dst=/usr/bin/xx-apk \
   --mount=from=xx,source=/usr/bin/xx-apt,dst=/usr/bin/xx-apt-get \
@@ -77,17 +99,8 @@ RUN \
   --mount=from=xx,source=/usr/bin/xx-verify,dst=/usr/bin/xx-verify \
   --mount=from=xx,source=/usr/bin/xx-windres,dst=/usr/bin/xx-windres \
   <<'EOR'
-if command -v apk >/dev/null 2>&1; then
-                                                      xx-apk     add     --no-cache                 {apk}
-else
-  xx-apt-get update && DEBIAN_FRONTEND=noninteractive xx-apt-get satisfy --no-install-recommends -y {apt}
-{breadcrumbs}fi
-{timestamp}EOR
+{install}{timestamp}EOR
 "#,
-            last = last.trim(),
-            apk = quote_pkgs(&self.apk),
-            apt = quote_pkgs(&self.apt),
-            breadcrumbs = cleanup_apt_leftovers(bitrepro),
             timestamp = timestamp_what_run_changed(bitrepro),
         );
 
@@ -99,14 +112,11 @@ else
         // TODO: lock package resolving indexes to snaphots (date = base image's?)
         // https://github.com/reproducible-containers/repro-sources-list.sh/blob/39fbf150e3a5062d4c6b9a241f25af133e7cb6f0/repro-sources-list.sh
         // https://github.com/reproducible-containers/repro-get/blob/fcc0f1b7907fc0543d10b6934f1ef3a963bcd9c7/examples/gcc/Dockerfile
-        block // TODO: install packages without network, using ADDs
+        block
     }
 }
 
 fn quote_pkgs(pkgs: &[String]) -> String {
-    if pkgs.is_empty() {
-        return "'<none>'".to_owned();
-    }
     pkgs.iter().map(|pkg| quote_pkg(pkg)).collect::<Vec<_>>().join(" ")
 }
 
@@ -116,7 +126,6 @@ fn quote_pkg(pkg: &str) -> String {
 
 #[test]
 fn test_quote_pkgs() {
-    assert_eq!(quote_pkgs(&[]), "'<none>'");
     assert_eq!(
         quote_pkgs(&["gcc".into(), "libssl-dev(>=3.5)".into(), "it's".into()]),
         r#"gcc libssl-dev'(>=3.5)' it\'s"#
@@ -126,7 +135,7 @@ fn test_quote_pkgs() {
 /// Package lists, caches and logs hold download times and such
 fn cleanup_apt_leftovers(bitrepro: bool) -> &'static str {
     if bitrepro {
-        "  rm -rf /var/lib/apt/lists/* /var/cache/apt/*.bin /var/cache/ldconfig/aux-cache /var/log/apt/* /var/log/*.log\n"
+        "rm -rf /var/lib/apt/lists/* /var/cache/apt/*.bin /var/cache/ldconfig/aux-cache /var/log/apt/* /var/log/*.log\n"
     } else {
         ""
     }
