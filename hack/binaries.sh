@@ -71,24 +71,9 @@ declare -a nvs oks nvs_args toolchain
 # /home/pete/.cargo/git/checkouts/rapidraw-23a119d7e5f78018/b0c070f
 #========> patch all this up together
 
-((i+=1)); nvs[i]=privaxy@main;                oks[i]=ko; nvs_args[i]='--git https://github.com/Barre/privaxy.git --rev=5dad688538bc7397d71d1c9cfd9d9d53bcf68032'
-# I 26/02/07 18:43:08.958 Z openssl-sys 0.9.78-d183b817a1884996 appending (AW) to final path /home/runner/work/supergreen/supergreen/recipes/privaxy@main.Dockerfile
-# E 26/02/07 18:43:08.958 Z openssl-sys 0.9.78-d183b817a1884996 Error: Runner failed.
-# Check logs at /home/runner/work/supergreen/supergreen/logs.txt
-# cargo:rustc-cfg=const_fn
-# cargo:rustc-cfg=openssl
-# cargo:rerun-if-env-changed=X86_64_UNKNOWN_LINUX_GNU_OPENSSL_NO_VENDOR
-# X86_64_UNKNOWN_LINUX_GNU_OPENSSL_NO_VENDOR unset
-# cargo:rerun-if-env-changed=OPENSSL_NO_VENDOR
-# OPENSSL_NO_VENDOR unset
-# thread 'main' panicked at /home/runner/.cargo/registry/src/index.crates.io-0000000000000000/openssl-src-111.18.0+1.1.1n/src/lib.rs:496:32:
-# called `Result::unwrap()` on an `Err` value: Os { code: 2, kind: NotFound, message: "No such file or directory" }
-# note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
-# Please report an issue along with information from the following:
-# * docker buildx version
-# # Pinned on 2025/12/03 # BUG: $CARGO_HOME/registry/src/index.crates.io-0000000000000000/openssl-src-111.18.0+1.1.1n/src/lib.rs:496:32: No such file or directory
+((i+=1)); nvs[i]=privaxy@main;                oks[i]=Ok; nvs_args[i]='--git https://github.com/Barre/privaxy.git --rev=5dad688538bc7397d71d1c9cfd9d9d53bcf68032'
 
-((i+=1)); nvs[i]=miri@master;                 oks[i]=ko; nvs_args[i]='--git https://github.com/rust-lang/miri.git --rev=1fe9d5ba386064c14eb517aacfa8e3d5a1acf97c'; toolchain[i]='nightly-2026-03-16' # Pinned on 2026/03/19
+((i+=1)); nvs[i]=miri@master;                 oks[i]=Ok; nvs_args[i]='--git https://github.com/rust-lang/miri.git --rev=1fe9d5ba386064c14eb517aacfa8e3d5a1acf97c'; toolchain[i]='nightly-2026-03-19' # Pinned on 2026/03/19: its rust-version
 # 174 | fn make_miri_codegen_backend(sess: &Session) -> Box<dyn CodegenBackend> {
 #     | ----------------------------------------------------------------------- takes 1 argument
 # ...
@@ -130,13 +115,13 @@ declare -a nvs oks nvs_args toolchain
 #TODO: allowlist non-busting rustc flags => se about this cache key
 #TODO: test cargo -vv build -> test -> build and look for "Dirty", expect none
 
-((i+=1)); nvs[i]=nanometers@master;           oks[i]=ko; nvs_args[i]='--git https://github.com/aizcutei/nanometers.git --rev=ca11bbbead' # Pinned 2025/12/04
+((i+=1)); nvs[i]=nanometers@master;           oks[i]=Ok; nvs_args[i]='--git https://github.com/aizcutei/nanometers.git --rev=ca11bbbead --features=eframe/x11,eframe/wayland' # Pinned 2025/12/04 # eframe without default features has winit build for no Linux backend
 # error: The platform you're compiling for is not supported by winit
 # Maybe on targets? wasm32-unknown-unknown [target.aarch64-apple-darwin] [target.x86_64-apple-darwin]
 
 # TODO: https://belmoussaoui.com/blog/8-how-to-flatpak-a-rust-application/
 
-((i+=1)); nvs[i]=uv@main;                     oks[i]=ko; nvs_args[i]='--git https://github.com/astral-sh/uv.git --rev=2748dce --bin=uv'; toolchain[i]='1.91' # failed to solve: ResourceExhausted: trying to send message larger than max (17778013 vs. 16777216)
+((i+=1)); nvs[i]=uv@main;                     oks[i]=Ok; nvs_args[i]='--git https://github.com/astral-sh/uv.git --rev=2748dce --bin=uv'; toolchain[i]='1.91'
 
 ((i+=1)); nvs[i]=flamegraph@0.6.10;           oks[i]=ok; nvs_args[i]='--bin=flamegraph'
 
@@ -166,6 +151,72 @@ declare -a nvs oks nvs_args toolchain
 ((i+=1)); nvs[i]=crater@master;               oks[i]=Ok; nvs_args[i]='--git https://github.com/rust-lang/crater --rev=102a0c7b0e4298e7f21c8e177120b6e143409d63'
 
 ((i+=1)); nvs[i]=tract@0.22.1;                oks[i]=ok; nvs_args[i]=''
+
+# From TODO.md and links around the repo (2026/12/04). ko: untried yet, or fails as commented
+((i+=1)); nvs[i]=songrec@0.8.4;                oks[i]=ko; nvs_args[i]='--no-default-features -F gui,ffmpeg,pulse,mpris' # libspa-sys' build script fails
+((i+=1)); nvs[i]=cargo-lambda@1.9.2;           oks[i]=Ok; nvs_args[i]=''; toolchain[i]='1.99.1' # A dependency requires a newer rustc
+((i+=1)); nvs[i]=cargo-wdk@0.2.0;              oks[i]=ko; nvs_args[i]=''
+((i+=1)); nvs[i]=meilisearch-importer@0.2.4;   oks[i]=ok; nvs_args[i]=''
+((i+=1)); nvs[i]=zizmor@1.33.1;                oks[i]=ko; nvs_args[i]=''; toolchain[i]='1.99.1' # Dependencies require a newer rustc. tikv-jemalloc-sys' build script fails
+((i+=1)); nvs[i]=voila@3.4.0;                  oks[i]=ko; nvs_args[i]=''; toolchain[i]='nightly-2021-11-14' # Published 2021/11/14: needs `#![feature(once_cell)]`. That nightly's cargo can't find it in today's crates.io index
+((i+=1)); nvs[i]=wargo@0.5.0;                  oks[i]=ok; nvs_args[i]=''
+((i+=1)); nvs[i]=cargo-machete@0.10.1;         oks[i]=ok; nvs_args[i]=''; toolchain[i]='1.99.1' # Uses `Path::is_empty`
+((i+=1)); nvs[i]=trippy@0.13.0;                oks[i]=ok; nvs_args[i]=''
+((i+=1)); nvs[i]=rqbit@9.1.0;                  oks[i]=ko; nvs_args[i]='' # librqbit's build script fails
+((i+=1)); nvs[i]=probe-rs-tools@0.32.0;        oks[i]=Ok; nvs_args[i]=''
+((i+=1)); nvs[i]=xbuild@0.2.0;                 oks[i]=Ok; nvs_args[i]=''
+((i+=1)); nvs[i]=fd-find@10.5.2;               oks[i]=ok; nvs_args[i]=''
+((i+=1)); nvs[i]=stratisd@3.9.4;               oks[i]=Ok; nvs_args[i]=''
+((i+=1)); nvs[i]=cargo-hack@0.6.47;            oks[i]=ok; nvs_args[i]=''
+((i+=1)); nvs[i]=coreutils@0.13.0;             oks[i]=Ok; nvs_args[i]=''
+((i+=1)); nvs[i]=aati@0.12.3;                  oks[i]=ok; nvs_args[i]=''
+((i+=1)); nvs[i]=cargo-criterion@1.1.0;        oks[i]=ok; nvs_args[i]=''
+((i+=1)); nvs[i]=crabz@0.10.1;                 oks[i]=ko; nvs_args[i]='' # libz-ng-sys' build script fails
+((i+=1)); nvs[i]=cratery@1.11.1;               oks[i]=Ok; nvs_args[i]=''
+((i+=1)); nvs[i]=lychee@0.24.2;                oks[i]=ko; nvs_args[i]='' # Its build script fails
+((i+=1)); nvs[i]=pbcli@2.10.0;                 oks[i]=Ok; nvs_args[i]=''
+((i+=1)); nvs[i]=rmd@0.5.3;                    oks[i]=ok; nvs_args[i]=''
+((i+=1)); nvs[i]=rustup-mirror@0.12.0;         oks[i]=ok; nvs_args[i]=''
+((i+=1)); nvs[i]=s3m@0.25.0;                   oks[i]=Ok; nvs_args[i]=''; toolchain[i]='1.99.1' # Uses `result_option_map_or_default`
+((i+=1)); nvs[i]=cargo-bpf@2.3.0;              oks[i]=ko; nvs_args[i]='' # bpf-sys' build script fails
+((i+=1)); nvs[i]=cargo-sonic@0.2.1;            oks[i]=ok; nvs_args[i]=''
+((i+=1)); nvs[i]=canister@0.1.0;               oks[i]=ko; nvs_args[i]=''
+((i+=1)); nvs[i]=cargo@0.101.0;                oks[i]=ko; nvs_args[i]=''; toolchain[i]='1.99.1' # Requires rustc 1.98. openssl-sys' build script fails
+((i+=1)); nvs[i]=duplicate-checker@2.1.0;      oks[i]=ko; nvs_args[i]='' # Its build script fails
+((i+=1)); nvs[i]=hfile@0.5.2;                  oks[i]=ok; nvs_args[i]=''
+((i+=1)); nvs[i]=muid@0.1.11;                  oks[i]=ko; nvs_args[i]=''; toolchain[i]='nightly-2020-09-11' # Published 2020/09/11: uses `#![feature]`. That nightly's cargo can't find it in today's crates.io index
+((i+=1)); nvs[i]=pw@1.1.0;                     oks[i]=ko; nvs_args[i]=''; toolchain[i]='1.42.0' # Published 2020/03/18: rustc-serialize 0.3.24 no longer compiles. That cargo can't find it in today's crates.io index
+((i+=1)); nvs[i]=yayo@0.2.7;                   oks[i]=ok; nvs_args[i]=''
+((i+=1)); nvs[i]=mediafire_rs@0.2.3;           oks[i]=ok; nvs_args[i]=''
+((i+=1)); nvs[i]=epanet-rs@0.2.3;              oks[i]=ok; nvs_args[i]=''
+((i+=1)); nvs[i]=defaults-rs@1.2.2;            oks[i]=ko; nvs_args[i]=''
+((i+=1)); nvs[i]=semwave@0.6.2;                oks[i]=ok; nvs_args[i]=''
+((i+=1)); nvs[i]=vectorcraft@0.1.2;            oks[i]=ok; nvs_args[i]=''
+((i+=1)); nvs[i]=iggy-cli@0.15.0;              oks[i]=ko; nvs_args[i]='' # Requires rustc 1.95
+((i+=1)); nvs[i]=cargo-with@0.3.2;             oks[i]=ok; nvs_args[i]=''
+((i+=1)); nvs[i]=cargo-chef@0.1.78;            oks[i]=ok; nvs_args[i]=''
+((i+=1)); nvs[i]=cargo-bloat@0.12.1;           oks[i]=ok; nvs_args[i]=''
+((i+=1)); nvs[i]=cargo-zigbuild@0.24.1;        oks[i]=ok; nvs_args[i]=''
+((i+=1)); nvs[i]=cargo-supply-chain@0.3.8;     oks[i]=ok; nvs_args[i]=''
+((i+=1)); nvs[i]=cargo-remote@0.2.0;           oks[i]=ok; nvs_args[i]=''
+((i+=1)); nvs[i]=cargo-ft@0.3.0;               oks[i]=ok; nvs_args[i]=''
+((i+=1)); nvs[i]=prqlc@0.13.14;                oks[i]=Ok; nvs_args[i]=''
+((i+=1)); nvs[i]=cargo-maelstrom@0.14.0;       oks[i]=ko; nvs_args[i]='' # maelstrom-client-base's build script fails
+((i+=1)); nvs[i]=distrustc@0.1.0;              oks[i]=ok; nvs_args[i]=''
+((i+=1)); nvs[i]=cve-rs@0.7.0;                 oks[i]=ok; nvs_args[i]=''
+((i+=1)); nvs[i]=toml-merge@0.2.0;             oks[i]=ok; nvs_args[i]=''
+((i+=1)); nvs[i]=cargo-resources@1.4.1;        oks[i]=ok; nvs_args[i]=''
+((i+=1)); nvs[i]=criu-image-streamer@master;   oks[i]=ko; nvs_args[i]='--git https://github.com/checkpoint-restore/criu-image-streamer.git --rev=1bb35f0e86d24db19684d2ee0ed06e633b1c5190 criu-image-streamer' # Pinned 2026/12/03. protoc can't find google/protobuf's .proto files
+((i+=1)); nvs[i]=charon@main;                  oks[i]=ko; nvs_args[i]='--git https://github.com/AeneasVerif/charon.git --rev=f004304265485e8951955a6cac2c30eac185ce17 charon' # Pinned 2026/12/04. libspecr fails to compile
+((i+=1)); nvs[i]=crosvm@main;                  oks[i]=ko; nvs_args[i]='--git https://github.com/google/crosvm.git --rev=fd7b51fb924df7968e834051382076746cc5e03b crosvm' # Pinned 2026/12/03. minijail-sys' build.rs is in a git submodule, missing from the checkout
+((i+=1)); nvs[i]=wezterm@main;                 oks[i]=ko; nvs_args[i]='--git https://github.com/wezterm/wezterm.git --rev=a8bf87e5bcb1135161cb7a86d4e1451ce5c61f38 wezterm' # Pinned 2026/12/04. openssl-sys' build script fails
+((i+=1)); nvs[i]=nydus@master;                 oks[i]=ko; nvs_args[i]='--git https://github.com/dragonflyoss/nydus.git --rev=6f990faa110ad37d829d4305bd6ee7b27bd6f7ff nydus' # Pinned 2026/12/04. libz-ng-sys' build script finds no c++
+((i+=1)); nvs[i]=jxl_cli@main;                 oks[i]=ok; nvs_args[i]='--git https://github.com/libjxl/jxl-rs.git --rev=dcefbcf7021e79f3efabc5d91cbd26077e5ed02c jxl_cli' # Pinned 2026/12/02
+((i+=1)); nvs[i]=doggy@main;                   oks[i]=Ok; nvs_args[i]='--git https://github.com/pyaillet/doggy.git --rev=182a2cfb02d7c43934a5ad988ff88573af435ec4 doggy' # Pinned 2024/05/17
+((i+=1)); nvs[i]=plotextract@main;             oks[i]=Ok; nvs_args[i]='--git https://github.com/rajatmo/plotextract.git --rev=9a794b41e09ed80fcb2ac123342b14a3559bbb96 plotextract'; toolchain[i]='1.99.1' # Requires rustc 1.95
+((i+=1)); nvs[i]=awer@master;                  oks[i]=ko; nvs_args[i]='--git https://github.com/Gnurou/awer.git --rev=5c306664ed9a87e37b86b1cf0ab4206d5fe53317 awer' # Pinned 2025/09/27. Links to SDL2 despite libsdl2-dev
+((i+=1)); nvs[i]=symphonia-play@master;        oks[i]=ko; nvs_args[i]='--git https://github.com/pdeljanov/Symphonia.git --rev=512451e5b6bd9ed3d558b2876bd18106c5e48ac8 symphonia-play' # Pinned 2026/12/01. Links to libpulse-simple.so.0
+((i+=1)); nvs[i]=solidcraft@main;              oks[i]=ko; nvs_args[i]='--git https://github.com/tangency-labs/solidcraft.git --tag=v0.54.1 solidcraft'; toolchain[i]='1.99.1' # Pinned 2026/12/04 Its bin's Containerfile (4MiB) is too big for BuildKit: moby/buildkit#6097
 
 # Cross compilation
  ((i+=1)); nvs[i]=marauder@master;             oks[i]=ok; nvs_args[i]='--git https://github.com/fenollp/reMarkable-tools.git --bin=whiteboard --tag=v0.6.0 --target=armv7-unknown-linux-musleabihf' # Pinned on 2026/07/09
@@ -217,26 +268,40 @@ bin_envs() {
   local envvars=()
   case "$name_at_version" in
     alacritty@*) envvars+=(CARGOGREEN_ADD_APT='cmake,g++,libfontconfig1-dev,libxcb-xfixes0-dev,libxkbcommon-dev,pkg-config,python3') ;; # From https://github.com/alacritty/alacritty/blob/94e7c8874e526b1e67b349d9ba30ddf81669119e/INSTALL.md#debianubuntu
+    awer@*) envvars+=(CARGOGREEN_ADD_APT='libsdl2-dev,pkg-config') ;;
     bottom@*) envvars+=(CARGOGREEN_SET_ENVS='GITHUB_SHA'); envvars+=(GITHUB_SHA=) ;; # "Dirty bottom v0.11.4: the environment variable GITHUB_SHA changed"
     cargo-authors@*) envvars+=(CARGOGREEN_ADD_APT='libcurl4-openssl-dev,libssl-dev(=3.5.10-1~deb13u1),pkg-config') ;;
+    cargo-bpf@*) envvars+=(CARGOGREEN_ADD_APT='libelf-dev,make,zlib1g-dev') ;;
     cargo-c@*) envvars+=(CARGOGREEN_ADD_APT='libcurl4-openssl-dev,libssl-dev(=3.5.10-1~deb13u1),pkg-config') ;;
     cargo-llvm-cov@*) envvars+=(CARGOGREEN_COMPONENTS='llvm-tools-preview') ;;
+    cargo-maelstrom@*) envvars+=(CARGOGREEN_ADD_APT='libssl-dev,pkg-config') ;;
     cargo-udeps@*) envvars+=(CARGOGREEN_ADD_APT='libcurl4-openssl-dev,libssl-dev(>=3.5),pkg-config,zlib1g-dev') ;;
     coccinelleforrust@*) envvars+=(CARGOGREEN_ADD_APT='python3-dev') ;;
+    crabz@*) envvars+=(CARGOGREEN_ADD_APT='cmake') ;;
     crater@*) envvars+=(CARGOGREEN_ADD_APT='build-essential,ca-certificates,cmake,curl,git,libsqlite3-dev,libssh2-1-dev,libssl-dev,pkg-config,zlib1g-dev') ;; # From https://github.com/rust-lang/crater/blob/102a0c7b0e4298e7f21c8e177120b6e143409d63/Dockerfile#L11-L18
+    cratery@*) envvars+=(CARGOGREEN_ADD_APT='git') ;; # Its build.rs sets GIT_HASH from `git rev-parse HEAD`, even when that fails
+    criu-image-streamer@*) envvars+=(CARGOGREEN_ADD_APT='protobuf-compiler') ;;
     diesel_cli@*) envvars+=(CARGOGREEN_ADD_APT='libpq-dev') ;;
+    fd-find@*) envvars+=(CARGOGREEN_ADD_APT='make') ;;
     marauder@*) envvars+=(CARGO_TARGET_ARMV7_UNKNOWN_LINUX_MUSLEABIHF_LINKER='arm-linux-gnueabihf-gcc'); envvars+=(CARGOGREEN_ADD_APT='gcc-arm-linux-gnueabihf,libc6-dev-armhf-cross,protobuf-compiler(>=3.6)') ;; # ; envvars+=(CARGOGREEN_EXPERIMENT='buildscriptsources') ;;
+    mediafire_rs@*) envvars+=(CARGOGREEN_ADD_APT='libssl-dev,pkg-config') ;;
     miri@*) envvars+=(CARGOGREEN_COMPONENTS='llvm-tools-preview,rust-src,rustc-dev'); envvars+=(CARGOGREEN_ADD_APT='build-essential') ;;
+    muid@*) envvars+=(DIFFICULTY=1); envvars+=(CARGOGREEN_SET_ENVS=DIFFICULTY) ;; # Its build.rs requires it, no value documented
     mussh@*) envvars+=(CARGOGREEN_ADD_APT='libsqlite3-dev,libssl-dev(=3.5.10-1~deb13u1),pkg-config,zlib1g-dev') ;;
-    nanometers@*) envvars+=(CARGOGREEN_ADD_APT='libwayland-dev,libglib2.0-dev,libdbus-1-dev,libpangocairo-1.0-0,libasound2-dev,libcairo2-dev,libpango-1.0-0,libpango1.0-dev,libssl-dev=3.5.5-1~deb13u2,libxcb-render0-dev,libxcb-shape0-dev,libxcb-xfixes0-dev,libxkbcommon-dev,libx11-dev,libxcursor-dev,libxcb1-dev,libxi-dev,libxkbcommon-x11-dev,xvfb') ;;
+    nanometers@*) envvars+=(CARGOGREEN_ADD_APT='libwayland-dev,libglib2.0-dev,libdbus-1-dev,libpangocairo-1.0-0,libasound2-dev,libcairo2-dev,libpango-1.0-0,libpango1.0-dev,libssl-dev(>=3.5),libxcb-render0-dev,libxcb-shape0-dev,libxcb-xfixes0-dev,libxkbcommon-dev,libx11-dev,libxcursor-dev,libxcb1-dev,libxi-dev,libxkbcommon-x11-dev,xvfb') ;;
     ntpd@*) envvars+=(NTPD_RS_GIT_REV=c7945250c378f65f65b2a75748132edf75063b3b); envvars+=(NTPD_RS_GIT_DATE=2025-05-09) ;; # Any commit, just fixed + Time of commit
-    privaxy@*) envvars+=(CARGOGREEN_ADD_APT='build-essential,libayatana-appindicator3-dev,libgtk-3-dev,librsvg2-dev,libsoup2.4-dev,libssl-dev=3.5.5-1~deb13u2,pkg-config') ;;
+    pbcli@*) envvars+=(CARGOGREEN_ADD_APT='make,perl'); envvars+=(CARGOGREEN_EXPERIMENT='buildscriptsources,finalpathnonprimary') ;; # openssl-src's sources are read by openssl-sys' build script
+    privaxy@*) envvars+=(CARGOGREEN_ADD_APT='build-essential,libayatana-appindicator3-dev,libgtk-3-dev,librsvg2-dev,libsoup2.4-dev,libssl-dev(>=3.5),pkg-config') ; envvars+=(CARGOGREEN_EXPERIMENT=buildscriptsources,finalpathnonprimary) ;; # openssl-src's sources are read by openssl-sys' build script
     pyrefly@*) envvars+=(CARGOGREEN_ADD_APT='make') ;;
     rapidraw@*) envvars+=(CARGOGREEN_ADD_APT='g++,libgtk-3-dev,libjavascriptcoregtk-4.1-dev,libsoup-3.0-dev,libssl-dev=3.5.5-1~deb13u2,libwebkit2gtk-4.1-dev') ;;
+    rqbit@*) envvars+=(CARGOGREEN_ADD_APT='libssl-dev,pkg-config') ;;
     rublk@*) envvars+=(CARGOGREEN_ADD_APT='libclang-dev') ;;
     sccache@*) envvars+=(CARGOGREEN_ADD_APT='libssl-dev(>=3.5),pkg-config,zlib1g-dev') ;;
+    songrec@*) envvars+=(CARGOGREEN_ADD_APT='libasound2-dev,libdbus-1-dev,libgtk-4-dev,libpulse-dev,pkg-config') ;;
+    stratisd@*) envvars+=(CARGOGREEN_ADD_APT='clang,libblkid-dev,libclang-dev,libcryptsetup-dev,libdbus-1-dev,libdevmapper-dev,libudev-dev,pkg-config') ;;
     torrust-index@*) envvars+=(CARGOGREEN_ADD_APT='libssl-dev(>=3.5),pkg-config,zlib1g-dev') ;;
     uv@*) envvars+=(CARGOGREEN_ADD_APT='make') ;;
+    xbuild@*) envvars+=(CARGOGREEN_ADD_APT='libssl-dev,pkg-config') ;;
     zed@*) envvars+=(CARGOGREEN_ADD_APT='build-essential,clang,cmake,curl,elfutils,g++,gcc,gettext-base,git,jq,libasound2-dev,libfontconfig-dev,libgit2-dev,libglib2.0-dev,libsqlite3-dev,libssl-dev(>=3.5),libva-dev,libvulkan1,libwayland-dev,libx11-xcb-dev,libxkbcommon-x11-dev,libzstd-dev,lld,llvm,make,musl-dev,musl-tools,pipewire,protobuf-compiler,xdg-desktop-portal') ;; # From https://github.com/zed-industries/zed/blob/v0.233.10/script/linux#L25-L52
     *) ;;
   esac

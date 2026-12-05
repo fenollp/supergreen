@@ -134,6 +134,35 @@ jobs:
         - {"nv":"alacritty@0.17.0","envs":{"CARGOGREEN_ADD_APT":"cmake,g++,libfontconfig1-dev,libxcb-xfixes0-dev,libxkbcommon-dev,pkg-config,python3"},"bin":"alacritty","sha1":"d9497ebe99dca6bdb2f334a722d68806eadc041b"}
         - {"nv":"cargo-rail@0.1.0","bin":"cargo-rail","sha1":"2f7e6c0acc7824c5e756325aa824058cc722a2e4"}
         - {"nv":"tract@0.22.1","bin":"tract","sha1":"cf7b09523efb5423f2360bbf4f471d15a1e7c3b3"}
+        - {"nv":"meilisearch-importer@0.2.4","bin":"meilisearch-importer","sha1":"2404593f68612f60ccac7e171ec8c018cbea3fac"}
+        - {"nv":"wargo@0.5.0","bin":"cargo-wsl","sha1":"bbe35cb944c393200dc84d53e147ef6cb1173a1e"}
+        - {"nv":"cargo-machete@0.10.1","cargo":"cargo +1.99.1","bin":"cargo-machete","sha1":"0e9050f327956d227ffcf69de1d50caad3b7f46a"}
+        - {"nv":"trippy@0.13.0","bin":"trip","sha1":"73e3c6ebc7dd7f81bbd37b047a6bb713423b1b61"}
+        - {"nv":"fd-find@10.5.2","envs":{"CARGOGREEN_ADD_APT":"make"},"bin":"fd","sha1":"58c3a5e830b8deb5586f28395ad8c106705dba45"}
+        - {"nv":"cargo-hack@0.6.47","bin":"cargo-hack","sha1":"63c68f1b2bb4629bb698e99a00e52bede6550b0e"}
+        - {"nv":"aati@0.12.3","bin":"aati","sha1":"8848246e5e08ac7ea3e52ae90522811da967dba1"}
+        - {"nv":"cargo-criterion@1.1.0","bin":"cargo-criterion","sha1":"8aa11bf7298637434a1c22c51425844198916f15"}
+        - {"nv":"rmd@0.5.3","bin":"rmd","sha1":"075377565eba04b7e818ee276f597ea513f4928f"}
+        - {"nv":"rustup-mirror@0.12.0","bin":"rustup-mirror","sha1":"125636e909ee8f2b4fb5d68f5716ec324c7e27d6"}
+        - {"nv":"cargo-sonic@0.2.1","bin":"cargo-sonic","sha1":"5a78ec970e1e5d31685ea0e85afcbce7c4ed8df2"}
+        - {"nv":"hfile@0.5.2","bin":"hfile","sha1":"6bdc18aede186a26a53c9a8a9e0cc4d887d1d20e"}
+        - {"nv":"yayo@0.2.7","bin":"yayo","sha1":"2deb722b0b40c7ce1cd62a3b9a5d3226584a2a53"}
+        - {"nv":"mediafire_rs@0.2.3","envs":{"CARGOGREEN_ADD_APT":"libssl-dev,pkg-config"},"bin":"mdrs","sha1":"2d034217515af2380a450a8866276f8ad09de779"}
+        - {"nv":"epanet-rs@0.2.3","bin":"epanet-rs","sha1":"8460f9b88f287bd9973af5afac9764d6b35bce9d"}
+        - {"nv":"semwave@0.6.2","bin":"semwave","sha1":"195c7047c67a2431776322ac5fa1dc797584b586"}
+        - {"nv":"vectorcraft@0.1.2","bin":"vectorcraft","sha1":"8644a34f4b6f93d70dc8fc2446d36d7743be4c20"}
+        - {"nv":"cargo-with@0.3.2","bin":"cargo-with","sha1":"d9883e4a07c86a53bf13828e646536bad9fbfc57"}
+        - {"nv":"cargo-chef@0.1.78","bin":"cargo-chef","sha1":"1e77f1532159661623fff54e7df42e3d10a8f3a9"}
+        - {"nv":"cargo-bloat@0.12.1","bin":"cargo-bloat","sha1":"3bbdec2055d749651e4f5770ae1fc81ad5cfd3fc"}
+        - {"nv":"cargo-zigbuild@0.24.1","bin":"cargo-zigbuild","sha1":"f990153f46583a60247b784420633173cadca936"}
+        - {"nv":"cargo-supply-chain@0.3.8","bin":"cargo-supply-chain","sha1":"d9352df3617ce4c6777254c4376efdf91d69d32a"}
+        - {"nv":"cargo-remote@0.2.0","bin":"cargo-remote","sha1":"788923271083ae44efacf0ab8c5a1c41195ca01a"}
+        - {"nv":"cargo-ft@0.3.0","bin":"cargo-ft","sha1":"c031b3c239fcbbb52f18eb2c4ab6f3d13cb8aa19"}
+        - {"nv":"distrustc@0.1.0","bin":"distrustc","sha1":"52ad4be7410638c7a3c13f02ec4d190cd620c3b4"}
+        - {"nv":"cve-rs@0.7.0","bin":"cve-rs","sha1":"4016f4e4d7ad7b1716d54a29e7fd83a1ffc7cbbf"}
+        - {"nv":"toml-merge@0.2.0","bin":"toml-merge","sha1":"4ff42c5251a9ac7f29864db3f896595f6ec9d509"}
+        - {"nv":"cargo-resources@1.4.1","bin":"cargo-resources","sha1":"563a16aa0d1ce703227a301614ec0add68f14191"}
+        - {"nv":"jxl_cli@main","args":"--git https://github.com/libjxl/jxl-rs.git --rev=dcefbcf7021e79f3efabc5d91cbd26077e5ed02c jxl_cli","bin":"jxlinspect","sha1":"db8c3db1e86e9c5119b8956128ba75585c10d6c8"}
         - {"nv":"marauder@master","args":"--git https://github.com/fenollp/reMarkable-tools.git --bin=whiteboard --tag=v0.6.0 --target=armv7-unknown-linux-musleabihf","envs":{"CARGO_TARGET_ARMV7_UNKNOWN_LINUX_MUSLEABIHF_LINKER":"arm-linux-gnueabihf-gcc","CARGOGREEN_ADD_APT":"gcc-arm-linux-gnueabihf,libc6-dev-armhf-cross,protobuf-compiler(>=3.6)"},"bin":"whiteboard","sha1":"d8d88b920276924a3a82d587c9642881c5bb48ff"}
     env:
     # CARGOGREEN_CACHE_FROM_IMAGES: docker-image://localhost:12345/${{ github.repository }}

@@ -1,45 +1,84 @@
 {
   "group": { "default": {
-    "targets": [ "buildxargs"
+    "targets": [ "vectorcraft"
+               , "distrustc"
+               , "buildxargs"
                , "edit"
                , "cargo-kani"
+               , "cargo-bloat"
+               , "cve-rs"
                , "CreuSAT"
+               , "rmd"
                , "vixargs"
                , "rg"
+               , "cargo-hack"
+               , "toml-merge"
+               , "cargo-resources"
                , "get"
+               , "cargo-with"
+               , "cargo-ft"
+               , "hfile"
                , "gifski"
                , "cargo-fuzz"
                , "cargo-llvm-cov"
+               , "semwave"
                , "cargo-rail"
                , "dbcc"
+               , "cargo-wsl"
                , "fargo"
+               , "fd"
+               , "cargo-zigbuild"
                , "a-mir-formality"
+               , "cargo-remote"
+               , "cargo-sonic"
                , "cross"
+               , "cargo-criterion"
+               , "aati"
+               , "miri"
+               , "cargo-machete"
                , "flamegraph"
                , "rqcow2"
+               , "meilisearch-importer"
+               , "yayo"
                , "verso"
                , "ntp-daemon"
                , "mussh"
+               , "cargo-chef"
                , "cargo-tally"
                , "cargo-osdk"
+               , "cargo-supply-chain"
                , "gst-webrtc-signalling-server"
+               , "jxlinspect"
                , "shpool"
                , "qair"
                , "diesel"
+               , "epanet-rs"
+               , "rustup-mirror"
+               , "prqlc"
                , "btm"
+               , "mdrs"
                , "cargo-mutants"
                , "hickory-dns"
                , "alacritty"
                , "rublk"
                , "cargo-make"
+               , "stratisd"
                , "binsider"
+               , "pbcli"
+               , "privaxy"
                , "whiteboard"
+               , "trip"
+               , "s3m"
+               , "doggy"
+               , "nanometers"
                , "cargo-authors"
                , "cargo-audit"
                , "cargo-deny"
+               , "coreutils"
                , "sccache"
                , "tract"
                , "cargo-udeps"
+               , "cratery"
                , "cfr"
                , "cargo-cbuild"
                , "cargo-nextest"
@@ -47,13 +86,28 @@
                , "harper-ls"
                , "ipa"
                , "stu"
+               , "x"
                , "crater"
                , "topiary"
+               , "probe-rs"
+               , "uv"
                , "torrust-index"
+               , "plotextract"
+               , "cargo-lambda"
                ]}},
 
   "target":
-  { "buildxargs": {
+  { "vectorcraft": {
+      "context": "recipes",
+      "dockerfile": "vectorcraft@0.1.2.Dockerfile",
+      "output": ["."]
+    }
+  , "distrustc": {
+      "context": "recipes",
+      "dockerfile": "distrustc@0.1.0.Dockerfile",
+      "output": ["."]
+    }
+  , "buildxargs": {
       "context": "recipes",
       "dockerfile": "buildxargs@master.Dockerfile",
       "output": ["."]
@@ -68,9 +122,24 @@
       "dockerfile": "kani-verifier@0.66.0.Dockerfile",
       "output": ["."]
     }
+  , "cargo-bloat": {
+      "context": "recipes",
+      "dockerfile": "cargo-bloat@0.12.1.Dockerfile",
+      "output": ["."]
+    }
+  , "cve-rs": {
+      "context": "recipes",
+      "dockerfile": "cve-rs@0.7.0.Dockerfile",
+      "output": ["."]
+    }
   , "CreuSAT": {
       "context": "recipes",
       "dockerfile": "CreuSAT@master.Dockerfile",
+      "output": ["."]
+    }
+  , "rmd": {
+      "context": "recipes",
+      "dockerfile": "rmd@0.5.3.Dockerfile",
       "output": ["."]
     }
   , "vixargs": {
@@ -83,9 +152,39 @@
       "dockerfile": "ripgrep@15.1.0.Dockerfile",
       "output": ["."]
     }
+  , "cargo-hack": {
+      "context": "recipes",
+      "dockerfile": "cargo-hack@0.6.47.Dockerfile",
+      "output": ["."]
+    }
+  , "toml-merge": {
+      "context": "recipes",
+      "dockerfile": "toml-merge@0.2.0.Dockerfile",
+      "output": ["."]
+    }
+  , "cargo-resources": {
+      "context": "recipes",
+      "dockerfile": "cargo-resources@1.4.1.Dockerfile",
+      "output": ["."]
+    }
   , "get": {
       "context": "recipes",
       "dockerfile": "cargo-config2@0.1.39.Dockerfile",
+      "output": ["."]
+    }
+  , "cargo-with": {
+      "context": "recipes",
+      "dockerfile": "cargo-with@0.3.2.Dockerfile",
+      "output": ["."]
+    }
+  , "cargo-ft": {
+      "context": "recipes",
+      "dockerfile": "cargo-ft@0.3.0.Dockerfile",
+      "output": ["."]
+    }
+  , "hfile": {
+      "context": "recipes",
+      "dockerfile": "hfile@0.5.2.Dockerfile",
       "output": ["."]
     }
   , "gifski": {
@@ -103,6 +202,11 @@
       "dockerfile": "cargo-llvm-cov@0.6.21.Dockerfile",
       "output": ["."]
     }
+  , "semwave": {
+      "context": "recipes",
+      "dockerfile": "semwave@0.6.2.Dockerfile",
+      "output": ["."]
+    }
   , "cargo-rail": {
       "context": "recipes",
       "dockerfile": "cargo-rail@0.1.0.Dockerfile",
@@ -113,9 +217,24 @@
       "dockerfile": "dbcc@2.2.1.Dockerfile",
       "output": ["."]
     }
+  , "cargo-wsl": {
+      "context": "recipes",
+      "dockerfile": "wargo@0.5.0.Dockerfile",
+      "output": ["."]
+    }
   , "fargo": {
       "context": "recipes",
       "dockerfile": "fargo@main.Dockerfile",
+      "output": ["."]
+    }
+  , "fd": {
+      "context": "recipes",
+      "dockerfile": "fd-find@10.5.2.Dockerfile",
+      "output": ["."]
+    }
+  , "cargo-zigbuild": {
+      "context": "recipes",
+      "dockerfile": "cargo-zigbuild@0.24.1.Dockerfile",
       "output": ["."]
     }
   , "a-mir-formality": {
@@ -123,9 +242,39 @@
       "dockerfile": "a-mir-formality@main.Dockerfile",
       "output": ["."]
     }
+  , "cargo-remote": {
+      "context": "recipes",
+      "dockerfile": "cargo-remote@0.2.0.Dockerfile",
+      "output": ["."]
+    }
+  , "cargo-sonic": {
+      "context": "recipes",
+      "dockerfile": "cargo-sonic@0.2.1.Dockerfile",
+      "output": ["."]
+    }
   , "cross": {
       "context": "recipes",
       "dockerfile": "cross@0.2.5.Dockerfile",
+      "output": ["."]
+    }
+  , "cargo-criterion": {
+      "context": "recipes",
+      "dockerfile": "cargo-criterion@1.1.0.Dockerfile",
+      "output": ["."]
+    }
+  , "aati": {
+      "context": "recipes",
+      "dockerfile": "aati@0.12.3.Dockerfile",
+      "output": ["."]
+    }
+  , "miri": {
+      "context": "recipes",
+      "dockerfile": "miri@master.Dockerfile",
+      "output": ["."]
+    }
+  , "cargo-machete": {
+      "context": "recipes",
+      "dockerfile": "cargo-machete@0.10.1.Dockerfile",
       "output": ["."]
     }
   , "flamegraph": {
@@ -136,6 +285,16 @@
   , "rqcow2": {
       "context": "recipes",
       "dockerfile": "qcow2-rs@0.1.6.Dockerfile",
+      "output": ["."]
+    }
+  , "meilisearch-importer": {
+      "context": "recipes",
+      "dockerfile": "meilisearch-importer@0.2.4.Dockerfile",
+      "output": ["."]
+    }
+  , "yayo": {
+      "context": "recipes",
+      "dockerfile": "yayo@0.2.7.Dockerfile",
       "output": ["."]
     }
   , "verso": {
@@ -153,6 +312,11 @@
       "dockerfile": "mussh@3.1.3.Dockerfile",
       "output": ["."]
     }
+  , "cargo-chef": {
+      "context": "recipes",
+      "dockerfile": "cargo-chef@0.1.78.Dockerfile",
+      "output": ["."]
+    }
   , "cargo-tally": {
       "context": "recipes",
       "dockerfile": "cargo-tally@1.0.71.Dockerfile",
@@ -163,9 +327,19 @@
       "dockerfile": "cargo-osdk@main.Dockerfile",
       "output": ["."]
     }
+  , "cargo-supply-chain": {
+      "context": "recipes",
+      "dockerfile": "cargo-supply-chain@0.3.8.Dockerfile",
+      "output": ["."]
+    }
   , "gst-webrtc-signalling-server": {
       "context": "recipes",
       "dockerfile": "gst-plugin-webrtc-signalling@main.Dockerfile",
+      "output": ["."]
+    }
+  , "jxlinspect": {
+      "context": "recipes",
+      "dockerfile": "jxl_cli@main.Dockerfile",
       "output": ["."]
     }
   , "shpool": {
@@ -183,9 +357,29 @@
       "dockerfile": "diesel_cli@2.3.4.Dockerfile",
       "output": ["."]
     }
+  , "epanet-rs": {
+      "context": "recipes",
+      "dockerfile": "epanet-rs@0.2.3.Dockerfile",
+      "output": ["."]
+    }
+  , "rustup-mirror": {
+      "context": "recipes",
+      "dockerfile": "rustup-mirror@0.12.0.Dockerfile",
+      "output": ["."]
+    }
+  , "prqlc": {
+      "context": "recipes",
+      "dockerfile": "prqlc@0.13.14.Dockerfile",
+      "output": ["."]
+    }
   , "btm": {
       "context": "recipes",
       "dockerfile": "bottom@0.11.4.Dockerfile",
+      "output": ["."]
+    }
+  , "mdrs": {
+      "context": "recipes",
+      "dockerfile": "mediafire_rs@0.2.3.Dockerfile",
       "output": ["."]
     }
   , "cargo-mutants": {
@@ -213,14 +407,49 @@
       "dockerfile": "cargo-make@0.37.24.Dockerfile",
       "output": ["."]
     }
+  , "stratisd": {
+      "context": "recipes",
+      "dockerfile": "stratisd@3.9.4.Dockerfile",
+      "output": ["."]
+    }
   , "binsider": {
       "context": "recipes",
       "dockerfile": "binsider@0.3.0.Dockerfile",
       "output": ["."]
     }
+  , "pbcli": {
+      "context": "recipes",
+      "dockerfile": "pbcli@2.10.0.Dockerfile",
+      "output": ["."]
+    }
+  , "privaxy": {
+      "context": "recipes",
+      "dockerfile": "privaxy@main.Dockerfile",
+      "output": ["."]
+    }
   , "whiteboard": {
       "context": "recipes",
       "dockerfile": "marauder@master.Dockerfile",
+      "output": ["."]
+    }
+  , "trip": {
+      "context": "recipes",
+      "dockerfile": "trippy@0.13.0.Dockerfile",
+      "output": ["."]
+    }
+  , "s3m": {
+      "context": "recipes",
+      "dockerfile": "s3m@0.25.0.Dockerfile",
+      "output": ["."]
+    }
+  , "doggy": {
+      "context": "recipes",
+      "dockerfile": "doggy@main.Dockerfile",
+      "output": ["."]
+    }
+  , "nanometers": {
+      "context": "recipes",
+      "dockerfile": "nanometers@master.Dockerfile",
       "output": ["."]
     }
   , "cargo-authors": {
@@ -238,6 +467,11 @@
       "dockerfile": "cargo-deny@0.18.5.Dockerfile",
       "output": ["."]
     }
+  , "coreutils": {
+      "context": "recipes",
+      "dockerfile": "coreutils@0.13.0.Dockerfile",
+      "output": ["."]
+    }
   , "sccache": {
       "context": "recipes",
       "dockerfile": "sccache@0.12.0.Dockerfile",
@@ -251,6 +485,11 @@
   , "cargo-udeps": {
       "context": "recipes",
       "dockerfile": "cargo-udeps@0.1.60.Dockerfile",
+      "output": ["."]
+    }
+  , "cratery": {
+      "context": "recipes",
+      "dockerfile": "cratery@1.11.1.Dockerfile",
       "output": ["."]
     }
   , "cfr": {
@@ -288,6 +527,11 @@
       "dockerfile": "stu@0.7.5.Dockerfile",
       "output": ["."]
     }
+  , "x": {
+      "context": "recipes",
+      "dockerfile": "xbuild@0.2.0.Dockerfile",
+      "output": ["."]
+    }
   , "crater": {
       "context": "recipes",
       "dockerfile": "crater@master.Dockerfile",
@@ -298,9 +542,29 @@
       "dockerfile": "topiary-cli@0.7.3.Dockerfile",
       "output": ["."]
     }
+  , "probe-rs": {
+      "context": "recipes",
+      "dockerfile": "probe-rs-tools@0.32.0.Dockerfile",
+      "output": ["."]
+    }
+  , "uv": {
+      "context": "recipes",
+      "dockerfile": "uv@main.Dockerfile",
+      "output": ["."]
+    }
   , "torrust-index": {
       "context": "recipes",
       "dockerfile": "torrust-index@4.0.0-develop.Dockerfile",
+      "output": ["."]
+    }
+  , "plotextract": {
+      "context": "recipes",
+      "dockerfile": "plotextract@main.Dockerfile",
+      "output": ["."]
+    }
+  , "cargo-lambda": {
+      "context": "recipes",
+      "dockerfile": "cargo-lambda@1.9.2.Dockerfile",
       "output": ["."]
     }
   }
