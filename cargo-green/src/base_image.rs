@@ -12,7 +12,6 @@ use siphasher::sip::SipHasher13;
 use crate::{
     REPO,
     add::{Add, timestamp_what_run_changed},
-    all_our_envs::RUSTUP_TOOLCHAIN,
     dirs::{Paths, replace_tokens},
     doctor::SETUP,
     green::Green,
@@ -196,16 +195,16 @@ ADD --chmod=u+x --checksum=sha256:{checksum} \
 "#
         );
         let base_block = |stage: &str| {
-            let block = format!(
+            format!(
                 r#"
 FROM --platform=$BUILDPLATFORM {base} AS {stage}
 SHELL {shell:?}
-ENV       CARGO_HOME={CARGO_HOME} \
+{packages}ENV       CARGO_HOME={CARGO_HOME} \
          RUSTUP_HOME={RUSTUP_HOME} \
-    RUSTUP_TOOLCHAIN={toolchain}
-ENV CARGO=$RUSTUP_HOME/toolchains/{RUSTUP_TOOLCHAIN}/bin/cargo \
-    RUSTC=$RUSTUP_HOME/toolchains/{RUSTUP_TOOLCHAIN}/bin/rustc \
-     PATH=$CARGO_HOME/bin:$PATH
+    RUSTUP_TOOLCHAIN={toolchain} \
+               CARGO={RUSTUP_HOME}/toolchains/{toolchain}/bin/cargo \
+               RUSTC={RUSTUP_HOME}/toolchains/{toolchain}/bin/rustc \
+                PATH={CARGO_HOME}/bin:$PATH
 RUN \
   --mount=from={rustup},source=/rustup-init,dst=/rustup-init \
   <<'EOR'
@@ -213,12 +212,14 @@ RUN \
 chmod -R a+w $RUSTUP_HOME $CARGO_HOME
 {sorted_components}{timestamp}EOR
 "#,
+                packages = add.as_block(image, *bitrepro),
                 sorted_components = sort_components(*bitrepro),
                 timestamp = timestamp_what_run_changed(*bitrepro),
                 shell = ["/bin/sh", "-eux", "-c"],
                 base = image.noscheme(),
-            );
-            add.as_block(&block, *bitrepro).trim().to_owned()
+            )
+            .trim()
+            .to_owned()
         };
         // NOTE: rustup-init requires network TODO: turn rustup-init calls into ADDs
 
@@ -355,7 +356,7 @@ mod guest_link {
 #[cfg(test)]
 mod duplo {
     use super::{Add, BASE_IMAGE_LOCKED, BaseImage, RustBase};
-    use crate::{green::Green, rustup::Pinned};
+    use crate::{green::Green, image_uri::ImageUri, rustup::Pinned};
 
     const STABLE: &str = "1.94.0-x86_64-unknown-linux-gnu";
 
@@ -364,9 +365,19 @@ mod duplo {
     }
 
     fn block_with(components: &[&str], target: Option<&str>, add: Add, bitrepro: bool) -> RustBase {
+        block_atop(BASE_IMAGE_LOCKED.clone(), components, target, add, bitrepro)
+    }
+
+    fn block_atop(
+        image: ImageUri,
+        components: &[&str],
+        target: Option<&str>,
+        add: Add,
+        bitrepro: bool,
+    ) -> RustBase {
         let toolchain = Some(Pinned::parse(STABLE).unwrap());
         let green = Green {
-            base: BaseImage { image: BASE_IMAGE_LOCKED.clone(), toolchain, ..Default::default() },
+            base: BaseImage { image, toolchain, ..Default::default() },
             components: components.iter().map(ToString::to_string).collect(),
             add,
             experiment: if bitrepro { vec!["bitrepro".to_owned()] } else { vec![] },
@@ -383,18 +394,7 @@ mod duplo {
 ...
   https://static.rust-lang.org/rustup/archive/1.29.0/x86_64-unknown-linux-gnu/rustup-init /rustup-init
 ...
-ENV       CARGO_HOME=/usr/local/cargo \
-         RUSTUP_HOME=/usr/local/rustup \
-    RUSTUP_TOOLCHAIN=1.94.0-x86_64-unknown-linux-gnu
-ENV CARGO=$RUSTUP_HOME/toolchains/$RUSTUP_TOOLCHAIN/bin/cargo \
-    RUSTC=$RUSTUP_HOME/toolchains/$RUSTUP_TOOLCHAIN/bin/rustc \
-     PATH=$CARGO_HOME/bin:$PATH
-RUN \
-  --mount=from=rustup-1.94.0-x86_64-unknown-linux-gnu,source=/rustup-init,dst=/rustup-init \
-  <<'EOR'
-/rustup-init --verbose -y --no-modify-path --profile minimal --default-toolchain 1.94.0-x86_64-unknown-linux-gnu --default-host x86_64-unknown-linux-gnu
-chmod -R a+w $RUSTUP_HOME $CARGO_HOME
-EOR
+SHELL ["/bin/sh", "-eux", "-c"]
 ARG TARGETPLATFORM
 RUN \
   --mount=from=xx,source=/usr/bin/xx-apk,dst=/usr/bin/xx-apk \
@@ -410,11 +410,19 @@ RUN \
   --mount=from=xx,source=/usr/bin/xx-verify,dst=/usr/bin/xx-verify \
   --mount=from=xx,source=/usr/bin/xx-windres,dst=/usr/bin/xx-windres \
   <<'EOR'
-if command -v apk >/dev/null 2>&1; then
-                                                      xx-apk     add     --no-cache                 ca-certificates gcc
-else
-  xx-apt-get update && DEBIAN_FRONTEND=noninteractive xx-apt-get satisfy --no-install-recommends -y ca-certificates gcc libc6-dev
-fi
+xx-apt-get update && DEBIAN_FRONTEND=noninteractive xx-apt-get satisfy --no-install-recommends -y ca-certificates gcc libc6-dev
+EOR
+ENV       CARGO_HOME=/usr/local/cargo \
+         RUSTUP_HOME=/usr/local/rustup \
+    RUSTUP_TOOLCHAIN=1.94.0-x86_64-unknown-linux-gnu \
+               CARGO=/usr/local/rustup/toolchains/1.94.0-x86_64-unknown-linux-gnu/bin/cargo \
+               RUSTC=/usr/local/rustup/toolchains/1.94.0-x86_64-unknown-linux-gnu/bin/rustc \
+                PATH=/usr/local/cargo/bin:$PATH
+RUN \
+  --mount=from=rustup-1.94.0-x86_64-unknown-linux-gnu,source=/rustup-init,dst=/rustup-init \
+  <<'EOR'
+/rustup-init --verbose -y --no-modify-path --profile minimal --default-toolchain 1.94.0-x86_64-unknown-linux-gnu --default-host x86_64-unknown-linux-gnu
+chmod -R a+w $RUSTUP_HOME $CARGO_HOME
 EOR
 
 "#]]
@@ -460,12 +468,19 @@ EOR
 
     #[test]
     fn extra_packages_extend_the_baseline() {
-        let add = Add { apt: vec!["libssl-dev".into()], apk: vec!["openssl-dev".into()] };
-        let made = block(&[], None, add);
+        let add = || Add { apt: vec!["libssl-dev".into()], apk: vec!["openssl-dev".into()] };
 
-        let block = made.script();
-        assert!(block.contains("ca-certificates gcc openssl-dev"), "in {block}");
-        assert!(block.contains("ca-certificates gcc libc6-dev libssl-dev"), "in {block}");
+        let block = block(&[], None, add()).script();
+        assert!(block.contains("ca-certificates gcc libc6-dev libssl-dev\n"), "in {block}");
+        assert!(!block.contains("apk add"), "in {block}");
+
+        let alpine = ImageUri::std("alpine:3.22");
+        let block = block_atop(alpine, &[], None, add(), false).script();
+        assert!(
+            block.contains("xx-apk add --no-cache ca-certificates gcc openssl-dev\n"),
+            "in {block}"
+        );
+        assert!(!block.contains("apt-get update"), "in {block}");
     }
 
     #[test]
@@ -530,11 +545,11 @@ mod same_ingredients_same_name {
 
     /// The values these assert on change whenever the way bases get named does: be it the hash
     /// function, how `std` feeds it, or the text of every base.
-    #[test_case(&[], None, &[], false => "rust-9ef82522f11b51bd"; "bare")]
-    #[test_case(&["clippy"], None, &[], false => "rust-da9cad249af8ee61"; "a component")]
-    #[test_case(&[], Some(ARM), &[], false => "rust-5781dc5d5b2a2764"; "a target")]
-    #[test_case(&[], None, &["libssl-dev"], false => "rust-b0bdbe4e99414bd3"; "a package")]
-    #[test_case(&[], None, &[], true => "rust-122f32c4a5060ae9"; "bitrepro")]
+    #[test_case(&[], None, &[], false => "rust-73ef3471d48c7e96"; "bare")]
+    #[test_case(&["clippy"], None, &[], false => "rust-849a11ee9da5a0dc"; "a component")]
+    #[test_case(&[], Some(ARM), &[], false => "rust-00f7d97b9749c105"; "a target")]
+    #[test_case(&[], None, &["libssl-dev"], false => "rust-9b6a11d01f57bfcd"; "a package")]
+    #[test_case(&[], None, &[], true => "rust-016eca21dc219509"; "bitrepro")]
     fn stage(components: &[&str], target: Option<&str>, apt: &[&str], bitrepro: bool) -> String {
         let owned = |xs: &[&str]| xs.iter().map(ToString::to_string).collect::<Vec<_>>();
         let toolchain = Some(Pinned::parse("1.99.0-x86_64-unknown-linux-gnu").unwrap());
