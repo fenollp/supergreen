@@ -103,11 +103,11 @@ jobs:
         - {"nv":"cross@0.2.5","args":"--git https://github.com/cross-rs/cross.git --rev=49cd054de9b832dfc11a4895c72b0aef533b5c6a --bin=cross","sha1":"9db9c5c08690addbe00bf7c8e1951ecad65b0a30"}
         - {"nv":"dbcc@2.2.1","sha1":"eb06bf9e17827d9b542ad1ca023803bff8d624ea"}
         - {"nv":"diesel_cli@2.3.4","args":"--no-default-features --features=postgres","envs":{"CARGOGREEN_ADD_APT":"libpq-dev"},"sha1":"37056ed57f89e6eba9258551d0eb092a8d4623e4"}
-        - {"nv":"mussh@3.1.3","envs":{"CARGOGREEN_ADD_APT":"libsqlite3-dev,libssl-dev(>=3.5),pkg-config,zlib1g-dev"},"sha1":"b91c801af1cc14250747a35b8a6cb557ab817d97"}
+        - {"nv":"mussh@3.1.3","envs":{"CARGOGREEN_ADD_APT":"libsqlite3-dev,libssl-dev(=3.5.5-1~deb13u2),pkg-config,zlib1g-dev"},"sha1":"a3c8143413d3b6aaee7ab1203b641f4603cc7247"}
         - {"nv":"ntpd@1.7.1","args":"--bin=ntp-daemon","envs":{"NTPD_RS_GIT_REV":"c7945250c378f65f65b2a75748132edf75063b3b","NTPD_RS_GIT_DATE":"2025-05-09"},"sha1":"aad436407ff5f5b88deb4b887488369ca93e912a"}
         - {"nv":"ripgrep@15.1.0","sha1":"5133dd80050b50327b2a65d7b686865bfde14426"}
         - {"nv":"rublk@0.2.13","envs":{"CARGOGREEN_ADD_APT":"libclang-dev"},"sha1":"808c95d2162604dd3c8f57e203494c085815fd2c"}
-        - {"nv":"cargo-authors@0.5.5","envs":{"CARGOGREEN_ADD_APT":"libcurl4-openssl-dev,libssl-dev(>=3.5),pkg-config"},"sha1":"27722bf35ff2490e217050c66c8aed92fe0c6a0f"}
+        - {"nv":"cargo-authors@0.5.5","envs":{"CARGOGREEN_ADD_APT":"libcurl4-openssl-dev,libssl-dev(=3.5.5-1~deb13u2),pkg-config"},"sha1":"868d85f7ded899ad2c12ff3bbb7389507cf0d463"}
         - {"nv":"vixargs@0.1.0","sha1":"a3a2e9c9177ac01af414626d275c9f1941d2eca2"}
         - {"nv":"cargo-config2@0.1.39","args":"--example=get","sha1":"e972967bc6bd61cc0584d887a226f383984eb04a"}
         - {"nv":"privaxy@main","args":"--git https://github.com/Barre/privaxy.git --rev=5dad688538bc7397d71d1c9cfd9d9d53bcf68032","envs":{"CARGOGREEN_ADD_APT":"build-essential,libayatana-appindicator3-dev,libgtk-3-dev,librsvg2-dev,libsoup2.4-dev,libssl-dev(=3.5.5-1~deb13u2),pkg-config","CARGOGREEN_EXPERIMENT":"buildscriptsources"},"sha1":"056b5e6e665f3204026c1d15a2e7902854aa46dc"}
@@ -129,6 +129,10 @@ jobs:
         - {"nv":"tract@0.22.1","sha1":"7a82486293eadacda543e1f6a6f3747cede5a464"}
         - {"nv":"crosvm@main","args":"--git https://github.com/google/crosvm.git --rev=fd7b51fb924df7968e834051382076746cc5e03b crosvm","envs":{"CARGOGREEN_ADD_APT":"clang,g++,gcc,libcap-dev,libclang-dev,libdbus-1-dev,libdrm-dev,libepoxy-dev,libglib2.0-dev,libslirp-dev,libssl-dev,libva-dev,libwayland-dev,libxext-dev,make,meson,nasm,ninja-build,pkg-config,protobuf-compiler,python3,wayland-protocols"},"sha1":"04cdb97bae7ffb3eedbaf636dd47fafa5060393d"}
         - {"nv":"spidior@0.2.2","envs":{"CARGOGREEN_PKG_SPIDIOR_WRITABLE":"true"},"sha1":"f01868a06dc6b909c4900cd79b1400556b48e594"}
+        - {"nv":"aati@0.12.3","sha1":"f1577fa2281faf9b8f4e64c4f3282e7eebf2af10"}
+        - {"nv":"yayo@0.2.7","sha1":"3e5e1b2d56c12e909ca62a5debfad67bacdf9b70"}
+        - {"nv":"epanet-rs@0.2.3","sha1":"06425fe5575b2e2c4ea3e840051a886da9b812bb"}
+        - {"nv":"cargo-with@0.3.2","sha1":"243292a23424a6368b8f69b4b35ebd10c1786d94"}
         - {"nv":"pulldown-cmark@0.13.6","args":"--target=wasm32-wasip1","sha1":"a8eecd49be1b08b09566c87c669c5fde1437d68a"}
         - {"nv":"marauder@master","args":"--git https://github.com/fenollp/reMarkable-tools.git --bin=whiteboard --tag=v0.6.0 --target=armv7-unknown-linux-musleabihf","envs":{"CARGO_TARGET_ARMV7_UNKNOWN_LINUX_MUSLEABIHF_LINKER":"arm-linux-gnueabihf-gcc","CARGOGREEN_ADD_APT":"gcc-arm-linux-gnueabihf,libc6-dev-armhf-cross,protobuf-compiler(>=3.6)"},"sha1":"d3a97f486a8f5d02449d3ff751a54cd3eef7ca01"}
     env:
