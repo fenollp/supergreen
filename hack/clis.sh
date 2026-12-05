@@ -501,6 +501,7 @@ case "$arg1" in
     args=${nvs_args[$picked]}
     cargo="cargo +${toolchain["$picked"]:-${CARGO:-$fixed}}"
     timings=; [[ '1.61' = "$(printf "%s\n1.61\n" "${cargo/cargo +}" | sort -V | head -n1)" ]] && timings=--timings
+    case "${cargo/cargo +}" in nightly-201*|nightly-2020-*|nightly-2021-*) timings= ;; esac
     ;;
 esac
 
