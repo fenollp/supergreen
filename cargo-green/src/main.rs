@@ -43,6 +43,7 @@ mod coloring;
 mod containerfile;
 mod cratesio;
 mod deps;
+mod dialect;
 mod dirs;
 mod doctor;
 mod dotd;
@@ -71,6 +72,7 @@ mod stage;
 mod stats;
 mod supergreen;
 mod sys;
+mod ustar;
 mod workspace;
 mod wrap;
 

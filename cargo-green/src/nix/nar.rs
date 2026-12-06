@@ -5,13 +5,7 @@
 
 use anyhow::{Result, anyhow, bail};
 
-/// One file of the archive, its path relative to the archive's root directory.
-#[derive(Debug, PartialEq, Eq)]
-pub(super) enum Entry<'a> {
-    Directory { path: String },
-    Regular { path: String, executable: bool, contents: &'a [u8] },
-    Symlink { path: String, target: String },
-}
+use crate::ustar::Entry;
 
 /// All entries, depth-first, the root directory itself left out.
 pub(super) fn entries(nar: &[u8]) -> Result<Vec<Entry<'_>>> {
@@ -116,7 +110,8 @@ impl<'a> Reader<'a> {
 
 #[cfg(test)]
 mod tests {
-    use super::{Entry, entries};
+    use super::entries;
+    use crate::ustar::Entry;
 
     fn s(acc: &mut Vec<u8>, x: &[u8]) {
         acc.extend_from_slice(&(x.len() as u64).to_le_bytes());

@@ -3,7 +3,7 @@
 //! Each build's Containerfile gets translated into a Nix expression (see [`translate`]): stages
 //! become derivations running the same `RUN`s, at the same paths (in a `bwrap` sandbox within
 //! Nix's), with the same official Rust toolchains. Their outputs are what BuildKit's tar exporter
-//! would export: read back (as a NAR) and turned into the same tarball (see [`tar`]), they make
+//! would export: read back (as a NAR) and turned into the same tarball (see [`crate::ustar`]), they make
 //! the same results. Crates that don't link (rlibs, rmetas) come out the same bits from either
 //! runner. What links (bins, proc-macros, build scripts) uses another C toolchain (Nix's).
 
@@ -24,11 +24,10 @@ use tokio::{
 
 use crate::{
     build::Effects, cache::result::ResultWriter, dirs::hash, green::Green, md::BuildContext,
-    runner::Runner, stage::Stage, sys::fs,
+    runner::Runner, stage::Stage, sys::fs, ustar,
 };
 
 mod nar;
-mod tar;
 mod translate;
 
 const LIB: &str = include_str!("lib.nix");
@@ -150,7 +149,7 @@ impl Green {
 
     /// What the tar exporter would export of this store path
     pub(crate) async fn nix_exported(&self, path: &Utf8Path) -> Result<Vec<u8>> {
-        tar::from_entries(&nar::entries(&self.nix_dump(path).await?)?)
+        ustar::from_entries(&nar::entries(&self.nix_dump(path).await?)?)
     }
 
     /// What `nix-store --version` says

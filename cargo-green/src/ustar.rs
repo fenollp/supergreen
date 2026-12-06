@@ -8,13 +8,22 @@
 
 use anyhow::{Result, bail};
 
-use crate::{build::SOURCE_DATE_EPOCH, nix::nar::Entry, sys::TAR_BLOCK};
+use crate::{build::SOURCE_DATE_EPOCH, sys::TAR_BLOCK};
+
+/// One file of a stage's output, its path relative to the stage's root.
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) enum Entry<'a> {
+    Directory { path: String },
+    Regular { path: String, executable: bool, contents: &'a [u8] },
+    Symlink { path: String, target: String },
+}
 
 const BLOCK: usize = TAR_BLOCK as usize;
 const NAME: usize = 100;
 const PREFIX: usize = 155;
 
-pub(super) fn from_entries(entries: &[Entry<'_>]) -> Result<Vec<u8>> {
+/// Entries must come as the exporter walks files: sorted by name, a directory before what it holds.
+pub(crate) fn from_entries(entries: &[Entry<'_>]) -> Result<Vec<u8>> {
     let mut tar = vec![];
     for entry in entries {
         match entry {
@@ -108,8 +117,7 @@ mod tests {
     use async_tar::Archive as TarArchive;
     use tokio_stream::StreamExt;
 
-    use super::{from_entries, split_ustar_path};
-    use crate::nix::nar::Entry;
+    use super::{Entry, from_entries, split_ustar_path};
 
     /// The first entry of a BuildKit result: an empty `1`, as `od -c` shows it
     #[test]
