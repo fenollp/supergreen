@@ -178,7 +178,7 @@ impl Green {
         let path = sentinel.with_extension("Dockerfile");
         containerfile.write_to(&path)?;
 
-        if self.runner.is_none() {
+        if !self.runner.is_buildkit() {
             info!("Skipping prebuild (runner:{})", self.runner);
             return Ok(());
         }

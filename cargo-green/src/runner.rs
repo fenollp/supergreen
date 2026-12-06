@@ -4,9 +4,9 @@ use anyhow::{Result, anyhow, bail};
 use camino::Utf8PathBuf;
 use serde::{Deserialize, Serialize};
 
-use crate::redact::Vars;
+use crate::{nix, redact::Vars};
 
-pub(crate) const RUNNERS: &[Runner] = &[Runner::Docker, Runner::Podman, Runner::None];
+pub(crate) const RUNNERS: &[Runner] = &[Runner::Docker, Runner::Podman, Runner::Nix, Runner::None];
 
 #[derive(Debug, Copy, Clone, Default, Serialize, Deserialize, Eq, PartialEq)]
 #[serde(rename_all = "kebab-case")]
@@ -14,6 +14,8 @@ pub(crate) enum Runner {
     #[default]
     Docker,
     Podman,
+    /// Builds with Nix, see [`crate::nix`]
+    Nix,
     None,
 }
 
@@ -22,6 +24,7 @@ impl fmt::Display for Runner {
         match self {
             Self::Docker => write!(f, "docker"),
             Self::Podman => write!(f, "podman"),
+            Self::Nix => write!(f, "nix"),
             Self::None => write!(f, "none"),
         }
     }
@@ -34,12 +37,10 @@ impl FromStr for Runner {
         match s {
             "docker" => Ok(Self::Docker),
             "podman" => Ok(Self::Podman),
+            "nix" => Ok(Self::Nix),
             "none" => Ok(Self::None),
             _ => {
-                let all: Vec<_> = [Self::Docker, Self::Podman, Self::None]
-                    .iter()
-                    .map(ToString::to_string)
-                    .collect();
+                let all: Vec<_> = RUNNERS.iter().map(ToString::to_string).collect();
                 bail!("Runner must be one of {all:?}")
             }
         }
@@ -50,6 +51,11 @@ impl Runner {
     #[must_use]
     pub(crate) fn is_none(&self) -> bool {
         matches!(self, Self::None)
+    }
+
+    #[must_use]
+    pub(crate) fn is_nix(&self) -> bool {
+        matches!(self, Self::Nix)
     }
 
     #[must_use]
@@ -64,7 +70,8 @@ impl Runner {
             return Ok(exe);
         }
 
-        let runner = self.to_string();
+        // Its siblings (eg. nix-store) are found next to it
+        let runner = if *self == Self::Nix { "nix-build".to_owned() } else { self.to_string() };
         let exe = which::which(&runner).map_err(|e| anyhow!("No such {self} runner: {e}"))?;
         let exe = exe.try_into().map_err(|e| anyhow!("Path to {runner} is not utf-8: {e}"))?;
 
@@ -103,6 +110,7 @@ impl Runner {
             || ["BUILDKIT_", "BUILDX_", "DOCKER_", "EXPERIMENTAL_BUILDKIT_"]
                 .iter()
                 .any(|prefix| var.starts_with(prefix))
+            || nix::is_env(var)
     }
 
     /// Strip out envs that don't affect a build's outputs:
@@ -140,9 +148,11 @@ impl Runner {
 fn runner_is_what() {
     assert!(!Runner::Docker.is_none());
     assert!(!Runner::Podman.is_none());
+    assert!(!Runner::Nix.is_none());
     assert!(Runner::None.is_none());
 
     assert!(Runner::Docker.is_buildkit());
     assert!(Runner::Podman.is_buildkit());
+    assert!(!Runner::Nix.is_buildkit());
     assert!(!Runner::None.is_buildkit());
 }

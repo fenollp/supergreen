@@ -17,7 +17,7 @@ use tokio::{
         AsyncBufReadExt, AsyncRead, AsyncReadExt, AsyncWriteExt, BufReader, copy, copy_buf, sink,
     },
     join,
-    process::{ChildStderr, ChildStdin, ChildStdout},
+    process::{ChildStderr, ChildStdin},
     spawn,
     sync::oneshot::{self, Sender},
     time::{error::Elapsed, timeout},
@@ -280,6 +280,20 @@ impl Green {
 
         let mut retrier = Retrier::with_max_attempts(5);
         loop {
+            if self.runner.is_nix() {
+                let (call, built) = self.nix_build(containerfile, target, contexts, out_dir).await;
+                return match built {
+                    Err(e) => Built::failed(call, "".to_owned(), e),
+                    Ok((status, effects, result)) if !status.success() => {
+                        let (_, e) = effects.try_to_help(self);
+                        Built::new(call, "".to_owned(), effects, result, Err(e))
+                    }
+                    Ok((_, effects, result)) => {
+                        Built::new(call, "".to_owned(), effects, result, Ok(()))
+                    }
+                };
+            }
+
             let mut cmd = match self.cmd() {
                 Ok(cmd) => cmd,
                 Err(e) => return Built::from_err(e),
@@ -667,17 +681,20 @@ impl Effects {
             .env(CARGOGREEN_LOG_PATH!())
             .map(|val| format!("\nCheck logs at {val}"))
             .unwrap_or_default();
+        let runner = green.runner;
+        let infos = if runner.is_nix() {
+            "* nix-build --version\n* nix config show".to_owned()
+        } else {
+            format!("* {runner} buildx version\n* {runner} info\n* {runner} buildx ls")
+        };
         let e = anyhow!(
             "Runner failed.{logs}\n{stdout}\n{stderr}\n
 Please report an issue along with information from the following:
-* {runner} buildx version
-* {runner} info
-* {runner} buildx ls
+{infos}
 * cargo green supergreen env
 ",
             stdout = rewrite(&mut self.stdout.iter().map(String::as_str)),
             stderr = rewrite(&mut self.stderr.iter().map(String::as_str)),
-            runner = green.runner,
         );
         (false, e)
     }
@@ -701,9 +718,10 @@ async fn send_containerfile(mut stdin: ChildStdin, containerfile: Utf8PathBuf) -
 }
 
 impl Paths {
-    async fn build_stdout(
+    /// Reads the tarball the runner exported
+    pub(crate) async fn build_stdout<R: AsyncRead + Unpin>(
         &self,
-        stdout: ChildStdout,
+        stdout: R,
         target: Stage,
         out_dir: Utf8PathBuf,
     ) -> Result<(Option<i32>, Effects, Option<ResultWriter>)> {

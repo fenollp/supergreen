@@ -1,4 +1,4 @@
-Pick which executor to use: `"docker"` (default), `"podman"` or `"none"`.
+Pick which executor to use: `"docker"` (default), `"podman"`, `"nix"` or `"none"`.
 
 The [runner gets forwarded these environment variables](https://docs.docker.com/engine/reference/commandline/cli/#environment-variables):
 * `$BUILDKIT_COLORS`
@@ -42,6 +42,8 @@ Except for those picking where builds run, which then make for an error rather t
 `$BUILDKIT_HOST`, `$BUILDX_BUILDER`, `$CONTAINER_CONNECTION`, `$CONTAINER_HOST`, `$DOCKER_CONTEXT` and `$DOCKER_HOST`.
 
 With runner `none`, `rustc` and build scripts run directly on the host, and the results cache is only read: what previous runs with a runner stored gets reused, nothing new is stored.
+
+With runner `nix`, the stages BuildKit would build get built by `nix-build` (found on `$PATH`), as derivations running the same commands at the same paths, with the same official Rust toolchains: crates that don't link (libraries' `.rlib`s and `.rmeta`s) come out the same bits as with BuildKit, and so do their results. What links (binaries, proc-macros, build scripts) gets linked with Nix's C toolchain: these are Nix's own, and don't run outside of it. The above runner-specific environment variables are ignored, Nix's own (`$NIX_*`, `$XDG_*`, `$HOME`, `$USER`, `$TMPDIR`) are forwarded: Nix's settings (e.g. `$NIX_REMOTE`, `builders`, `substituters`) pick where builds run and where results get cached. Packages added with `$CARGOGREEN_ADD_APT` or `$CARGOGREEN_ADD_APK` are not installed, nor do builds have network access.
 
 *Use by setting this environment variable (no `Cargo.toml` setting):*
 ```shell

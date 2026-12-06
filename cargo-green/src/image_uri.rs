@@ -318,7 +318,7 @@ impl Green {
         if img.locked() {
             return Ok(img.to_owned());
         }
-        if self.runner.is_none() {
+        if !self.runner.is_buildkit() {
             info!("Skipping locking image (runner:{})", self.runner);
             return Ok(img.to_owned());
         }
@@ -358,7 +358,7 @@ impl Green {
         &self,
         img: &ImageUri,
     ) -> Result<Option<ImageUri>> {
-        if self.runner.is_none() {
+        if !self.runner.is_buildkit() {
             info!("Skipping inspecting image cache (runner:{})", self.runner);
             return Ok(None);
         }

@@ -55,6 +55,7 @@ mod image_uri;
 mod lockfile;
 mod logging;
 mod md;
+mod nix;
 mod on_path;
 mod progress;
 mod rechrome;

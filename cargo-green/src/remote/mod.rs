@@ -85,6 +85,8 @@ impl Vars {
                 }
                 return Ok(None);
             }
+            // Nix's own settings (eg. `$NIX_REMOTE`, `builders`) pick where builds run
+            Runner::Nix => return Ok(None),
             Runner::Docker => { /* see below */ }
         }
 
@@ -105,7 +107,7 @@ impl Vars {
         }
 
         let remote = match runner {
-            Runner::None | Runner::Podman => unreachable!(),
+            Runner::None | Runner::Podman | Runner::Nix => unreachable!(),
             Runner::Docker if !is_set(DOCKER_HOST!()) && !is_set(BUILDKIT_HOST!()) => {
                 docker_context(self)?.map(DockerContext::daemon).transpose()?.flatten()
             }

@@ -122,8 +122,8 @@ pub(crate) async fn main(
         unreachable!()
     };
 
-    if green.runner.is_none() && matches!(cmd, Supergreen::Push | Supergreen::Builder { .. }) {
-        bail!("This command needs a runner, yet {CARGOGREEN_RUNNER}={}", green.runner)
+    if !green.runner.is_buildkit() && matches!(cmd, Supergreen::Push | Supergreen::Builder { .. }) {
+        bail!("This command needs a BuildKit runner, yet {CARGOGREEN_RUNNER}={}", green.runner)
     }
 
     match cmd {
