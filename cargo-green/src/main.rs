@@ -44,6 +44,7 @@ mod cmd;
 mod coloring;
 mod containerfile;
 mod cratesio;
+mod dialect;
 mod dirs;
 mod doctor;
 mod dotd;
@@ -77,6 +78,7 @@ mod supergreen;
 mod sys;
 mod toml_var;
 mod unused;
+mod ustar;
 mod workspace;
 mod wrap;
 
