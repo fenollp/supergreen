@@ -2,7 +2,7 @@ use std::{collections::BTreeMap, fmt, ops::Deref};
 
 use serde::{Deserialize, Serialize};
 
-use crate::{all_our_envs::PREFIX, runner::Runner, wrap::pass_env};
+use crate::{all_our_envs::PREFIX, nix, runner::Runner, wrap::pass_env};
 
 /// A snapshot of the process environment, read once in `main`.
 ///
@@ -99,6 +99,7 @@ fn allowed(var: &str) -> bool {
         || only_buildrs
         || var.starts_with(PREFIX)
         || Runner::is_env(var)
+        || nix::is_env(var)
         || [
             "HOME",
             "LANG",

@@ -260,7 +260,7 @@ export CARGOGREEN_LOG_STYLE="never"
 
 ### `$CARGOGREEN_RUNNER`
 
-Pick which executor to use: `"docker"` (default), `"podman"` or `"none"`.
+Pick which executor to use: `"docker"` (default), `"podman"`, `"nix"` or `"none"`.
 
 The [runner gets forwarded these environment variables](https://docs.docker.com/engine/reference/commandline/cli/#environment-variables):
 * `$BUILDKIT_COLORS`
@@ -309,6 +309,8 @@ This includes those picking where builds run (eg. `$DOCKER_HOST` or `$BUILDX_BUI
 With runner `none`, `rustc` and build scripts run directly on the host, and the results cache is only read: what previous runs with a runner stored gets reused, nothing new is stored. Only a result made by the very recipe a runner would build with, its dependencies' recipes included, gets reused (results of other recipes are kept, until unused for long, so going back to another `cargo-green` reuses its results), and none of local code, as its edits change no names: the rest runs on the host.
 
 When a build takes over 5 seconds, a background thread looks at a few stored results: it removes bad ones, and those no build wanted for 30 days. Builds never wait on it.
+
+With runner `nix`, the stages BuildKit would build get built by `nix-build` (found on `$PATH`), as derivations running the same commands at the same paths, with the same official Rust toolchains: crates that don't link (libraries' `.rlib`s and `.rmeta`s) come out the same bits as with BuildKit, and so do their results. What links (binaries, proc-macros, build scripts) gets linked with Nix's C toolchain: these are Nix's own, and don't run outside of it. The above runner-specific environment variables are ignored, Nix's own (`$NIX_*`, `$XDG_*`, `$HOME`, `$USER`, `$TMPDIR`) are forwarded: Nix's settings (e.g. `$NIX_REMOTE`, `builders`, `substituters`) pick where builds run and where results get cached. Packages added with `$CARGOGREEN_ADD_APT` or `$CARGOGREEN_ADD_APK` are not installed, nor do builds have network access.
 
 *Use by setting this environment variable (no `Cargo.toml` setting):*
 ```shell
