@@ -11,6 +11,7 @@ use camino::Utf8Path;
 
 use self::{
     buildkit::nonce,
+    bwrap::{BWRAP_OVERLAY, bubblewrap_runs_as_root_over_layers},
     cargo_home_is_followable::{CARGO_HOME_LINK, cargo_home_is_followable},
     context_files_mtimes_are_neither_cache_keys_nor_exported::{
         CONTEXT_MTIMES, context_files_mtimes_are_neither_cache_keys_nor_exported,
@@ -48,6 +49,7 @@ use crate::{
 };
 
 mod buildkit;
+mod bwrap;
 mod cargo_home_is_followable;
 mod context_files_mtimes_are_neither_cache_keys_nor_exported;
 mod copy_reuses_its_cached_output_whatever_its_sources_mtimes;
@@ -131,9 +133,13 @@ const NOT_BITREPRO: &str = concat!("not ", CARGOGREEN_EXPERIMENT!(), "=bitrepro"
 
 const NO_BUILDER: &str = "the builder isn't ready";
 
-const NO_BUILDKIT: &str = concat!("$", CARGOGREEN_RUNNER!(), "=nix");
+const NO_BUILDKIT: &str = concat!("$", CARGOGREEN_RUNNER!(), " doesn't build with BuildKit");
+
+const NOT_BWRAP: &str = concat!("$", CARGOGREEN_RUNNER!(), " isn't bwrap");
 
 const NO_NIX: &str = "nix-build isn't found";
+
+const NO_BWRAP: &str = "bwrap isn't found";
 
 const NOT_NIX: &str = concat!("$", CARGOGREEN_RUNNER!(), " isn't nix");
 
@@ -211,7 +217,7 @@ pub(crate) async fn main(mut green: Green, startup_error: Option<Error>) -> Resu
     let builder_ready = match startup_error {
         Some(e) => Outcome::Failed(e),
         None if green.runner.is_none() => Outcome::Skipped(NO_RUNNER),
-        None if green.runner.is_nix() => Outcome::Skipped(NO_BUILDKIT),
+        None if !green.runner.is_buildkit() => Outcome::Skipped(NO_BUILDKIT),
         None => match green.inspect_builder().await {
             Err(e) => Outcome::Failed(e),
             Ok(inspected) => {
@@ -223,7 +229,7 @@ pub(crate) async fn main(mut green: Green, startup_error: Option<Error>) -> Resu
     // Checks are of BuildKit's builders
     let skip = if green.runner.is_none() {
         Some(NO_RUNNER)
-    } else if green.runner.is_nix() {
+    } else if !green.runner.is_buildkit() {
         Some(NO_BUILDKIT)
     } else {
         (runner_found.failed() || builder_ready.failed()).then_some(NO_BUILDER)
@@ -266,7 +272,7 @@ pub(crate) async fn main(mut green: Green, startup_error: Option<Error>) -> Resu
     tell!(&XDG_VAR_RUN, dir(|d| &d.var_run, Some(VAR_RUN_MODE)));
     tell!(&CRATESIO_CRATES, cratesio_sources_have_their_crates(&green.paths).into());
     tell!(&ONLY_ME_ON_PATH, on_path::check(&green.env).into());
-    let nix_not_found = runner_found.failed();
+    let runner_not_found = runner_found.failed();
     tell!(&RUNNER_FOUND, runner_found);
     tell!(&BUILDER_READY, builder_ready);
     tell!(&TAR_EXPORTER_REWRITES, unless_skipped!(tar_exporter_rewrites_produced_files_timestamps));
@@ -278,7 +284,8 @@ pub(crate) async fn main(mut green: Green, startup_error: Option<Error>) -> Resu
     tell!(&WORKDIR_LEAF, if_bitrepro!(workdir_timestamps_only_its_leaf_dir));
 
     // Checks are of Nix, as our nix runner uses it
-    let nix = if !green.runner.is_nix() { Some(NOT_NIX) } else { nix_not_found.then_some(NO_NIX) };
+    let nix =
+        if !green.runner.is_nix() { Some(NOT_NIX) } else { runner_not_found.then_some(NO_NIX) };
     macro_rules! if_nix {
         ($check:ident) => {
             match nix {
@@ -290,6 +297,19 @@ pub(crate) async fn main(mut green: Green, startup_error: Option<Error>) -> Resu
     tell!(&NIX_STORE_FOUND, if_nix!(nix_store_found));
     tell!(&NIX_SANDBOXED, if_nix!(nix_builds_are_sandboxed));
     tell!(&NIX_BWRAP, if_nix!(bubblewrap_runs_within_nix_builds));
+
+    let bwrap = if !green.runner.is_bwrap() {
+        Some(NOT_BWRAP)
+    } else {
+        runner_not_found.then_some(NO_BWRAP)
+    };
+    tell!(
+        &BWRAP_OVERLAY,
+        match bwrap {
+            Some(why) => Outcome::Skipped(why),
+            None => bubblewrap_runs_as_root_over_layers(&mut green).await.into(),
+        }
+    );
 
     for block in ways_out(&paint, &outcomes) {
         println!("{block}");

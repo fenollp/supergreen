@@ -176,7 +176,7 @@ impl Translator<'_> {
                     bail!("Unsupported stage {stage_name:?}: more than one RUN")
                 }
                 Instr::Run { network, mounts, script } => run = Some((*network, mounts, script)),
-                Instr::Other | Instr::Shell(_) => {}
+                Instr::Other | Instr::Shell(_) | Instr::Arg(..) => {}
                 _ => bail!("Unsupported instruction in {stage_name:?}"),
             }
         }

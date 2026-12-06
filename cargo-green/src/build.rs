@@ -280,8 +280,12 @@ impl Green {
 
         let mut retrier = Retrier::with_max_attempts(5);
         loop {
-            if self.runner.is_nix() {
-                let (call, built) = self.nix_build(containerfile, target, contexts, out_dir).await;
+            if !self.runner.is_buildkit() {
+                let (call, built) = if self.runner.is_nix() {
+                    self.nix_build(containerfile, target, contexts, out_dir).await
+                } else {
+                    self.bwrap_build(containerfile, target, contexts, out_dir).await
+                };
                 return match built {
                     Err(e) => Built::failed(call, "".to_owned(), e),
                     Ok((status, effects, result)) if !status.success() => {
@@ -684,6 +688,8 @@ impl Effects {
         let runner = green.runner;
         let infos = if runner.is_nix() {
             "* nix-build --version\n* nix config show".to_owned()
+        } else if runner.is_bwrap() {
+            "* bwrap --version\n* uname -a".to_owned()
         } else {
             format!("* {runner} buildx version\n* {runner} info\n* {runner} buildx ls")
         };

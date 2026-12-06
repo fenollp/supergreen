@@ -1,4 +1,4 @@
-Pick which executor to use: `"docker"` (default), `"podman"`, `"nix"` or `"none"`.
+Pick which executor to use: `"docker"` (default), `"podman"`, `"nix"`, `"bwrap"` or `"none"`.
 
 The [runner gets forwarded these environment variables](https://docs.docker.com/engine/reference/commandline/cli/#environment-variables):
 * `$BUILDKIT_COLORS`
@@ -44,6 +44,8 @@ Except for those picking where builds run, which then make for an error rather t
 With runner `none`, `rustc` and build scripts run directly on the host, and the results cache is only read: what previous runs with a runner stored gets reused, nothing new is stored.
 
 With runner `nix`, the stages BuildKit would build get built by `nix-build` (found on `$PATH`), as derivations running the same commands at the same paths, with the same official Rust toolchains: crates that don't link (libraries' `.rlib`s and `.rmeta`s) come out the same bits as with BuildKit. What links (binaries, proc-macros, build scripts) gets linked with Nix's C toolchain: these are Nix's own, and don't run outside of it. So is C code that build scripts compile (e.g. with the `cc` crate), which ends up in their crate's `.rlib`. So `nix` results get stored under names of their own (`out-<hash>.nix.tar.zst`): `nix` builds share results with each other only. The above runner-specific environment variables are ignored, Nix's own (`$NIX_*`, `$XDG_*`, `$HOME`, `$USER`, `$TMPDIR`) are forwarded: Nix's settings (e.g. `$NIX_REMOTE`, `builders`, `substituters`) pick where builds run and where results get cached. Packages added with `$CARGOGREEN_ADD_APT` or `$CARGOGREEN_ADD_APK` are not installed, nor do builds have network access. Nix needs to have its sandbox on and to allow user namespaces within it: `cargo green supergreen doctor` checks that.
+
+With runner `bwrap`, stages get built right on the host by [bubblewrap](https://github.com/containers/bubblewrap) (`bwrap`, found on `$PATH`), without a daemon: base images are pulled from their registry, then each RUN writes to a directory of its own, through an overlay mount, as root in a user namespace. Same base image, same commands, same paths: results (linked outputs included) are the same bits as with BuildKit. Stages that don't depend on your local code are kept under `$XDG_CACHE_HOME/cargo-green/bwrap`. This needs unprivileged user namespaces, overlayfs within them (Linux 5.11+), bubblewrap 0.10+, and `tar` and `git` on the host: `cargo green supergreen doctor` checks the first two.
 
 *Use by setting this environment variable (no `Cargo.toml` setting):*
 ```shell

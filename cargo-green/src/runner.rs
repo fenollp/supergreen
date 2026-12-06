@@ -6,7 +6,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::{nix, redact::Vars};
 
-pub(crate) const RUNNERS: &[Runner] = &[Runner::Docker, Runner::Podman, Runner::Nix, Runner::None];
+pub(crate) const RUNNERS: &[Runner] =
+    &[Runner::Docker, Runner::Podman, Runner::Nix, Runner::Bwrap, Runner::None];
 
 #[derive(Debug, Copy, Clone, Default, Serialize, Deserialize, Eq, PartialEq)]
 #[serde(rename_all = "kebab-case")]
@@ -16,6 +17,8 @@ pub(crate) enum Runner {
     Podman,
     /// Builds with Nix, see [`crate::nix`]
     Nix,
+    /// Builds with bubblewrap, see [`crate::bwrap`]
+    Bwrap,
     None,
 }
 
@@ -25,6 +28,7 @@ impl fmt::Display for Runner {
             Self::Docker => write!(f, "docker"),
             Self::Podman => write!(f, "podman"),
             Self::Nix => write!(f, "nix"),
+            Self::Bwrap => write!(f, "bwrap"),
             Self::None => write!(f, "none"),
         }
     }
@@ -38,6 +42,7 @@ impl FromStr for Runner {
             "docker" => Ok(Self::Docker),
             "podman" => Ok(Self::Podman),
             "nix" => Ok(Self::Nix),
+            "bwrap" => Ok(Self::Bwrap),
             "none" => Ok(Self::None),
             _ => {
                 let all: Vec<_> = RUNNERS.iter().map(ToString::to_string).collect();
@@ -56,6 +61,11 @@ impl Runner {
     #[must_use]
     pub(crate) fn is_nix(&self) -> bool {
         matches!(self, Self::Nix)
+    }
+
+    #[must_use]
+    pub(crate) fn is_bwrap(&self) -> bool {
+        matches!(self, Self::Bwrap)
     }
 
     #[must_use]

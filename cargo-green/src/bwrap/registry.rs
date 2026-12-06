@@ -1,0 +1,325 @@
+//! Pulls images from their registry (OCI distribution API), into a root filesystem.
+
+use std::{process::Stdio, time::Duration};
+
+use anyhow::{Result, anyhow, bail};
+use camino::{Utf8Path, Utf8PathBuf};
+use log::{info, warn};
+use reqwest::{Client, StatusCode, header};
+use serde::Deserialize;
+use sha2::{Digest, Sha256};
+use tokio::{io::AsyncWriteExt, process::Command};
+use url::Url;
+
+use super::{locked, rm_rf};
+use crate::{ext::hex, image_uri::ImageUri};
+
+const ACCEPT: &str = "application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.v2+json";
+
+/// An image's files, all its layers applied, and its config's `Env`
+pub(super) struct Image {
+    pub(super) rootfs: Utf8PathBuf,
+    pub(super) env: Vec<(String, String)>,
+}
+
+#[derive(Deserialize)]
+struct Manifest {
+    #[serde(default)]
+    manifests: Vec<Platformed>,
+    config: Option<Descriptor>,
+    #[serde(default)]
+    layers: Vec<Descriptor>,
+}
+
+#[derive(Deserialize)]
+struct Platformed {
+    digest: String,
+    platform: Option<Platform>,
+}
+
+#[derive(Deserialize)]
+struct Platform {
+    architecture: String,
+    os: String,
+}
+
+#[derive(Deserialize)]
+struct Descriptor {
+    digest: String,
+}
+
+#[derive(Deserialize)]
+struct Config {
+    config: Option<ConfigConfig>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "PascalCase")]
+struct ConfigConfig {
+    #[serde(default)]
+    env: Vec<String>,
+}
+
+/// `host/path:tag@digest` -> (`host/path`, `tag`)
+#[must_use]
+fn path_and_tag(image: &str) -> (&str, &str) {
+    let image = image.split_once('@').map_or(image, |(named, _)| named);
+    match image.rsplit_once(':') {
+        Some((path, tag)) if !tag.contains('/') => (path, tag),
+        _ => (image, "latest"),
+    }
+}
+
+/// The architecture images name the host's
+#[must_use]
+fn goarch() -> &'static str {
+    match std::env::consts::ARCH {
+        "x86_64" => "amd64",
+        "aarch64" => "arm64",
+        "powerpc64" => "ppc64le",
+        arch => arch,
+    }
+}
+
+struct Registry {
+    client: Client,
+    /// Where the API is
+    base: String,
+    repo: String,
+    token: Option<String>,
+}
+
+impl Registry {
+    fn new(img: &ImageUri) -> Result<Self> {
+        let host = img.host();
+        let (path, _) = path_and_tag(img.noscheme());
+        let repo = path.strip_prefix(&format!("{host}/")).unwrap_or(path).to_owned();
+        let api = if host == "docker.io" { "registry-1.docker.io" } else { host };
+        let scheme =
+            if api.starts_with("localhost") || api.starts_with("127.") { "http" } else { "https" };
+        let client = Client::builder()
+            .connect_timeout(Duration::from_secs(10))
+            .build()
+            .map_err(|e| anyhow!("Cannot create HTTP(s) client: {e}"))?;
+        Ok(Self { client, base: format!("{scheme}://{api}/v2/{repo}"), repo, token: None })
+    }
+
+    async fn get(&mut self, path: &str, accept: &str) -> Result<reqwest::Response> {
+        let url = format!("{}/{path}", self.base);
+        for _ in 0..2 {
+            let mut req = self.client.get(&url).header(header::ACCEPT, accept);
+            if let Some(token) = &self.token {
+                req = req.bearer_auth(token);
+            }
+            let rep = req.send().await.map_err(|e| anyhow!("Failed GETing {url}: {e}"))?;
+            if rep.status() == StatusCode::UNAUTHORIZED && self.token.is_none() {
+                self.token = Some(self.authenticate(&rep).await?);
+                continue;
+            }
+            if !rep.status().is_success() {
+                bail!("Failed GETing {url}: {}", rep.status())
+            }
+            return Ok(rep);
+        }
+        bail!("Unauthorized to GET {url}")
+    }
+
+    /// Anonymous pull token, from what `WWW-Authenticate: Bearer realm=..,service=..` says
+    async fn authenticate(&self, rep: &reqwest::Response) -> Result<String> {
+        let Some(challenge) = rep.headers().get(header::WWW_AUTHENTICATE) else {
+            bail!("{} asks for authentication, without saying how", self.base)
+        };
+        let challenge = challenge.to_str().unwrap_or_default();
+        let Some(params) = challenge.strip_prefix("Bearer ") else {
+            bail!("Unsupported authentication {challenge:?} for {}", self.base)
+        };
+        let param = |name: &str| {
+            params.split(',').find_map(|kv| {
+                let (k, v) = kv.trim().split_once('=')?;
+                (k == name).then(|| v.trim_matches('"').to_owned())
+            })
+        };
+        let Some(realm) = param("realm") else { bail!("No realm in {challenge:?}") };
+        let mut query = vec![("scope", format!("repository:{}:pull", self.repo))];
+        if let Some(service) = param("service") {
+            query.push(("service", service));
+        }
+
+        #[derive(Deserialize)]
+        struct Token {
+            token: Option<String>,
+            access_token: Option<String>,
+        }
+        let url = Url::parse_with_params(&realm, &query)
+            .map_err(|e| anyhow!("Bad realm {realm:?}: {e}"))?;
+        let rep = self.client.get(url).send().await;
+        let rep = rep.map_err(|e| anyhow!("Failed GETing a token from {realm}: {e}"))?;
+        let Token { token, access_token } = serde_json::from_slice(
+            &rep.bytes().await.map_err(|e| anyhow!("Failed GETing a token: {e}"))?,
+        )
+        .map_err(|e| anyhow!("Bad token from {realm}: {e}"))?;
+        token.or(access_token).ok_or_else(|| anyhow!("No token from {realm}"))
+    }
+
+    /// A manifest's bytes, checked against `digest` when given
+    async fn manifest(&mut self, reference: &str) -> Result<(String, Vec<u8>)> {
+        let rep = self.get(&format!("manifests/{reference}"), ACCEPT).await?;
+        let bytes = rep.bytes().await.map_err(|e| anyhow!("Failed reading manifest: {e}"))?;
+        let digest = format!("sha256:{}", hex(&Sha256::digest(&bytes)));
+        if reference.starts_with("sha256:") && reference != digest {
+            bail!("Manifest {reference} of {} came as {digest}", self.repo)
+        }
+        Ok((digest, bytes.to_vec()))
+    }
+
+    /// Downloads a blob into `dst`, checking its digest
+    async fn blob(&mut self, digest: &str, dst: &Utf8Path) -> Result<()> {
+        let Some(hexed) = digest.strip_prefix("sha256:") else {
+            bail!("Unsupported digest {digest:?}")
+        };
+        let mut rep = self.get(&format!("blobs/{digest}"), "*/*").await?;
+        let tmp = dst.with_extension(format!("tmp-{}", std::process::id()));
+        let mut f = tokio::fs::File::create(&tmp)
+            .await
+            .map_err(|e| anyhow!("Failed creating {tmp}: {e}"))?;
+        let mut hasher = Sha256::new();
+        while let Some(chunk) =
+            rep.chunk().await.map_err(|e| anyhow!("Failed GETing {digest}: {e}"))?
+        {
+            hasher.update(&chunk);
+            f.write_all(&chunk).await.map_err(|e| anyhow!("Failed writing {tmp}: {e}"))?;
+        }
+        f.flush().await?;
+        drop(f);
+        let got = hex(&hasher.finalize());
+        if got != hexed {
+            let _ = std::fs::remove_file(&tmp);
+            bail!("Blob {digest} of {} came as sha256:{got}", self.repo)
+        }
+        std::fs::rename(&tmp, dst).map_err(|e| anyhow!("Failed renaming {tmp}: {e}"))
+    }
+}
+
+/// Pulls `image` (e.g. `docker.io/library/debian:trixie-slim@sha256:..`), once, under `cache`.
+pub(super) async fn pull(cache: &Utf8Path, image: &str) -> Result<Image> {
+    let img = ImageUri::try_new(format!("docker-image://{image}"))
+        .map_err(|e| anyhow!("Unsupported image {image:?}: {e}"))?;
+    let mut registry = Registry::new(&img)?;
+
+    let reference = if img.locked() {
+        img.digest().to_owned()
+    } else {
+        warn!("Pulling {image} by tag: it isn't locked to a digest");
+        path_and_tag(img.noscheme()).1.to_owned()
+    };
+    let (digest, mut bytes) = registry.manifest(&reference).await?;
+    let dir = cache.join("images").join(digest.replace(':', "-"));
+    let config_path = dir.join("config.json");
+
+    let _lock = locked(&dir.with_extension("lock")).await?;
+    if !std::fs::exists(&config_path)? {
+        info!("pulling {image} into {dir}");
+        let mut manifest: Manifest =
+            serde_json::from_slice(&bytes).map_err(|e| anyhow!("Bad manifest of {image}: {e}"))?;
+        if !manifest.manifests.is_empty() {
+            let Some(Platformed { digest, .. }) = manifest.manifests.iter().find(|m| {
+                m.platform.as_ref().is_some_and(|p| p.os == "linux" && p.architecture == goarch())
+            }) else {
+                bail!("No linux/{} image in {image}", goarch())
+            };
+            (_, bytes) = registry.manifest(&digest.clone()).await?;
+            manifest = serde_json::from_slice(&bytes)
+                .map_err(|e| anyhow!("Bad manifest {digest} of {image}: {e}"))?;
+        }
+        let Some(config) = manifest.config else { bail!("No config in manifest of {image}") };
+
+        let blobs = cache.join("blobs");
+        std::fs::create_dir_all(&blobs).map_err(|e| anyhow!("Failed `mkdir -p {blobs}`: {e}"))?;
+        let rootfs = dir.join("rootfs");
+        rm_rf(&dir).await?;
+        std::fs::create_dir_all(&rootfs).map_err(|e| anyhow!("Failed `mkdir -p {rootfs}`: {e}"))?;
+        for Descriptor { digest } in &manifest.layers {
+            let blob = blobs.join(digest.replace(':', "-"));
+            if !std::fs::exists(&blob)? {
+                registry.blob(digest, &blob).await?;
+            }
+            apply_layer(&blob, &rootfs).await?;
+        }
+        let config_blob = blobs.join(config.digest.replace(':', "-"));
+        if !std::fs::exists(&config_blob)? {
+            registry.blob(&config.digest, &config_blob).await?;
+        }
+        std::fs::copy(&config_blob, &config_path)
+            .map_err(|e| anyhow!("Failed copying {config_blob}: {e}"))?;
+    }
+
+    let config =
+        std::fs::read(&config_path).map_err(|e| anyhow!("Failed reading {config_path}: {e}"))?;
+    let Config { config } =
+        serde_json::from_slice(&config).map_err(|e| anyhow!("Bad config of {image}: {e}"))?;
+    let env = config
+        .map(|c| c.env)
+        .unwrap_or_default()
+        .into_iter()
+        .filter_map(|kv| kv.split_once('=').map(|(k, v)| (k.to_owned(), v.to_owned())))
+        .collect();
+    Ok(Image { rootfs: dir.join("rootfs"), env })
+}
+
+/// Applies a layer (a possibly compressed tarball) onto `rootfs`: first what its whiteouts
+/// remove of lower layers, then its files.
+async fn apply_layer(blob: &Utf8Path, rootfs: &Utf8Path) -> Result<()> {
+    let out = Command::new("tar")
+        .arg("-tf")
+        .arg(blob)
+        .stdin(Stdio::null())
+        .kill_on_drop(true)
+        .output()
+        .await
+        .map_err(|e| anyhow!("Failed listing {blob}: {e}"))?;
+    if !out.status.success() {
+        bail!("Failed listing {blob}: {}", String::from_utf8_lossy(&out.stderr))
+    }
+    for path in String::from_utf8_lossy(&out.stdout).lines() {
+        let path = path.trim_start_matches("./");
+        let (dir, name) = path.rsplit_once('/').unwrap_or(("", path));
+        if name == ".wh..wh..opq" {
+            let dir = rootfs.join(dir);
+            if let Ok(entries) = std::fs::read_dir(&dir) {
+                for entry in entries.flatten() {
+                    rm_rf(&Utf8PathBuf::try_from(entry.path())?).await?;
+                }
+            }
+        } else if let Some(hidden) = name.strip_prefix(".wh.") {
+            rm_rf(&rootfs.join(dir).join(hidden)).await?;
+        }
+    }
+
+    // As an unprivileged user: owners aren't kept, devices can't be created
+    let out = Command::new("tar")
+        .arg("-xf")
+        .arg(blob)
+        .arg("-C")
+        .arg(rootfs)
+        .args(["--no-same-owner", "--preserve-permissions", "--delay-directory-restore"])
+        .args(["--exclude=.wh.*", "--exclude=./dev/*", "--exclude=dev/*"])
+        .stdin(Stdio::null())
+        .kill_on_drop(true)
+        .output()
+        .await
+        .map_err(|e| anyhow!("Failed extracting {blob}: {e}"))?;
+    if !out.status.success() {
+        bail!("Failed extracting {blob}: {}", String::from_utf8_lossy(&out.stderr))
+    }
+    Ok(())
+}
+
+#[test]
+fn paths_and_tags() {
+    assert_eq!(
+        path_and_tag("docker.io/library/debian:trixie-slim@sha256:ab"),
+        ("docker.io/library/debian", "trixie-slim")
+    );
+    assert_eq!(path_and_tag("localhost:5000/a/b@sha256:ab"), ("localhost:5000/a/b", "latest"));
+    assert_eq!(path_and_tag("localhost:5000/a/b:t"), ("localhost:5000/a/b", "t"));
+}

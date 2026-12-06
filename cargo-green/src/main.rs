@@ -33,6 +33,7 @@ mod base_image;
 mod build;
 mod builder;
 mod buildkitd;
+mod bwrap;
 mod cache;
 mod cargo_arguments;
 mod cargo_green;

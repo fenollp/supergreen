@@ -19,10 +19,24 @@ pub(crate) struct Mount {
 pub(crate) enum Instr {
     Env(Vec<(String, String)>),
     Shell(Vec<String>),
+    /// A name and its default value
+    Arg(String, Option<String>),
     Workdir(String),
-    Run { network: bool, mounts: Vec<Mount>, script: String },
-    Add { flags: Vec<String>, src: String, dst: String },
-    Copy { flags: Vec<String>, srcs: Vec<String>, dst: String },
+    Run {
+        network: bool,
+        mounts: Vec<Mount>,
+        script: String,
+    },
+    Add {
+        flags: Vec<String>,
+        src: String,
+        dst: String,
+    },
+    Copy {
+        flags: Vec<String>,
+        srcs: Vec<String>,
+        dst: String,
+    },
     Other,
 }
 
@@ -101,6 +115,16 @@ pub(crate) fn parse(containerfile: &str) -> Result<HashMap<String, ParsedStage>>
                 let shell = serde_json::from_str(json)
                     .map_err(|e| anyhow!("Unsupported SHELL {json:?}: {e}"))?;
                 Instr::Shell(shell)
+            }
+            "ARG" => {
+                let [arg] = args()
+                    .collect::<Vec<_>>()
+                    .try_into()
+                    .map_err(|_| anyhow!("Unsupported {logical:?}"))?;
+                match arg.split_once('=') {
+                    Some((name, default)) => Instr::Arg(name.to_owned(), Some(default.to_owned())),
+                    None => Instr::Arg(arg, None),
+                }
             }
             "WORKDIR" => Instr::Workdir(args().collect::<Vec<_>>().join(" ")),
             "RUN" => {
