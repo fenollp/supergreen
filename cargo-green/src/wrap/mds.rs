@@ -1,7 +1,7 @@
 use std::{collections::HashSet, time::Instant};
 
 use anyhow::{Result, anyhow, bail};
-use camino::Utf8Path;
+use camino::{Utf8Path, Utf8PathBuf};
 use log::{debug, info, warn};
 
 use crate::{
@@ -137,11 +137,13 @@ impl Md {
     ) {
         let mut block = format!("FROM scratch AS {stage}\n");
         let out_dir = paths.rewrite_target_dir(out_dir);
-        let base = out_dir.file_name().expect("PROOF: out_dir has a file name");
+        let stored = in_result(&out_dir);
+        let from = out_dir.as_str().strip_suffix(stored.as_str());
+        let from = from.expect("PROOF: a suffix of out_dir").trim_end_matches('/');
         let up = out_dir.parent().expect("PROOF: out_dir has parents");
         // --parents keeps paths after the ./ pivot
         block.push_str(&format!(
-            "COPY --link --parents --from={prev} {up}/./{base} {up}/./[_12] /\n"
+            "COPY --link --parents --from={prev} {from}/./{stored} {up}/./[_12] /\n"
         ));
         self.push_block(stage, &block);
     }
@@ -222,8 +224,7 @@ impl Md {
             }
         }
 
-        let base = green.paths.rewrite_target_dir(out_dir);
-        let base = base.file_name().expect("PROOF: out_dir has a file name");
+        let base = in_result(&green.paths.rewrite_target_dir(out_dir));
         let final_stage = format!(
             "FROM scratch\n{}\n",
             self.writes
@@ -256,6 +257,32 @@ fn previous_reran(green: &Green, e: &anyhow::Error) -> Result<()> {
     }
     warn!("{e}");
     bail!("{e}\n{}", Md::unkempt(green.paths.target_dir()))
+}
+
+/// Where, within a result, is found what got written to `out_dir`.
+///
+/// Build scripts' `OUT_DIR`s are all named `out`: their package's dir (`<name>-<hash>`) comes along,
+/// so that no two results hold files of the same name. Which is what lets them be stacked into one
+/// image.
+#[must_use]
+pub(crate) fn in_result(out_dir: &Utf8Path) -> Utf8PathBuf {
+    let name = out_dir.file_name().expect("PROOF: out_dir has a file name");
+    match out_dir.parent().and_then(Utf8Path::file_name) {
+        Some(parent) if name == "out" => Utf8Path::new(parent).join(name),
+        _ => name.into(),
+    }
+}
+
+#[cfg(test)]
+mod pivot_table {
+    use super::in_result;
+
+    #[test_case::test_case("/target/debug/deps", "deps")]
+    #[test_case::test_case("/target/debug/build/x-1111111111111111", "x-1111111111111111")]
+    #[test_case::test_case("/target/debug/build/x-1111111111111111/out", "x-1111111111111111/out")]
+    fn where_results_hold_what_was_written(out_dir: &str, stored: &str) {
+        assert_eq!(in_result(out_dir.into()), stored);
+    }
 }
 
 /// What a RUN wrote lands in its layer with the time it was written at.

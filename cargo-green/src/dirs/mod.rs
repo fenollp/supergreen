@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     PKG,
+    md::STAMP,
     redact::Vars,
     sys::{VAR_RUN_MODE, fs},
     wrap::pass_env,
@@ -107,7 +108,8 @@ pub(crate) fn our_dirs() -> Result<Option<Dirs>> {
     let app_cache_dir = xdg.cache_dir().to_owned();
     let app_cache_dir: Utf8PathBuf = app_cache_dir.try_into().map_err(errf("cache"))?;
 
-    let results = app_cache_dir.join("results");
+    // Results of incompatible versions aren't to be reused: their entries are named differently
+    let results = app_cache_dir.join("results").join(STAMP.to_string());
     let stats = app_cache_dir.join("stats");
     let buildkit = app_cache_dir.join("buildkit");
     let var_run = match xdg.runtime_dir() {

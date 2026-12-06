@@ -141,13 +141,13 @@ export \
   1>/target/release/build/libc-04a03301ee2772a2/1 2>/target/release/build/libc-04a03301ee2772a2/2 || echo $? >/target/release/build/libc-04a03301ee2772a2/_
 EOR
 FROM scratch AS out-04a03301ee2772a2
-COPY --link --parents --from=run-z-libc-0.2.172-04a03301ee2772a2 /target/release/build/libc-04a03301ee2772a2/./out /target/release/build/libc-04a03301ee2772a2/./[_12] /
+COPY --link --parents --from=run-z-libc-0.2.172-04a03301ee2772a2 /target/release/build/./libc-04a03301ee2772a2/out /target/release/build/libc-04a03301ee2772a2/./[_12] /
 
 FROM rust-d2a2ec2233ecff25 AS dep-n-libc-0.2.172-392aeff92c0e8f19
 WORKDIR /target/release/deps
 RUN --network=none \
   --mount=from=cratesio-libc-0.2.172,source=/libc-0.2.172,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/libc-0.2.172 \
-  --mount=from=out-04a03301ee2772a2,source=/out,dst=/target/release/build/libc-04a03301ee2772a2/out \
+  --mount=from=out-04a03301ee2772a2,source=/libc-04a03301ee2772a2/out,dst=/target/release/build/libc-04a03301ee2772a2/out \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=libc \
@@ -276,7 +276,7 @@ export \
   1>/target/release/build/edit-a06d142e94137963/1 2>/target/release/build/edit-a06d142e94137963/2 || echo $? >/target/release/build/edit-a06d142e94137963/_
 EOR
 FROM scratch AS out-a06d142e94137963
-COPY --link --parents --from=run-z-edit-1.2.1-a06d142e94137963 /target/release/build/edit-a06d142e94137963/./out /target/release/build/edit-a06d142e94137963/./[_12] /
+COPY --link --parents --from=run-z-edit-1.2.1-a06d142e94137963 /target/release/build/./edit-a06d142e94137963/out /target/release/build/edit-a06d142e94137963/./[_12] /
 
 FROM rust-d2a2ec2233ecff25 AS dep-n-edit-1.2.1-fc61facc60a1f0c5
 WORKDIR /target/release/deps
@@ -284,7 +284,7 @@ WORKDIR $CARGO_HOME/git/checkouts/edit-d235d8189188b09c/91a9a5f
 RUN --network=none \
   --mount=from=checkout-edit-d235d8189188b09c-91a9a5f808af7711810b0d0f9df23c42884263e2,dst=$CARGO_HOME/git/checkouts/edit-d235d8189188b09c/91a9a5f \
   --mount=from=out-392aeff92c0e8f19,dst=/target/release/deps/liblibc-392aeff92c0e8f19.rmeta,source=/deps/liblibc-392aeff92c0e8f19.rmeta \
-  --mount=from=out-a06d142e94137963,source=/out,dst=/target/release/build/edit-a06d142e94137963/out \
+  --mount=from=out-a06d142e94137963,source=/edit-a06d142e94137963/out,dst=/target/release/build/edit-a06d142e94137963/out \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=edit \
@@ -320,7 +320,7 @@ RUN --network=none \
   --mount=from=checkout-edit-d235d8189188b09c-91a9a5f808af7711810b0d0f9df23c42884263e2,dst=$CARGO_HOME/git/checkouts/edit-d235d8189188b09c/91a9a5f \
   --mount=from=out-fc61facc60a1f0c5,dst=/target/release/deps/libedit-fc61facc60a1f0c5.rlib,source=/deps/libedit-fc61facc60a1f0c5.rlib \
   --mount=from=out-392aeff92c0e8f19,dst=/target/release/deps/liblibc-392aeff92c0e8f19.rlib,source=/deps/liblibc-392aeff92c0e8f19.rlib \
-  --mount=from=out-a06d142e94137963,source=/out,dst=/target/release/build/edit-a06d142e94137963/out \
+  --mount=from=out-a06d142e94137963,source=/edit-a06d142e94137963/out,dst=/target/release/build/edit-a06d142e94137963/out \
   <<'EOR'
 export \
   CARGO_BIN_NAME=edit \

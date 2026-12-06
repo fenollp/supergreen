@@ -18,7 +18,7 @@ export CARGOGREEN_LOG_PATH=/tmp/cargo-green--hack-caching--$install_package.log
 export CARGO_TARGET_DIR=/tmp/cargo-green--hack-caching--target-dir
 XDG_CACHE_HOME=$(mktemp -d) # Where cargo-green keeps results: fresh, and only ours
 export XDG_CACHE_HOME
-results=$XDG_CACHE_HOME/cargo-green/results
+results=$XDG_CACHE_HOME/cargo-green/results/3
 mkdir -p $results $CARGO_TARGET_DIR
 rm -rf $CARGO_TARGET_DIR/* $CARGOGREEN_LOG_PATH* >/dev/null
 

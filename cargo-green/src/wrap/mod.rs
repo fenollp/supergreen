@@ -16,6 +16,7 @@ pub(crate) mod tree;
 mod build_script;
 mod envs;
 mod mds;
+pub(crate) use mds::in_result;
 mod rustc;
 
 pub(crate) use build_script::exec_build_script;

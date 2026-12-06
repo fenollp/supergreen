@@ -195,13 +195,13 @@ export \
   1>/target/release/build/crossbeam-utils-a696fbe5bcf194cc/1 2>/target/release/build/crossbeam-utils-a696fbe5bcf194cc/2 || echo $? >/target/release/build/crossbeam-utils-a696fbe5bcf194cc/_
 EOR
 FROM scratch AS out-a696fbe5bcf194cc
-COPY --link --parents --from=run-z-crossbeam-utils-0.8.21-a696fbe5bcf194cc /target/release/build/crossbeam-utils-a696fbe5bcf194cc/./out /target/release/build/crossbeam-utils-a696fbe5bcf194cc/./[_12] /
+COPY --link --parents --from=run-z-crossbeam-utils-0.8.21-a696fbe5bcf194cc /target/release/build/./crossbeam-utils-a696fbe5bcf194cc/out /target/release/build/crossbeam-utils-a696fbe5bcf194cc/./[_12] /
 
 FROM rust-345c745e34965aeb AS dep-n-crossbeam-utils-0.8.21-56dc8309fe33a6a6
 WORKDIR /target/release/deps
 RUN --network=none \
   --mount=from=cratesio-crossbeam-utils-0.8.21,source=/crossbeam-utils-0.8.21,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/crossbeam-utils-0.8.21 \
-  --mount=from=out-a696fbe5bcf194cc,source=/out,dst=/target/release/build/crossbeam-utils-a696fbe5bcf194cc/out \
+  --mount=from=out-a696fbe5bcf194cc,source=/crossbeam-utils-a696fbe5bcf194cc/out,dst=/target/release/build/crossbeam-utils-a696fbe5bcf194cc/out \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=crossbeam_utils \
@@ -660,7 +660,7 @@ export \
   1>/target/release/build/rayon-core-b35784449b72893e/1 2>/target/release/build/rayon-core-b35784449b72893e/2 || echo $? >/target/release/build/rayon-core-b35784449b72893e/_
 EOR
 FROM scratch AS out-b35784449b72893e
-COPY --link --parents --from=run-z-rayon-core-1.12.1-b35784449b72893e /target/release/build/rayon-core-b35784449b72893e/./out /target/release/build/rayon-core-b35784449b72893e/./[_12] /
+COPY --link --parents --from=run-z-rayon-core-1.12.1-b35784449b72893e /target/release/build/./rayon-core-b35784449b72893e/out /target/release/build/rayon-core-b35784449b72893e/./[_12] /
 
 FROM rust-345c745e34965aeb AS dep-n-rayon-core-1.12.1-27dc44dbca9fa02e
 WORKDIR /target/release/deps
@@ -669,7 +669,7 @@ RUN --network=none \
   --mount=from=out-90b78d94c98600f2,dst=/target/release/deps/libcrossbeam_deque-90b78d94c98600f2.rmeta,source=/deps/libcrossbeam_deque-90b78d94c98600f2.rmeta \
   --mount=from=out-839ab6772226bc63,dst=/target/release/deps/libcrossbeam_epoch-839ab6772226bc63.rmeta,source=/deps/libcrossbeam_epoch-839ab6772226bc63.rmeta \
   --mount=from=out-56dc8309fe33a6a6,dst=/target/release/deps/libcrossbeam_utils-56dc8309fe33a6a6.rmeta,source=/deps/libcrossbeam_utils-56dc8309fe33a6a6.rmeta \
-  --mount=from=out-b35784449b72893e,source=/out,dst=/target/release/build/rayon-core-b35784449b72893e/out \
+  --mount=from=out-b35784449b72893e,source=/rayon-core-b35784449b72893e/out,dst=/target/release/build/rayon-core-b35784449b72893e/out \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=rayon_core \
@@ -886,13 +886,13 @@ export \
   1>/target/release/build/libc-4ec0e20b6b79669b/1 2>/target/release/build/libc-4ec0e20b6b79669b/2 || echo $? >/target/release/build/libc-4ec0e20b6b79669b/_
 EOR
 FROM scratch AS out-4ec0e20b6b79669b
-COPY --link --parents --from=run-z-libc-0.2.174-4ec0e20b6b79669b /target/release/build/libc-4ec0e20b6b79669b/./out /target/release/build/libc-4ec0e20b6b79669b/./[_12] /
+COPY --link --parents --from=run-z-libc-0.2.174-4ec0e20b6b79669b /target/release/build/./libc-4ec0e20b6b79669b/out /target/release/build/libc-4ec0e20b6b79669b/./[_12] /
 
 FROM rust-345c745e34965aeb AS dep-n-libc-0.2.174-c479d7f6719c82be
 WORKDIR /target/release/deps
 RUN --network=none \
   --mount=from=cratesio-libc-0.2.174,source=/libc-0.2.174,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/libc-0.2.174 \
-  --mount=from=out-4ec0e20b6b79669b,source=/out,dst=/target/release/build/libc-4ec0e20b6b79669b/out \
+  --mount=from=out-4ec0e20b6b79669b,source=/libc-4ec0e20b6b79669b/out,dst=/target/release/build/libc-4ec0e20b6b79669b/out \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=libc \
@@ -1585,14 +1585,14 @@ export \
   1>/target/release/build/crc32fast-8ed02ba08fd7479d/1 2>/target/release/build/crc32fast-8ed02ba08fd7479d/2 || echo $? >/target/release/build/crc32fast-8ed02ba08fd7479d/_
 EOR
 FROM scratch AS out-8ed02ba08fd7479d
-COPY --link --parents --from=run-z-crc32fast-1.5.0-8ed02ba08fd7479d /target/release/build/crc32fast-8ed02ba08fd7479d/./out /target/release/build/crc32fast-8ed02ba08fd7479d/./[_12] /
+COPY --link --parents --from=run-z-crc32fast-1.5.0-8ed02ba08fd7479d /target/release/build/./crc32fast-8ed02ba08fd7479d/out /target/release/build/crc32fast-8ed02ba08fd7479d/./[_12] /
 
 FROM rust-345c745e34965aeb AS dep-n-crc32fast-1.5.0-d8a1586948b0f16b
 WORKDIR /target/release/deps
 RUN --network=none \
   --mount=from=cratesio-crc32fast-1.5.0,source=/crc32fast-1.5.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/crc32fast-1.5.0 \
   --mount=from=out-c9e929e98a8228c6,dst=/target/release/deps/libcfg_if-c9e929e98a8228c6.rmeta,source=/deps/libcfg_if-c9e929e98a8228c6.rmeta \
-  --mount=from=out-8ed02ba08fd7479d,source=/out,dst=/target/release/build/crc32fast-8ed02ba08fd7479d/out \
+  --mount=from=out-8ed02ba08fd7479d,source=/crc32fast-8ed02ba08fd7479d/out,dst=/target/release/build/crc32fast-8ed02ba08fd7479d/out \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=crc32fast \
@@ -1894,13 +1894,13 @@ export \
   1>/target/release/build/num-traits-8f063d500ef5a103/1 2>/target/release/build/num-traits-8f063d500ef5a103/2 || echo $? >/target/release/build/num-traits-8f063d500ef5a103/_
 EOR
 FROM scratch AS out-8f063d500ef5a103
-COPY --link --parents --from=run-z-num-traits-0.2.19-8f063d500ef5a103 /target/release/build/num-traits-8f063d500ef5a103/./out /target/release/build/num-traits-8f063d500ef5a103/./[_12] /
+COPY --link --parents --from=run-z-num-traits-0.2.19-8f063d500ef5a103 /target/release/build/./num-traits-8f063d500ef5a103/out /target/release/build/num-traits-8f063d500ef5a103/./[_12] /
 
 FROM rust-345c745e34965aeb AS dep-n-num-traits-0.2.19-c3d4e43a145962c1
 WORKDIR /target/release/deps
 RUN --network=none \
   --mount=from=cratesio-num-traits-0.2.19,source=/num-traits-0.2.19,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/num-traits-0.2.19 \
-  --mount=from=out-8f063d500ef5a103,source=/out,dst=/target/release/build/num-traits-8f063d500ef5a103/out \
+  --mount=from=out-8f063d500ef5a103,source=/num-traits-8f063d500ef5a103/out,dst=/target/release/build/num-traits-8f063d500ef5a103/out \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=num_traits \

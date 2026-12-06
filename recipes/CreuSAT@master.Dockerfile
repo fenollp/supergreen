@@ -161,14 +161,14 @@ export \
   1>/target/release/build/proc-macro2-5137d34738d13fb4/1 2>/target/release/build/proc-macro2-5137d34738d13fb4/2 || echo $? >/target/release/build/proc-macro2-5137d34738d13fb4/_
 EOR
 FROM scratch AS out-5137d34738d13fb4
-COPY --link --parents --from=run-z-proc-macro2-1.0.79-5137d34738d13fb4 /target/release/build/proc-macro2-5137d34738d13fb4/./out /target/release/build/proc-macro2-5137d34738d13fb4/./[_12] /
+COPY --link --parents --from=run-z-proc-macro2-1.0.79-5137d34738d13fb4 /target/release/build/./proc-macro2-5137d34738d13fb4/out /target/release/build/proc-macro2-5137d34738d13fb4/./[_12] /
 
 FROM rust-345c745e34965aeb AS dep-n-proc-macro2-1.0.79-bbbcf01754686714
 WORKDIR /target/release/deps
 RUN --network=none \
   --mount=from=cratesio-proc-macro2-1.0.79,source=/proc-macro2-1.0.79,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/proc-macro2-1.0.79 \
   --mount=from=out-6ecae1944df3b80f,dst=/target/release/deps/libunicode_ident-6ecae1944df3b80f.rmeta,source=/deps/libunicode_ident-6ecae1944df3b80f.rmeta \
-  --mount=from=out-5137d34738d13fb4,source=/out,dst=/target/release/build/proc-macro2-5137d34738d13fb4/out \
+  --mount=from=out-5137d34738d13fb4,source=/proc-macro2-5137d34738d13fb4/out,dst=/target/release/build/proc-macro2-5137d34738d13fb4/out \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=proc_macro2 \
@@ -205,7 +205,7 @@ RUN --network=none \
   --mount=from=cratesio-quote-1.0.36,source=/quote-1.0.36,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/quote-1.0.36 \
   --mount=from=out-bbbcf01754686714,dst=/target/release/deps/libproc_macro2-bbbcf01754686714.rmeta,source=/deps/libproc_macro2-bbbcf01754686714.rmeta \
   --mount=from=out-6ecae1944df3b80f,dst=/target/release/deps/libunicode_ident-6ecae1944df3b80f.rmeta,source=/deps/libunicode_ident-6ecae1944df3b80f.rmeta \
-  --mount=from=out-5137d34738d13fb4,source=/out,dst=/target/release/build/proc-macro2-5137d34738d13fb4/out \
+  --mount=from=out-5137d34738d13fb4,source=/proc-macro2-5137d34738d13fb4/out,dst=/target/release/build/proc-macro2-5137d34738d13fb4/out \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=quote \
@@ -242,7 +242,7 @@ RUN --network=none \
   --mount=from=out-bbbcf01754686714,dst=/target/release/deps/libproc_macro2-bbbcf01754686714.rmeta,source=/deps/libproc_macro2-bbbcf01754686714.rmeta \
   --mount=from=out-bd6e0c606776fc14,dst=/target/release/deps/libquote-bd6e0c606776fc14.rmeta,source=/deps/libquote-bd6e0c606776fc14.rmeta \
   --mount=from=out-6ecae1944df3b80f,dst=/target/release/deps/libunicode_ident-6ecae1944df3b80f.rmeta,source=/deps/libunicode_ident-6ecae1944df3b80f.rmeta \
-  --mount=from=out-5137d34738d13fb4,source=/out,dst=/target/release/build/proc-macro2-5137d34738d13fb4/out \
+  --mount=from=out-5137d34738d13fb4,source=/proc-macro2-5137d34738d13fb4/out,dst=/target/release/build/proc-macro2-5137d34738d13fb4/out \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=syn \
@@ -424,13 +424,13 @@ export \
   1>/target/release/build/libc-5b497458d615fae8/1 2>/target/release/build/libc-5b497458d615fae8/2 || echo $? >/target/release/build/libc-5b497458d615fae8/_
 EOR
 FROM scratch AS out-5b497458d615fae8
-COPY --link --parents --from=run-z-libc-0.2.153-5b497458d615fae8 /target/release/build/libc-5b497458d615fae8/./out /target/release/build/libc-5b497458d615fae8/./[_12] /
+COPY --link --parents --from=run-z-libc-0.2.153-5b497458d615fae8 /target/release/build/./libc-5b497458d615fae8/out /target/release/build/libc-5b497458d615fae8/./[_12] /
 
 FROM rust-345c745e34965aeb AS dep-n-libc-0.2.153-364cef4fb49edb8a
 WORKDIR /target/release/deps
 RUN --network=none \
   --mount=from=cratesio-libc-0.2.153,source=/libc-0.2.153,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/libc-0.2.153 \
-  --mount=from=out-5b497458d615fae8,source=/out,dst=/target/release/build/libc-5b497458d615fae8/out \
+  --mount=from=out-5b497458d615fae8,source=/libc-5b497458d615fae8/out,dst=/target/release/build/libc-5b497458d615fae8/out \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=libc \
@@ -578,7 +578,7 @@ RUN --network=none \
   --mount=from=out-bd6e0c606776fc14,dst=/target/release/deps/libquote-bd6e0c606776fc14.rlib,source=/deps/libquote-bd6e0c606776fc14.rlib \
   --mount=from=out-03c0a74f7cdd83e5,dst=/target/release/deps/libsyn-03c0a74f7cdd83e5.rlib,source=/deps/libsyn-03c0a74f7cdd83e5.rlib \
   --mount=from=out-6ecae1944df3b80f,dst=/target/release/deps/libunicode_ident-6ecae1944df3b80f.rlib,source=/deps/libunicode_ident-6ecae1944df3b80f.rlib \
-  --mount=from=out-5137d34738d13fb4,source=/out,dst=/target/release/build/proc-macro2-5137d34738d13fb4/out \
+  --mount=from=out-5137d34738d13fb4,source=/proc-macro2-5137d34738d13fb4/out,dst=/target/release/build/proc-macro2-5137d34738d13fb4/out \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=creusot_contracts_proc \
@@ -897,7 +897,7 @@ RUN --network=none \
   --mount=from=out-bd6e0c606776fc14,dst=/target/release/deps/libquote-bd6e0c606776fc14.rlib,source=/deps/libquote-bd6e0c606776fc14.rlib \
   --mount=from=out-03c0a74f7cdd83e5,dst=/target/release/deps/libsyn-03c0a74f7cdd83e5.rlib,source=/deps/libsyn-03c0a74f7cdd83e5.rlib \
   --mount=from=out-6ecae1944df3b80f,dst=/target/release/deps/libunicode_ident-6ecae1944df3b80f.rlib,source=/deps/libunicode_ident-6ecae1944df3b80f.rlib \
-  --mount=from=out-5137d34738d13fb4,source=/out,dst=/target/release/build/proc-macro2-5137d34738d13fb4/out \
+  --mount=from=out-5137d34738d13fb4,source=/proc-macro2-5137d34738d13fb4/out,dst=/target/release/build/proc-macro2-5137d34738d13fb4/out \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=creusot_contracts \
@@ -1076,7 +1076,7 @@ RUN --network=none \
   --mount=from=out-03c0a74f7cdd83e5,dst=/target/release/deps/libsyn-03c0a74f7cdd83e5.rmeta,source=/deps/libsyn-03c0a74f7cdd83e5.rmeta \
   --mount=from=out-6ecae1944df3b80f,dst=/target/release/deps/libunicode_ident-6ecae1944df3b80f.rmeta,source=/deps/libunicode_ident-6ecae1944df3b80f.rmeta \
   --mount=from=out-0476db41494a3472,dst=/target/release/deps/libutf8parse-0476db41494a3472.rmeta,source=/deps/libutf8parse-0476db41494a3472.rmeta \
-  --mount=from=out-5137d34738d13fb4,source=/out,dst=/target/release/build/proc-macro2-5137d34738d13fb4/out \
+  --mount=from=out-5137d34738d13fb4,source=/proc-macro2-5137d34738d13fb4/out,dst=/target/release/build/proc-macro2-5137d34738d13fb4/out \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=CreuSAT \
@@ -1133,7 +1133,7 @@ RUN --network=none \
   --mount=from=out-03c0a74f7cdd83e5,dst=/target/release/deps/libsyn-03c0a74f7cdd83e5.rlib,source=/deps/libsyn-03c0a74f7cdd83e5.rlib \
   --mount=from=out-6ecae1944df3b80f,dst=/target/release/deps/libunicode_ident-6ecae1944df3b80f.rlib,source=/deps/libunicode_ident-6ecae1944df3b80f.rlib \
   --mount=from=out-0476db41494a3472,dst=/target/release/deps/libutf8parse-0476db41494a3472.rlib,source=/deps/libutf8parse-0476db41494a3472.rlib \
-  --mount=from=out-5137d34738d13fb4,source=/out,dst=/target/release/build/proc-macro2-5137d34738d13fb4/out \
+  --mount=from=out-5137d34738d13fb4,source=/proc-macro2-5137d34738d13fb4/out,dst=/target/release/build/proc-macro2-5137d34738d13fb4/out \
   <<'EOR'
 export \
   CARGO_BIN_NAME=CreuSAT \
