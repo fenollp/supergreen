@@ -24,6 +24,10 @@ use self::{
     mount_stubs_leave_their_parent_dirs_as_the_run_did::{
         MOUNT_STUBS, mount_stubs_leave_their_parent_dirs_as_the_run_did,
     },
+    nix::{
+        NIX_BWRAP, NIX_SANDBOXED, NIX_STORE_FOUND, bubblewrap_runs_within_nix_builds,
+        nix_builds_are_sandboxed, nix_store_found,
+    },
     tar_exporter_rewrites_produced_files_timestamps::{
         TAR_EXPORTER_REWRITES, tar_exporter_rewrites_produced_files_timestamps,
     },
@@ -51,6 +55,7 @@ mod cratesio_sources_have_their_crates;
 mod dir_is_usable;
 mod host;
 mod mount_stubs_leave_their_parent_dirs_as_the_run_did;
+mod nix;
 mod tar_exporter_rewrites_produced_files_timestamps;
 mod tar_exporter_writes_deterministic_tarballs;
 mod workdir_timestamps_only_its_leaf_dir;
@@ -127,6 +132,10 @@ const NOT_BITREPRO: &str = concat!("not ", CARGOGREEN_EXPERIMENT!(), "=bitrepro"
 const NO_BUILDER: &str = "the builder isn't ready";
 
 const NO_BUILDKIT: &str = concat!("$", CARGOGREEN_RUNNER!(), "=nix");
+
+const NO_NIX: &str = "nix-build isn't found";
+
+const NOT_NIX: &str = concat!("$", CARGOGREEN_RUNNER!(), " isn't nix");
 
 /// Whether we can make a file in `dir`: tried for real, then cleaned up
 fn can_write_in(dir: &Utf8Path) -> Result<()> {
@@ -257,6 +266,7 @@ pub(crate) async fn main(mut green: Green, startup_error: Option<Error>) -> Resu
     tell!(&XDG_VAR_RUN, dir(|d| &d.var_run, Some(VAR_RUN_MODE)));
     tell!(&CRATESIO_CRATES, cratesio_sources_have_their_crates(&green.paths).into());
     tell!(&ONLY_ME_ON_PATH, on_path::check(&green.env).into());
+    let nix_not_found = runner_found.failed();
     tell!(&RUNNER_FOUND, runner_found);
     tell!(&BUILDER_READY, builder_ready);
     tell!(&TAR_EXPORTER_REWRITES, unless_skipped!(tar_exporter_rewrites_produced_files_timestamps));
@@ -266,6 +276,20 @@ pub(crate) async fn main(mut green: Green, startup_error: Option<Error>) -> Resu
     tell!(&DETERMINISTIC_TARBALLS, unless_skipped!(tar_exporter_writes_deterministic_tarballs));
     tell!(&MOUNT_STUBS, if_bitrepro!(mount_stubs_leave_their_parent_dirs_as_the_run_did));
     tell!(&WORKDIR_LEAF, if_bitrepro!(workdir_timestamps_only_its_leaf_dir));
+
+    // Checks are of Nix, as our nix runner uses it
+    let nix = if !green.runner.is_nix() { Some(NOT_NIX) } else { nix_not_found.then_some(NO_NIX) };
+    macro_rules! if_nix {
+        ($check:ident) => {
+            match nix {
+                Some(why) => Outcome::Skipped(why),
+                None => $check(&mut green).await.into(),
+            }
+        };
+    }
+    tell!(&NIX_STORE_FOUND, if_nix!(nix_store_found));
+    tell!(&NIX_SANDBOXED, if_nix!(nix_builds_are_sandboxed));
+    tell!(&NIX_BWRAP, if_nix!(bubblewrap_runs_within_nix_builds));
 
     for block in ways_out(&paint, &outcomes) {
         println!("{block}");

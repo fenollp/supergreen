@@ -71,12 +71,11 @@ impl Green {
         let call = format!("nix-build --no-out-link {expr}");
         let built = async {
             self.write_nix_expression(containerfile, target, contexts, &expr)?;
-            let path = self.run_nix_build(&call, &expr).await?;
+            let path = self.run_nix_build(&call, &[expr.as_str()]).await?;
             let built = ExitStatus::from_raw(0);
             let Some(out_dir) = out_dir else { return Ok((built, Effects::default(), None)) };
 
-            let nar = self.nix_dump(&path).await?;
-            let tar = tar::from_entries(&nar::entries(&nar)?)?;
+            let tar = self.nix_exported(&path).await?;
             let (cod, effects, result) = self
                 .paths
                 .build_stdout(Cursor::new(tar), target.to_owned(), out_dir.to_owned())
@@ -109,9 +108,9 @@ impl Green {
     }
 
     /// The store path of what got built
-    async fn run_nix_build(&self, call: &str, expr: &Utf8Path) -> Result<Utf8PathBuf> {
+    async fn run_nix_build(&self, call: &str, args: &[&str]) -> Result<Utf8PathBuf> {
         let mut cmd = self.nix_cmd("nix-build")?;
-        cmd.arg("--no-out-link").arg(expr);
+        cmd.arg("--no-out-link").args(args);
         cmd.stdout(Stdio::piped()).stderr(Stdio::piped());
         info!("Starting `{call}`");
 
@@ -141,6 +140,28 @@ impl Green {
         };
         info!("built {path}");
         Ok(path.into())
+    }
+
+    /// Builds the given Nix expression, which may use `nixpkgs`: the store path it built
+    pub(crate) async fn nix_build_expr(&self, expr: &str) -> Result<Utf8PathBuf> {
+        let expr = format!("let nixpkgs = {NIXPKGS}; in {expr}");
+        self.run_nix_build("nix-build --no-out-link --expr ..", &["--expr", &expr]).await
+    }
+
+    /// What the tar exporter would export of this store path
+    pub(crate) async fn nix_exported(&self, path: &Utf8Path) -> Result<Vec<u8>> {
+        tar::from_entries(&nar::entries(&self.nix_dump(path).await?)?)
+    }
+
+    /// What `nix-store --version` says
+    pub(crate) async fn nix_store_version(&self) -> Result<String> {
+        let mut cmd = self.nix_cmd("nix-store")?;
+        let out = cmd.arg("--version").output().await;
+        let out = out.map_err(|e| anyhow!("Failed `nix-store --version`: {e}"))?;
+        if !out.status.success() {
+            bail!("Failed `nix-store --version`: {}", String::from_utf8_lossy(&out.stderr))
+        }
+        Ok(String::from_utf8_lossy(&out.stdout).trim().to_owned())
     }
 
     async fn nix_dump(&self, path: &Utf8Path) -> Result<Vec<u8>> {

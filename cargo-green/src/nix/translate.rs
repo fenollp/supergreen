@@ -464,7 +464,7 @@ fn add(flags: &[String], src: &str) -> Result<String> {
 mod tests {
     use std::collections::BTreeMap;
 
-    use super::{expand, nix_str, translate};
+    use super::{add, expand, nix_str, translate};
     use crate::{md::BuildContext, stage::Stage};
 
     const CONTAINERFILE: &str = r#"# syntax=docker.io/docker/dockerfile:1
@@ -584,6 +584,17 @@ s_out-3333333333333333
         assert!(err("nope").contains("No stage \"nope\""), "{}", err("nope"));
         // Its context isn't given
         assert!(err("out-3333333333333333").contains("cwd-3333333333333333"));
+    }
+
+    #[test]
+    fn git_checkouts_are_fetched_at_their_commit() {
+        let flags = ["--keep-git-dir=false".to_owned()];
+        let src = "https://github.com/dtolnay/itoa.git#e2766b868e4ac1ae2bf5bea1ac43d4c0da23b899";
+        assert_eq!(
+            add(&flags, src).unwrap(),
+            r#"builtins.fetchGit { url = "https://github.com/dtolnay/itoa.git"; rev = "e2766b868e4ac1ae2bf5bea1ac43d4c0da23b899"; allRefs = true; submodules = true; }"#
+        );
+        assert!(add(&[], src).is_err());
     }
 
     #[test]
