@@ -7,20 +7,8 @@ FROM scratch AS rustup-nightly-2026-03-16-x86_64-unknown-linux-gnu
 ADD --chmod=u+x --checksum=sha256:4acc9acc76d5079515b46346a485974457b5a79893cfb01112423c89aeb5aa10 \
   https://static.rust-lang.org/rustup/archive/1.29.0/x86_64-unknown-linux-gnu/rustup-init /rustup-init
 FROM --platform=$BUILDPLATFORM docker.io/tonistiigi/xx:1.6.1@sha256:923441d7c25f1e2eb5789f82d987693c47b8ed987c4ab3b075d6ed2b5d6779a3 AS xx
-FROM --platform=$BUILDPLATFORM docker.io/library/debian:trixie-slim@sha256:cedb1ef40439206b673ee8b33a46a03a0c9fa90bf3732f54704f99cb061d2c5a AS rust-9dd215fd6c594695
+FROM --platform=$BUILDPLATFORM docker.io/library/debian:trixie-slim@sha256:cedb1ef40439206b673ee8b33a46a03a0c9fa90bf3732f54704f99cb061d2c5a AS rust-d2a2ec2233ecff25
 SHELL ["/bin/sh", "-eux", "-c"]
-ENV       CARGO_HOME=/usr/local/cargo \
-         RUSTUP_HOME=/usr/local/rustup \
-    RUSTUP_TOOLCHAIN=nightly-2026-03-16-x86_64-unknown-linux-gnu
-ENV CARGO=$RUSTUP_HOME/toolchains/$RUSTUP_TOOLCHAIN/bin/cargo \
-    RUSTC=$RUSTUP_HOME/toolchains/$RUSTUP_TOOLCHAIN/bin/rustc \
-     PATH=$CARGO_HOME/bin:$PATH
-RUN \
-  --mount=from=rustup-nightly-2026-03-16-x86_64-unknown-linux-gnu,source=/rustup-init,dst=/rustup-init \
-  <<'EOR'
-/rustup-init --verbose -y --no-modify-path --profile minimal --default-toolchain nightly-2026-03-16-x86_64-unknown-linux-gnu --default-host x86_64-unknown-linux-gnu
-chmod -R a+w $RUSTUP_HOME $CARGO_HOME
-EOR
 ARG TARGETPLATFORM
 RUN \
   --mount=from=xx,source=/usr/bin/xx-apk,dst=/usr/bin/xx-apk \
@@ -36,17 +24,25 @@ RUN \
   --mount=from=xx,source=/usr/bin/xx-verify,dst=/usr/bin/xx-verify \
   --mount=from=xx,source=/usr/bin/xx-windres,dst=/usr/bin/xx-windres \
   <<'EOR'
-if command -v apk >/dev/null 2>&1; then
-                                                      xx-apk     add     --no-cache                 ca-certificates gcc
-else
-  xx-apt-get update && DEBIAN_FRONTEND=noninteractive xx-apt-get satisfy --no-install-recommends -y ca-certificates gcc libc6-dev
-fi
+xx-apt-get update && DEBIAN_FRONTEND=noninteractive xx-apt-get satisfy --no-install-recommends -y ca-certificates gcc libc6-dev
+EOR
+ENV       CARGO_HOME=/usr/local/cargo \
+         RUSTUP_HOME=/usr/local/rustup \
+    RUSTUP_TOOLCHAIN=nightly-2026-03-16-x86_64-unknown-linux-gnu \
+               CARGO=/usr/local/rustup/toolchains/nightly-2026-03-16-x86_64-unknown-linux-gnu/bin/cargo \
+               RUSTC=/usr/local/rustup/toolchains/nightly-2026-03-16-x86_64-unknown-linux-gnu/bin/rustc \
+                PATH=/usr/local/cargo/bin:$PATH
+RUN \
+  --mount=from=rustup-nightly-2026-03-16-x86_64-unknown-linux-gnu,source=/rustup-init,dst=/rustup-init \
+  <<'EOR'
+/rustup-init --verbose -y --no-modify-path --profile minimal --default-toolchain nightly-2026-03-16-x86_64-unknown-linux-gnu --default-host x86_64-unknown-linux-gnu
+chmod -R a+w $RUSTUP_HOME $CARGO_HOME
 EOR
 
 FROM scratch AS cratesio-libc-0.2.172
 ADD --chown=0:0 --unpack --checksum=sha256:d750af042f7ef4f724306de029d18836c26c1765a54a6a3f094cbd23a7267ffa \
   https://static.crates.io/crates/libc/libc-0.2.172.crate /
-FROM rust-9dd215fd6c594695 AS dep-x-libc-0.2.172-511472849bd6a7b9
+FROM rust-d2a2ec2233ecff25 AS dep-x-libc-0.2.172-511472849bd6a7b9
 WORKDIR /target/release/build/libc-511472849bd6a7b9
 RUN --network=none \
   --mount=from=cratesio-libc-0.2.172,source=/libc-0.2.172,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/libc-0.2.172 \
@@ -80,7 +76,7 @@ EOR
 FROM scratch AS out-511472849bd6a7b9
 COPY --link --parents --from=dep-x-libc-0.2.172-511472849bd6a7b9 /target/release/build/./libc-511472849bd6a7b9 /target/release/build/./[_12] /
 
-FROM rust-9dd215fd6c594695 AS run-z-libc-0.2.172-04a03301ee2772a2
+FROM rust-d2a2ec2233ecff25 AS run-z-libc-0.2.172-04a03301ee2772a2
 WORKDIR /target/release/build/libc-04a03301ee2772a2/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/libc-0.2.172
 RUN --network=none \
@@ -147,7 +143,7 @@ EOR
 FROM scratch AS out-04a03301ee2772a2
 COPY --link --parents --from=run-z-libc-0.2.172-04a03301ee2772a2 /target/release/build/libc-04a03301ee2772a2/./out /target/release/build/libc-04a03301ee2772a2/./[_12] /
 
-FROM rust-9dd215fd6c594695 AS dep-n-libc-0.2.172-392aeff92c0e8f19
+FROM rust-d2a2ec2233ecff25 AS dep-n-libc-0.2.172-392aeff92c0e8f19
 WORKDIR /target/release/deps
 RUN --network=none \
   --mount=from=cratesio-libc-0.2.172,source=/libc-0.2.172,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/libc-0.2.172 \
@@ -183,7 +179,7 @@ COPY --link --parents --from=dep-n-libc-0.2.172-392aeff92c0e8f19 /target/release
 FROM scratch AS checkout-edit-d235d8189188b09c-91a9a5f808af7711810b0d0f9df23c42884263e2
 ADD --keep-git-dir=false \
   https://github.com/microsoft/edit.git#91a9a5f808af7711810b0d0f9df23c42884263e2 /
-FROM rust-9dd215fd6c594695 AS dep-x-edit-1.2.1-44c0322523d76a12
+FROM rust-d2a2ec2233ecff25 AS dep-x-edit-1.2.1-44c0322523d76a12
 WORKDIR /target/release/build/edit-44c0322523d76a12
 WORKDIR $CARGO_HOME/git/checkouts/edit-d235d8189188b09c/91a9a5f
 RUN --network=none \
@@ -218,7 +214,7 @@ EOR
 FROM scratch AS out-44c0322523d76a12
 COPY --link --parents --from=dep-x-edit-1.2.1-44c0322523d76a12 /target/release/build/./edit-44c0322523d76a12 /target/release/build/./[_12] /
 
-FROM rust-9dd215fd6c594695 AS run-z-edit-1.2.1-a06d142e94137963
+FROM rust-d2a2ec2233ecff25 AS run-z-edit-1.2.1-a06d142e94137963
 WORKDIR /target/release/build/edit-a06d142e94137963/out
 WORKDIR $CARGO_HOME/git/checkouts/edit-d235d8189188b09c/91a9a5f
 RUN --network=none \
@@ -282,7 +278,7 @@ EOR
 FROM scratch AS out-a06d142e94137963
 COPY --link --parents --from=run-z-edit-1.2.1-a06d142e94137963 /target/release/build/edit-a06d142e94137963/./out /target/release/build/edit-a06d142e94137963/./[_12] /
 
-FROM rust-9dd215fd6c594695 AS dep-n-edit-1.2.1-fc61facc60a1f0c5
+FROM rust-d2a2ec2233ecff25 AS dep-n-edit-1.2.1-fc61facc60a1f0c5
 WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/git/checkouts/edit-d235d8189188b09c/91a9a5f
 RUN --network=none \
@@ -317,7 +313,7 @@ EOR
 FROM scratch AS out-fc61facc60a1f0c5
 COPY --link --parents --from=dep-n-edit-1.2.1-fc61facc60a1f0c5 /target/release/./deps /target/release/./[_12] /
 
-FROM rust-9dd215fd6c594695 AS dep-n-edit-1.2.1-73d72fb205b0cac7
+FROM rust-d2a2ec2233ecff25 AS dep-n-edit-1.2.1-73d72fb205b0cac7
 WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/git/checkouts/edit-d235d8189188b09c/91a9a5f
 RUN --network=none \
