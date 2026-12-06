@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{proxies::PROXY_VARS, redact::Vars};
 
-pub(crate) const RUNNERS: &[Runner] = &[Runner::Docker, Runner::Podman, Runner::None];
+pub(crate) const RUNNERS: &[Runner] = &[Runner::Docker, Runner::Podman, Runner::Nix, Runner::None];
 
 #[cfg(test)]
 thread_local! {
@@ -21,6 +21,8 @@ pub(crate) enum Runner {
     #[default]
     Docker,
     Podman,
+    /// Builds with Nix, see [`crate::nix`]
+    Nix,
     None,
 }
 
@@ -29,6 +31,7 @@ impl fmt::Display for Runner {
         match self {
             Self::Docker => write!(f, "docker"),
             Self::Podman => write!(f, "podman"),
+            Self::Nix => write!(f, "nix"),
             Self::None => write!(f, "none"),
         }
     }
@@ -41,12 +44,10 @@ impl FromStr for Runner {
         match s {
             "docker" => Ok(Self::Docker),
             "podman" => Ok(Self::Podman),
+            "nix" => Ok(Self::Nix),
             "none" => Ok(Self::None),
             _ => {
-                let all: Vec<_> = [Self::Docker, Self::Podman, Self::None]
-                    .iter()
-                    .map(ToString::to_string)
-                    .collect();
+                let all: Vec<_> = RUNNERS.iter().map(ToString::to_string).collect();
                 bail!("Runner must be one of {all:?}")
             }
         }
@@ -57,6 +58,11 @@ impl Runner {
     #[must_use]
     pub(crate) fn is_none(&self) -> bool {
         matches!(self, Self::None)
+    }
+
+    #[must_use]
+    pub(crate) fn is_nix(&self) -> bool {
+        matches!(self, Self::Nix)
     }
 
     #[must_use]
@@ -76,7 +82,8 @@ impl Runner {
             return Ok(exe);
         }
 
-        let runner = self.to_string();
+        // Its siblings (eg. nix-store) are found next to it
+        let runner = if *self == Self::Nix { "nix-build".to_owned() } else { self.to_string() };
         let exe = which::which(&runner).map_err(|e| anyhow!("No such {self} runner: {e}"))?;
         let exe = exe.try_into().map_err(|e| anyhow!("Path to {runner} is not utf-8: {e}"))?;
 
@@ -152,9 +159,24 @@ impl Runner {
 fn runner_is_what() {
     assert!(!Runner::Docker.is_none());
     assert!(!Runner::Podman.is_none());
+    assert!(!Runner::Nix.is_none());
     assert!(Runner::None.is_none());
 
     assert!(Runner::Docker.is_buildkit());
     assert!(Runner::Podman.is_buildkit());
+    assert!(!Runner::Nix.is_buildkit());
     assert!(!Runner::None.is_buildkit());
+}
+
+#[test]
+fn runners_get_only_their_envs() {
+    let env = Vars::from([
+        ("DOCKER_HOST", "ssh://x"),
+        ("HOME", "/home/runner"),
+        ("NIX_PATH", "x"),
+        ("USER", "runner"),
+        ("XDG_RUNTIME_DIR", "/run/user/1001"),
+    ]);
+    let envs: Vec<_> = Runner::envs(&env).into_iter().map(|(var, _)| var.as_str()).collect();
+    assert_eq!(envs, ["DOCKER_HOST"], "Nix's are its own");
 }

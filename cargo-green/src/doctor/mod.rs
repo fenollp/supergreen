@@ -138,6 +138,8 @@ const NOT_BITREPRO: &str = concat!("not ", CARGOGREEN_EXPERIMENT!(), "=bitrepro"
 
 const NO_BUILDER: &str = "the builder isn't ready";
 
+const NO_BUILDKIT: &str = concat!("$", CARGOGREEN_RUNNER!(), "=nix");
+
 /// Whether we can make a file in `dir`: tried for real, then cleaned up
 fn can_write_in(dir: &Utf8Path) -> Result<()> {
     let probe = dir.join(format!(".cargo-green-doctor-{}", ContextDir::nonce()?));
@@ -213,6 +215,7 @@ pub(crate) async fn main(mut green: Green, startup_error: Option<Error>) -> Resu
     let builder_ready = match startup_error {
         Some(e) => Outcome::Failed(e),
         None if green.runner.is_none() => Outcome::Skipped(NO_RUNNER),
+        None if green.runner.is_nix() => Outcome::Skipped(NO_BUILDKIT),
         None => match green.inspect_builder().await {
             Err(e) => Outcome::Failed(e),
             Ok(inspected) => {
@@ -221,8 +224,11 @@ pub(crate) async fn main(mut green: Green, startup_error: Option<Error>) -> Resu
             }
         },
     };
+    // Checks are of BuildKit's builders
     let skip = if green.runner.is_none() {
         Some(NO_RUNNER)
+    } else if green.runner.is_nix() {
+        Some(NO_BUILDKIT)
     } else {
         (runner_found.failed() || builder_ready.failed()).then_some(NO_BUILDER)
     };

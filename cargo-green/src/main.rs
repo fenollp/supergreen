@@ -57,6 +57,7 @@ mod incremental;
 mod lockfile;
 mod logging;
 mod md;
+mod nix;
 mod on_path;
 mod pkg;
 mod progress;
