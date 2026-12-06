@@ -193,7 +193,20 @@ impl Md {
         // Dependencies' results rather than their recipes (see `Md::given_results`)
         let mut compacted = self.given_results(green, mds, containerfile_path, false).await?;
         let mut given = compacted.is_some();
-        let (built_from, contexts) = self.build_inputs(containerfile_path, compacted.as_ref());
+        let (built_from, mut contexts) = self.build_inputs(containerfile_path, compacted.as_ref());
+        // bwrap unpacks dependencies' results rather than building them again: those of their
+        // very recipes, as only stages show what they are made of
+        if green.runner.is_bwrap()
+            && let Some(ref dirs) = green.paths.dirs
+        {
+            for dep in mds {
+                let name = Stage::output(dep.this());
+                let uri = dirs.result_of(&name, dep.recipe());
+                if fs().exists(&uri) {
+                    let _ = contexts.insert(BuildContext { name, uri });
+                }
+            }
+        }
         let mut attempt =
             green.build_out(built_from, stage, &contexts, out_dir, dst.as_deref()).await;
         // Only then: compacted builds are slower. BuildKit syncs its databases to disk ~31 times
