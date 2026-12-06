@@ -5,12 +5,13 @@
 //! FROM unpacked AS bundled
 //!
 //! FROM scratch AS out-d579…
-//! COPY --link --from=bundled /<sha256 of its result>/ /
+//! COPY --link --parents --from=bundled /<sha256 of its result>/./deps/libitoa-….rlib /
 //! ```
-//! That stage holds the very files its recipe's would, so the `RUN`s mounting from it get the same
-//! cache keys as with the whole Containerfile (they are made of the content mounted and of how
-//! mounts spread over stages, which this keeps). The runner then starts building at the first
-//! crate without a result, and the Containerfile only holds recipes from there on.
+//! That stage holds the very files its recipe's would that get mounted (only these get sent), so
+//! the `RUN`s mounting from it get the same cache keys as with the whole Containerfile (they are
+//! made of the content mounted and of how mounts spread over stages, which this keeps). The runner
+//! then starts building at the first crate without a result, and the Containerfile only holds
+//! recipes from there on. Results nothing uses (eg. transitive dependencies' rmetas) are left out.
 //!
 //! The final path (eg. `recipes/`) keeps the whole Containerfile: it stays portable.
 //!
@@ -85,7 +86,8 @@ impl Md {
     /// sources a build script runs in) are kept, where they were.
     #[must_use]
     fn blocks_given(&self, mds: &[Rc<Self>], given: &BTreeMap<MdId, String>) -> String {
-        let compose = |needed: &BTreeSet<String>| {
+        // Without `taken`: each given stage holds its whole result
+        let compose = |needed: &BTreeSet<String>, taken: Option<&BTreeMap<String, Taken>>| {
             let mut blocks = format!("FROM {CONTEXT} AS {ALIAS}\n\n");
             let mut visited = BTreeSet::new(); // Only ever asked what it holds, never iterated
             for md in mds {
@@ -93,9 +95,16 @@ impl Md {
                     let out = md.output_stage();
                     let kept = md.own_blocks().filter(|(name, _)| needed.contains(*name));
                     append_blocks(&mut blocks, &mut visited, kept);
-                    blocks.push_str(&format!(
-                        "FROM scratch AS {out}\nCOPY --link --from={ALIAS} /{dir}/ /\n\n"
-                    ));
+                    let copy = match taken.map(|taken| taken.get(&out.to_string())) {
+                        None | Some(Some(Taken::Whole)) => format!("--from={ALIAS} /{dir}/"),
+                        Some(Some(Taken::Paths(paths))) => {
+                            let srcs: Vec<_> =
+                                paths.iter().map(|p| format!("/{dir}/.{p}")).collect();
+                            format!("--parents --from={ALIAS} {}", srcs.join(" "))
+                        }
+                        Some(None) => continue, // Used by none
+                    };
+                    blocks.push_str(&format!("FROM scratch AS {out}\nCOPY --link {copy} /\n\n"));
                 } else {
                     append_blocks(&mut blocks, &mut visited, md.own_blocks());
                     blocks.push('\n');
@@ -111,17 +120,58 @@ impl Md {
             .collect();
         let mut needed = BTreeSet::new();
         loop {
-            let blocks = compose(&needed);
+            let blocks = compose(&needed, None);
             let (defined, used) = stages_of(&blocks);
             let missing: Vec<_> =
                 used.difference(&defined).filter(|name| givens.contains(*name)).cloned().collect();
             let before = needed.len();
             needed.extend(missing);
             if needed.len() == before {
-                return blocks; // All that's missing is either images or already there
+                // All that's missing is either images or already there: given stages only use the
+                // build context, so what they hold changes nothing else.
+                return compose(&needed, Some(&taken_from(&blocks)));
             }
         }
     }
+}
+
+/// What gets used of a stage
+#[derive(Debug, PartialEq, Eq)]
+enum Taken {
+    Whole,
+    /// Absolute paths, within the stage
+    Paths(BTreeSet<String>),
+}
+
+/// What gets used of the stages these blocks use: `--mount=from=<stage>,source=<path>` takes
+/// a path, anything else (eg. `COPY --from=` or a mount without `source=`) the whole stage.
+#[must_use]
+fn taken_from(blocks: &str) -> BTreeMap<String, Taken> {
+    let mut taken: BTreeMap<String, Taken> = BTreeMap::new();
+    for word in blocks.split_whitespace() {
+        let (from, path) = if let Some(flags) = word.strip_prefix("--mount=") {
+            let kvs = || flags.split(',');
+            let Some(from) = kvs().find_map(|kv| kv.strip_prefix("from=")) else { continue };
+            let path = kvs().find_map(|kv| kv.strip_prefix("source=").or(kv.strip_prefix("src=")));
+            // Anything but a plain absolute path: let it all be there
+            let plain =
+                |p: &&str| p.starts_with('/') && p.split('/').all(|c| !matches!(c, "." | ".."));
+            (from, path.filter(plain))
+        } else if let Some(from) = word.strip_prefix("--from=") {
+            (from, None)
+        } else {
+            continue;
+        };
+        let entry = taken.entry(from.to_owned()).or_insert_with(|| Taken::Paths(BTreeSet::new()));
+        match (path, &mut *entry) {
+            (Some(path), Taken::Paths(paths)) => {
+                let _ = paths.insert(path.to_owned());
+            }
+            (None, _) => *entry = Taken::Whole,
+            (Some(_), Taken::Whole) => {}
+        }
+    }
+    taken
 }
 
 /// The stages these blocks define, and the ones they use (some of these may be images).
@@ -165,11 +215,19 @@ fn given_dependencies_are_their_results_others_keep_their_recipe() {
         md.push_block(&out, &format!("FROM scratch AS {out}\nCOPY --link --from={dep} /t /"));
         md
     };
-    let (given, kept) = (md_of(0x1111111111111111), md_of(0x2222222222222222));
-    let given_dir = "e5e8".to_owned();
-    let blocks = md_of(0x3333333333333333).blocks_given(
-        &[Rc::new(given.clone()), Rc::new(kept)],
-        &[(given.this(), given_dir)].into(),
+    let (given, unused, kept) =
+        (md_of(0x1111111111111111), md_of(0x4444444444444444), md_of(0x2222222222222222));
+    let mut this: Md = MdId::from(0x3333333333333333).into();
+    let run = Stage::new("dep-3333333333333333");
+    this.push_block(
+        &run,
+        &format!(
+            "FROM rust AS {run}\nRUN \\\n  --mount=from=out-1111111111111111,dst=/d/a,source=/deps/a \\\n  --mount=from=out-2222222222222222,dst=/d/b,source=/deps/b \\\n  --mount=from=out-1111111111111111,source=/out,dst=/o \\\n  rustc"
+        ),
+    );
+    let blocks = this.blocks_given(
+        &[Rc::new(given.clone()), Rc::new(unused.clone()), Rc::new(kept)],
+        &[(given.this(), "e5e8".to_owned()), (unused.this(), "f00d".to_owned())].into(),
     );
     assert_eq!(
         blocks,
@@ -177,7 +235,7 @@ fn given_dependencies_are_their_results_others_keep_their_recipe() {
 FROM unpacked AS bundled
 
 FROM scratch AS out-1111111111111111
-COPY --link --from=bundled /e5e8/ /
+COPY --link --parents --from=bundled /e5e8/./deps/a /e5e8/./out /
 
 FROM rust AS dep-2222222222222222
 RUN rustc
@@ -185,9 +243,11 @@ FROM scratch AS out-2222222222222222
 COPY --link --from=dep-2222222222222222 /t /
 
 FROM rust AS dep-3333333333333333
-RUN rustc
-FROM scratch AS out-3333333333333333
-COPY --link --from=dep-3333333333333333 /t /
+RUN \\
+  --mount=from=out-1111111111111111,dst=/d/a,source=/deps/a \\
+  --mount=from=out-2222222222222222,dst=/d/b,source=/deps/b \\
+  --mount=from=out-1111111111111111,source=/out,dst=/o \\
+  rustc
 "
     );
 }
@@ -217,12 +277,36 @@ FROM unpacked AS bundled
 
 FROM scratch AS cratesio-libc-0.2.177
 ADD libc.crate /
-FROM scratch AS out-1111111111111111
-COPY --link --from=bundled /e5e8/ /
-
 FROM rust AS run-x
 RUN --mount=from=cratesio-libc-0.2.177,dst=/s ./build
 "
+    );
+}
+
+#[test]
+fn what_is_taken_of_stages() {
+    let taken = taken_from(
+        "\
+FROM rust AS x
+RUN --mount=from=a,dst=/1,source=/deps/1 \\
+  --mount=from=a,src=/deps/2,dst=/2 \\
+  --mount=from=b,dst=/b \\
+  --mount=from=c,source=/deps/../etc,dst=/c \\
+  --mount=from=d,source=/x,dst=/d \\
+  --mount=type=cache,dst=/cache true
+COPY --link --from=d /y /
+",
+    );
+    let paths = |ps: &[&str]| Taken::Paths(ps.iter().map(|p| (*p).to_owned()).collect());
+    assert_eq!(
+        taken,
+        [
+            ("a".to_owned(), paths(&["/deps/1", "/deps/2"])),
+            ("b".to_owned(), Taken::Whole),
+            ("c".to_owned(), Taken::Whole),
+            ("d".to_owned(), Taken::Whole),
+        ]
+        .into()
     );
 }
 
