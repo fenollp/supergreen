@@ -11,189 +11,13 @@ use anyhow::{Result, anyhow, bail};
 use camino::Utf8Path;
 use log::warn;
 
-use crate::md::BuildContext;
+use crate::{
+    dialect::{Instr, Mount, ParsedStage, expand, global_args, parse},
+    md::BuildContext,
+};
 
 /// What `$PATH` is in the images we start from
 const IMAGE_PATH: &str = "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin";
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-struct Mount {
-    from: String,
-    source: Option<String>,
-    dst: String,
-    /// What the RUN writes there is dropped after it
-    rw: bool,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-enum Instr {
-    Env(Vec<(String, String)>),
-    Workdir(String),
-    Run { network: bool, mounts: Vec<Mount>, script: String },
-    Add { flags: Vec<String>, src: String, dst: String },
-    Copy { flags: Vec<String>, srcs: Vec<String>, dst: String },
-    Other,
-}
-
-#[derive(Debug)]
-struct ParsedStage {
-    from: String,
-    instrs: Vec<Instr>,
-}
-
-/// Global `ARG`s' defaults, then stages by name. Unnamed ones (e.g. a final path's last) aren't
-/// kept.
-fn parse(containerfile: &str) -> Result<(BTreeMap<String, String>, HashMap<String, ParsedStage>)> {
-    let mut globals = BTreeMap::new();
-    let mut stages = HashMap::new();
-    let mut current: Option<(String, ParsedStage)> = None;
-    let mut lines = containerfile.lines();
-    while let Some(line) = lines.next() {
-        if line.trim().is_empty() || line.starts_with('#') {
-            continue;
-        }
-        let mut logical = line.to_owned();
-        while logical.ends_with('\\') {
-            logical.pop();
-            let Some(next) = lines.next() else { bail!("Containerfile ends in a continuation") };
-            logical.push(' ');
-            logical.push_str(next);
-        }
-        let mut heredoc = None;
-        if let Some(head) = logical.strip_suffix("<<'EOR'") {
-            let mut body = String::new();
-            loop {
-                let Some(next) = lines.next() else { bail!("Containerfile ends in a heredoc") };
-                if next == "EOR" {
-                    break;
-                }
-                body.push_str(next);
-                body.push('\n');
-            }
-            heredoc = Some(body);
-            logical = head.to_owned();
-        }
-
-        let mut words = logical.split_whitespace();
-        let Some(instr) = words.next() else { continue };
-        let words: Vec<&str> = words.collect();
-        let flags = || words.iter().filter(|w| w.starts_with("--")).map(|w| (*w).to_owned());
-        let args = || words.iter().filter(|w| !w.starts_with("--")).map(|w| (*w).to_owned());
-
-        if instr == "FROM" {
-            if let Some((name, stage)) = current.take() {
-                stages.insert(name, stage);
-            }
-            let args: Vec<_> = args().collect();
-            match args.as_slice() {
-                [from, as_, name] if as_.eq_ignore_ascii_case("AS") => {
-                    let stage = ParsedStage { from: from.clone(), instrs: vec![] };
-                    current = Some((name.clone(), stage));
-                }
-                _ => {} // Unnamed: unreachable from our targets
-            }
-            continue;
-        }
-        let Some((_, stage)) = current.as_mut() else {
-            if instr == "ARG" {
-                // Only those with a default: others expand to nothing, which nothing we ADD wants
-                for (k, v) in args()
-                    .filter_map(|kv| kv.split_once('=').map(|(k, v)| (k.to_owned(), v.to_owned())))
-                {
-                    let _ = globals.insert(k, v);
-                }
-            }
-            continue;
-        };
-
-        let parsed = match instr {
-            "ENV" => Instr::Env(
-                args()
-                    .map(|kv| match kv.split_once('=') {
-                        Some((k, v)) => Ok((k.to_owned(), v.to_owned())),
-                        None => Err(anyhow!("Unsupported ENV {kv:?}")),
-                    })
-                    .collect::<Result<_>>()?,
-            ),
-            "WORKDIR" => Instr::Workdir(args().collect::<Vec<_>>().join(" ")),
-            "RUN" => {
-                let Some(script) = heredoc.take() else { bail!("Unsupported RUN {logical:?}") };
-                let mut network = true;
-                let mut mounts = vec![];
-                for flag in flags() {
-                    if flag == "--network=none" {
-                        network = false;
-                    } else if let Some(mount) = flag.strip_prefix("--mount=") {
-                        mounts.push(parse_mount(mount)?);
-                    } else {
-                        bail!("Unsupported RUN flag {flag:?}")
-                    }
-                }
-                Instr::Run { network, mounts, script }
-            }
-            "ADD" | "COPY" => {
-                let mut args: Vec<_> = args().collect();
-                let Some(dst) = args.pop() else { bail!("Unsupported {instr} {logical:?}") };
-                let flags = flags().collect();
-                if instr == "ADD" {
-                    let [src] = args.as_slice() else { bail!("Unsupported ADD {logical:?}") };
-                    Instr::Add { flags, src: src.clone(), dst }
-                } else {
-                    Instr::Copy { flags, srcs: args, dst }
-                }
-            }
-            _ => Instr::Other,
-        };
-        stage.instrs.push(parsed);
-    }
-    if let Some((name, stage)) = current.take() {
-        stages.insert(name, stage);
-    }
-    Ok((globals, stages))
-}
-
-fn parse_mount(mount: &str) -> Result<Mount> {
-    let (mut from, mut source, mut dst, mut rw) = (None, None, None, false);
-    for kv in mount.split(',') {
-        match kv.split_once('=') {
-            Some(("from", v)) => from = Some(v.to_owned()),
-            Some(("src", v)) => source = Some(v.to_owned()),
-            Some(("dst", v)) => dst = Some(v.to_owned()),
-            None if kv == "rw" => rw = true,
-            _ => bail!("Unsupported mount option {kv:?} in {mount:?}"),
-        }
-    }
-    match (from, dst) {
-        (Some(from), Some(dst)) => Ok(Mount { from, source, dst, rw }),
-        _ => bail!("Unsupported mount {mount:?}"),
-    }
-}
-
-/// Expands `$VAR` and `${VAR}`, as the Containerfile frontend does
-fn expand(txt: &str, env: &BTreeMap<String, String>) -> Result<String> {
-    let mut out = String::new();
-    let mut rest = txt;
-    while let Some(at) = rest.find('$') {
-        out.push_str(&rest[..at]);
-        rest = &rest[at + 1..];
-        let (name, after) = if let Some(braced) = rest.strip_prefix('{') {
-            let Some(end) = braced.find('}') else { bail!("Unterminated ${{ in {txt:?}") };
-            (&braced[..end], &braced[end + 1..])
-        } else {
-            let end = rest.find(|c: char| !(c.is_ascii_alphanumeric() || c == '_'));
-            let end = end.unwrap_or(rest.len());
-            (&rest[..end], &rest[end..])
-        };
-        if name.is_empty() {
-            bail!("Unsupported $ in {txt:?}")
-        }
-        let Some(val) = env.get(name) else { bail!("Unset ${name} in {txt:?}") };
-        out.push_str(val);
-        rest = after;
-    }
-    out.push_str(rest);
-    Ok(out)
-}
 
 /// A Nix string literal
 fn nix_str(s: &str) -> String {
@@ -235,8 +59,13 @@ pub(super) fn translate(
     lib: &Utf8Path,
     nixpkgs: &str,
 ) -> Result<String> {
-    let (args, stages) = parse(containerfile)?;
-    let mut t = Translator { args, stages, contexts, bindings: [].into(), bases: [].into() };
+    let mut t = Translator {
+        args: global_args(containerfile),
+        stages: parse(containerfile)?,
+        contexts,
+        bindings: [].into(),
+        bases: [].into(),
+    };
     let root = t.node(target)?;
     let mut expr =
         format!("let\n  g = import {} {{ nixpkgs = {nixpkgs}; }};\n", nix_str(lib.as_str()));
@@ -399,7 +228,7 @@ impl Translator<'_> {
                         adds.push(format!("{{ src = {src}; dst = {dst}; }}"));
                     }
                 }
-                Instr::Other => {}
+                Instr::Other | Instr::Shell(_) | Instr::Arg(..) => {}
                 _ => bail!("Unsupported instruction in {stage_name:?}"),
             }
         }
@@ -519,9 +348,7 @@ fn add(flags: &[String], src: &str) -> Result<String> {
 
 #[cfg(test)]
 mod tests {
-    use std::collections::BTreeMap;
-
-    use super::{add, expand, nix_str, translate};
+    use super::{add, nix_str, translate};
     use crate::{md::BuildContext, stage::Stage};
 
     const CONTAINERFILE: &str = r#"# syntax=docker.io/docker/dockerfile:1
@@ -701,13 +528,6 @@ s_out-3333333333333333
             r#"builtins.fetchGit { url = "https://github.com/dtolnay/itoa.git"; rev = "e2766b868e4ac1ae2bf5bea1ac43d4c0da23b899"; allRefs = true; submodules = true; }"#
         );
         assert!(add(&[], src).is_err());
-    }
-
-    #[test]
-    fn expanding() {
-        let env: BTreeMap<_, _> = [("A".to_owned(), "/a".to_owned())].into();
-        assert_eq!(expand("$A/b:${A}c", &env).unwrap(), "/a/b:/ac");
-        assert!(expand("$B", &env).is_err());
     }
 
     #[test]
