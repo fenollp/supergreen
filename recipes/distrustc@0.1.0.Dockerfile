@@ -7,20 +7,8 @@ FROM scratch AS rustup-1.94.0-x86_64-unknown-linux-gnu
 ADD --chmod=u+x --checksum=sha256:4acc9acc76d5079515b46346a485974457b5a79893cfb01112423c89aeb5aa10 \
   https://static.rust-lang.org/rustup/archive/1.29.0/x86_64-unknown-linux-gnu/rustup-init /rustup-init
 FROM --platform=$BUILDPLATFORM docker.io/tonistiigi/xx:1.6.1@sha256:923441d7c25f1e2eb5789f82d987693c47b8ed987c4ab3b075d6ed2b5d6779a3 AS xx
-FROM --platform=$BUILDPLATFORM docker.io/library/debian:trixie-slim@sha256:cedb1ef40439206b673ee8b33a46a03a0c9fa90bf3732f54704f99cb061d2c5a AS rust-0911c90d14888a10
+FROM --platform=$BUILDPLATFORM docker.io/library/debian:trixie-slim@sha256:cedb1ef40439206b673ee8b33a46a03a0c9fa90bf3732f54704f99cb061d2c5a AS rust-345c745e34965aeb
 SHELL ["/bin/sh", "-eux", "-c"]
-ENV       CARGO_HOME=/usr/local/cargo \
-         RUSTUP_HOME=/usr/local/rustup \
-    RUSTUP_TOOLCHAIN=1.94.0-x86_64-unknown-linux-gnu
-ENV CARGO=$RUSTUP_HOME/toolchains/$RUSTUP_TOOLCHAIN/bin/cargo \
-    RUSTC=$RUSTUP_HOME/toolchains/$RUSTUP_TOOLCHAIN/bin/rustc \
-     PATH=$CARGO_HOME/bin:$PATH
-RUN \
-  --mount=from=rustup-1.94.0-x86_64-unknown-linux-gnu,source=/rustup-init,dst=/rustup-init \
-  <<'EOR'
-/rustup-init --verbose -y --no-modify-path --profile minimal --default-toolchain 1.94.0-x86_64-unknown-linux-gnu --default-host x86_64-unknown-linux-gnu
-chmod -R a+w $RUSTUP_HOME $CARGO_HOME
-EOR
 ARG TARGETPLATFORM
 RUN \
   --mount=from=xx,source=/usr/bin/xx-apk,dst=/usr/bin/xx-apk \
@@ -36,24 +24,31 @@ RUN \
   --mount=from=xx,source=/usr/bin/xx-verify,dst=/usr/bin/xx-verify \
   --mount=from=xx,source=/usr/bin/xx-windres,dst=/usr/bin/xx-windres \
   <<'EOR'
-if command -v apk >/dev/null 2>&1; then
-                                                      xx-apk     add     --no-cache                 ca-certificates gcc
-else
-  xx-apt-get update && DEBIAN_FRONTEND=noninteractive xx-apt-get satisfy --no-install-recommends -y ca-certificates gcc libc6-dev
-fi
+xx-apt-get update && DEBIAN_FRONTEND=noninteractive xx-apt-get satisfy --no-install-recommends -y ca-certificates gcc libc6-dev
+EOR
+ENV       CARGO_HOME=/usr/local/cargo \
+         RUSTUP_HOME=/usr/local/rustup \
+    RUSTUP_TOOLCHAIN=1.94.0-x86_64-unknown-linux-gnu \
+               CARGO=/usr/local/rustup/toolchains/1.94.0-x86_64-unknown-linux-gnu/bin/cargo \
+               RUSTC=/usr/local/rustup/toolchains/1.94.0-x86_64-unknown-linux-gnu/bin/rustc \
+                PATH=/usr/local/cargo/bin:$PATH
+RUN \
+  --mount=from=rustup-1.94.0-x86_64-unknown-linux-gnu,source=/rustup-init,dst=/rustup-init \
+  <<'EOR'
+/rustup-init --verbose -y --no-modify-path --profile minimal --default-toolchain 1.94.0-x86_64-unknown-linux-gnu --default-host x86_64-unknown-linux-gnu
+chmod -R a+w $RUSTUP_HOME $CARGO_HOME
 EOR
 
 FROM scratch AS cratesio-distrustc-server-0.1.0
 ADD --chown=0:0 --unpack --checksum=sha256:63f77b574f5a4c49f6fc4b5e536d8e1436edb909cfe405ba1feeb7ff40c131a8 \
   https://static.crates.io/crates/distrustc-server/distrustc-server-0.1.0.crate /
-FROM rust-0911c90d14888a10 AS dep-n-distrustc-server-0.1.0-c1a47bb061fa6650
+FROM rust-345c745e34965aeb AS dep-n-distrustc-server-0.1.0-c1a47bb061fa6650
 WORKDIR /target/release/deps
 RUN --network=none \
   --mount=from=cratesio-distrustc-server-0.1.0,source=/distrustc-server-0.1.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/distrustc-server-0.1.0 \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=distrustc_server \
-  CARGO_INCREMENTAL=0 \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/distrustc-server-0.1.0 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/distrustc-server-0.1.0/Cargo.toml \
   CARGO_PKG_AUTHORS=Garen' Tyler <garentyler@garen.dev>' \
@@ -80,14 +75,13 @@ COPY --link --parents --from=dep-n-distrustc-server-0.1.0-c1a47bb061fa6650 /targ
 FROM scratch AS cratesio-distrustc-client-0.1.0
 ADD --chown=0:0 --unpack --checksum=sha256:d05ea0afe560bfcd4bfb6acf63afb4bde02b790ef2542a5f0a33addf38e37338 \
   https://static.crates.io/crates/distrustc-client/distrustc-client-0.1.0.crate /
-FROM rust-0911c90d14888a10 AS dep-n-distrustc-client-0.1.0-ce0efee0b7945cf5
+FROM rust-345c745e34965aeb AS dep-n-distrustc-client-0.1.0-ce0efee0b7945cf5
 WORKDIR /target/release/deps
 RUN --network=none \
   --mount=from=cratesio-distrustc-client-0.1.0,source=/distrustc-client-0.1.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/distrustc-client-0.1.0 \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=distrustc_client \
-  CARGO_INCREMENTAL=0 \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/distrustc-client-0.1.0 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/distrustc-client-0.1.0/Cargo.toml \
   CARGO_PKG_AUTHORS=Garen' Tyler <garentyler@garen.dev>' \
@@ -114,7 +108,7 @@ COPY --link --parents --from=dep-n-distrustc-client-0.1.0-ce0efee0b7945cf5 /targ
 FROM scratch AS cratesio-distrustc-0.1.0
 ADD --chown=0:0 --unpack --checksum=sha256:cf6ce57eb2533a27ce93c4db06f0eef4c9a1daa838362e569a0d0e0caaee2553 \
   https://static.crates.io/crates/distrustc/distrustc-0.1.0.crate /
-FROM rust-0911c90d14888a10 AS dep-n-distrustc-0.1.0-57c0344d999b4fff
+FROM rust-345c745e34965aeb AS dep-n-distrustc-0.1.0-57c0344d999b4fff
 WORKDIR /target/release/deps
 RUN --network=none \
   --mount=from=cratesio-distrustc-0.1.0,source=/distrustc-0.1.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/distrustc-0.1.0 \
@@ -124,7 +118,6 @@ RUN --network=none \
 export \
   CARGO_BIN_NAME=distrustc \
   CARGO_CRATE_NAME=distrustc \
-  CARGO_INCREMENTAL=0 \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/distrustc-0.1.0 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/distrustc-0.1.0/Cargo.toml \
   CARGO_PKG_AUTHORS=Garen' Tyler <garentyler@garen.dev>' \

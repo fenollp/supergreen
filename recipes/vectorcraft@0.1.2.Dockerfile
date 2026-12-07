@@ -7,20 +7,8 @@ FROM scratch AS rustup-1.94.0-x86_64-unknown-linux-gnu
 ADD --chmod=u+x --checksum=sha256:4acc9acc76d5079515b46346a485974457b5a79893cfb01112423c89aeb5aa10 \
   https://static.rust-lang.org/rustup/archive/1.29.0/x86_64-unknown-linux-gnu/rustup-init /rustup-init
 FROM --platform=$BUILDPLATFORM docker.io/tonistiigi/xx:1.6.1@sha256:923441d7c25f1e2eb5789f82d987693c47b8ed987c4ab3b075d6ed2b5d6779a3 AS xx
-FROM --platform=$BUILDPLATFORM docker.io/library/debian:trixie-slim@sha256:cedb1ef40439206b673ee8b33a46a03a0c9fa90bf3732f54704f99cb061d2c5a AS rust-0911c90d14888a10
+FROM --platform=$BUILDPLATFORM docker.io/library/debian:trixie-slim@sha256:cedb1ef40439206b673ee8b33a46a03a0c9fa90bf3732f54704f99cb061d2c5a AS rust-345c745e34965aeb
 SHELL ["/bin/sh", "-eux", "-c"]
-ENV       CARGO_HOME=/usr/local/cargo \
-         RUSTUP_HOME=/usr/local/rustup \
-    RUSTUP_TOOLCHAIN=1.94.0-x86_64-unknown-linux-gnu
-ENV CARGO=$RUSTUP_HOME/toolchains/$RUSTUP_TOOLCHAIN/bin/cargo \
-    RUSTC=$RUSTUP_HOME/toolchains/$RUSTUP_TOOLCHAIN/bin/rustc \
-     PATH=$CARGO_HOME/bin:$PATH
-RUN \
-  --mount=from=rustup-1.94.0-x86_64-unknown-linux-gnu,source=/rustup-init,dst=/rustup-init \
-  <<'EOR'
-/rustup-init --verbose -y --no-modify-path --profile minimal --default-toolchain 1.94.0-x86_64-unknown-linux-gnu --default-host x86_64-unknown-linux-gnu
-chmod -R a+w $RUSTUP_HOME $CARGO_HOME
-EOR
 ARG TARGETPLATFORM
 RUN \
   --mount=from=xx,source=/usr/bin/xx-apk,dst=/usr/bin/xx-apk \
@@ -36,24 +24,31 @@ RUN \
   --mount=from=xx,source=/usr/bin/xx-verify,dst=/usr/bin/xx-verify \
   --mount=from=xx,source=/usr/bin/xx-windres,dst=/usr/bin/xx-windres \
   <<'EOR'
-if command -v apk >/dev/null 2>&1; then
-                                                      xx-apk     add     --no-cache                 ca-certificates gcc
-else
-  xx-apt-get update && DEBIAN_FRONTEND=noninteractive xx-apt-get satisfy --no-install-recommends -y ca-certificates gcc libc6-dev
-fi
+xx-apt-get update && DEBIAN_FRONTEND=noninteractive xx-apt-get satisfy --no-install-recommends -y ca-certificates gcc libc6-dev
+EOR
+ENV       CARGO_HOME=/usr/local/cargo \
+         RUSTUP_HOME=/usr/local/rustup \
+    RUSTUP_TOOLCHAIN=1.94.0-x86_64-unknown-linux-gnu \
+               CARGO=/usr/local/rustup/toolchains/1.94.0-x86_64-unknown-linux-gnu/bin/cargo \
+               RUSTC=/usr/local/rustup/toolchains/1.94.0-x86_64-unknown-linux-gnu/bin/rustc \
+                PATH=/usr/local/cargo/bin:$PATH
+RUN \
+  --mount=from=rustup-1.94.0-x86_64-unknown-linux-gnu,source=/rustup-init,dst=/rustup-init \
+  <<'EOR'
+/rustup-init --verbose -y --no-modify-path --profile minimal --default-toolchain 1.94.0-x86_64-unknown-linux-gnu --default-host x86_64-unknown-linux-gnu
+chmod -R a+w $RUSTUP_HOME $CARGO_HOME
 EOR
 
 FROM scratch AS cratesio-corecraft-0.1.2
 ADD --chown=0:0 --unpack --checksum=sha256:abafa8ed336c253ff77b71471ce662d9fee5a055959ad548a7a3cf3c2e57dfbb \
   https://static.crates.io/crates/corecraft/corecraft-0.1.2.crate /
-FROM rust-0911c90d14888a10 AS dep-n-corecraft-0.1.2-46198f01bc8a3f3f
+FROM rust-345c745e34965aeb AS dep-n-corecraft-0.1.2-46198f01bc8a3f3f
 WORKDIR /target/release/deps
 RUN --network=none \
   --mount=from=cratesio-corecraft-0.1.2,source=/corecraft-0.1.2,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/corecraft-0.1.2 \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=corecraft \
-  CARGO_INCREMENTAL=0 \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/corecraft-0.1.2 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/corecraft-0.1.2/Cargo.toml \
   CARGO_PKG_AUTHORS=hao' <hao.haaaa@gmail.com>' \
@@ -80,7 +75,7 @@ COPY --link --parents --from=dep-n-corecraft-0.1.2-46198f01bc8a3f3f /target/rele
 FROM scratch AS cratesio-vectorcraft-0.1.2
 ADD --chown=0:0 --unpack --checksum=sha256:85ac8f703e706ad1e48f087e12b8fea0d33ce504c65b381b79383ae8e602bf8b \
   https://static.crates.io/crates/vectorcraft/vectorcraft-0.1.2.crate /
-FROM rust-0911c90d14888a10 AS dep-n-vectorcraft-0.1.2-5b734ac7646d1cd7
+FROM rust-345c745e34965aeb AS dep-n-vectorcraft-0.1.2-5b734ac7646d1cd7
 WORKDIR /target/release/deps
 RUN --network=none \
   --mount=from=cratesio-vectorcraft-0.1.2,source=/vectorcraft-0.1.2,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/vectorcraft-0.1.2 \
@@ -88,7 +83,6 @@ RUN --network=none \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=vectorcraft \
-  CARGO_INCREMENTAL=0 \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/vectorcraft-0.1.2 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/vectorcraft-0.1.2/Cargo.toml \
   CARGO_PKG_AUTHORS=hao' <hao.haaaa@gmail.com>' \
@@ -113,7 +107,7 @@ EOR
 FROM scratch AS out-5b734ac7646d1cd7
 COPY --link --parents --from=dep-n-vectorcraft-0.1.2-5b734ac7646d1cd7 /target/release/./deps /target/release/./[_12] /
 
-FROM rust-0911c90d14888a10 AS dep-n-vectorcraft-0.1.2-5b3ca2be1e2df5f6
+FROM rust-345c745e34965aeb AS dep-n-vectorcraft-0.1.2-5b3ca2be1e2df5f6
 WORKDIR /target/release/deps
 RUN --network=none \
   --mount=from=cratesio-vectorcraft-0.1.2,source=/vectorcraft-0.1.2,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/vectorcraft-0.1.2 \
@@ -123,7 +117,6 @@ RUN --network=none \
 export \
   CARGO_BIN_NAME=vectorcraft \
   CARGO_CRATE_NAME=vectorcraft \
-  CARGO_INCREMENTAL=0 \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/vectorcraft-0.1.2 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/vectorcraft-0.1.2/Cargo.toml \
   CARGO_PKG_AUTHORS=hao' <hao.haaaa@gmail.com>' \

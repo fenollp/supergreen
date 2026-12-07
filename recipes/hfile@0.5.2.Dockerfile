@@ -7,20 +7,8 @@ FROM scratch AS rustup-1.94.0-x86_64-unknown-linux-gnu
 ADD --chmod=u+x --checksum=sha256:4acc9acc76d5079515b46346a485974457b5a79893cfb01112423c89aeb5aa10 \
   https://static.rust-lang.org/rustup/archive/1.29.0/x86_64-unknown-linux-gnu/rustup-init /rustup-init
 FROM --platform=$BUILDPLATFORM docker.io/tonistiigi/xx:1.6.1@sha256:923441d7c25f1e2eb5789f82d987693c47b8ed987c4ab3b075d6ed2b5d6779a3 AS xx
-FROM --platform=$BUILDPLATFORM docker.io/library/debian:trixie-slim@sha256:cedb1ef40439206b673ee8b33a46a03a0c9fa90bf3732f54704f99cb061d2c5a AS rust-0911c90d14888a10
+FROM --platform=$BUILDPLATFORM docker.io/library/debian:trixie-slim@sha256:cedb1ef40439206b673ee8b33a46a03a0c9fa90bf3732f54704f99cb061d2c5a AS rust-345c745e34965aeb
 SHELL ["/bin/sh", "-eux", "-c"]
-ENV       CARGO_HOME=/usr/local/cargo \
-         RUSTUP_HOME=/usr/local/rustup \
-    RUSTUP_TOOLCHAIN=1.94.0-x86_64-unknown-linux-gnu
-ENV CARGO=$RUSTUP_HOME/toolchains/$RUSTUP_TOOLCHAIN/bin/cargo \
-    RUSTC=$RUSTUP_HOME/toolchains/$RUSTUP_TOOLCHAIN/bin/rustc \
-     PATH=$CARGO_HOME/bin:$PATH
-RUN \
-  --mount=from=rustup-1.94.0-x86_64-unknown-linux-gnu,source=/rustup-init,dst=/rustup-init \
-  <<'EOR'
-/rustup-init --verbose -y --no-modify-path --profile minimal --default-toolchain 1.94.0-x86_64-unknown-linux-gnu --default-host x86_64-unknown-linux-gnu
-chmod -R a+w $RUSTUP_HOME $CARGO_HOME
-EOR
 ARG TARGETPLATFORM
 RUN \
   --mount=from=xx,source=/usr/bin/xx-apk,dst=/usr/bin/xx-apk \
@@ -36,24 +24,31 @@ RUN \
   --mount=from=xx,source=/usr/bin/xx-verify,dst=/usr/bin/xx-verify \
   --mount=from=xx,source=/usr/bin/xx-windres,dst=/usr/bin/xx-windres \
   <<'EOR'
-if command -v apk >/dev/null 2>&1; then
-                                                      xx-apk     add     --no-cache                 ca-certificates gcc
-else
-  xx-apt-get update && DEBIAN_FRONTEND=noninteractive xx-apt-get satisfy --no-install-recommends -y ca-certificates gcc libc6-dev
-fi
+xx-apt-get update && DEBIAN_FRONTEND=noninteractive xx-apt-get satisfy --no-install-recommends -y ca-certificates gcc libc6-dev
+EOR
+ENV       CARGO_HOME=/usr/local/cargo \
+         RUSTUP_HOME=/usr/local/rustup \
+    RUSTUP_TOOLCHAIN=1.94.0-x86_64-unknown-linux-gnu \
+               CARGO=/usr/local/rustup/toolchains/1.94.0-x86_64-unknown-linux-gnu/bin/cargo \
+               RUSTC=/usr/local/rustup/toolchains/1.94.0-x86_64-unknown-linux-gnu/bin/rustc \
+                PATH=/usr/local/cargo/bin:$PATH
+RUN \
+  --mount=from=rustup-1.94.0-x86_64-unknown-linux-gnu,source=/rustup-init,dst=/rustup-init \
+  <<'EOR'
+/rustup-init --verbose -y --no-modify-path --profile minimal --default-toolchain 1.94.0-x86_64-unknown-linux-gnu --default-host x86_64-unknown-linux-gnu
+chmod -R a+w $RUSTUP_HOME $CARGO_HOME
 EOR
 
 FROM scratch AS cratesio-arrayref-0.3.9
 ADD --chown=0:0 --unpack --checksum=sha256:76a2e8124351fda1ef8aaaa3bbd7ebbcb486bbcd4225aca0aa0d84bb2db8fecb \
   https://static.crates.io/crates/arrayref/arrayref-0.3.9.crate /
-FROM rust-0911c90d14888a10 AS dep-n-arrayref-0.3.9-02234e49c7846ca2
+FROM rust-345c745e34965aeb AS dep-n-arrayref-0.3.9-02234e49c7846ca2
 WORKDIR /target/release/deps
 RUN --network=none \
   --mount=from=cratesio-arrayref-0.3.9,source=/arrayref-0.3.9,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/arrayref-0.3.9 \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=arrayref \
-  CARGO_INCREMENTAL=0 \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/arrayref-0.3.9 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/arrayref-0.3.9/Cargo.toml \
   CARGO_PKG_AUTHORS=David' Roundy <roundyd@physics.oregonstate.edu>' \
@@ -80,14 +75,13 @@ COPY --link --parents --from=dep-n-arrayref-0.3.9-02234e49c7846ca2 /target/relea
 FROM scratch AS cratesio-crossbeam-utils-0.8.21
 ADD --chown=0:0 --unpack --checksum=sha256:d0a5c400df2834b80a4c3327b3aad3a4c4cd4de0629063962b03235697506a28 \
   https://static.crates.io/crates/crossbeam-utils/crossbeam-utils-0.8.21.crate /
-FROM rust-0911c90d14888a10 AS dep-x-crossbeam-utils-0.8.21-6b4bed48f49c1f80
+FROM rust-345c745e34965aeb AS dep-x-crossbeam-utils-0.8.21-6b4bed48f49c1f80
 WORKDIR /target/release/build/crossbeam-utils-6b4bed48f49c1f80
 RUN --network=none \
   --mount=from=cratesio-crossbeam-utils-0.8.21,source=/crossbeam-utils-0.8.21,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/crossbeam-utils-0.8.21 \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=build_script_build \
-  CARGO_INCREMENTAL=0 \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/crossbeam-utils-0.8.21 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/crossbeam-utils-0.8.21/Cargo.toml \
   CARGO_PKG_AUTHORS= \
@@ -107,14 +101,16 @@ export \
   CARGOGREEN=1
 rustc --cap-lints=warn --cfg'=feature="default"' --cfg'=feature="std"' --check-cfg'=cfg(crossbeam_loom)' --check-cfg'=cfg(crossbeam_sanitize)' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("default", "loom", "nightly", "std"))' --crate-name=build_script_build --crate-type=bin --edition=2021 --emit=dep-info,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/build/crossbeam-utils-6b4bed48f49c1f80 -Cdebug-assertions=off -Cembed-bitcode=no -Cextra-filename=-6b4bed48f49c1f80 -Cmetadata=f3cc4afd4e1364cc -Cstrip=debuginfo -Ldependency=/target/release/deps -Wunexpected_cfgs -Aclippy::lint_groups_priority -Aclippy::declare_interior_mutable_const $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/crossbeam-utils-0.8.21/build.rs \
   1>../1 2>../2 || echo $? >../_
-mv ./build_script_build-6b4bed48f49c1f80 ./_build_script_build-6b4bed48f49c1f80
-printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >./build_script_build-6b4bed48f49c1f80
-chmod +x ./build_script_build-6b4bed48f49c1f80
+if [ -e ./build_script_build-6b4bed48f49c1f80 ]; then
+  mv ./build_script_build-6b4bed48f49c1f80 ./_build_script_build-6b4bed48f49c1f80
+  printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >./build_script_build-6b4bed48f49c1f80
+  chmod +x ./build_script_build-6b4bed48f49c1f80
+fi
 EOR
 FROM scratch AS out-6b4bed48f49c1f80
 COPY --link --parents --from=dep-x-crossbeam-utils-0.8.21-6b4bed48f49c1f80 /target/release/build/./crossbeam-utils-6b4bed48f49c1f80 /target/release/build/./[_12] /
 
-FROM rust-0911c90d14888a10 AS run-z-crossbeam-utils-0.8.21-794d2ff98f40ae39
+FROM rust-345c745e34965aeb AS run-z-crossbeam-utils-0.8.21-794d2ff98f40ae39
 WORKDIR /target/release/build/crossbeam-utils-794d2ff98f40ae39/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/crossbeam-utils-0.8.21
 RUN --network=none \
@@ -138,7 +134,6 @@ export \
   CARGO_ENCODED_RUSTFLAGS= \
   CARGO_FEATURE_DEFAULT=1 \
   CARGO_FEATURE_STD=1 \
-  CARGO_INCREMENTAL=0 \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/crossbeam-utils-0.8.21 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/crossbeam-utils-0.8.21/Cargo.toml \
   CARGO_PKG_AUTHORS= \
@@ -170,7 +165,7 @@ EOR
 FROM scratch AS out-794d2ff98f40ae39
 COPY --link --parents --from=run-z-crossbeam-utils-0.8.21-794d2ff98f40ae39 /target/release/build/crossbeam-utils-794d2ff98f40ae39/./out /target/release/build/crossbeam-utils-794d2ff98f40ae39/./[_12] /
 
-FROM rust-0911c90d14888a10 AS dep-n-crossbeam-utils-0.8.21-db0e56bb60b4920d
+FROM rust-345c745e34965aeb AS dep-n-crossbeam-utils-0.8.21-db0e56bb60b4920d
 WORKDIR /target/release/deps
 RUN --network=none \
   --mount=from=cratesio-crossbeam-utils-0.8.21,source=/crossbeam-utils-0.8.21,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/crossbeam-utils-0.8.21 \
@@ -178,7 +173,6 @@ RUN --network=none \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=crossbeam_utils \
-  CARGO_INCREMENTAL=0 \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/crossbeam-utils-0.8.21 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/crossbeam-utils-0.8.21/Cargo.toml \
   CARGO_PKG_AUTHORS= \
@@ -206,7 +200,7 @@ COPY --link --parents --from=dep-n-crossbeam-utils-0.8.21-db0e56bb60b4920d /targ
 FROM scratch AS cratesio-crossbeam-epoch-0.9.18
 ADD --chown=0:0 --unpack --checksum=sha256:5b82ac4a3c2ca9c3460964f020e1402edd5753411d7737aa39c3714ad1b5420e \
   https://static.crates.io/crates/crossbeam-epoch/crossbeam-epoch-0.9.18.crate /
-FROM rust-0911c90d14888a10 AS dep-n-crossbeam-epoch-0.9.18-095a44de847a57a3
+FROM rust-345c745e34965aeb AS dep-n-crossbeam-epoch-0.9.18-095a44de847a57a3
 WORKDIR /target/release/deps
 RUN --network=none \
   --mount=from=cratesio-crossbeam-epoch-0.9.18,source=/crossbeam-epoch-0.9.18,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/crossbeam-epoch-0.9.18 \
@@ -214,7 +208,6 @@ RUN --network=none \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=crossbeam_epoch \
-  CARGO_INCREMENTAL=0 \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/crossbeam-epoch-0.9.18 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/crossbeam-epoch-0.9.18/Cargo.toml \
   CARGO_PKG_AUTHORS= \
@@ -241,14 +234,13 @@ COPY --link --parents --from=dep-n-crossbeam-epoch-0.9.18-095a44de847a57a3 /targ
 FROM scratch AS cratesio-unicode-ident-1.0.24
 ADD --chown=0:0 --unpack --checksum=sha256:e6e4313cd5fcd3dad5cafa179702e2b244f760991f45397d14d4ebf38247da75 \
   https://static.crates.io/crates/unicode-ident/unicode-ident-1.0.24.crate /
-FROM rust-0911c90d14888a10 AS dep-n-unicode-ident-1.0.24-eb594fc5b763ee92
+FROM rust-345c745e34965aeb AS dep-n-unicode-ident-1.0.24-eb594fc5b763ee92
 WORKDIR /target/release/deps
 RUN --network=none \
   --mount=from=cratesio-unicode-ident-1.0.24,source=/unicode-ident-1.0.24,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/unicode-ident-1.0.24 \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=unicode_ident \
-  CARGO_INCREMENTAL=0 \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/unicode-ident-1.0.24 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/unicode-ident-1.0.24/Cargo.toml \
   CARGO_PKG_AUTHORS=David' Tolnay <dtolnay@gmail.com>' \
@@ -275,14 +267,13 @@ COPY --link --parents --from=dep-n-unicode-ident-1.0.24-eb594fc5b763ee92 /target
 FROM scratch AS cratesio-proc-macro2-1.0.106
 ADD --chown=0:0 --unpack --checksum=sha256:8fd00f0bb2e90d81d1044c2b32617f68fcb9fa3bb7640c23e9c748e53fb30934 \
   https://static.crates.io/crates/proc-macro2/proc-macro2-1.0.106.crate /
-FROM rust-0911c90d14888a10 AS dep-x-proc-macro2-1.0.106-986587f949cb3616
+FROM rust-345c745e34965aeb AS dep-x-proc-macro2-1.0.106-986587f949cb3616
 WORKDIR /target/release/build/proc-macro2-986587f949cb3616
 RUN --network=none \
   --mount=from=cratesio-proc-macro2-1.0.106,source=/proc-macro2-1.0.106,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/proc-macro2-1.0.106 \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=build_script_build \
-  CARGO_INCREMENTAL=0 \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/proc-macro2-1.0.106 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/proc-macro2-1.0.106/Cargo.toml \
   CARGO_PKG_AUTHORS=David' Tolnay <dtolnay@gmail.com>:Alex Crichton <alex@alexcrichton.com>' \
@@ -302,14 +293,16 @@ export \
   CARGOGREEN=1
 rustc --cap-lints=warn --cfg'=feature="default"' --cfg'=feature="proc-macro"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("default", "nightly", "proc-macro", "span-locations"))' --crate-name=build_script_build --crate-type=bin --edition=2021 --emit=dep-info,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/build/proc-macro2-986587f949cb3616 -Cdebug-assertions=off -Cembed-bitcode=no -Cextra-filename=-986587f949cb3616 -Cmetadata=4368a3deecec6319 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/proc-macro2-1.0.106/build.rs \
   1>../1 2>../2 || echo $? >../_
-mv ./build_script_build-986587f949cb3616 ./_build_script_build-986587f949cb3616
-printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >./build_script_build-986587f949cb3616
-chmod +x ./build_script_build-986587f949cb3616
+if [ -e ./build_script_build-986587f949cb3616 ]; then
+  mv ./build_script_build-986587f949cb3616 ./_build_script_build-986587f949cb3616
+  printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >./build_script_build-986587f949cb3616
+  chmod +x ./build_script_build-986587f949cb3616
+fi
 EOR
 FROM scratch AS out-986587f949cb3616
 COPY --link --parents --from=dep-x-proc-macro2-1.0.106-986587f949cb3616 /target/release/build/./proc-macro2-986587f949cb3616 /target/release/build/./[_12] /
 
-FROM rust-0911c90d14888a10 AS run-z-proc-macro2-1.0.106-6264fe01e08c7b8b
+FROM rust-345c745e34965aeb AS run-z-proc-macro2-1.0.106-6264fe01e08c7b8b
 WORKDIR /target/release/build/proc-macro2-6264fe01e08c7b8b/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/proc-macro2-1.0.106
 RUN --network=none \
@@ -333,7 +326,6 @@ export \
   CARGO_ENCODED_RUSTFLAGS= \
   CARGO_FEATURE_DEFAULT=1 \
   CARGO_FEATURE_PROC_MACRO=1 \
-  CARGO_INCREMENTAL=0 \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/proc-macro2-1.0.106 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/proc-macro2-1.0.106/Cargo.toml \
   CARGO_PKG_AUTHORS=David' Tolnay <dtolnay@gmail.com>:Alex Crichton <alex@alexcrichton.com>' \
@@ -365,7 +357,7 @@ EOR
 FROM scratch AS out-6264fe01e08c7b8b
 COPY --link --parents --from=run-z-proc-macro2-1.0.106-6264fe01e08c7b8b /target/release/build/proc-macro2-6264fe01e08c7b8b/./out /target/release/build/proc-macro2-6264fe01e08c7b8b/./[_12] /
 
-FROM rust-0911c90d14888a10 AS dep-n-proc-macro2-1.0.106-09a9c2d5277a398f
+FROM rust-345c745e34965aeb AS dep-n-proc-macro2-1.0.106-09a9c2d5277a398f
 WORKDIR /target/release/deps
 RUN --network=none \
   --mount=from=cratesio-proc-macro2-1.0.106,source=/proc-macro2-1.0.106,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/proc-macro2-1.0.106 \
@@ -374,7 +366,6 @@ RUN --network=none \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=proc_macro2 \
-  CARGO_INCREMENTAL=0 \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/proc-macro2-1.0.106 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/proc-macro2-1.0.106/Cargo.toml \
   CARGO_PKG_AUTHORS=David' Tolnay <dtolnay@gmail.com>:Alex Crichton <alex@alexcrichton.com>' \
@@ -402,14 +393,13 @@ COPY --link --parents --from=dep-n-proc-macro2-1.0.106-09a9c2d5277a398f /target/
 FROM scratch AS cratesio-utf8parse-0.2.2
 ADD --chown=0:0 --unpack --checksum=sha256:06abde3611657adf66d383f00b093d7faecc7fa57071cce2578660c9f1010821 \
   https://static.crates.io/crates/utf8parse/utf8parse-0.2.2.crate /
-FROM rust-0911c90d14888a10 AS dep-n-utf8parse-0.2.2-0f2ac9b3a551689f
+FROM rust-345c745e34965aeb AS dep-n-utf8parse-0.2.2-0f2ac9b3a551689f
 WORKDIR /target/release/deps
 RUN --network=none \
   --mount=from=cratesio-utf8parse-0.2.2,source=/utf8parse-0.2.2,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/utf8parse-0.2.2 \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=utf8parse \
-  CARGO_INCREMENTAL=0 \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/utf8parse-0.2.2 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/utf8parse-0.2.2/Cargo.toml \
   CARGO_PKG_AUTHORS=Joe' Wilm <joe@jwilm.com>:Christian Duerr <contact@christianduerr.com>' \
@@ -436,7 +426,7 @@ COPY --link --parents --from=dep-n-utf8parse-0.2.2-0f2ac9b3a551689f /target/rele
 FROM scratch AS cratesio-anstyle-parse-1.0.0
 ADD --chown=0:0 --unpack --checksum=sha256:52ce7f38b242319f7cabaa6813055467063ecdc9d355bbb4ce0c68908cd8130e \
   https://static.crates.io/crates/anstyle-parse/anstyle-parse-1.0.0.crate /
-FROM rust-0911c90d14888a10 AS dep-n-anstyle-parse-1.0.0-0a48ea294fe5be5d
+FROM rust-345c745e34965aeb AS dep-n-anstyle-parse-1.0.0-0a48ea294fe5be5d
 WORKDIR /target/release/deps
 RUN --network=none \
   --mount=from=cratesio-anstyle-parse-1.0.0,source=/anstyle-parse-1.0.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/anstyle-parse-1.0.0 \
@@ -444,7 +434,6 @@ RUN --network=none \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=anstyle_parse \
-  CARGO_INCREMENTAL=0 \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/anstyle-parse-1.0.0 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/anstyle-parse-1.0.0/Cargo.toml \
   CARGO_PKG_AUTHORS= \
@@ -471,14 +460,13 @@ COPY --link --parents --from=dep-n-anstyle-parse-1.0.0-0a48ea294fe5be5d /target/
 FROM scratch AS cratesio-libc-0.2.183
 ADD --chown=0:0 --unpack --checksum=sha256:b5b646652bf6661599e1da8901b3b9522896f01e736bad5f723fe7a3a27f899d \
   https://static.crates.io/crates/libc/libc-0.2.183.crate /
-FROM rust-0911c90d14888a10 AS dep-x-libc-0.2.183-6223fcab79ac4f71
+FROM rust-345c745e34965aeb AS dep-x-libc-0.2.183-6223fcab79ac4f71
 WORKDIR /target/release/build/libc-6223fcab79ac4f71
 RUN --network=none \
   --mount=from=cratesio-libc-0.2.183,source=/libc-0.2.183,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/libc-0.2.183 \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=build_script_build \
-  CARGO_INCREMENTAL=0 \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/libc-0.2.183 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/libc-0.2.183/Cargo.toml \
   CARGO_PKG_AUTHORS=The' Rust Project Developers' \
@@ -498,14 +486,16 @@ export \
   CARGOGREEN=1
 rustc --cap-lints=warn --cfg'=feature="default"' --cfg'=feature="std"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("align", "const-extern-fn", "default", "extra_traits", "rustc-dep-of-std", "rustc-std-workspace-core", "std", "use_std"))' --crate-name=build_script_build --crate-type=bin --edition=2021 --emit=dep-info,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/build/libc-6223fcab79ac4f71 -Cdebug-assertions=off -Cembed-bitcode=no -Cextra-filename=-6223fcab79ac4f71 -Cmetadata=46bd91a3be685b3a -Cstrip=debuginfo -Ldependency=/target/release/deps -Aclippy::used_underscore_binding -Aunused_qualifications -Wclippy::unnecessary_semicolon -Aclippy::unnecessary_cast -Aclippy::uninlined_format_args -Wclippy::ptr_as_ptr -Aclippy::non_minimal_cfg -Aclippy::missing_safety_doc -Wclippy::map_unwrap_or -Wclippy::manual_assert -Aclippy::identity_op -Wclippy::explicit_iter_loop -Aclippy::expl_impl_clone_on_copy $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/libc-0.2.183/build.rs \
   1>../1 2>../2 || echo $? >../_
-mv ./build_script_build-6223fcab79ac4f71 ./_build_script_build-6223fcab79ac4f71
-printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >./build_script_build-6223fcab79ac4f71
-chmod +x ./build_script_build-6223fcab79ac4f71
+if [ -e ./build_script_build-6223fcab79ac4f71 ]; then
+  mv ./build_script_build-6223fcab79ac4f71 ./_build_script_build-6223fcab79ac4f71
+  printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >./build_script_build-6223fcab79ac4f71
+  chmod +x ./build_script_build-6223fcab79ac4f71
+fi
 EOR
 FROM scratch AS out-6223fcab79ac4f71
 COPY --link --parents --from=dep-x-libc-0.2.183-6223fcab79ac4f71 /target/release/build/./libc-6223fcab79ac4f71 /target/release/build/./[_12] /
 
-FROM rust-0911c90d14888a10 AS run-z-libc-0.2.183-edf0d34ab5d0e3a4
+FROM rust-345c745e34965aeb AS run-z-libc-0.2.183-edf0d34ab5d0e3a4
 WORKDIR /target/release/build/libc-edf0d34ab5d0e3a4/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/libc-0.2.183
 RUN --network=none \
@@ -529,7 +519,6 @@ export \
   CARGO_ENCODED_RUSTFLAGS= \
   CARGO_FEATURE_DEFAULT=1 \
   CARGO_FEATURE_STD=1 \
-  CARGO_INCREMENTAL=0 \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/libc-0.2.183 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/libc-0.2.183/Cargo.toml \
   CARGO_PKG_AUTHORS=The' Rust Project Developers' \
@@ -561,7 +550,7 @@ EOR
 FROM scratch AS out-edf0d34ab5d0e3a4
 COPY --link --parents --from=run-z-libc-0.2.183-edf0d34ab5d0e3a4 /target/release/build/libc-edf0d34ab5d0e3a4/./out /target/release/build/libc-edf0d34ab5d0e3a4/./[_12] /
 
-FROM rust-0911c90d14888a10 AS dep-n-libc-0.2.183-ef3a64e19ced48a1
+FROM rust-345c745e34965aeb AS dep-n-libc-0.2.183-ef3a64e19ced48a1
 WORKDIR /target/release/deps
 RUN --network=none \
   --mount=from=cratesio-libc-0.2.183,source=/libc-0.2.183,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/libc-0.2.183 \
@@ -569,7 +558,6 @@ RUN --network=none \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=libc \
-  CARGO_INCREMENTAL=0 \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/libc-0.2.183 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/libc-0.2.183/Cargo.toml \
   CARGO_PKG_AUTHORS=The' Rust Project Developers' \
@@ -597,7 +585,7 @@ COPY --link --parents --from=dep-n-libc-0.2.183-ef3a64e19ced48a1 /target/release
 FROM scratch AS cratesio-memmap2-0.9.10
 ADD --chown=0:0 --unpack --checksum=sha256:714098028fe011992e1c3962653c96b2d578c4b4bce9036e15ff220319b1e0e3 \
   https://static.crates.io/crates/memmap2/memmap2-0.9.10.crate /
-FROM rust-0911c90d14888a10 AS dep-n-memmap2-0.9.10-18d1a423a7ed6737
+FROM rust-345c745e34965aeb AS dep-n-memmap2-0.9.10-18d1a423a7ed6737
 WORKDIR /target/release/deps
 RUN --network=none \
   --mount=from=cratesio-memmap2-0.9.10,source=/memmap2-0.9.10,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/memmap2-0.9.10 \
@@ -605,7 +593,6 @@ RUN --network=none \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=memmap2 \
-  CARGO_INCREMENTAL=0 \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/memmap2-0.9.10 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/memmap2-0.9.10/Cargo.toml \
   CARGO_PKG_AUTHORS=Dan' Burkert <dan@danburkert.com>:Yevhenii Reizner <razrfalcon@gmail.com>:The Contributors' \
@@ -632,7 +619,7 @@ COPY --link --parents --from=dep-n-memmap2-0.9.10-18d1a423a7ed6737 /target/relea
 FROM scratch AS cratesio-crossbeam-deque-0.8.6
 ADD --chown=0:0 --unpack --checksum=sha256:9dd111b7b7f7d55b72c0a6ae361660ee5853c9af73f70c3c2ef6858b950e2e51 \
   https://static.crates.io/crates/crossbeam-deque/crossbeam-deque-0.8.6.crate /
-FROM rust-0911c90d14888a10 AS dep-n-crossbeam-deque-0.8.6-46c4cb86b0f94fcd
+FROM rust-345c745e34965aeb AS dep-n-crossbeam-deque-0.8.6-46c4cb86b0f94fcd
 WORKDIR /target/release/deps
 RUN --network=none \
   --mount=from=cratesio-crossbeam-deque-0.8.6,source=/crossbeam-deque-0.8.6,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/crossbeam-deque-0.8.6 \
@@ -641,7 +628,6 @@ RUN --network=none \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=crossbeam_deque \
-  CARGO_INCREMENTAL=0 \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/crossbeam-deque-0.8.6 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/crossbeam-deque-0.8.6/Cargo.toml \
   CARGO_PKG_AUTHORS= \
@@ -668,14 +654,13 @@ COPY --link --parents --from=dep-n-crossbeam-deque-0.8.6-46c4cb86b0f94fcd /targe
 FROM scratch AS cratesio-arrayvec-0.7.6
 ADD --chown=0:0 --unpack --checksum=sha256:7c02d123df017efcdfbd739ef81735b36c5ba83ec3c59c80a9d7ecc718f92e50 \
   https://static.crates.io/crates/arrayvec/arrayvec-0.7.6.crate /
-FROM rust-0911c90d14888a10 AS dep-n-arrayvec-0.7.6-50804ad6428b6867
+FROM rust-345c745e34965aeb AS dep-n-arrayvec-0.7.6-50804ad6428b6867
 WORKDIR /target/release/deps
 RUN --network=none \
   --mount=from=cratesio-arrayvec-0.7.6,source=/arrayvec-0.7.6,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/arrayvec-0.7.6 \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=arrayvec \
-  CARGO_INCREMENTAL=0 \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/arrayvec-0.7.6 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/arrayvec-0.7.6/Cargo.toml \
   CARGO_PKG_AUTHORS=bluss \
@@ -702,14 +687,13 @@ COPY --link --parents --from=dep-n-arrayvec-0.7.6-50804ad6428b6867 /target/relea
 FROM scratch AS cratesio-rayon-core-1.13.0
 ADD --chown=0:0 --unpack --checksum=sha256:22e18b0f0062d30d4230b2e85ff77fdfe4326feb054b9783a3460d8435c8ab91 \
   https://static.crates.io/crates/rayon-core/rayon-core-1.13.0.crate /
-FROM rust-0911c90d14888a10 AS dep-x-rayon-core-1.13.0-9f263098e65019f7
+FROM rust-345c745e34965aeb AS dep-x-rayon-core-1.13.0-9f263098e65019f7
 WORKDIR /target/release/build/rayon-core-9f263098e65019f7
 RUN --network=none \
   --mount=from=cratesio-rayon-core-1.13.0,source=/rayon-core-1.13.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/rayon-core-1.13.0 \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=build_script_build \
-  CARGO_INCREMENTAL=0 \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/rayon-core-1.13.0 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/rayon-core-1.13.0/Cargo.toml \
   CARGO_PKG_AUTHORS= \
@@ -729,14 +713,16 @@ export \
   CARGOGREEN=1
 rustc --cap-lints=warn --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("web_spin_lock"))' --crate-name=build_script_build --crate-type=bin --edition=2021 --emit=dep-info,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/build/rayon-core-9f263098e65019f7 -Cdebug-assertions=off -Cembed-bitcode=no -Cextra-filename=-9f263098e65019f7 -Cmetadata=6dbd22925329413d -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/rayon-core-1.13.0/build.rs \
   1>../1 2>../2 || echo $? >../_
-mv ./build_script_build-9f263098e65019f7 ./_build_script_build-9f263098e65019f7
-printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >./build_script_build-9f263098e65019f7
-chmod +x ./build_script_build-9f263098e65019f7
+if [ -e ./build_script_build-9f263098e65019f7 ]; then
+  mv ./build_script_build-9f263098e65019f7 ./_build_script_build-9f263098e65019f7
+  printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >./build_script_build-9f263098e65019f7
+  chmod +x ./build_script_build-9f263098e65019f7
+fi
 EOR
 FROM scratch AS out-9f263098e65019f7
 COPY --link --parents --from=dep-x-rayon-core-1.13.0-9f263098e65019f7 /target/release/build/./rayon-core-9f263098e65019f7 /target/release/build/./[_12] /
 
-FROM rust-0911c90d14888a10 AS run-z-rayon-core-1.13.0-c59764294d684b6c
+FROM rust-345c745e34965aeb AS run-z-rayon-core-1.13.0-c59764294d684b6c
 WORKDIR /target/release/build/rayon-core-c59764294d684b6c/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/rayon-core-1.13.0
 RUN --network=none \
@@ -758,7 +744,6 @@ export \
   CARGO_CFG_TARGET_VENDOR=unknown \
   CARGO_CFG_UNIX= \
   CARGO_ENCODED_RUSTFLAGS= \
-  CARGO_INCREMENTAL=0 \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/rayon-core-1.13.0 \
   CARGO_MANIFEST_LINKS=rayon-core \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/rayon-core-1.13.0/Cargo.toml \
@@ -791,7 +776,7 @@ EOR
 FROM scratch AS out-c59764294d684b6c
 COPY --link --parents --from=run-z-rayon-core-1.13.0-c59764294d684b6c /target/release/build/rayon-core-c59764294d684b6c/./out /target/release/build/rayon-core-c59764294d684b6c/./[_12] /
 
-FROM rust-0911c90d14888a10 AS dep-n-rayon-core-1.13.0-5a375d021037a2b6
+FROM rust-345c745e34965aeb AS dep-n-rayon-core-1.13.0-5a375d021037a2b6
 WORKDIR /target/release/deps
 RUN --network=none \
   --mount=from=cratesio-rayon-core-1.13.0,source=/rayon-core-1.13.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/rayon-core-1.13.0 \
@@ -802,7 +787,6 @@ RUN --network=none \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=rayon_core \
-  CARGO_INCREMENTAL=0 \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/rayon-core-1.13.0 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/rayon-core-1.13.0/Cargo.toml \
   CARGO_PKG_AUTHORS= \
@@ -830,14 +814,13 @@ COPY --link --parents --from=dep-n-rayon-core-1.13.0-5a375d021037a2b6 /target/re
 FROM scratch AS cratesio-cfg-if-1.0.4
 ADD --chown=0:0 --unpack --checksum=sha256:9330f8b2ff13f34540b44e946ef35111825727b38d33286ef986142615121801 \
   https://static.crates.io/crates/cfg-if/cfg-if-1.0.4.crate /
-FROM rust-0911c90d14888a10 AS dep-n-cfg-if-1.0.4-d93cbb7a0fc64597
+FROM rust-345c745e34965aeb AS dep-n-cfg-if-1.0.4-d93cbb7a0fc64597
 WORKDIR /target/release/deps
 RUN --network=none \
   --mount=from=cratesio-cfg-if-1.0.4,source=/cfg-if-1.0.4,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/cfg-if-1.0.4 \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=cfg_if \
-  CARGO_INCREMENTAL=0 \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/cfg-if-1.0.4 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/cfg-if-1.0.4/Cargo.toml \
   CARGO_PKG_AUTHORS=Alex' Crichton <alex@alexcrichton.com>' \
@@ -867,14 +850,13 @@ COPY --link --parents --from=dep-n-cfg-if-1.0.4-d93cbb7a0fc64597 /target/release
 FROM scratch AS cratesio-cpufeatures-0.3.0
 ADD --chown=0:0 --unpack --checksum=sha256:8b2a41393f66f16b0823bb79094d54ac5fbd34ab292ddafb9a0456ac9f87d201 \
   https://static.crates.io/crates/cpufeatures/cpufeatures-0.3.0.crate /
-FROM rust-0911c90d14888a10 AS dep-n-cpufeatures-0.3.0-e45999220eea2946
+FROM rust-345c745e34965aeb AS dep-n-cpufeatures-0.3.0-e45999220eea2946
 WORKDIR /target/release/deps
 RUN --network=none \
   --mount=from=cratesio-cpufeatures-0.3.0,source=/cpufeatures-0.3.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/cpufeatures-0.3.0 \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=cpufeatures \
-  CARGO_INCREMENTAL=0 \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/cpufeatures-0.3.0 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/cpufeatures-0.3.0/Cargo.toml \
   CARGO_PKG_AUTHORS=RustCrypto' Developers' \
@@ -903,14 +885,13 @@ COPY --link --parents --from=dep-n-cpufeatures-0.3.0-e45999220eea2946 /target/re
 FROM scratch AS cratesio-constant_time_eq-0.4.2
 ADD --chown=0:0 --unpack --checksum=sha256:3d52eff69cd5e647efe296129160853a42795992097e8af39800e1060caeea9b \
   https://static.crates.io/crates/constant_time_eq/constant_time_eq-0.4.2.crate /
-FROM rust-0911c90d14888a10 AS dep-n-constant_time_eq-0.4.2-fcb68845e0cd8f42
+FROM rust-345c745e34965aeb AS dep-n-constant_time_eq-0.4.2-fcb68845e0cd8f42
 WORKDIR /target/release/deps
 RUN --network=none \
   --mount=from=cratesio-constant_time_eq-0.4.2,source=/constant_time_eq-0.4.2,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/constant_time_eq-0.4.2 \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=constant_time_eq \
-  CARGO_INCREMENTAL=0 \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/constant_time_eq-0.4.2 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/constant_time_eq-0.4.2/Cargo.toml \
   CARGO_PKG_AUTHORS=Cesar' Eduardo Barros <cesarb@cesarb.eti.br>' \
@@ -937,14 +918,13 @@ COPY --link --parents --from=dep-n-constant_time_eq-0.4.2-fcb68845e0cd8f42 /targ
 FROM scratch AS cratesio-shlex-1.3.0
 ADD --chown=0:0 --unpack --checksum=sha256:0fda2ff0d084019ba4d7c6f371c95d8fd75ce3524c3cb8fb653a3023f6323e64 \
   https://static.crates.io/crates/shlex/shlex-1.3.0.crate /
-FROM rust-0911c90d14888a10 AS dep-n-shlex-1.3.0-b179ddb968436a02
+FROM rust-345c745e34965aeb AS dep-n-shlex-1.3.0-b179ddb968436a02
 WORKDIR /target/release/deps
 RUN --network=none \
   --mount=from=cratesio-shlex-1.3.0,source=/shlex-1.3.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/shlex-1.3.0 \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=shlex \
-  CARGO_INCREMENTAL=0 \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/shlex-1.3.0 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/shlex-1.3.0/Cargo.toml \
   CARGO_PKG_AUTHORS=comex' <comexk@gmail.com>:Fenhl <fenhl@fenhl.net>:Adrian Taylor <adetaylor@chromium.org>:Alex Touchet <alextouchet@outlook.com>:Daniel Parks <dp+git@oxidized.org>:Garrett Berg <googberg@gmail.com>' \
@@ -971,14 +951,13 @@ COPY --link --parents --from=dep-n-shlex-1.3.0-b179ddb968436a02 /target/release/
 FROM scratch AS cratesio-find-msvc-tools-0.1.9
 ADD --chown=0:0 --unpack --checksum=sha256:5baebc0774151f905a1a2cc41989300b1e6fbb29aff0ceffa1064fdd3088d582 \
   https://static.crates.io/crates/find-msvc-tools/find-msvc-tools-0.1.9.crate /
-FROM rust-0911c90d14888a10 AS dep-n-find-msvc-tools-0.1.9-c2e0b1f19d8c6254
+FROM rust-345c745e34965aeb AS dep-n-find-msvc-tools-0.1.9-c2e0b1f19d8c6254
 WORKDIR /target/release/deps
 RUN --network=none \
   --mount=from=cratesio-find-msvc-tools-0.1.9,source=/find-msvc-tools-0.1.9,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/find-msvc-tools-0.1.9 \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=find_msvc_tools \
-  CARGO_INCREMENTAL=0 \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/find-msvc-tools-0.1.9 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/find-msvc-tools-0.1.9/Cargo.toml \
   CARGO_PKG_AUTHORS= \
@@ -1005,7 +984,7 @@ COPY --link --parents --from=dep-n-find-msvc-tools-0.1.9-c2e0b1f19d8c6254 /targe
 FROM scratch AS cratesio-cc-1.2.58
 ADD --chown=0:0 --unpack --checksum=sha256:e1e928d4b69e3077709075a938a05ffbedfa53a84c8f766efbf8220bb1ff60e1 \
   https://static.crates.io/crates/cc/cc-1.2.58.crate /
-FROM rust-0911c90d14888a10 AS dep-n-cc-1.2.58-b69710a95e4a0d3c
+FROM rust-345c745e34965aeb AS dep-n-cc-1.2.58-b69710a95e4a0d3c
 WORKDIR /target/release/deps
 RUN --network=none \
   --mount=from=cratesio-cc-1.2.58,source=/cc-1.2.58,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/cc-1.2.58 \
@@ -1014,7 +993,6 @@ RUN --network=none \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=cc \
-  CARGO_INCREMENTAL=0 \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/cc-1.2.58 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/cc-1.2.58/Cargo.toml \
   CARGO_PKG_AUTHORS=Alex' Crichton <alex@alexcrichton.com>' \
@@ -1044,7 +1022,7 @@ COPY --link --parents --from=dep-n-cc-1.2.58-b69710a95e4a0d3c /target/release/./
 FROM scratch AS cratesio-blake3-1.8.4
 ADD --chown=0:0 --unpack --checksum=sha256:4d2d5991425dfd0785aed03aedcf0b321d61975c9b5b3689c774a2610ae0b51e \
   https://static.crates.io/crates/blake3/blake3-1.8.4.crate /
-FROM rust-0911c90d14888a10 AS dep-x-blake3-1.8.4-940db3faeacfb25f
+FROM rust-345c745e34965aeb AS dep-x-blake3-1.8.4-940db3faeacfb25f
 WORKDIR /target/release/build/blake3-940db3faeacfb25f
 RUN --network=none \
   --mount=from=cratesio-blake3-1.8.4,source=/blake3-1.8.4,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/blake3-1.8.4 \
@@ -1054,7 +1032,6 @@ RUN --network=none \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=build_script_build \
-  CARGO_INCREMENTAL=0 \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/blake3-1.8.4 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/blake3-1.8.4/Cargo.toml \
   CARGO_PKG_AUTHORS=Jack' O'\'Connor' <oconnor663@gmail.com>:Samuel Neves' \
@@ -1074,14 +1051,16 @@ export \
   CARGOGREEN=1
 rustc --cap-lints=warn --cfg'=feature="default"' --cfg'=feature="mmap"' --cfg'=feature="rayon"' --cfg'=feature="std"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("default", "digest", "mmap", "neon", "no_avx2", "no_avx512", "no_neon", "no_sse2", "no_sse41", "prefer_intrinsics", "pure", "rayon", "serde", "std", "traits-preview", "wasm32_simd", "zeroize"))' --crate-name=build_script_build --crate-type=bin --edition=2024 --emit=dep-info,link --error-format=json --extern=cc=/target/release/deps/libcc-b69710a95e4a0d3c.rlib --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/build/blake3-940db3faeacfb25f -Cdebug-assertions=off -Cembed-bitcode=no -Cextra-filename=-940db3faeacfb25f -Cmetadata=bc90982e3e8acd62 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/blake3-1.8.4/build.rs \
   1>../1 2>../2 || echo $? >../_
-mv ./build_script_build-940db3faeacfb25f ./_build_script_build-940db3faeacfb25f
-printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >./build_script_build-940db3faeacfb25f
-chmod +x ./build_script_build-940db3faeacfb25f
+if [ -e ./build_script_build-940db3faeacfb25f ]; then
+  mv ./build_script_build-940db3faeacfb25f ./_build_script_build-940db3faeacfb25f
+  printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >./build_script_build-940db3faeacfb25f
+  chmod +x ./build_script_build-940db3faeacfb25f
+fi
 EOR
 FROM scratch AS out-940db3faeacfb25f
 COPY --link --parents --from=dep-x-blake3-1.8.4-940db3faeacfb25f /target/release/build/./blake3-940db3faeacfb25f /target/release/build/./[_12] /
 
-FROM rust-0911c90d14888a10 AS run-z-blake3-1.8.4-e905024d54a06616
+FROM rust-345c745e34965aeb AS run-z-blake3-1.8.4-e905024d54a06616
 WORKDIR /target/release/build/blake3-e905024d54a06616/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/blake3-1.8.4
 RUN --network=none \
@@ -1107,7 +1086,6 @@ export \
   CARGO_FEATURE_MMAP=1 \
   CARGO_FEATURE_RAYON=1 \
   CARGO_FEATURE_STD=1 \
-  CARGO_INCREMENTAL=0 \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/blake3-1.8.4 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/blake3-1.8.4/Cargo.toml \
   CARGO_PKG_AUTHORS=Jack' O'\'Connor' <oconnor663@gmail.com>:Samuel Neves' \
@@ -1139,7 +1117,7 @@ EOR
 FROM scratch AS out-e905024d54a06616
 COPY --link --parents --from=run-z-blake3-1.8.4-e905024d54a06616 /target/release/build/blake3-e905024d54a06616/./out /target/release/build/blake3-e905024d54a06616/./[_12] /
 
-FROM rust-0911c90d14888a10 AS dep-n-blake3-1.8.4-0aa9921fde2231a9
+FROM rust-345c745e34965aeb AS dep-n-blake3-1.8.4-0aa9921fde2231a9
 WORKDIR /target/release/deps
 RUN --network=none \
   --mount=from=cratesio-blake3-1.8.4,source=/blake3-1.8.4,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/blake3-1.8.4 \
@@ -1158,7 +1136,6 @@ RUN --network=none \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=blake3 \
-  CARGO_INCREMENTAL=0 \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/blake3-1.8.4 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/blake3-1.8.4/Cargo.toml \
   CARGO_PKG_AUTHORS=Jack' O'\'Connor' <oconnor663@gmail.com>:Samuel Neves' \
@@ -1186,14 +1163,13 @@ COPY --link --parents --from=dep-n-blake3-1.8.4-0aa9921fde2231a9 /target/release
 FROM scratch AS cratesio-anstyle-1.0.14
 ADD --chown=0:0 --unpack --checksum=sha256:940b3a0ca603d1eade50a4846a2afffd5ef57a9feac2c0e2ec2e14f9ead76000 \
   https://static.crates.io/crates/anstyle/anstyle-1.0.14.crate /
-FROM rust-0911c90d14888a10 AS dep-n-anstyle-1.0.14-1335201cfe2bdfb9
+FROM rust-345c745e34965aeb AS dep-n-anstyle-1.0.14-1335201cfe2bdfb9
 WORKDIR /target/release/deps
 RUN --network=none \
   --mount=from=cratesio-anstyle-1.0.14,source=/anstyle-1.0.14,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/anstyle-1.0.14 \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=anstyle \
-  CARGO_INCREMENTAL=0 \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/anstyle-1.0.14 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/anstyle-1.0.14/Cargo.toml \
   CARGO_PKG_AUTHORS= \
@@ -1220,14 +1196,13 @@ COPY --link --parents --from=dep-n-anstyle-1.0.14-1335201cfe2bdfb9 /target/relea
 FROM scratch AS cratesio-quote-1.0.45
 ADD --chown=0:0 --unpack --checksum=sha256:41f2619966050689382d2b44f664f4bc593e129785a36d6ee376ddf37259b924 \
   https://static.crates.io/crates/quote/quote-1.0.45.crate /
-FROM rust-0911c90d14888a10 AS dep-x-quote-1.0.45-c93d442eb9933478
+FROM rust-345c745e34965aeb AS dep-x-quote-1.0.45-c93d442eb9933478
 WORKDIR /target/release/build/quote-c93d442eb9933478
 RUN --network=none \
   --mount=from=cratesio-quote-1.0.45,source=/quote-1.0.45,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/quote-1.0.45 \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=build_script_build \
-  CARGO_INCREMENTAL=0 \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/quote-1.0.45 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/quote-1.0.45/Cargo.toml \
   CARGO_PKG_AUTHORS=David' Tolnay <dtolnay@gmail.com>' \
@@ -1247,14 +1222,16 @@ export \
   CARGOGREEN=1
 rustc --cap-lints=warn --cfg'=feature="default"' --cfg'=feature="proc-macro"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("default", "proc-macro"))' --crate-name=build_script_build --crate-type=bin --edition=2021 --emit=dep-info,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/build/quote-c93d442eb9933478 -Cdebug-assertions=off -Cembed-bitcode=no -Cextra-filename=-c93d442eb9933478 -Cmetadata=3875cb7b2ca2f1c4 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/quote-1.0.45/build.rs \
   1>../1 2>../2 || echo $? >../_
-mv ./build_script_build-c93d442eb9933478 ./_build_script_build-c93d442eb9933478
-printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >./build_script_build-c93d442eb9933478
-chmod +x ./build_script_build-c93d442eb9933478
+if [ -e ./build_script_build-c93d442eb9933478 ]; then
+  mv ./build_script_build-c93d442eb9933478 ./_build_script_build-c93d442eb9933478
+  printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >./build_script_build-c93d442eb9933478
+  chmod +x ./build_script_build-c93d442eb9933478
+fi
 EOR
 FROM scratch AS out-c93d442eb9933478
 COPY --link --parents --from=dep-x-quote-1.0.45-c93d442eb9933478 /target/release/build/./quote-c93d442eb9933478 /target/release/build/./[_12] /
 
-FROM rust-0911c90d14888a10 AS run-z-quote-1.0.45-1e859e3c81e25afd
+FROM rust-345c745e34965aeb AS run-z-quote-1.0.45-1e859e3c81e25afd
 WORKDIR /target/release/build/quote-1e859e3c81e25afd/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/quote-1.0.45
 RUN --network=none \
@@ -1278,7 +1255,6 @@ export \
   CARGO_ENCODED_RUSTFLAGS= \
   CARGO_FEATURE_DEFAULT=1 \
   CARGO_FEATURE_PROC_MACRO=1 \
-  CARGO_INCREMENTAL=0 \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/quote-1.0.45 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/quote-1.0.45/Cargo.toml \
   CARGO_PKG_AUTHORS=David' Tolnay <dtolnay@gmail.com>' \
@@ -1310,7 +1286,7 @@ EOR
 FROM scratch AS out-1e859e3c81e25afd
 COPY --link --parents --from=run-z-quote-1.0.45-1e859e3c81e25afd /target/release/build/quote-1e859e3c81e25afd/./out /target/release/build/quote-1e859e3c81e25afd/./[_12] /
 
-FROM rust-0911c90d14888a10 AS dep-n-quote-1.0.45-6462f4c5c001e9d8
+FROM rust-345c745e34965aeb AS dep-n-quote-1.0.45-6462f4c5c001e9d8
 WORKDIR /target/release/deps
 RUN --network=none \
   --mount=from=cratesio-quote-1.0.45,source=/quote-1.0.45,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/quote-1.0.45 \
@@ -1320,7 +1296,6 @@ RUN --network=none \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=quote \
-  CARGO_INCREMENTAL=0 \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/quote-1.0.45 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/quote-1.0.45/Cargo.toml \
   CARGO_PKG_AUTHORS=David' Tolnay <dtolnay@gmail.com>' \
@@ -1348,7 +1323,7 @@ COPY --link --parents --from=dep-n-quote-1.0.45-6462f4c5c001e9d8 /target/release
 FROM scratch AS cratesio-syn-2.0.117
 ADD --chown=0:0 --unpack --checksum=sha256:e665b8803e7b1d2a727f4023456bbbbe74da67099c585258af0ad9c5013b9b99 \
   https://static.crates.io/crates/syn/syn-2.0.117.crate /
-FROM rust-0911c90d14888a10 AS dep-n-syn-2.0.117-3072a9128d9eec2e
+FROM rust-345c745e34965aeb AS dep-n-syn-2.0.117-3072a9128d9eec2e
 WORKDIR /target/release/deps
 RUN --network=none \
   --mount=from=cratesio-syn-2.0.117,source=/syn-2.0.117,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/syn-2.0.117 \
@@ -1358,7 +1333,6 @@ RUN --network=none \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=syn \
-  CARGO_INCREMENTAL=0 \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/syn-2.0.117 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/syn-2.0.117/Cargo.toml \
   CARGO_PKG_AUTHORS=David' Tolnay <dtolnay@gmail.com>' \
@@ -1385,14 +1359,13 @@ COPY --link --parents --from=dep-n-syn-2.0.117-3072a9128d9eec2e /target/release/
 FROM scratch AS cratesio-heck-0.5.0
 ADD --chown=0:0 --unpack --checksum=sha256:2304e00983f87ffb38b55b444b5e3b60a884b5d30c0fca7d82fe33449bbe55ea \
   https://static.crates.io/crates/heck/heck-0.5.0.crate /
-FROM rust-0911c90d14888a10 AS dep-n-heck-0.5.0-93c7fa174c74aabf
+FROM rust-345c745e34965aeb AS dep-n-heck-0.5.0-93c7fa174c74aabf
 WORKDIR /target/release/deps
 RUN --network=none \
   --mount=from=cratesio-heck-0.5.0,source=/heck-0.5.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/heck-0.5.0 \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=heck \
-  CARGO_INCREMENTAL=0 \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/heck-0.5.0 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/heck-0.5.0/Cargo.toml \
   CARGO_PKG_AUTHORS= \
@@ -1419,7 +1392,7 @@ COPY --link --parents --from=dep-n-heck-0.5.0-93c7fa174c74aabf /target/release/.
 FROM scratch AS cratesio-clap_derive-4.6.0
 ADD --chown=0:0 --unpack --checksum=sha256:1110bd8a634a1ab8cb04345d8d878267d57c3cf1b38d91b71af6686408bbca6a \
   https://static.crates.io/crates/clap_derive/clap_derive-4.6.0.crate /
-FROM rust-0911c90d14888a10 AS dep-n-clap_derive-4.6.0-20d828458825c3ba
+FROM rust-345c745e34965aeb AS dep-n-clap_derive-4.6.0-20d828458825c3ba
 WORKDIR /target/release/deps
 RUN --network=none \
   --mount=from=cratesio-clap_derive-4.6.0,source=/clap_derive-4.6.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/clap_derive-4.6.0 \
@@ -1431,7 +1404,6 @@ RUN --network=none \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=clap_derive \
-  CARGO_INCREMENTAL=0 \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/clap_derive-4.6.0 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/clap_derive-4.6.0/Cargo.toml \
   CARGO_PKG_AUTHORS= \
@@ -1458,14 +1430,13 @@ COPY --link --parents --from=dep-n-clap_derive-4.6.0-20d828458825c3ba /target/re
 FROM scratch AS cratesio-path-clean-1.0.1
 ADD --chown=0:0 --unpack --checksum=sha256:17359afc20d7ab31fdb42bb844c8b3bb1dabd7dcf7e68428492da7f16966fcef \
   https://static.crates.io/crates/path-clean/path-clean-1.0.1.crate /
-FROM rust-0911c90d14888a10 AS dep-n-path-clean-1.0.1-2617d75086fcb4eb
+FROM rust-345c745e34965aeb AS dep-n-path-clean-1.0.1-2617d75086fcb4eb
 WORKDIR /target/release/deps
 RUN --network=none \
   --mount=from=cratesio-path-clean-1.0.1,source=/path-clean-1.0.1,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/path-clean-1.0.1 \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=path_clean \
-  CARGO_INCREMENTAL=0 \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/path-clean-1.0.1 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/path-clean-1.0.1/Cargo.toml \
   CARGO_PKG_AUTHORS=Dan' Reeves <hey@danreev.es>' \
@@ -1492,14 +1463,13 @@ COPY --link --parents --from=dep-n-path-clean-1.0.1-2617d75086fcb4eb /target/rel
 FROM scratch AS cratesio-untrusted-0.9.0
 ADD --chown=0:0 --unpack --checksum=sha256:8ecb6da28b8a351d773b68d5825ac39017e680750f980f3a1a85cd8dd28a47c1 \
   https://static.crates.io/crates/untrusted/untrusted-0.9.0.crate /
-FROM rust-0911c90d14888a10 AS dep-n-untrusted-0.9.0-33d84cb022aa1ee5
+FROM rust-345c745e34965aeb AS dep-n-untrusted-0.9.0-33d84cb022aa1ee5
 WORKDIR /target/release/deps
 RUN --network=none \
   --mount=from=cratesio-untrusted-0.9.0,source=/untrusted-0.9.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/untrusted-0.9.0 \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=untrusted \
-  CARGO_INCREMENTAL=0 \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/untrusted-0.9.0 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/untrusted-0.9.0/Cargo.toml \
   CARGO_PKG_AUTHORS=Brian' Smith <brian@briansmith.org>' \
@@ -1526,14 +1496,13 @@ COPY --link --parents --from=dep-n-untrusted-0.9.0-33d84cb022aa1ee5 /target/rele
 FROM scratch AS cratesio-strsim-0.11.1
 ADD --chown=0:0 --unpack --checksum=sha256:7da8b5736845d9f2fcb837ea5d9e2628564b3b043a70948a3f0b778838c5fb4f \
   https://static.crates.io/crates/strsim/strsim-0.11.1.crate /
-FROM rust-0911c90d14888a10 AS dep-n-strsim-0.11.1-9dfcf4413b31c71c
+FROM rust-345c745e34965aeb AS dep-n-strsim-0.11.1-9dfcf4413b31c71c
 WORKDIR /target/release/deps
 RUN --network=none \
   --mount=from=cratesio-strsim-0.11.1,source=/strsim-0.11.1,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/strsim-0.11.1 \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=strsim \
-  CARGO_INCREMENTAL=0 \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/strsim-0.11.1 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/strsim-0.11.1/Cargo.toml \
   CARGO_PKG_AUTHORS=Danny' Guo <danny@dannyguo.com>:maxbachmann <oss@maxbachmann.de>' \
@@ -1562,14 +1531,13 @@ COPY --link --parents --from=dep-n-strsim-0.11.1-9dfcf4413b31c71c /target/releas
 FROM scratch AS cratesio-anstyle-query-1.1.5
 ADD --chown=0:0 --unpack --checksum=sha256:40c48f72fd53cd289104fc64099abca73db4166ad86ea0b4341abe65af83dadc \
   https://static.crates.io/crates/anstyle-query/anstyle-query-1.1.5.crate /
-FROM rust-0911c90d14888a10 AS dep-n-anstyle-query-1.1.5-a17d05afee7dbf45
+FROM rust-345c745e34965aeb AS dep-n-anstyle-query-1.1.5-a17d05afee7dbf45
 WORKDIR /target/release/deps
 RUN --network=none \
   --mount=from=cratesio-anstyle-query-1.1.5,source=/anstyle-query-1.1.5,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/anstyle-query-1.1.5 \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=anstyle_query \
-  CARGO_INCREMENTAL=0 \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/anstyle-query-1.1.5 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/anstyle-query-1.1.5/Cargo.toml \
   CARGO_PKG_AUTHORS= \
@@ -1596,14 +1564,13 @@ COPY --link --parents --from=dep-n-anstyle-query-1.1.5-a17d05afee7dbf45 /target/
 FROM scratch AS cratesio-colorchoice-1.0.5
 ADD --chown=0:0 --unpack --checksum=sha256:1d07550c9036bf2ae0c684c4297d503f838287c83c53686d05370d0e139ae570 \
   https://static.crates.io/crates/colorchoice/colorchoice-1.0.5.crate /
-FROM rust-0911c90d14888a10 AS dep-n-colorchoice-1.0.5-bad686f6050f4da0
+FROM rust-345c745e34965aeb AS dep-n-colorchoice-1.0.5-bad686f6050f4da0
 WORKDIR /target/release/deps
 RUN --network=none \
   --mount=from=cratesio-colorchoice-1.0.5,source=/colorchoice-1.0.5,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/colorchoice-1.0.5 \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=colorchoice \
-  CARGO_INCREMENTAL=0 \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/colorchoice-1.0.5 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/colorchoice-1.0.5/Cargo.toml \
   CARGO_PKG_AUTHORS= \
@@ -1630,14 +1597,13 @@ COPY --link --parents --from=dep-n-colorchoice-1.0.5-bad686f6050f4da0 /target/re
 FROM scratch AS cratesio-is_terminal_polyfill-1.70.2
 ADD --chown=0:0 --unpack --checksum=sha256:a6cb138bb79a146c1bd460005623e142ef0181e3d0219cb493e02f7d08a35695 \
   https://static.crates.io/crates/is_terminal_polyfill/is_terminal_polyfill-1.70.2.crate /
-FROM rust-0911c90d14888a10 AS dep-n-is_terminal_polyfill-1.70.2-cb0457c083ebf1d4
+FROM rust-345c745e34965aeb AS dep-n-is_terminal_polyfill-1.70.2-cb0457c083ebf1d4
 WORKDIR /target/release/deps
 RUN --network=none \
   --mount=from=cratesio-is_terminal_polyfill-1.70.2,source=/is_terminal_polyfill-1.70.2,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/is_terminal_polyfill-1.70.2 \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=is_terminal_polyfill \
-  CARGO_INCREMENTAL=0 \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/is_terminal_polyfill-1.70.2 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/is_terminal_polyfill-1.70.2/Cargo.toml \
   CARGO_PKG_AUTHORS= \
@@ -1664,14 +1630,13 @@ COPY --link --parents --from=dep-n-is_terminal_polyfill-1.70.2-cb0457c083ebf1d4 
 FROM scratch AS cratesio-clap_lex-1.1.0
 ADD --chown=0:0 --unpack --checksum=sha256:c8d4a3bb8b1e0c1050499d1815f5ab16d04f0959b233085fb31653fbfc9d98f9 \
   https://static.crates.io/crates/clap_lex/clap_lex-1.1.0.crate /
-FROM rust-0911c90d14888a10 AS dep-n-clap_lex-1.1.0-e91b14870d354d9f
+FROM rust-345c745e34965aeb AS dep-n-clap_lex-1.1.0-e91b14870d354d9f
 WORKDIR /target/release/deps
 RUN --network=none \
   --mount=from=cratesio-clap_lex-1.1.0,source=/clap_lex-1.1.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/clap_lex-1.1.0 \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=clap_lex \
-  CARGO_INCREMENTAL=0 \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/clap_lex-1.1.0 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/clap_lex-1.1.0/Cargo.toml \
   CARGO_PKG_AUTHORS= \
@@ -1698,7 +1663,7 @@ COPY --link --parents --from=dep-n-clap_lex-1.1.0-e91b14870d354d9f /target/relea
 FROM scratch AS cratesio-anstream-1.0.0
 ADD --chown=0:0 --unpack --checksum=sha256:824a212faf96e9acacdbd09febd34438f8f711fb84e09a8916013cd7815ca28d \
   https://static.crates.io/crates/anstream/anstream-1.0.0.crate /
-FROM rust-0911c90d14888a10 AS dep-n-anstream-1.0.0-f002b411eea4a232
+FROM rust-345c745e34965aeb AS dep-n-anstream-1.0.0-f002b411eea4a232
 WORKDIR /target/release/deps
 RUN --network=none \
   --mount=from=cratesio-anstream-1.0.0,source=/anstream-1.0.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/anstream-1.0.0 \
@@ -1711,7 +1676,6 @@ RUN --network=none \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=anstream \
-  CARGO_INCREMENTAL=0 \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/anstream-1.0.0 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/anstream-1.0.0/Cargo.toml \
   CARGO_PKG_AUTHORS= \
@@ -1738,7 +1702,7 @@ COPY --link --parents --from=dep-n-anstream-1.0.0-f002b411eea4a232 /target/relea
 FROM scratch AS cratesio-clap_builder-4.6.0
 ADD --chown=0:0 --unpack --checksum=sha256:714a53001bf66416adb0e2ef5ac857140e7dc3a0c48fb28b2f10762fc4b5069f \
   https://static.crates.io/crates/clap_builder/clap_builder-4.6.0.crate /
-FROM rust-0911c90d14888a10 AS dep-n-clap_builder-4.6.0-9d66f894039c5b47
+FROM rust-345c745e34965aeb AS dep-n-clap_builder-4.6.0-9d66f894039c5b47
 WORKDIR /target/release/deps
 RUN --network=none \
   --mount=from=cratesio-clap_builder-4.6.0,source=/clap_builder-4.6.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/clap_builder-4.6.0 \
@@ -1754,7 +1718,6 @@ RUN --network=none \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=clap_builder \
-  CARGO_INCREMENTAL=0 \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/clap_builder-4.6.0 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/clap_builder-4.6.0/Cargo.toml \
   CARGO_PKG_AUTHORS= \
@@ -1781,7 +1744,7 @@ COPY --link --parents --from=dep-n-clap_builder-4.6.0-9d66f894039c5b47 /target/r
 FROM scratch AS cratesio-clap-4.6.0
 ADD --chown=0:0 --unpack --checksum=sha256:b193af5b67834b676abd72466a96c1024e6a6ad978a1f484bd90b85c94041351 \
   https://static.crates.io/crates/clap/clap-4.6.0.crate /
-FROM rust-0911c90d14888a10 AS dep-n-clap-4.6.0-37798cc657f9581f
+FROM rust-345c745e34965aeb AS dep-n-clap-4.6.0-37798cc657f9581f
 WORKDIR /target/release/deps
 RUN --network=none \
   --mount=from=cratesio-clap-4.6.0,source=/clap-4.6.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/clap-4.6.0 \
@@ -1804,7 +1767,6 @@ RUN --network=none \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=clap \
-  CARGO_INCREMENTAL=0 \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/clap-4.6.0 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/clap-4.6.0/Cargo.toml \
   CARGO_PKG_AUTHORS= \
@@ -1831,14 +1793,13 @@ COPY --link --parents --from=dep-n-clap-4.6.0-37798cc657f9581f /target/release/.
 FROM scratch AS cratesio-same-file-1.0.6
 ADD --chown=0:0 --unpack --checksum=sha256:93fc1dc3aaa9bfed95e02e6eadabb4baf7e3078b0bd1b4d7b6b0b68378900502 \
   https://static.crates.io/crates/same-file/same-file-1.0.6.crate /
-FROM rust-0911c90d14888a10 AS dep-n-same-file-1.0.6-64e531aa09097702
+FROM rust-345c745e34965aeb AS dep-n-same-file-1.0.6-64e531aa09097702
 WORKDIR /target/release/deps
 RUN --network=none \
   --mount=from=cratesio-same-file-1.0.6,source=/same-file-1.0.6,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/same-file-1.0.6 \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=same_file \
-  CARGO_INCREMENTAL=0 \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/same-file-1.0.6 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/same-file-1.0.6/Cargo.toml \
   CARGO_PKG_AUTHORS=Andrew' Gallant <jamslam@gmail.com>' \
@@ -1866,7 +1827,7 @@ COPY --link --parents --from=dep-n-same-file-1.0.6-64e531aa09097702 /target/rele
 FROM scratch AS cratesio-walkdir-2.5.0
 ADD --chown=0:0 --unpack --checksum=sha256:29790946404f91d9c5d06f9874efddea1dc06c5efe94541a7d6863108e3a5e4b \
   https://static.crates.io/crates/walkdir/walkdir-2.5.0.crate /
-FROM rust-0911c90d14888a10 AS dep-n-walkdir-2.5.0-65f9781b0a65b478
+FROM rust-345c745e34965aeb AS dep-n-walkdir-2.5.0-65f9781b0a65b478
 WORKDIR /target/release/deps
 RUN --network=none \
   --mount=from=cratesio-walkdir-2.5.0,source=/walkdir-2.5.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/walkdir-2.5.0 \
@@ -1874,7 +1835,6 @@ RUN --network=none \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=walkdir \
-  CARGO_INCREMENTAL=0 \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/walkdir-2.5.0 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/walkdir-2.5.0/Cargo.toml \
   CARGO_PKG_AUTHORS=Andrew' Gallant <jamslam@gmail.com>' \
@@ -1901,7 +1861,7 @@ COPY --link --parents --from=dep-n-walkdir-2.5.0-65f9781b0a65b478 /target/releas
 FROM scratch AS cratesio-crossbeam-channel-0.5.15
 ADD --chown=0:0 --unpack --checksum=sha256:82b8f8f868b36967f9606790d1903570de9ceaf870a7bf9fbbd3016d636a2cb2 \
   https://static.crates.io/crates/crossbeam-channel/crossbeam-channel-0.5.15.crate /
-FROM rust-0911c90d14888a10 AS dep-n-crossbeam-channel-0.5.15-8c3863020131798e
+FROM rust-345c745e34965aeb AS dep-n-crossbeam-channel-0.5.15-8c3863020131798e
 WORKDIR /target/release/deps
 RUN --network=none \
   --mount=from=cratesio-crossbeam-channel-0.5.15,source=/crossbeam-channel-0.5.15,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/crossbeam-channel-0.5.15 \
@@ -1909,7 +1869,6 @@ RUN --network=none \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=crossbeam_channel \
-  CARGO_INCREMENTAL=0 \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/crossbeam-channel-0.5.15 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/crossbeam-channel-0.5.15/Cargo.toml \
   CARGO_PKG_AUTHORS= \
@@ -1936,14 +1895,13 @@ COPY --link --parents --from=dep-n-crossbeam-channel-0.5.15-8c3863020131798e /ta
 FROM scratch AS cratesio-bytesize-1.3.3
 ADD --chown=0:0 --unpack --checksum=sha256:2e93abca9e28e0a1b9877922aacb20576e05d4679ffa78c3d6dc22a26a216659 \
   https://static.crates.io/crates/bytesize/bytesize-1.3.3.crate /
-FROM rust-0911c90d14888a10 AS dep-n-bytesize-1.3.3-9724e37e9530b326
+FROM rust-345c745e34965aeb AS dep-n-bytesize-1.3.3-9724e37e9530b326
 WORKDIR /target/release/deps
 RUN --network=none \
   --mount=from=cratesio-bytesize-1.3.3,source=/bytesize-1.3.3,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/bytesize-1.3.3 \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=bytesize \
-  CARGO_INCREMENTAL=0 \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/bytesize-1.3.3 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/bytesize-1.3.3/Cargo.toml \
   CARGO_PKG_AUTHORS=Hyunsik' Choi <hyunsik.choi@gmail.com>' \
@@ -1970,14 +1928,13 @@ COPY --link --parents --from=dep-n-bytesize-1.3.3-9724e37e9530b326 /target/relea
 FROM scratch AS cratesio-md5-0.7.0
 ADD --chown=0:0 --unpack --checksum=sha256:490cc448043f947bae3cbee9c203358d62dbee0db12107a74be5c30ccfd09771 \
   https://static.crates.io/crates/md5/md5-0.7.0.crate /
-FROM rust-0911c90d14888a10 AS dep-n-md5-0.7.0-9f7d424c99dcb5de
+FROM rust-345c745e34965aeb AS dep-n-md5-0.7.0-9f7d424c99dcb5de
 WORKDIR /target/release/deps
 RUN --network=none \
   --mount=from=cratesio-md5-0.7.0,source=/md5-0.7.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/md5-0.7.0 \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=md5 \
-  CARGO_INCREMENTAL=0 \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/md5-0.7.0 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/md5-0.7.0/Cargo.toml \
   CARGO_PKG_AUTHORS=Ivan' Ukhov <ivan.ukhov@gmail.com>:Kamal Ahmad <shibe@openmailbox.org>:Konstantin Stepanov <milezv@gmail.com>:Lukas Kalbertodt <lukas.kalbertodt@gmail.com>:Nathan Musoke <nathan.musoke@gmail.com>:Scott Mabin <scott@mabez.dev>:Tony Arcieri <bascule@gmail.com>:Wim de With <register@dewith.io>:Yosef Dinerstein <yosefdi@gmail.com>' \
@@ -2004,14 +1961,13 @@ COPY --link --parents --from=dep-n-md5-0.7.0-9f7d424c99dcb5de /target/release/./
 FROM scratch AS cratesio-anyhow-1.0.102
 ADD --chown=0:0 --unpack --checksum=sha256:7f202df86484c868dbad7eaa557ef785d5c66295e41b460ef922eca0723b842c \
   https://static.crates.io/crates/anyhow/anyhow-1.0.102.crate /
-FROM rust-0911c90d14888a10 AS dep-x-anyhow-1.0.102-e4a3c46c80e58559
+FROM rust-345c745e34965aeb AS dep-x-anyhow-1.0.102-e4a3c46c80e58559
 WORKDIR /target/release/build/anyhow-e4a3c46c80e58559
 RUN --network=none \
   --mount=from=cratesio-anyhow-1.0.102,source=/anyhow-1.0.102,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/anyhow-1.0.102 \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=build_script_build \
-  CARGO_INCREMENTAL=0 \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/anyhow-1.0.102 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/anyhow-1.0.102/Cargo.toml \
   CARGO_PKG_AUTHORS=David' Tolnay <dtolnay@gmail.com>' \
@@ -2031,14 +1987,16 @@ export \
   CARGOGREEN=1
 rustc --cap-lints=warn --cfg'=feature="default"' --cfg'=feature="std"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("backtrace", "default", "std"))' --crate-name=build_script_build --crate-type=bin --edition=2021 --emit=dep-info,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/build/anyhow-e4a3c46c80e58559 -Cdebug-assertions=off -Cembed-bitcode=no -Cextra-filename=-e4a3c46c80e58559 -Cmetadata=0e27f16d06bf97ce -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/anyhow-1.0.102/build.rs \
   1>../1 2>../2 || echo $? >../_
-mv ./build_script_build-e4a3c46c80e58559 ./_build_script_build-e4a3c46c80e58559
-printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >./build_script_build-e4a3c46c80e58559
-chmod +x ./build_script_build-e4a3c46c80e58559
+if [ -e ./build_script_build-e4a3c46c80e58559 ]; then
+  mv ./build_script_build-e4a3c46c80e58559 ./_build_script_build-e4a3c46c80e58559
+  printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >./build_script_build-e4a3c46c80e58559
+  chmod +x ./build_script_build-e4a3c46c80e58559
+fi
 EOR
 FROM scratch AS out-e4a3c46c80e58559
 COPY --link --parents --from=dep-x-anyhow-1.0.102-e4a3c46c80e58559 /target/release/build/./anyhow-e4a3c46c80e58559 /target/release/build/./[_12] /
 
-FROM rust-0911c90d14888a10 AS run-z-anyhow-1.0.102-a5e43bcaf2fd237a
+FROM rust-345c745e34965aeb AS run-z-anyhow-1.0.102-a5e43bcaf2fd237a
 WORKDIR /target/release/build/anyhow-a5e43bcaf2fd237a/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/anyhow-1.0.102
 RUN --network=none \
@@ -2062,7 +2020,6 @@ export \
   CARGO_ENCODED_RUSTFLAGS= \
   CARGO_FEATURE_DEFAULT=1 \
   CARGO_FEATURE_STD=1 \
-  CARGO_INCREMENTAL=0 \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/anyhow-1.0.102 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/anyhow-1.0.102/Cargo.toml \
   CARGO_PKG_AUTHORS=David' Tolnay <dtolnay@gmail.com>' \
@@ -2094,7 +2051,7 @@ EOR
 FROM scratch AS out-a5e43bcaf2fd237a
 COPY --link --parents --from=run-z-anyhow-1.0.102-a5e43bcaf2fd237a /target/release/build/anyhow-a5e43bcaf2fd237a/./out /target/release/build/anyhow-a5e43bcaf2fd237a/./[_12] /
 
-FROM rust-0911c90d14888a10 AS dep-n-anyhow-1.0.102-d6c31dc16a9598b7
+FROM rust-345c745e34965aeb AS dep-n-anyhow-1.0.102-d6c31dc16a9598b7
 WORKDIR /target/release/deps
 RUN --network=none \
   --mount=from=cratesio-anyhow-1.0.102,source=/anyhow-1.0.102,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/anyhow-1.0.102 \
@@ -2102,7 +2059,6 @@ RUN --network=none \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=anyhow \
-  CARGO_INCREMENTAL=0 \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/anyhow-1.0.102 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/anyhow-1.0.102/Cargo.toml \
   CARGO_PKG_AUTHORS=David' Tolnay <dtolnay@gmail.com>' \
@@ -2130,7 +2086,7 @@ COPY --link --parents --from=dep-n-anyhow-1.0.102-d6c31dc16a9598b7 /target/relea
 FROM scratch AS cratesio-getrandom-0.2.17
 ADD --chown=0:0 --unpack --checksum=sha256:ff2abc00be7fca6ebc474524697ae276ad847ad0a6b3faa4bcb027e9a4614ad0 \
   https://static.crates.io/crates/getrandom/getrandom-0.2.17.crate /
-FROM rust-0911c90d14888a10 AS dep-n-getrandom-0.2.17-fb14d8379e9a8645
+FROM rust-345c745e34965aeb AS dep-n-getrandom-0.2.17-fb14d8379e9a8645
 WORKDIR /target/release/deps
 RUN --network=none \
   --mount=from=cratesio-getrandom-0.2.17,source=/getrandom-0.2.17,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/getrandom-0.2.17 \
@@ -2139,7 +2095,6 @@ RUN --network=none \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=getrandom \
-  CARGO_INCREMENTAL=0 \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/getrandom-0.2.17 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/getrandom-0.2.17/Cargo.toml \
   CARGO_PKG_AUTHORS=The' Rand Project Developers' \
@@ -2166,7 +2121,7 @@ COPY --link --parents --from=dep-n-getrandom-0.2.17-fb14d8379e9a8645 /target/rel
 FROM scratch AS cratesio-ring-0.17.14
 ADD --chown=0:0 --unpack --checksum=sha256:a4689e6c2294d81e88dc6261c768b63bc4fcdb852be6d1352498b114f61383b7 \
   https://static.crates.io/crates/ring/ring-0.17.14.crate /
-FROM rust-0911c90d14888a10 AS dep-x-ring-0.17.14-dcfcf2e69142a15a
+FROM rust-345c745e34965aeb AS dep-x-ring-0.17.14-dcfcf2e69142a15a
 WORKDIR /target/release/build/ring-dcfcf2e69142a15a
 RUN --network=none \
   --mount=from=cratesio-ring-0.17.14,source=/ring-0.17.14,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/ring-0.17.14 \
@@ -2176,7 +2131,6 @@ RUN --network=none \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=build_script_build \
-  CARGO_INCREMENTAL=0 \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/ring-0.17.14 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/ring-0.17.14/Cargo.toml \
   CARGO_PKG_AUTHORS= \
@@ -2196,14 +2150,16 @@ export \
   CARGOGREEN=1
 rustc --cap-lints=warn --cfg'=feature="alloc"' --cfg'=feature="default"' --cfg'=feature="dev_urandom_fallback"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("alloc", "default", "dev_urandom_fallback", "less-safe-getrandom-custom-or-rdrand", "less-safe-getrandom-espidf", "slow_tests", "std", "test_logging", "unstable-testing-arm-no-hw", "unstable-testing-arm-no-neon", "wasm32_unknown_unknown_js"))' --crate-name=build_script_build --crate-type=bin --edition=2021 --emit=dep-info,link --error-format=json --extern=cc=/target/release/deps/libcc-b69710a95e4a0d3c.rlib --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/build/ring-dcfcf2e69142a15a -Cdebug-assertions=off -Cembed-bitcode=no -Cextra-filename=-dcfcf2e69142a15a -Cmetadata=7cfaac4ea2c1423d -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/ring-0.17.14/build.rs \
   1>../1 2>../2 || echo $? >../_
-mv ./build_script_build-dcfcf2e69142a15a ./_build_script_build-dcfcf2e69142a15a
-printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >./build_script_build-dcfcf2e69142a15a
-chmod +x ./build_script_build-dcfcf2e69142a15a
+if [ -e ./build_script_build-dcfcf2e69142a15a ]; then
+  mv ./build_script_build-dcfcf2e69142a15a ./_build_script_build-dcfcf2e69142a15a
+  printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >./build_script_build-dcfcf2e69142a15a
+  chmod +x ./build_script_build-dcfcf2e69142a15a
+fi
 EOR
 FROM scratch AS out-dcfcf2e69142a15a
 COPY --link --parents --from=dep-x-ring-0.17.14-dcfcf2e69142a15a /target/release/build/./ring-dcfcf2e69142a15a /target/release/build/./[_12] /
 
-FROM rust-0911c90d14888a10 AS run-z-ring-0.17.14-d64438ef921e7fb2
+FROM rust-345c745e34965aeb AS run-z-ring-0.17.14-d64438ef921e7fb2
 WORKDIR /target/release/build/ring-d64438ef921e7fb2/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/ring-0.17.14
 RUN --network=none \
@@ -2228,7 +2184,6 @@ export \
   CARGO_FEATURE_ALLOC=1 \
   CARGO_FEATURE_DEFAULT=1 \
   CARGO_FEATURE_DEV_URANDOM_FALLBACK=1 \
-  CARGO_INCREMENTAL=0 \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/ring-0.17.14 \
   CARGO_MANIFEST_LINKS=ring_core_0_17_14_ \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/ring-0.17.14/Cargo.toml \
@@ -2261,7 +2216,7 @@ EOR
 FROM scratch AS out-d64438ef921e7fb2
 COPY --link --parents --from=run-z-ring-0.17.14-d64438ef921e7fb2 /target/release/build/ring-d64438ef921e7fb2/./out /target/release/build/ring-d64438ef921e7fb2/./[_12] /
 
-FROM rust-0911c90d14888a10 AS dep-n-ring-0.17.14-df6f5ae6b98205ff
+FROM rust-345c745e34965aeb AS dep-n-ring-0.17.14-df6f5ae6b98205ff
 WORKDIR /target/release/deps
 RUN --network=none \
   --mount=from=cratesio-ring-0.17.14,source=/ring-0.17.14,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/ring-0.17.14 \
@@ -2273,7 +2228,6 @@ RUN --network=none \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=ring \
-  CARGO_INCREMENTAL=0 \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/ring-0.17.14 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/ring-0.17.14/Cargo.toml \
   CARGO_PKG_AUTHORS= \
@@ -2301,7 +2255,7 @@ COPY --link --parents --from=dep-n-ring-0.17.14-df6f5ae6b98205ff /target/release
 FROM scratch AS cratesio-hfile-0.5.2
 ADD --chown=0:0 --unpack --checksum=sha256:14e7cbef1f20f6071f4ba45fc6d5cf61537f95d75c874fedb3f27b124d4a69e1 \
   https://static.crates.io/crates/hfile/hfile-0.5.2.crate /
-FROM rust-0911c90d14888a10 AS dep-n-hfile-0.5.2-a02bbb5cc47ab375
+FROM rust-345c745e34965aeb AS dep-n-hfile-0.5.2-a02bbb5cc47ab375
 WORKDIR /target/release/deps
 RUN --network=none \
   --mount=from=cratesio-hfile-0.5.2,source=/hfile-0.5.2,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/hfile-0.5.2 \
@@ -2349,7 +2303,6 @@ RUN --network=none \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=hfile \
-  CARGO_INCREMENTAL=0 \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/hfile-0.5.2 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/hfile-0.5.2/Cargo.toml \
   CARGO_PKG_AUTHORS=Nicolas' Embriz <nbari@tequila.io>' \
@@ -2374,7 +2327,7 @@ EOR
 FROM scratch AS out-a02bbb5cc47ab375
 COPY --link --parents --from=dep-n-hfile-0.5.2-a02bbb5cc47ab375 /target/release/./deps /target/release/./[_12] /
 
-FROM rust-0911c90d14888a10 AS dep-n-hfile-0.5.2-332b5ed0b9de74a5
+FROM rust-345c745e34965aeb AS dep-n-hfile-0.5.2-332b5ed0b9de74a5
 WORKDIR /target/release/deps
 RUN --network=none \
   --mount=from=cratesio-hfile-0.5.2,source=/hfile-0.5.2,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/hfile-0.5.2 \
@@ -2424,7 +2377,6 @@ RUN --network=none \
 export \
   CARGO_BIN_NAME=hfile \
   CARGO_CRATE_NAME=hfile \
-  CARGO_INCREMENTAL=0 \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/hfile-0.5.2 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/hfile-0.5.2/Cargo.toml \
   CARGO_PKG_AUTHORS=Nicolas' Embriz <nbari@tequila.io>' \

@@ -24,7 +24,7 @@
                , "semwave"
                , "cargo-rail"
                , "dbcc"
-               , "cargo-wsl"
+               , "wargo"
                , "fargo"
                , "fd"
                , "cargo-zigbuild"
@@ -48,7 +48,7 @@
                , "cargo-osdk"
                , "cargo-supply-chain"
                , "gst-webrtc-signalling-server"
-               , "jxlinspect"
+               , "jxl-cli"
                , "shpool"
                , "qair"
                , "diesel"
@@ -62,7 +62,7 @@
                , "alacritty"
                , "rublk"
                , "cargo-make"
-               , "stratisd"
+               , "stratis-utils"
                , "binsider"
                , "pbcli"
                , "privaxy"
@@ -217,7 +217,7 @@
       "dockerfile": "dbcc@2.2.1.Dockerfile",
       "output": ["."]
     }
-  , "cargo-wsl": {
+  , "wargo": {
       "context": "recipes",
       "dockerfile": "wargo@0.5.0.Dockerfile",
       "output": ["."]
@@ -337,7 +337,7 @@
       "dockerfile": "gst-plugin-webrtc-signalling@main.Dockerfile",
       "output": ["."]
     }
-  , "jxlinspect": {
+  , "jxl-cli": {
       "context": "recipes",
       "dockerfile": "jxl_cli@main.Dockerfile",
       "output": ["."]
@@ -407,7 +407,7 @@
       "dockerfile": "cargo-make@0.37.24.Dockerfile",
       "output": ["."]
     }
-  , "stratisd": {
+  , "stratis-utils": {
       "context": "recipes",
       "dockerfile": "stratisd@3.9.4.Dockerfile",
       "output": ["."]

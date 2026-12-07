@@ -135,7 +135,7 @@ jobs:
         - {"nv":"cargo-rail@0.1.0","bin":"cargo-rail","sha1":"2f7e6c0acc7824c5e756325aa824058cc722a2e4"}
         - {"nv":"tract@0.22.1","bin":"tract","sha1":"cf7b09523efb5423f2360bbf4f471d15a1e7c3b3"}
         - {"nv":"meilisearch-importer@0.2.4","bin":"meilisearch-importer","sha1":"2404593f68612f60ccac7e171ec8c018cbea3fac"}
-        - {"nv":"wargo@0.5.0","bin":"cargo-wsl","sha1":"bbe35cb944c393200dc84d53e147ef6cb1173a1e"}
+        - {"nv":"wargo@0.5.0","bin":"wargo","sha1":"df05f0c5ee3562151e73d5c6cdcd0eaa3b7c883a"}
         - {"nv":"cargo-machete@0.10.1","cargo":"cargo +1.99.1","bin":"cargo-machete","sha1":"0e9050f327956d227ffcf69de1d50caad3b7f46a"}
         - {"nv":"trippy@0.13.0","bin":"trip","sha1":"73e3c6ebc7dd7f81bbd37b047a6bb713423b1b61"}
         - {"nv":"fd-find@10.5.2","envs":{"CARGOGREEN_ADD_APT":"make"},"bin":"fd","sha1":"58c3a5e830b8deb5586f28395ad8c106705dba45"}
@@ -162,7 +162,7 @@ jobs:
         - {"nv":"cve-rs@0.7.0","bin":"cve-rs","sha1":"4016f4e4d7ad7b1716d54a29e7fd83a1ffc7cbbf"}
         - {"nv":"toml-merge@0.2.0","bin":"toml-merge","sha1":"4ff42c5251a9ac7f29864db3f896595f6ec9d509"}
         - {"nv":"cargo-resources@1.4.1","bin":"cargo-resources","sha1":"563a16aa0d1ce703227a301614ec0add68f14191"}
-        - {"nv":"jxl_cli@main","args":"--git https://github.com/libjxl/jxl-rs.git --rev=dcefbcf7021e79f3efabc5d91cbd26077e5ed02c jxl_cli","bin":"jxlinspect","sha1":"db8c3db1e86e9c5119b8956128ba75585c10d6c8"}
+        - {"nv":"jxl_cli@main","args":"--git https://github.com/libjxl/jxl-rs.git --rev=dcefbcf7021e79f3efabc5d91cbd26077e5ed02c jxl_cli","bin":"jxl-cli","sha1":"9f3ec58445139a5a18b394912c1380b8a39dfaf1"}
         - {"nv":"marauder@master","args":"--git https://github.com/fenollp/reMarkable-tools.git --bin=whiteboard --tag=v0.6.0 --target=armv7-unknown-linux-musleabihf","envs":{"CARGO_TARGET_ARMV7_UNKNOWN_LINUX_MUSLEABIHF_LINKER":"arm-linux-gnueabihf-gcc","CARGOGREEN_ADD_APT":"gcc-arm-linux-gnueabihf,libc6-dev-armhf-cross,protobuf-compiler(>=3.6)"},"bin":"whiteboard","sha1":"d8d88b920276924a3a82d587c9642881c5bb48ff"}
     env:
     # CARGOGREEN_CACHE_FROM_IMAGES: docker-image://localhost:12345/${{ github.repository }}
