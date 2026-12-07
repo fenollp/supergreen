@@ -59,13 +59,15 @@ When building locally, ensure a runner is installed (see [`$CARGOGREEN_RUNNER`](
 
 | Runner | Linux | macOS | Windows | Results shared with |
 |---|---|---|---|---|
-| `docker` (default) | yes | yes, BuildKit runs in a Linux VM | yes, BuildKit runs in WSL 2 | `podman`, across all 3 platforms, for the same CPU architecture |
-| `podman` | yes | yes, in a `podman machine` VM | yes, in a `podman machine` (WSL 2) | `docker` |
+| `docker` (default) | yes | yes, BuildKit runs in a Linux VM | yes, BuildKit runs in WSL 2 | `podman` and `bwrap`, across all 3 platforms, for the same CPU architecture |
+| `podman` | yes | yes, in a `podman machine` VM | yes, in a `podman machine` (WSL 2) | `docker` and `bwrap` |
+| `bwrap` | yes | no | within WSL 2 | `docker` and `podman` |
 | `nix` | yes | no | within WSL 2 | none: its results are named apart (`out-….nix.tar.zst`), as what it links isn't BuildKit's bits |
 | `none` | yes | yes | yes | reads what any runner stored |
 
 * `docker`: on Linux, install [Docker Engine](https://docs.docker.com/engine/install/) (with its `buildx` plugin), or point `$DOCKER_HOST` at a remote one. On macOS and Windows, install [Docker Desktop](https://docs.docker.com/desktop/) (on Windows, with its WSL 2 backend).
 * `podman`: see [Podman's installation guide](https://podman.io/docs/installation): a distribution package on Linux; on macOS and Windows, Podman Desktop or `podman machine init && podman machine start`.
+* `bwrap`: install [bubblewrap](https://github.com/containers/bubblewrap) 0.10 or later from your distribution (e.g. `apt install bubblewrap`: Debian 13 has it, Ubuntu 24.04's is too old), along with `tar` and `git`. It needs unprivileged user namespaces: on Ubuntu 23.10+, [AppArmor restricts them](https://ubuntu.com/blog/ubuntu-23-10-restricted-unprivileged-user-namespaces). Works within WSL 2 too.
 * `nix`: install [Nix](https://nixos.org/download/) as a multi-user (daemon) install, on Linux or WSL 2, or your distribution's package (e.g. Debian's `nix-setup-systemd`, then join the `nix-users` group). Keep its sandbox on (the default on Linux). Nix fetches everything else (bubblewrap, a C toolchain) from a pinned nixpkgs.
 
 Minimum requirements:
@@ -295,7 +297,7 @@ With runner `none`, `rustc` and build scripts run directly on the host, and the 
 
 With runner `nix`, the stages BuildKit would build get built by `nix-build` (found on `$PATH`), as derivations running the same commands at the same paths, with the same official Rust toolchains: crates that don't link (libraries' `.rlib`s and `.rmeta`s) come out the same bits as with BuildKit. What links (binaries, proc-macros, build scripts) gets linked with Nix's C toolchain: these are Nix's own, and don't run outside of it. So is C code that build scripts compile (e.g. with the `cc` crate), which ends up in their crate's `.rlib`. So `nix` results get stored under names of their own (`out-<hash>.nix.tar.zst`): `nix` builds share results with each other only. The above runner-specific environment variables are ignored, Nix's own (`$NIX_*`, `$XDG_*`, `$HOME`, `$USER`, `$TMPDIR`) are forwarded: Nix's settings (e.g. `$NIX_REMOTE`, `builders`, `substituters`) pick where builds run and where results get cached. Packages added with `$CARGOGREEN_ADD_APT` or `$CARGOGREEN_ADD_APK` are not installed, nor do builds have network access. Nix needs to have its sandbox on and to allow user namespaces within it: `cargo green supergreen doctor` checks that.
 
-With runner `bwrap`, stages get built right on the host by [bubblewrap](https://github.com/containers/bubblewrap) (`bwrap`, found on `$PATH`), without a daemon: base images are pulled from their registry, then each RUN writes to a directory of its own, through an overlay mount, as root in a user namespace. Same base image, same commands, same paths: results (linked outputs included) are the same bits as with BuildKit. Stages that don't depend on your local code are kept under `$XDG_CACHE_HOME/cargo-green/bwrap`. This needs unprivileged user namespaces, overlayfs within them (Linux 5.11+), bubblewrap 0.10+, and `tar` and `git` on the host: `cargo green supergreen doctor` checks the first two.
+With runner `bwrap`, stages get built right on the host by [bubblewrap](https://github.com/containers/bubblewrap) (`bwrap`, found on `$PATH`), without a daemon: base images are pulled from their registry, then each RUN writes to a directory of its own, through an overlay mount, as root in a user namespace: a root that is your own user outside of it, that sees the image's files and none of the host's (but for what the stage mounts, read-only). Packages get installed into these directories, never onto the host, which only needs `bwrap`, `tar` and `git`. Same base image, same commands, same paths: results (linked outputs included) are the same bits as with BuildKit. Stages that don't depend on your local code are kept under `$XDG_CACHE_HOME/cargo-green/bwrap`. This needs unprivileged user namespaces, overlayfs within them (Linux 5.11+), bubblewrap 0.10+, and `tar` and `git` on the host: `cargo green supergreen doctor` checks the first two.
 
 *Use by setting this environment variable (no `Cargo.toml` setting):*
 ```shell
