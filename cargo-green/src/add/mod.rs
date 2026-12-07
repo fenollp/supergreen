@@ -14,11 +14,11 @@ const XX: &str = "docker.io/tonistiigi/xx:1.6.1@sha256:923441d7c25f1e2eb5789f82d
 #[serde(deny_unknown_fields)]
 #[serde(rename_all = "kebab-case")]
 pub(crate) struct Add {
-    #[doc = envdocs!(CARGOGREEN_ADD_APK)]
+    #[doc = envdocs2!(CARGOGREEN_ADD_APK)]
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(crate) apk: Vec<String>,
 
-    #[doc = envdocs!(CARGOGREEN_ADD_APT)]
+    #[doc = envdocs2!(CARGOGREEN_ADD_APT)]
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(crate) apt: Vec<String>,
 }
