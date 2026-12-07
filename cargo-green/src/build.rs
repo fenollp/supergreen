@@ -30,7 +30,7 @@ use crate::{
     dirs::{Paths, virtual_wroot},
     dotd::{env_dep, is_dotd},
     green::Green,
-    md::{BuildContext, DIESES, MdId},
+    md::{BuildContext, DIESES, Md, MdId},
     progress::{self, Progress},
     proxies::{Proxies, any_run_has_network, is_proxy_build_arg},
     rechrome,
@@ -54,7 +54,15 @@ impl Paths {
     /// Results' dir may hold anything (others than us can write there): a bad result isn't worth
     /// stopping compilation for, whatever comes next builds it. A disk too full to extract it is.
     /// It gets removed whatever the failure: the next build with a runner stores it again.
-    pub(crate) async fn reuse_out(&self, mdid: MdId, out_dir: &Utf8Path) -> Result<bool> {
+    /// With `expected`: only a result of this recipe gets reused, then its Md gets written at the
+    /// path given (for dependents to find). One of another recipe gets removed too, for a result
+    /// of this recipe to take its place.
+    pub(crate) async fn reuse_out(
+        &self,
+        mdid: MdId,
+        out_dir: &Utf8Path,
+        expected: Option<(&Md, &Utf8Path)>,
+    ) -> Result<bool> {
         let target = Stage::output(mdid);
         debug!("trying to reuse exported result for {target}");
         let Some(ref dirs) = self.dirs else { return Ok(false) };
@@ -77,7 +85,7 @@ impl Paths {
             Err(e) => Err(e),
             Ok((head, tar)) => {
                 room_for(&src, head.size, out_dir).inspect_err(discard)?;
-                self.extract_result(tar, &src, out_dir).await
+                self.extract_result(tar, &src, out_dir, expected).await
             }
         }
         .inspect_err(discard)
@@ -99,6 +107,7 @@ impl Paths {
         mut tar: impl AsyncRead + Unpin,
         src: &Utf8Path,
         out_dir: &Utf8Path,
+        expected: Option<(&Md, &Utf8Path)>,
     ) -> Result<bool> {
         fs().create_dir_all(out_dir).map_err(|e| anyhow!("Failed to `mkdir -p {out_dir}`: {e}"))?;
 
@@ -107,7 +116,7 @@ impl Paths {
         untarred.seen.ensure_sound()?;
         // Unread: the end of the archive. Reaching it checks all of the tarball against its head
         let _ = copy(&mut tar, &mut sink()).await.map_err(|e| anyhow!("Bad result: {e}"))?;
-        let Untarred { cod, out, err, written, .. } = untarred;
+        let Untarred { cod, out, err, written, md, .. } = untarred;
 
         // Shouldn't happen: we're not caching build failures
         if let Some(code) = cod
@@ -116,6 +125,16 @@ impl Paths {
             warn!("discarding failed result (exit code {code}): {src}");
             let _ = fs().remove_file(src);
             return Ok(false);
+        }
+
+        if let Some((expected, md_path)) = expected {
+            // NOTE: what got extracted gets replaced once built
+            let Some(md) = md.filter(|md| expected.same_recipe(md)) else {
+                bail!("Result of another recipe")
+            };
+            info!("opening (Watomic) Md {md_path}");
+            fs().write_atomic(md_path, &md)
+                .map_err(|e| anyhow!("Failed writing {md_path}: {e}"))?;
         }
 
         // Forward the wrapped rustc's stdio so cargo behaves as if it had run rustc itself.
@@ -150,6 +169,8 @@ struct Untarred {
     written: Vec<Utf8PathBuf>,
     entries_end: u64,
     seen: Seen,
+    /// Our own entry
+    md: Option<String>,
 }
 
 async fn read_entry<R: AsyncRead + Unpin>(
@@ -788,7 +809,10 @@ impl Paths {
                 STDERR => {
                     u.err = String::from_utf8(read_entry(&mut f, &name).await?).map_err(errf)?;
                 }
-                MD_TOML => {} // Results' own
+                MD_TOML => {
+                    let buf = read_entry(&mut f, &name).await?;
+                    u.md = Some(String::from_utf8(buf).map_err(errf)?);
+                }
                 _ => {
                     let stored = in_result(out_dir);
                     let false = stored.starts_with(&name) else { continue }; // The dirs leading there
@@ -1353,9 +1377,9 @@ mod s_un_tarring {
             result::{self, MD_TOML, header_for, stored_for_tests},
         },
         dirs::{Dirs, Paths},
-        md::MdId,
+        md::{Md, MdId},
         stage::Stage,
-        sys::{Fs, Sys, TAR_BLOCK, fake::FakeFs},
+        sys::{Fs, Sys, TAR_BLOCK, fake::FakeFs, fs},
     };
 
     #[tokio::test]
@@ -1368,23 +1392,23 @@ mod s_un_tarring {
         let paths = Paths { dirs: Some(dirs), ..Default::default() };
         let out_dir = Utf8Path::new("/target/debug/deps");
 
-        assert!(!paths.reuse_out(mdid, out_dir).await?, "nothing there");
+        assert!(!paths.reuse_out(mdid, out_dir, None).await?, "nothing there");
 
         fs.file(&src, "nonsense");
-        assert!(!paths.reuse_out(mdid, out_dir).await?, "not a result");
+        assert!(!paths.reuse_out(mdid, out_dir, None).await?, "not a result");
         assert_eq!(fs.written(), [] as [Utf8PathBuf; 0], "nothing extracted, bad result removed");
 
         // Can't write what it holds
         let _ = stored_for_tests(src.as_str()).await?;
         fs.readonly("/ro");
-        assert!(!paths.reuse_out(mdid, "/ro".into()).await?);
+        assert!(!paths.reuse_out(mdid, "/ro".into(), None).await?);
         assert!(!fs.exists(&src));
         Ok(())
     }
 
     async fn extract(paths: &Paths, src: &Utf8Path, out_dir: &Utf8Path) -> Result<bool> {
         let (_, tar) = result::stream(src)?;
-        paths.extract_result(tar, src, out_dir).await
+        paths.extract_result(tar, src, out_dir, None).await
     }
 
     #[tokio::test]
@@ -1403,14 +1427,74 @@ mod s_un_tarring {
         fakefs.file(&src, &zst);
 
         fakefs.free_space_left(tar.len() as u64 - 1);
-        let e = paths.reuse_out(mdid, out_dir).await.unwrap_err().to_string();
+        let e = paths.reuse_out(mdid, out_dir, None).await.unwrap_err().to_string();
         assert!(e.starts_with("Not enough disk space for /target/debug/deps: "), "{e}");
         assert!(e.ends_with(" needed to extract /results/33/out-3333333333333333.tar.zst"), "{e}");
         assert!(!fakefs.exists(&src));
 
         fakefs.file(&src, &zst);
         fakefs.free_space_left(tar.len() as u64);
-        assert!(paths.reuse_out(mdid, out_dir).await?);
+        assert!(paths.reuse_out(mdid, out_dir, None).await?);
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn a_reused_result_gives_back_its_md_when_asked() -> Result<()> {
+        let fakefs = FakeFs::new();
+        let _guard = Sys::install(Sys { fs: fakefs.clone(), ..Sys::fake() });
+        let dirs = Dirs::faked();
+        let mdid = MdId::from("3333333333333333");
+        let src = dirs.result_from_stage(&Stage::output(mdid));
+        let paths = Paths { dirs: Some(dirs), ..Default::default() };
+        let (out_dir, md_path) =
+            (Utf8Path::new("/target/debug/deps"), mdid.path("/target/debug".into()));
+
+        let mut md: Md = mdid.into();
+        md.push_block(&Stage::output(mdid), "FROM rust AS x\nRUN rustc");
+        let mut built = md.clone();
+        built.writes.push("deps/libx-3333333333333333.rlib".into());
+        let built = toml::to_string(&built)?;
+        let stored = async |md_toml: &str| -> Result<()> {
+            let tar = tarball(&[("1", ""), ("2", ""), (MD_TOML, md_toml)]).await?;
+            let mut zst = Head::of(&tar).frame();
+            zst.extend_from_slice(&compress_to_vec(tar.as_slice(), CompressionLevel::Fastest));
+            fakefs.file(&src, &zst);
+            Ok(())
+        };
+
+        stored(&built).await?;
+        assert!(paths.reuse_out(mdid, out_dir, None).await?);
+        assert_eq!(fakefs.read(&md_path), None);
+        assert!(paths.reuse_out(mdid, out_dir, Some((&md, &md_path))).await?);
+        assert_eq!(fakefs.read(&md_path).as_deref(), Some(built.as_str()));
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn a_result_of_another_recipe_is_discarded() -> Result<()> {
+        let fakefs = FakeFs::new();
+        let _guard = Sys::install(Sys { fs: fakefs.clone(), ..Sys::fake() });
+        let dirs = Dirs::faked();
+        let mdid = MdId::from("3333333333333333");
+        let src = dirs.result_from_stage(&Stage::output(mdid));
+        let paths = Paths { dirs: Some(dirs), ..Default::default() };
+        let (out_dir, md_path) =
+            (Utf8Path::new("/target/debug/deps"), mdid.path("/target/debug".into()));
+
+        let mut md: Md = mdid.into();
+        md.push_block(&Stage::output(mdid), "FROM rust AS x\nRUN rustc --old");
+        let old = toml::to_string(&md)?;
+        let mut md: Md = mdid.into();
+        md.push_block(&Stage::output(mdid), "FROM rust AS x\nRUN rustc --new");
+
+        let tar = tarball(&[("1", ""), ("2", ""), (MD_TOML, &old)]).await?;
+        let mut zst = Head::of(&tar).frame();
+        zst.extend_from_slice(&compress_to_vec(tar.as_slice(), CompressionLevel::Fastest));
+        fakefs.file(&src, &zst);
+
+        assert!(!paths.reuse_out(mdid, out_dir, Some((&md, &md_path))).await?);
+        assert_eq!(fakefs.read(&md_path), None, "no Md given back");
+        assert!(!fs().exists(&src), "for this build's result to take its place");
         Ok(())
     }
 

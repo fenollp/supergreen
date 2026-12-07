@@ -99,29 +99,32 @@ pub(crate) async fn exec_build_script(green: Green, exe: Utf8PathBuf) -> Result<
     info!("{PKG}@{VSN} original args: {exe:?} green={green:?}");
     info!("running for target: {:?}", green.buildrs_target());
 
-    if green.runner.is_none() {
-        if green.keeps_results() && green.paths.reuse_out(mdid, out_dir_var).await? {
-            return Ok(());
-        }
-        exec_locally(&exe, previous_mdid).await?;
-        green.paths.compiled_here(mdid);
-        return Ok(());
-    }
-
+    let runnerless = green.runner.is_none();
+    let paths = runnerless.then(|| green.paths.clone());
     let out_dir_var = out_dir_var.to_owned();
-    do_exec(
+    let done = do_exec(
         green,
         crate_name.as_deref(),
         &pkg_name,
         &pkg_manifest_dir,
         full_pkg_id.replace(' ', "-"),
         &out_dir_var,
-        exe,
+        exe.clone(),
         target_path,
         previous_mdid,
         mdid,
     )
-    .await
+    .await;
+    let Some(paths) = paths else { return done.map(|_| ()) };
+    // Without a runner, the build script runs here: unless a result of this very recipe got reused
+    match done {
+        Ok(true) => return Ok(()),
+        Ok(false) => {}
+        Err(e) => info!("no recipe, so no result to reuse: {e}"),
+    }
+    exec_locally(&exe, previous_mdid).await?;
+    paths.compiled_here(mdid);
+    Ok(())
 }
 
 impl Green {
@@ -132,6 +135,7 @@ impl Green {
     }
 }
 
+/// Returns whether it's done. Without a runner: only reuses results, and only of this recipe.
 #[expect(clippy::too_many_arguments)]
 async fn do_exec(
     green: Green,
@@ -144,7 +148,7 @@ async fn do_exec(
     target_path: Utf8PathBuf,
     previous_mdid: MdId,
     mdid: MdId,
-) -> Result<()> {
+) -> Result<bool> {
     let mut md: Md = mdid.into();
     md.build_script_writes_to(green.paths.rewrite_target_dir(out_dir_var));
     let base = green.rust_base_for(green.buildrs_target())?;
@@ -301,11 +305,19 @@ async fn do_exec(
 
     md.out_block(&out_stage, &run_stage, &green.paths, out_dir_var);
 
+    if green.runner.is_none() {
+        if !green.keeps_results() || !md.reusable(&mds) {
+            return Ok(false);
+        }
+        let md_path = mdid.path(&target_path);
+        return green.paths.reuse_out(mdid, out_dir_var, Some((&md, &md_path))).await;
+    }
+
     let (md_path, containerfile_path) = md.finalize(&green, &target_path, pkg_name, &mds)?;
 
     let _ =
         md.do_build(&green, &md_path, &containerfile_path, &mds, &out_stage, out_dir_var).await?;
-    Ok(())
+    Ok(true)
 }
 
 impl Green {

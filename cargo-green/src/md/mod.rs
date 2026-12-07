@@ -11,7 +11,7 @@ use std::{
 use anyhow::{Result, anyhow, bail};
 use camino::{Utf8Path, Utf8PathBuf};
 use indexmap::{IndexMap, IndexSet};
-use log::{info, log_enabled, trace, warn};
+use log::{debug, info, log_enabled, trace, warn};
 use serde::{Deserialize, Serialize};
 use szyk::Node;
 
@@ -41,7 +41,16 @@ pub(crate) use named_mount::NamedMount;
 
 pub(crate) const DIESES: &str = "##";
 
-pub(crate) const STAMP: u8 = 5; // Compatibility gate
+/// Version of the `md.toml` format: bump it only when a field changes meaning or layout.
+///
+/// Changing how we build calls for no bump: a stored result only gets reused if made by the very
+/// recipe it'd be built with now (see [`Md::same_recipe`]). One made by another `cargo-green`
+/// simply gets built again, then replaced: no need to throw away all others with it.
+///
+/// What still relies on it:
+/// * Mds of the target dir: cargo calls nobody for fresh crates, so these get read as they are
+/// * the fields [`Md::same_recipe`] leaves out, which only building writes (eg. `writes`)
+pub(crate) const STAMP: u8 = 5;
 
 /// Sequence stages carefully avoiding duplication
 fn append_blocks<'a, B: AsRef<str>>(
@@ -226,6 +235,37 @@ impl Md {
         }
 
         Self::from_str(txt).map_err(|e| anyhow!("Failed deserializing Md {path}: {e}"))
+    }
+
+    /// Whether `stored` (eg. a result's) was made of this very recipe: all but what building wrote.
+    ///
+    /// Results are named after cargo's hash, which knows nothing of how we build: a result made
+    /// by another recipe (eg. by another `cargo-green`) is to be built again. Comparing recipes, not
+    /// versions of `cargo-green`, keeps all results that the change of version left the same.
+    ///
+    /// `rustc_envs` are left out as building writes them: they are what a build script run printed.
+    /// A crate's `set_envs`, from its build script run, are part of its recipe.
+    #[must_use]
+    pub(crate) fn same_recipe(&self, stored: &str) -> bool {
+        if Self::stamp(stored) != Some(STAMP) {
+            return false;
+        }
+        let Ok(stored) = Self::from_str(stored) else { return false };
+        let recipe = |md: &Self| {
+            let built = Self {
+                rustc_envs: IndexMap::new(),
+                writes: vec![],
+                stdout: vec![],
+                stderr: vec![],
+                ..md.clone()
+            };
+            toml::to_string(&built).ok()
+        };
+        let (Some(this), Some(stored)) = (recipe(self), recipe(&stored)) else { return false };
+        if let Some((this, stored)) = this.lines().zip(stored.lines()).find(|(a, b)| a != b) {
+            debug!("recipes differ: {this:?} vs (stored) {stored:?}");
+        }
+        this == stored
     }
 
     fn stamp(txt: &str) -> Option<u8> {
@@ -659,6 +699,26 @@ fn stamp_is_checked_before_strict_parsing() {
 
     let ok = format!("stamp = {STAMP}\nthis = \"711ba64e1183a234\"\nstages = []\n");
     assert_eq!(parse(&ok).unwrap().this(), MdId::from(0x711ba64e1183a234));
+}
+
+#[test]
+fn only_results_of_the_same_recipe_are_the_same() {
+    let mut md: Md = MdId::from(0x711ba64e1183a234).into();
+    md.push_block(&md.output_stage(), "FROM rust AS x\nRUN rustc");
+
+    let mut built = md.clone();
+    built.writes.push("deps/libx-711ba64e1183a234.rlib".into());
+    built.stdout.push("warning: x".to_owned());
+    let _ = built.rustc_envs.insert("X".to_owned(), "1".to_owned());
+    let built = toml::to_string(&built).unwrap();
+    assert!(md.same_recipe(&built), "what building wrote is no part of the recipe");
+
+    let mut other = md.clone();
+    other.push_block(&Stage::new("y"), "FROM rust AS y\nRUN true");
+    assert!(!other.same_recipe(&built), "another recipe");
+
+    assert!(!md.same_recipe(&built.replace(&format!("stamp = {STAMP}"), "stamp = 1")), "stamp");
+    assert!(!md.same_recipe("nonsense"));
 }
 
 #[test]
