@@ -47,16 +47,9 @@ pub(crate) async fn wrap_rustc(
     info!("{PKG}@{VSN} original args: {arguments:?} pwd={pwd} st={st:?} green={green:?}");
     info!("building for target: {:?}", st.target);
 
-    if green.runner.is_none() {
-        if green.keeps_results() && green.paths.reuse_out(mdid, &st.out_dir).await? {
-            return Ok(());
-        }
-        fallback.await?;
-        green.paths.compiled_here(mdid);
-        return Ok(());
-    }
-
-    do_wrap_rustc(
+    let runnerless = green.runner.is_none();
+    let paths = runnerless.then(|| green.paths.clone());
+    let done = do_wrap_rustc(
         green,
         crate_name.as_deref(),
         &pkg_name,
@@ -66,9 +59,20 @@ pub(crate) async fn wrap_rustc(
         args,
         st,
     )
-    .await
+    .await;
+    let Some(paths) = paths else { return done.map(|_| ()) };
+    // Without a runner, rustc runs here: unless a result of this very recipe got reused
+    match done {
+        Ok(true) => return Ok(()),
+        Ok(false) => {}
+        Err(e) => info!("no recipe, so no result to reuse: {e}"),
+    }
+    fallback.await?;
+    paths.compiled_here(mdid);
+    Ok(())
 }
 
+/// Returns whether it's done. Without a runner: only reuses results, and only of this recipe.
 #[expect(clippy::too_many_arguments)]
 async fn do_wrap_rustc(
     green: Green,
@@ -79,7 +83,7 @@ async fn do_wrap_rustc(
     pwd: &Utf8Path,
     args: Vec<Arg>,
     RustcArgs { externs, mdid, incremental, input, out_dir, target_path, target }: RustcArgs,
-) -> Result<()> {
+) -> Result<bool> {
     let mdid = mdid.expect("mdid set");
     let mut md: Md = mdid.into();
 
@@ -208,6 +212,14 @@ async fn do_wrap_rustc(
 
     md.out_block(&out_stage, &rustc_stage, &green.paths, &out_dir);
 
+    if green.runner.is_none() {
+        if !green.keeps_results() || !md.reusable(&mds) {
+            return Ok(false);
+        }
+        let md_path = mdid.path(&target_path);
+        return green.paths.reuse_out(mdid, &out_dir, Some((&md, &md_path))).await;
+    }
+
     let (md_path, containerfile_path) = md.finalize(&green, &target_path, pkg_name, &mds)?;
 
     // TODO: use tracing instead:
@@ -226,5 +238,5 @@ async fn do_wrap_rustc(
 
     drop(code_stage); // Some impl cleans up files
 
-    Ok(())
+    Ok(true)
 }
