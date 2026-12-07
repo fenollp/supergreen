@@ -182,7 +182,7 @@ impl Md {
             self.writes = written;
             self.stdout = stdout;
             self.stderr = stderr;
-            self.set_envs = rustc_envs;
+            self.rustc_envs = rustc_envs;
             info!("re-opening (RW) crate's md {md_path}");
             md_ser = Some(self.write_to(&green.paths, md_path)?);
         }

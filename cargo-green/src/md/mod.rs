@@ -38,7 +38,7 @@ pub(crate) use named_mount::NamedMount;
 
 pub(crate) const DIESES: &str = "##";
 
-pub(crate) const STAMP: u8 = 2; // Compatibility gate
+pub(crate) const STAMP: u8 = 3; // Compatibility gate
 
 /// Sequence stages carefully avoiding duplication
 fn append_blocks<'a, B: AsRef<str>>(
@@ -86,11 +86,16 @@ pub(crate) struct Md {
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     out_dir_mounts: BTreeSet<NamedMount>,
 
-    /// Environment variables set via cargo::rustc-env=VAR=VAL
+    /// Environment variables this sets: those its build script run printed (see `rustc_envs`)
+    /// An IndexMap, not a BTreeMap: these stay in the order build scripts printed them.
+    #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
+    pub(crate) set_envs: IndexMap<String, String>,
+
+    /// What this build script run printed as `cargo::rustc-env=VAR=VAL`, for its crate to set
     /// An IndexMap, not a BTreeMap: these stay in the order build scripts printed them. A variable
     /// printed many times, with differing values, keeps its first place and its last value.
     #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
-    pub(crate) set_envs: IndexMap<String, String>,
+    pub(crate) rustc_envs: IndexMap<String, String>,
 
     ///
 
@@ -134,6 +139,7 @@ impl From<MdId> for Md {
             writes_to: None,
             out_dir_mounts: BTreeSet::new(),
             set_envs: IndexMap::new(),
+            rustc_envs: IndexMap::new(),
             contexts: BTreeSet::new(),
             stages: IndexSet::new(),
             writes: vec![],
@@ -363,7 +369,7 @@ impl Md {
             info!("also mounting buildrs out dir {out_dir}");
             self.insert_buildrs_out_dir_mount(z_dep_md.this, z_dep_md.mount_output(out_dir));
 
-            for (var, val) in &z_dep_md.set_envs {
+            for (var, val) in &z_dep_md.rustc_envs {
                 self.set_envs.entry(var.to_owned()).or_insert_with(|| val.to_owned());
             }
         }
@@ -537,7 +543,7 @@ fn keep_result_providers(
 }
 
 #[test]
-fn set_envs_round_trip_reads_back_in_order_build_scripts_printed_them() {
+fn rustc_envs_round_trip_reads_back_in_order_build_scripts_printed_them() {
     use crate::stage::bona_fide_bases::X86_64;
 
     let mut md: Md = MdId::from(0x711ba64e1183a234).into();
@@ -545,13 +551,13 @@ fn set_envs_round_trip_reads_back_in_order_build_scripts_printed_them() {
         stage: Stage::new(X86_64),
         script: format!("FROM rust AS {X86_64}"),
     }));
-    md.set_envs.insert("B".to_owned(), "1".to_owned());
-    md.set_envs.insert("A".to_owned(), "2".to_owned());
-    md.set_envs.insert("S".to_owned(), String::new());
-    md.set_envs.insert("E".to_owned(), String::new());
+    md.rustc_envs.insert("B".to_owned(), "1".to_owned());
+    md.rustc_envs.insert("A".to_owned(), "2".to_owned());
+    md.rustc_envs.insert("S".to_owned(), String::new());
+    md.rustc_envs.insert("E".to_owned(), String::new());
     let written = md.to_string_pretty().unwrap();
     let read: Md = written.parse().unwrap();
-    assert_eq!(read.set_envs.keys().collect::<Vec<_>>(), ["B", "A", "S", "E"]);
+    assert_eq!(read.rustc_envs.keys().collect::<Vec<_>>(), ["B", "A", "S", "E"]);
     assert_eq!(read.to_string_pretty().unwrap(), written);
 }
 
@@ -625,6 +631,7 @@ fn md_ser() {
         writes_to: None,
         out_dir_mounts: [].into(),
         set_envs: [].into(),
+        rustc_envs: [].into(),
         contexts: [BuildContext { name: Stage::new("rust"), uri: "/some/local/path".into() }]
             .into(),
         stages: [NamedStage::Script(Script {
@@ -643,7 +650,7 @@ fn md_ser() {
 
     pretty_assertions::assert_eq!(
         r#"
-stamp = 2
+stamp = 3
 this = "711ba64e1183a234"
 deps = [
     "81529f4c2380d9ec",
