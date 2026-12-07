@@ -211,6 +211,7 @@ async fn do_wrap_rustc(
     }
 
     md.out_block(&out_stage, &rustc_stage, &green.paths, &out_dir);
+    md.set_recipe(&green, &mds);
 
     if green.runner.is_none() {
         if !green.keeps_results() || !md.reusable(&mds) {

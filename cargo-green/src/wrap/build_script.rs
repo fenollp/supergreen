@@ -304,6 +304,7 @@ async fn do_exec(
     )?;
 
     md.out_block(&out_stage, &run_stage, &green.paths, out_dir_var);
+    md.set_recipe(&green, &mds);
 
     if green.runner.is_none() {
         if !green.keeps_results() || !md.reusable(&mds) {

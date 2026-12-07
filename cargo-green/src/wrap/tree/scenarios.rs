@@ -49,6 +49,7 @@ COPY --link --parents --from=dep-n-autocfg-1.0.1-1111111111111111 /target/debug/
         snapbox::str![[r#"
 stamp = [..]
 this = "1111111111111111"
+recipe = "93c0eb0ee2041730fa202dee6d71e6eaf0e5d4aa69c7f104dc807807ec19e082"
 writes = [
     "libautocfg-1111111111111111.rlib",
     "libautocfg-1111111111111111.rmeta",
@@ -102,6 +103,7 @@ COPY --link --parents --from=dep-x-num-traits-0.2.14-2222222222222222 /target/de
 stamp = [..]
 this = "2222222222222222"
 deps = ["1111111111111111"]
+recipe = "7bc8e9bda5f9e3683d42a5f29a503360aa10f40744452c825830cc6bd7d47232"
 writes = [
     "build_script_build-2222222222222222",
     "build_script_build-2222222222222222.d",
@@ -160,6 +162,7 @@ deps = [
     "2222222222222222",
 ]
 writes_to = "/target/debug/build/num-traits-3333333333333333/out"
+recipe = "0660156d86463e4c13b4871d0d08cbe058caebf36333306a3f80de109a8a2816"
 writes = ["out/probe.rs"]
 stdout = ["cargo:rustc-env=NUM_TRAITS_PROBED=1"]
 
@@ -258,6 +261,7 @@ deps = [
     "3333333333333333",
 ]
 buildrs_runs = ["3333333333333333"]
+recipe = "15817a7905832cdd4b8f4fd2af0fb224b3ca332bc0708c12c4f6e5c83c92b5f9"
 writes = [
     "libnum_traits-4444444444444444.rlib",
     "libnum_traits-4444444444444444.rmeta",
@@ -319,6 +323,7 @@ deps = [
     "4444444444444444",
 ]
 buildrs_runs = ["3333333333333333"]
+recipe = "fb18c2c969338165bc799cb25731956050b9d0e063b6c3beed266ee4691e449c"
 writes = [
     "mycrate-5555555555555555",
     "mycrate-5555555555555555.d",
@@ -411,6 +416,7 @@ fn mds_as_comments() {
         snapbox::str![[r###"
 ## stamp = [..]
 ## this = "1111111111111111"
+## recipe = "93c0eb0ee2041730fa202dee6d71e6eaf0e5d4aa69c7f104dc807807ec19e082"
 ## writes = [
 ##     "libautocfg-1111111111111111.rlib",
 ##     "libautocfg-1111111111111111.rmeta",
@@ -418,7 +424,6 @@ fn mds_as_comments() {
 ## ]
 ##
 ## [[stages]]
-##
 
 "###]]
     );
@@ -547,6 +552,7 @@ deps = [
     "2a2a2a2a2a2a2a2a",
     "2b2b2b2b2b2b2b2b",
 ]
+recipe = "6126f856e73dde872a5dda34cd4a0199f6217e6d53b40d6ecb6c007796ef2f6b"
 writes = [
     "libserde_derive-2d2d2d2d2d2d2d2d.so",
     "serde_derive-2d2d2d2d2d2d2d2d.d",
@@ -855,6 +861,7 @@ fn an_rlib_without_metadata() {
         snapbox::str![[r#"
 stamp = [..]
 this = "3b3b3b3b3b3b3b3b"
+recipe = "0db2396145cda527d65a6d3ddc342d04757f81eee9086dcbc98892c79b06ede4"
 writes = [
     "librustls_platform_verifier-3b3b3b3b3b3b3b3b.so",
     "librustls_platform_verifier-3b3b3b3b3b3b3b3b.rlib",
@@ -1198,6 +1205,7 @@ stamp = [..]
 this = "f0f0f0f0f0f0f0f0"
 deps = ["0f0f0f0f0f0f0f0f"]
 writes_to = "/target/debug/build/ring-f0f0f0f0f0f0f0f0/out"
+recipe = "efe19906fa41177e9915e918feacfd29b306e7256a83b72e672a89e451abc941"
 writes = ["out/libring_core_0_17_8_.a"]
 stdout = [
     "cargo:rustc-link-lib=static=ring_core_0_17_8_",
