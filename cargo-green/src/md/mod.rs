@@ -22,6 +22,7 @@ use crate::{
     containerfile::Containerfile,
     dirs::Paths,
     dotd::is_dotd,
+    ext::sha256_hex,
     green::Green,
     stage::{AsBlock, AsStage, NamedStage, Script, Stage},
     sys::fs,
@@ -119,6 +120,12 @@ pub(crate) struct Md {
     /// An IndexSet, not a BTreeSet: stages get written in this order.
     stages: IndexSet<NamedStage>,
 
+    /// Digest of the whole recipe: these `stages` and all of its dependencies' (see
+    /// [`Self::set_recipe`]). Those only appear above by `cargo`'s hash, which stays the same when
+    /// how they get built changes: this then tells a result built on their older outputs apart.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    recipe: String,
+
     /// Paths of the files that are the result of the build
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub(crate) writes: Vec<Utf8PathBuf>,
@@ -154,6 +161,7 @@ impl From<MdId> for Md {
             rustc_envs: IndexMap::new(),
             contexts: BTreeSet::new(),
             stages: IndexSet::new(),
+            recipe: String::new(),
             writes: vec![],
             stdout: vec![],
             stderr: vec![],
@@ -530,6 +538,16 @@ impl Md {
         blocks
     }
 
+    /// Sets [`Self::recipe`], from what the runner would get: the syntax, then stages.
+    ///
+    /// A dependency's stages are its own recipe's: so a change to how any one gets built, however
+    /// deep, changes the digest of every crate built on it. Comments are left out, `## md.toml`s
+    /// included: these hold outputs (and earlier digests).
+    pub(crate) fn set_recipe(&mut self, green: &Green, mds: &[Rc<Self>]) {
+        let blocks = Self::blocks_along_with_predecessors([(&*self, mds)], &BTreeSet::new(), false);
+        self.recipe = sha256_hex(format!("{}\n{blocks}", green.syntax.noscheme()));
+    }
+
     /// No filesystem accessed here.
     #[must_use]
     pub(crate) fn containerfile(
@@ -722,6 +740,28 @@ fn only_results_of_the_same_recipe_are_the_same() {
 }
 
 #[test]
+fn a_result_built_on_another_recipe_of_a_dependency_is_another_recipe() {
+    let green = Green::default();
+    let dep = |script: &str| {
+        let mut dep: Md = MdId::from(0x1111111111111111).into();
+        dep.push_block(&dep.output_stage(), script);
+        Rc::new(dep)
+    };
+    let mut md: Md = MdId::from(0x711ba64e1183a234).into();
+    md.push_block(&md.output_stage(), "FROM rust AS x\nRUN rustc");
+
+    let mut built = md.clone();
+    built.set_recipe(&green, &[dep("FROM rust AS d\nRUN rustc")]);
+    let built = toml::to_string(&built).unwrap();
+
+    md.set_recipe(&green, &[dep("FROM rust AS d\nRUN rustc")]);
+    assert!(md.same_recipe(&built), "same dependency, same recipe");
+
+    md.set_recipe(&green, &[dep("FROM rust AS d\nRUN rustc --cfg changed")]);
+    assert!(!md.same_recipe(&built), "a dependency built otherwise, though of the same hash");
+}
+
+#[test]
 fn results_of_local_code_are_not_reusable() {
     let cratesio = |mdid: u64| {
         let mut md: Md = MdId::from(mdid).into();
@@ -796,6 +836,7 @@ fn md_ser() {
             script: format!("FROM rust AS {X86_64}"),
         })]
         .into(),
+        recipe: "c0ffee".to_owned(),
         writes: vec![
             "deps/primeorder-06397107ab8300fa.d".into(),
             "deps/libprimeorder-06397107ab8300fa.rmeta".into(),
@@ -815,6 +856,7 @@ deps = [
     "88a4324b2aff6db9",
 ]
 buildrs_runs = ["a2ba26818f759606"]
+recipe = "c0ffee"
 writes = [
     "deps/primeorder-06397107ab8300fa.d",
     "deps/libprimeorder-06397107ab8300fa.rmeta",
