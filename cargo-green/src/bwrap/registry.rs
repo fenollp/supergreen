@@ -41,6 +41,8 @@ struct Platformed {
 struct Platform {
     architecture: String,
     os: String,
+    #[serde(default)]
+    variant: String,
 }
 
 #[derive(Deserialize)]
@@ -70,14 +72,20 @@ fn path_and_tag(image: &str) -> (&str, &str) {
     }
 }
 
-/// The architecture images name the host's
+/// The host's architecture and its variant, as images (and Go) name them
+///
+/// Only Linux hosts run this runner. Rust names these differently: x86_64 is amd64, arm is
+/// 32-bit ARM (taken as v7, which official toolchains target)...
 #[must_use]
-fn goarch() -> &'static str {
+pub(super) fn goarch() -> (&'static str, &'static str) {
     match std::env::consts::ARCH {
-        "x86_64" => "amd64",
-        "aarch64" => "arm64",
-        "powerpc64" => "ppc64le",
-        arch => arch,
+        "x86_64" => ("amd64", ""),
+        "aarch64" => ("arm64", ""),
+        "x86" => ("386", ""),
+        "arm" => ("arm", "v7"),
+        "powerpc64" if cfg!(target_endian = "little") => ("ppc64le", ""),
+        "loongarch64" => ("loong64", ""),
+        arch => (arch, ""), // riscv64, s390x, ...
     }
 }
 
@@ -223,9 +231,14 @@ pub(super) async fn pull(cache: &Utf8Path, image: &str) -> Result<Image> {
             serde_json::from_slice(&bytes).map_err(|e| anyhow!("Bad manifest of {image}: {e}"))?;
         if !manifest.manifests.is_empty() {
             let Some(Platformed { digest, .. }) = manifest.manifests.iter().find(|m| {
-                m.platform.as_ref().is_some_and(|p| p.os == "linux" && p.architecture == goarch())
+                m.platform.as_ref().is_some_and(|p| {
+                    let (arch, variant) = goarch();
+                    p.os == "linux"
+                        && p.architecture == arch
+                        && (variant.is_empty() || p.variant == variant)
+                })
             }) else {
-                bail!("No linux/{} image in {image}", goarch())
+                bail!("No linux/{} image in {image}", goarch().0)
             };
             (_, bytes) = registry.manifest(&digest.clone()).await?;
             manifest = serde_json::from_slice(&bytes)
