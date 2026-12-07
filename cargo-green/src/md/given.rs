@@ -50,7 +50,7 @@ impl Md {
         let true = green.keeps_results() else { return Ok(None) };
 
         let (mut results, mut ids) = (vec![], BTreeMap::new());
-        for md in mds {
+        for md in givable(mds) {
             let stage = md.output_stage();
             // Only a result of the recipe it would be built with
             match dirs.layer_of(&dirs.result_of(&stage, md.recipe())) {
@@ -141,6 +141,14 @@ enum Taken {
     Whole,
     /// Absolute paths, within the stage
     Paths(BTreeSet<String>),
+}
+
+/// Dependencies whose results may be given: none of local code, nor any built on some (see
+/// [`Md::reusable`]). Such results are only ever as their crate's code first was: their names
+/// stay the same across its edits, and the first result of a name stays.
+fn givable(mds: &[Rc<Md>]) -> impl Iterator<Item = &Rc<Md>> {
+    let local: BTreeSet<_> = mds.iter().filter(|md| md.of_local_code()).map(|md| md.this).collect();
+    mds.iter().filter(move |md| !local.contains(&md.this) && !md.deps().any(|d| local.contains(&d)))
 }
 
 /// What gets used of the stages these blocks use: `--mount=from=<stage>,source=<path>` takes
@@ -281,6 +289,25 @@ FROM rust AS run-x
 RUN --mount=from=cratesio-libc-0.2.177,dst=/s ./build
 "
     );
+}
+
+#[test]
+fn results_of_local_code_and_of_what_builds_on_it_are_not_given() {
+    let md = |mdid: u64, code: Stage, deps: &[u64]| {
+        let mut md: Md = MdId::from(mdid).into();
+        md.push_block(&code, "FROM scratch AS code");
+        md.deps = deps.iter().copied().map(MdId::from).collect();
+        Rc::new(md)
+    };
+    let cratesio = |name: &str| Stage::cratesio(name).unwrap();
+    let mds = [
+        md(1, cratesio("a-1.0.0"), &[]),
+        md(2, Stage::local(MdId::from(2)), &[1]),
+        md(3, cratesio("c-1.0.0"), &[1, 2]), // eg. [patch]ed to depend on 2
+        md(4, cratesio("d-1.0.0"), &[1]),
+    ];
+    let given: Vec<_> = givable(&mds).map(|md| md.this).collect();
+    assert_eq!(given, [MdId::from(1), MdId::from(4)]);
 }
 
 #[test]
