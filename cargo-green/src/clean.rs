@@ -270,6 +270,7 @@ mod spring {
             answers: "/cache/cargo-green/answers".into(),
             buildkit: "/cache/cargo-green/buildkit".into(),
             var_run: "/run/cargo-green".into(),
+            results_suffix: None,
         }
     }
 

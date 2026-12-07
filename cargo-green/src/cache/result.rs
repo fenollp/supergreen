@@ -45,13 +45,13 @@ impl Dirs {
     /// knows nothing of how we build.
     #[must_use]
     pub(crate) fn result_of(&self, target: &Stage, recipe: &str) -> Utf8PathBuf {
-        self.results.join(format!("{}.tar.zst", named(target, recipe)))
+        self.results.join(format!("{}.tar.zst", self.named(target, recipe)))
     }
 
     /// What building that result cost: kept out of it for its bytes not to vary.
     #[must_use]
     pub(crate) fn stats_of(&self, target: &Stage, recipe: &str) -> Utf8PathBuf {
-        self.stats.join(format!("{}.toml", named(target, recipe)))
+        self.stats.join(format!("{}.toml", self.named(target, recipe)))
     }
 
     /// The file [`Self::stats_of`] gives, from the one [`Self::result_of`] does
@@ -68,19 +68,26 @@ impl Dirs {
         let prefix = self.results.join(format!("{}-", target.bucketed()));
         let Some(bucket) = prefix.parent() else { return vec![] };
         let Ok(files) = fs().read_dir(bucket) else { return vec![] };
+        let ext = format!("{}.tar.zst", self.results_suffix.as_deref().unwrap_or_default());
+        let ours = |f: &Utf8PathBuf| {
+            let recipe =
+                f.as_str().strip_prefix(prefix.as_str()).and_then(|f| f.strip_suffix(&ext));
+            recipe.is_some_and(|recipe| !recipe.contains('.')) // Not another runner's
+        };
         let mut results: Vec<_> = (files.into_iter())
-            .filter(|f| f.as_str().starts_with(prefix.as_str()) && f.as_str().ends_with(".tar.zst"))
+            .filter(ours)
             .map(|f| (fs().stamp(&f).ok().map(|stamp| stamp.modified), f))
             .collect();
         results.sort_by(|(a, x), (b, y)| b.cmp(a).then(x.cmp(y)));
         results.into_iter().map(|(_, f)| f).collect()
     }
-}
 
-/// `<bucket>/<stage>-<recipe>`
-fn named(target: &Stage, recipe: &str) -> String {
-    let recipe = recipe.get(..RECIPE_IN_NAME).unwrap_or(recipe);
-    format!("{}-{recipe}", target.bucketed())
+    /// `<bucket>/<stage>-<recipe><results_suffix>`
+    fn named(&self, target: &Stage, recipe: &str) -> String {
+        let recipe = recipe.get(..RECIPE_IN_NAME).unwrap_or(recipe);
+        let suffix = self.results_suffix.as_deref().unwrap_or_default();
+        format!("{}-{recipe}{suffix}", target.bucketed())
+    }
 }
 
 /// Where to pipe the tarball to, unless the result is stored already
@@ -1028,6 +1035,12 @@ mod are_ya_winning {
         let (result, stats) = (dirs.result_of(&out, recipe), dirs.stats_of(&out, recipe));
         assert_eq!(result, "/results/eb/out-eb09e02c579e5fe1-0123456789abcdef.tar.zst");
         assert_eq!(stats, "/stats/eb/out-eb09e02c579e5fe1-0123456789abcdef.toml");
+
+        let nix = Dirs { results_suffix: Some(".nix".to_owned()), ..Dirs::faked() };
+        let (result, stats) = (nix.result_of(&out, recipe), nix.stats_of(&out, recipe));
+        assert_eq!(result, "/results/eb/out-eb09e02c579e5fe1-0123456789abcdef.nix.tar.zst");
+        assert_eq!(stats, "/stats/eb/out-eb09e02c579e5fe1-0123456789abcdef.nix.toml");
+        assert_eq!(nix.stats_of_result(&result), Some(stats));
 
         let cache = dirs.new_runner_cache(&Stage::incremental(id)).unwrap();
         assert_eq!(cache.unwrap(), "/buildkit/eb/inc-eb09e02c579e5fe1");
