@@ -493,8 +493,12 @@ impl Md {
     /// commit.
     #[must_use]
     pub(crate) fn reusable(&self, deps: &[Rc<Self>]) -> bool {
-        let local = |md: &Self| md.code_stage().is_some_and(|ns| ns.name().is_local());
-        !local(self) && !deps.iter().any(|dep| local(dep))
+        !self.of_local_code() && !deps.iter().any(|dep| dep.of_local_code())
+    }
+
+    #[must_use]
+    fn of_local_code(&self) -> bool {
+        self.code_stage().is_some_and(|ns| ns.name().is_local())
     }
 
     #[must_use]

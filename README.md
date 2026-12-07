@@ -788,6 +788,10 @@ stored.
 
 * `unpackedresults`:
   - Reuse stored results without calling the runner, which then only builds crates that have none.
+  - Only reuses a result made by the very recipe it would be built with (results are named after
+    theirs): with only others (eg. an older `cargo-green`'s), it gets built again.
+  - Neither reuses nor gives results of local code, nor of crates built on some: its edits change no
+    names.
   - Give the runner the results of dependencies instead of their recipes: unpacked once into
     `$XDG_CACHE_HOME/cargo-green/unpacked`, handed over as one local build context.
   - The runner then never rebuilds what results hold (eg. after BuildKit's GC), and Containerfiles
