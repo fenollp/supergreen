@@ -53,7 +53,20 @@ cargo install --locked --force --git https://github.com/fenollp/supergreen.git c
 which cargo-green
 ```
 
-When building locally, ensure either a [`docker`](https://github.com/docker/docker-install) or [`podman`](https://podman.io/docs/installation) *client* is installed.
+When building locally, ensure a runner is installed (see [`$CARGOGREEN_RUNNER`](#cargogreen_runner)), then check with `cargo green supergreen doctor`.
+
+### Runners
+
+| Runner | Linux | macOS | Windows | Results shared with |
+|---|---|---|---|---|
+| `docker` (default) | yes | yes, BuildKit runs in a Linux VM | yes, BuildKit runs in WSL 2 | `podman`, across all 3 platforms, for the same CPU architecture |
+| `podman` | yes | yes, in a `podman machine` VM | yes, in a `podman machine` (WSL 2) | `docker` |
+| `nix` | yes | no | within WSL 2 | none: libraries come out the same bits as BuildKit's, but what links doesn't, so don't mix runners in one cache |
+| `none` | yes | yes | yes | reads what any runner stored |
+
+* `docker`: on Linux, install [Docker Engine](https://docs.docker.com/engine/install/) (with its `buildx` plugin), or point `$DOCKER_HOST` at a remote one. On macOS and Windows, install [Docker Desktop](https://docs.docker.com/desktop/) (on Windows, with its WSL 2 backend).
+* `podman`: see [Podman's installation guide](https://podman.io/docs/installation): a distribution package on Linux; on macOS and Windows, Podman Desktop or `podman machine init && podman machine start`.
+* `nix`: install [Nix](https://nixos.org/download/) as a multi-user (daemon) install, on Linux or WSL 2, or your distribution's package (e.g. Debian's `nix-setup-systemd`, then join the `nix-users` group). Keep its sandbox on (the default on Linux). Nix fetches everything else (bubblewrap, a C toolchain) from a pinned nixpkgs.
 
 Minimum requirements:
 * `Ubuntu 22.04`
@@ -280,7 +293,7 @@ Except for those picking where builds run, which then make for an error rather t
 
 With runner `none`, `rustc` and build scripts run directly on the host, and the results cache is only read: what previous runs with a runner stored gets reused, nothing new is stored.
 
-With runner `nix`, the stages BuildKit would build get built by `nix-build` (found on `$PATH`), as derivations running the same commands at the same paths, with the same official Rust toolchains: crates that don't link (libraries' `.rlib`s and `.rmeta`s) come out the same bits as with BuildKit, and so do their results. What links (binaries, proc-macros, build scripts) gets linked with Nix's C toolchain: these are Nix's own, and don't run outside of it. The above runner-specific environment variables are ignored, Nix's own (`$NIX_*`, `$XDG_*`, `$HOME`, `$USER`, `$TMPDIR`) are forwarded: Nix's settings (e.g. `$NIX_REMOTE`, `builders`, `substituters`) pick where builds run and where results get cached. Packages added with `$CARGOGREEN_ADD_APT` or `$CARGOGREEN_ADD_APK` are not installed, nor do builds have network access. Nix needs to have its sandbox on and to allow user namespaces within it: `cargo green supergreen doctor` checks that.
+With runner `nix`, the stages BuildKit would build get built by `nix-build` (found on `$PATH`), as derivations running the same commands at the same paths, with the same official Rust toolchains: crates that don't link (libraries' `.rlib`s and `.rmeta`s) come out the same bits as with BuildKit, and so do their results. What links (binaries, proc-macros, build scripts) gets linked with Nix's C toolchain: these are Nix's own, and don't run outside of it. Results get stored under the same names whichever runner made them, so give `nix` a cache of its own (e.g. its own `$XDG_CACHE_HOME`) rather than mixing its linked results with other runners'. The above runner-specific environment variables are ignored, Nix's own (`$NIX_*`, `$XDG_*`, `$HOME`, `$USER`, `$TMPDIR`) are forwarded: Nix's settings (e.g. `$NIX_REMOTE`, `builders`, `substituters`) pick where builds run and where results get cached. Packages added with `$CARGOGREEN_ADD_APT` or `$CARGOGREEN_ADD_APK` are not installed, nor do builds have network access. Nix needs to have its sandbox on and to allow user namespaces within it: `cargo green supergreen doctor` checks that.
 
 *Use by setting this environment variable (no `Cargo.toml` setting):*
 ```shell
