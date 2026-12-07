@@ -596,16 +596,13 @@ fn workdir(current: &str, dir: &str, env: &BTreeMap<String, String>) -> Result<S
 /// BuildKit's automatic platform ARGs, for the host
 #[must_use]
 fn platform_arg(name: &str) -> Option<String> {
-    let arch = match std::env::consts::ARCH {
-        "x86_64" => "amd64",
-        "aarch64" => "arm64",
-        arch => arch,
-    };
+    let (arch, variant) = registry::goarch();
     match name {
-        "TARGETPLATFORM" | "BUILDPLATFORM" => Some(format!("linux/{arch}")),
+        "TARGETPLATFORM" | "BUILDPLATFORM" if variant.is_empty() => Some(format!("linux/{arch}")),
+        "TARGETPLATFORM" | "BUILDPLATFORM" => Some(format!("linux/{arch}/{variant}")),
         "TARGETOS" | "BUILDOS" => Some("linux".to_owned()),
         "TARGETARCH" | "BUILDARCH" => Some(arch.to_owned()),
-        "TARGETVARIANT" | "BUILDVARIANT" => Some("".to_owned()),
+        "TARGETVARIANT" | "BUILDVARIANT" => Some(variant.to_owned()),
         _ => None,
     }
 }
