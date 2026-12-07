@@ -30,6 +30,8 @@ A name that does not match exactly is ignored, with a warning.
 
 * `incremental`:
   - Also wrap incremental compilation.
+  - When disabled: `$CARGO_INCREMENTAL` is set to `0`, as incremental compilation passes
+    `-Cincremental=<random path>`, making for different bits, busting cache.
   - See <https://doc.rust-lang.org/cargo/reference/config.html#buildincremental>
 
 * `repro`:

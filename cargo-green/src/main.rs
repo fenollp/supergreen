@@ -310,6 +310,9 @@ async fn really_actual_main(arg0: String, mut args: env::Args, env: Vars) -> Res
     let startup = Startup { toolchain, manifest, wroot, env, verbose, runner, dirs };
     let res = (async {
         let (mut green, apptmt) = cargo_green::main(startup, remote.as_ref()).await?;
+        if !green.incremental() {
+            cmd.env(CARGO_INCREMENTAL!(), "0");
+        }
         match subcommand.as_deref() {
             Some("supergreen") => {
                 supergreen::main(green, remote.as_ref(), apptmt).await.map(|()| true)

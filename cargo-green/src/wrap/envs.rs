@@ -81,9 +81,12 @@ pub(crate) fn pass_env(var: &str) -> (bool, bool, bool) {
         "CARGO_REGISTRY_",
         "CARGO_TERM_",
     ];
+
+    // NOTE: "incremental" is affected by $CI being set
+    //       cf https://doc.rust-lang.org/cargo/reference/config.html#buildincremental
     let skiplist = [
         "CARGO_BUILD_BUILD_DIR",                  // cargo-only
-        "CARGO_BUILD_INCREMENTAL",                // passes '-C incremental=<path>' when true
+        "CARGO_BUILD_INCREMENTAL",                // cargo-only
         "CARGO_BUILD_JOBS",                       // cargo-only
         "CARGO_BUILD_RUSTC",                      // TODO? drop
         "CARGO_BUILD_RUSTC_WORKSPACE_WRAPPER",    // TODO? drop
@@ -94,7 +97,7 @@ pub(crate) fn pass_env(var: &str) -> (bool, bool, bool) {
         "CARGO_BUILD_WARNINGS",                   // cargo-only
         "CARGO_CACHE_AUTO_CLEAN_FREQUENCY",       // cargo-only
         "CARGO_CARGO_NEW_VCS",                    // cargo-only
-        "CARGO_INCREMENTAL",                      // passes '-C incremental=<path>' to path crates
+        CARGO_INCREMENTAL!(),                     // cargo-only
         "CARGO_FUTURE_INCOMPAT_REPORT_FREQUENCY", // cargo-only
         "CARGO_HOME",                             // Set in base image
         "CARGO_LOG",                              // cargo-only
