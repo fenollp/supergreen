@@ -66,6 +66,11 @@ pub(crate) struct Dirs {
     /// e.g. /run/user/1000: a short, private and tmpfs-backed on Linux.
     #[doc(hidden)]
     pub(crate) var_run: Utf8PathBuf,
+
+    /// Names results apart from other runners', when their bits may differ (e.g. `.nix`)
+    #[doc(hidden)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) results_suffix: Option<String>,
 }
 
 impl Dirs {
@@ -78,11 +83,12 @@ impl Dirs {
             stats: "/stats".into(),
             buildkit: "/buildkit".into(),
             var_run: "/run".into(),
+            results_suffix: None,
         }
     }
 
     pub(crate) fn setup(&self) -> Result<()> {
-        let Dirs { results, stats, buildkit, var_run } = self;
+        let Dirs { results, stats, buildkit, var_run, results_suffix: _ } = self;
         for path in [results, stats, buildkit, var_run] {
             if let Err(e) = fs().create_dir_all(path) {
                 bail!("Failed to `mkdir -p {path}`: {e}")
@@ -114,5 +120,5 @@ pub(crate) fn our_dirs() -> Result<Option<Dirs>> {
         None => app_cache_dir.join("run"),
         Some(dir) => dir.to_owned().try_into().map_err(errf("runtime"))?,
     };
-    Ok(Some(Dirs { results, stats, buildkit, var_run }))
+    Ok(Some(Dirs { results, stats, buildkit, var_run, results_suffix: None }))
 }

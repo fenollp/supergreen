@@ -297,7 +297,13 @@ async fn really_actual_main(arg0: String, mut args: env::Args, env: Vars) -> Res
         runner = Runner::None; // No (yet) need for a runner / remote
     }
 
-    let dirs = our_dirs()?;
+    let mut dirs = our_dirs()?;
+    if runner.is_nix()
+        && let Some(dirs) = dirs.as_mut()
+    {
+        // What Nix links isn't BuildKit's bits (nor is what its C toolchain compiles)
+        dirs.results_suffix = Some(".nix".to_owned());
+    }
     match dirs.as_ref().map(dirs::Dirs::setup) {
         Some(Err(_)) if supergreen::doctoring() => {} // wait til appointment
         Some(Err(e)) => return Err(e),

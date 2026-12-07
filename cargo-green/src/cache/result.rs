@@ -29,7 +29,8 @@ pub(crate) const MD_TOML: &str = "md.toml";
 
 impl Dirs {
     pub(crate) fn result_from_stage(&self, target: &Stage) -> Utf8PathBuf {
-        self.results.join(format!("{}.tar.zst", target.bucketed()))
+        let suffix = self.results_suffix.as_deref().unwrap_or_default();
+        self.results.join(format!("{}{suffix}.tar.zst", target.bucketed()))
     }
 
     /// What building this stage's result cost: kept out of it for its bytes not to vary.
@@ -639,6 +640,9 @@ mod are_ya_winning {
         let out = Stage::output(id);
         assert_eq!(dirs.result_from_stage(&out), "/results/eb/out-eb09e02c579e5fe1.tar.zst");
         assert_eq!(dirs.stats_from_stage(&out), "/stats/eb/out-eb09e02c579e5fe1.toml");
+
+        let nix = Dirs { results_suffix: Some(".nix".to_owned()), ..Dirs::faked() };
+        assert_eq!(nix.result_from_stage(&out), "/results/eb/out-eb09e02c579e5fe1.nix.tar.zst");
 
         let cache = dirs.new_runner_cache(&Stage::incremental(id)).unwrap();
         assert_eq!(cache.unwrap(), "/buildkit/eb/inc-eb09e02c579e5fe1");
