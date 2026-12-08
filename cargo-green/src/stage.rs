@@ -69,6 +69,12 @@ impl Stage {
         Self::named(format!("rustup-{toolchain}"))
     }
 
+    /// A toolchain's unpacked archives, named after a `hash` of them
+    #[must_use]
+    pub(crate) fn rust_dist(hash: u64) -> Self {
+        Self::named(format!("rust-dist-{hash:016x}")).expect("PROOF: hex is valid")
+    }
+
     /// A Rust base stage, named after a `hash` of it
     #[must_use]
     pub(crate) fn rust(hash: u64) -> Self {
