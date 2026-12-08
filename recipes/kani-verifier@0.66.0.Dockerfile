@@ -169,9 +169,11 @@ export \
   CARGOGREEN=1
 rustc --cap-lints=warn --cfg'=feature="default"' --cfg'=feature="std"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("backtrace", "default", "std"))' --crate-name=build_script_build --crate-type=bin --edition=2018 --emit=dep-info,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/build/anyhow-91b05701e1d73726 -Cdebug-assertions=off -Cembed-bitcode=no -Cextra-filename=-91b05701e1d73726 -Cmetadata=2fdc977a0e8ecd40 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/anyhow-1.0.100/build.rs \
   1>../1 2>../2 || echo $? >../_
-mv ./build_script_build-91b05701e1d73726 ./_build_script_build-91b05701e1d73726
-printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >./build_script_build-91b05701e1d73726
-chmod +x ./build_script_build-91b05701e1d73726
+if [ -e ./build_script_build-91b05701e1d73726 ]; then
+  mv ./build_script_build-91b05701e1d73726 ./_build_script_build-91b05701e1d73726
+  printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >./build_script_build-91b05701e1d73726
+  chmod +x ./build_script_build-91b05701e1d73726
+fi
 EOR
 FROM scratch AS out-91b05701e1d73726
 COPY --link --parents --from=dep-x-anyhow-1.0.100-91b05701e1d73726 /target/release/build/./anyhow-91b05701e1d73726 /target/release/build/./[_12] /
@@ -293,9 +295,11 @@ export \
   CARGOGREEN=1
 rustc --cap-lints=warn --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values())' --crate-name=build_script_build --crate-type=bin --edition=2024 --emit=dep-info,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/build/kani-verifier-7e1b6cb68fd0f475 -Cdebug-assertions=off -Cembed-bitcode=no -Cextra-filename=-7e1b6cb68fd0f475 -Cmetadata=ad41e54c4ee43c20 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/kani-verifier-0.66.0/build.rs \
   1>../1 2>../2 || echo $? >../_
-mv ./build_script_build-7e1b6cb68fd0f475 ./_build_script_build-7e1b6cb68fd0f475
-printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >./build_script_build-7e1b6cb68fd0f475
-chmod +x ./build_script_build-7e1b6cb68fd0f475
+if [ -e ./build_script_build-7e1b6cb68fd0f475 ]; then
+  mv ./build_script_build-7e1b6cb68fd0f475 ./_build_script_build-7e1b6cb68fd0f475
+  printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >./build_script_build-7e1b6cb68fd0f475
+  chmod +x ./build_script_build-7e1b6cb68fd0f475
+fi
 EOR
 FROM scratch AS out-7e1b6cb68fd0f475
 COPY --link --parents --from=dep-x-kani-verifier-0.66.0-7e1b6cb68fd0f475 /target/release/build/./kani-verifier-7e1b6cb68fd0f475 /target/release/build/./[_12] /

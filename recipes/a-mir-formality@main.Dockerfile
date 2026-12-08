@@ -171,9 +171,11 @@ export \
   CARGOGREEN=1
 rustc --cap-lints=warn --cfg'=feature="std"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("kv_unstable", "kv_unstable_serde", "kv_unstable_std", "kv_unstable_sval", "max_level_debug", "max_level_error", "max_level_info", "max_level_off", "max_level_trace", "max_level_warn", "release_max_level_debug", "release_max_level_error", "release_max_level_info", "release_max_level_off", "release_max_level_trace", "release_max_level_warn", "serde", "std", "sval", "value-bag"))' --crate-name=build_script_build --crate-type=bin --edition=2015 --emit=dep-info,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/build/log-c489bd24c3fea770 -Cdebug-assertions=off -Cembed-bitcode=no -Cextra-filename=-c489bd24c3fea770 -Cmetadata=7eae39365abcc46d -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/log-0.4.17/build.rs \
   1>../1 2>../2 || echo $? >../_
-mv ./build_script_build-c489bd24c3fea770 ./_build_script_build-c489bd24c3fea770
-printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >./build_script_build-c489bd24c3fea770
-chmod +x ./build_script_build-c489bd24c3fea770
+if [ -e ./build_script_build-c489bd24c3fea770 ]; then
+  mv ./build_script_build-c489bd24c3fea770 ./_build_script_build-c489bd24c3fea770
+  printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >./build_script_build-c489bd24c3fea770
+  chmod +x ./build_script_build-c489bd24c3fea770
+fi
 EOR
 FROM scratch AS out-c489bd24c3fea770
 COPY --link --parents --from=dep-x-log-0.4.17-c489bd24c3fea770 /target/release/build/./log-c489bd24c3fea770 /target/release/build/./[_12] /
@@ -362,9 +364,11 @@ export \
   CARGOGREEN=1
 rustc --cap-lints=warn --cfg'=feature="default"' --cfg'=feature="proc-macro"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("default", "nightly", "proc-macro", "span-locations"))' --crate-name=build_script_build --crate-type=bin --edition=2021 --emit=dep-info,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/build/proc-macro2-f7735c749517751c -Cdebug-assertions=off -Cembed-bitcode=no -Cextra-filename=-f7735c749517751c -Cmetadata=99396556a5c20af7 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/proc-macro2-1.0.66/build.rs \
   1>../1 2>../2 || echo $? >../_
-mv ./build_script_build-f7735c749517751c ./_build_script_build-f7735c749517751c
-printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >./build_script_build-f7735c749517751c
-chmod +x ./build_script_build-f7735c749517751c
+if [ -e ./build_script_build-f7735c749517751c ]; then
+  mv ./build_script_build-f7735c749517751c ./_build_script_build-f7735c749517751c
+  printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >./build_script_build-f7735c749517751c
+  chmod +x ./build_script_build-f7735c749517751c
+fi
 EOR
 FROM scratch AS out-f7735c749517751c
 COPY --link --parents --from=dep-x-proc-macro2-1.0.66-f7735c749517751c /target/release/build/./proc-macro2-f7735c749517751c /target/release/build/./[_12] /
@@ -909,9 +913,11 @@ export \
   CARGOGREEN=1
 rustc --cap-lints=warn --cfg'=feature="default"' --cfg'=feature="std"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("align", "const-extern-fn", "default", "extra_traits", "rustc-dep-of-std", "rustc-std-workspace-core", "std", "use_std"))' --crate-name=build_script_build --crate-type=bin --edition=2015 --emit=dep-info,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/build/libc-bc93d388a9a6d76d -Cdebug-assertions=off -Cembed-bitcode=no -Cextra-filename=-bc93d388a9a6d76d -Cmetadata=1174cf541c296ba7 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/libc-0.2.147/build.rs \
   1>../1 2>../2 || echo $? >../_
-mv ./build_script_build-bc93d388a9a6d76d ./_build_script_build-bc93d388a9a6d76d
-printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >./build_script_build-bc93d388a9a6d76d
-chmod +x ./build_script_build-bc93d388a9a6d76d
+if [ -e ./build_script_build-bc93d388a9a6d76d ]; then
+  mv ./build_script_build-bc93d388a9a6d76d ./_build_script_build-bc93d388a9a6d76d
+  printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >./build_script_build-bc93d388a9a6d76d
+  chmod +x ./build_script_build-bc93d388a9a6d76d
+fi
 EOR
 FROM scratch AS out-bc93d388a9a6d76d
 COPY --link --parents --from=dep-x-libc-0.2.147-bc93d388a9a6d76d /target/release/build/./libc-bc93d388a9a6d76d /target/release/build/./[_12] /
@@ -1537,9 +1543,11 @@ export \
   CARGOGREEN=1
 rustc --cap-lints=warn --cfg'=feature="default"' --cfg'=feature="std"' --cfg'=feature="termios"' --cfg'=feature="use-libc-auxv"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("all-apis", "alloc", "cc", "compiler_builtins", "core", "default", "event", "fs", "io_uring", "itoa", "libc", "libc_errno", "linux_4_11", "linux_latest", "mm", "net", "once_cell", "param", "pipe", "process", "procfs", "pty", "rand", "runtime", "rustc-dep-of-std", "std", "stdio", "system", "termios", "thread", "time", "use-libc", "use-libc-auxv"))' --crate-name=build_script_build --crate-type=bin --edition=2021 --emit=dep-info,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/build/rustix-25064f29feaf86d4 -Cdebug-assertions=off -Cembed-bitcode=no -Cextra-filename=-25064f29feaf86d4 -Cmetadata=a126b8daa532506c -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/rustix-0.38.4/build.rs \
   1>../1 2>../2 || echo $? >../_
-mv ./build_script_build-25064f29feaf86d4 ./_build_script_build-25064f29feaf86d4
-printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >./build_script_build-25064f29feaf86d4
-chmod +x ./build_script_build-25064f29feaf86d4
+if [ -e ./build_script_build-25064f29feaf86d4 ]; then
+  mv ./build_script_build-25064f29feaf86d4 ./_build_script_build-25064f29feaf86d4
+  printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >./build_script_build-25064f29feaf86d4
+  chmod +x ./build_script_build-25064f29feaf86d4
+fi
 EOR
 FROM scratch AS out-25064f29feaf86d4
 COPY --link --parents --from=dep-x-rustix-0.38.4-25064f29feaf86d4 /target/release/build/./rustix-25064f29feaf86d4 /target/release/build/./[_12] /
@@ -2014,9 +2022,11 @@ export \
   CARGOGREEN=1
 rustc --cap-lints=warn --cfg'=feature="default"' --cfg'=feature="std"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("backtrace", "default", "std"))' --crate-name=build_script_build --crate-type=bin --edition=2018 --emit=dep-info,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/build/anyhow-6a69774c6a962602 -Cdebug-assertions=off -Cembed-bitcode=no -Cextra-filename=-6a69774c6a962602 -Cmetadata=96e3117045ad6644 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/anyhow-1.0.75/build.rs \
   1>../1 2>../2 || echo $? >../_
-mv ./build_script_build-6a69774c6a962602 ./_build_script_build-6a69774c6a962602
-printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >./build_script_build-6a69774c6a962602
-chmod +x ./build_script_build-6a69774c6a962602
+if [ -e ./build_script_build-6a69774c6a962602 ]; then
+  mv ./build_script_build-6a69774c6a962602 ./_build_script_build-6a69774c6a962602
+  printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >./build_script_build-6a69774c6a962602
+  chmod +x ./build_script_build-6a69774c6a962602
+fi
 EOR
 FROM scratch AS out-6a69774c6a962602
 COPY --link --parents --from=dep-x-anyhow-1.0.75-6a69774c6a962602 /target/release/build/./anyhow-6a69774c6a962602 /target/release/build/./[_12] /
@@ -2566,9 +2576,11 @@ export \
   CARGOGREEN=1
 rustc --cap-lints=warn --cfg'=feature="clone-impls"' --cfg'=feature="default"' --cfg'=feature="derive"' --cfg'=feature="extra-traits"' --cfg'=feature="full"' --cfg'=feature="parsing"' --cfg'=feature="printing"' --cfg'=feature="proc-macro"' --cfg'=feature="quote"' --cfg'=feature="visit"' --cfg'=feature="visit-mut"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("clone-impls", "default", "derive", "extra-traits", "fold", "full", "parsing", "printing", "proc-macro", "quote", "test", "visit", "visit-mut"))' --crate-name=build_script_build --crate-type=bin --edition=2018 --emit=dep-info,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/build/syn-6e0acf8d3a924c57 -Cdebug-assertions=off -Cembed-bitcode=no -Cextra-filename=-6e0acf8d3a924c57 -Cmetadata=1edc6363de1cd5e1 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/syn-1.0.102/build.rs \
   1>../1 2>../2 || echo $? >../_
-mv ./build_script_build-6e0acf8d3a924c57 ./_build_script_build-6e0acf8d3a924c57
-printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >./build_script_build-6e0acf8d3a924c57
-chmod +x ./build_script_build-6e0acf8d3a924c57
+if [ -e ./build_script_build-6e0acf8d3a924c57 ]; then
+  mv ./build_script_build-6e0acf8d3a924c57 ./_build_script_build-6e0acf8d3a924c57
+  printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >./build_script_build-6e0acf8d3a924c57
+  chmod +x ./build_script_build-6e0acf8d3a924c57
+fi
 EOR
 FROM scratch AS out-6e0acf8d3a924c57
 COPY --link --parents --from=dep-x-syn-1.0.102-6e0acf8d3a924c57 /target/release/build/./syn-6e0acf8d3a924c57 /target/release/build/./[_12] /
@@ -2775,9 +2787,11 @@ export \
   CARGOGREEN=1
 rustc --cap-lints=warn --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values())' --crate-name=build_script_build --crate-type=bin --edition=2015 --emit=dep-info,link --error-format=json --extern=cc=/target/release/deps/libcc-4a9ed950b85517fe.rlib --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/build/psm-e5b0e396389f1311 -Cdebug-assertions=off -Cembed-bitcode=no -Cextra-filename=-e5b0e396389f1311 -Cmetadata=83b461d53bd30590 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/psm-0.1.21/build.rs \
   1>../1 2>../2 || echo $? >../_
-mv ./build_script_build-e5b0e396389f1311 ./_build_script_build-e5b0e396389f1311
-printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >./build_script_build-e5b0e396389f1311
-chmod +x ./build_script_build-e5b0e396389f1311
+if [ -e ./build_script_build-e5b0e396389f1311 ]; then
+  mv ./build_script_build-e5b0e396389f1311 ./_build_script_build-e5b0e396389f1311
+  printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >./build_script_build-e5b0e396389f1311
+  chmod +x ./build_script_build-e5b0e396389f1311
+fi
 EOR
 FROM scratch AS out-e5b0e396389f1311
 COPY --link --parents --from=dep-x-psm-0.1.21-e5b0e396389f1311 /target/release/build/./psm-e5b0e396389f1311 /target/release/build/./[_12] /
@@ -2899,9 +2913,11 @@ may accidentally blow the stack.
   CARGOGREEN=1
 rustc --cap-lints=warn --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values())' --crate-name=build_script_build --crate-type=bin --edition=2015 --emit=dep-info,link --error-format=json --extern=cc=/target/release/deps/libcc-4a9ed950b85517fe.rlib --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/build/stacker-6111b3eb417e3e3c -Cdebug-assertions=off -Cembed-bitcode=no -Cextra-filename=-6111b3eb417e3e3c -Cmetadata=bd1b276d4c9d5665 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/stacker-0.1.15/build.rs \
   1>../1 2>../2 || echo $? >../_
-mv ./build_script_build-6111b3eb417e3e3c ./_build_script_build-6111b3eb417e3e3c
-printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >./build_script_build-6111b3eb417e3e3c
-chmod +x ./build_script_build-6111b3eb417e3e3c
+if [ -e ./build_script_build-6111b3eb417e3e3c ]; then
+  mv ./build_script_build-6111b3eb417e3e3c ./_build_script_build-6111b3eb417e3e3c
+  printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >./build_script_build-6111b3eb417e3e3c
+  chmod +x ./build_script_build-6111b3eb417e3e3c
+fi
 EOR
 FROM scratch AS out-6111b3eb417e3e3c
 COPY --link --parents --from=dep-x-stacker-0.1.15-6111b3eb417e3e3c /target/release/build/./stacker-6111b3eb417e3e3c /target/release/build/./[_12] /
