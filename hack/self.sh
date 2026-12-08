@@ -206,12 +206,22 @@ $(jobdef 'audits-fix')
         GH_TOKEN: \${{ github.token }}
       run: |
         branch=audit-fix
+        remote="https://x-access-token:\$GH_TOKEN@github.com/\$GITHUB_REPOSITORY"
+        open=\$(gh pr view "\$branch" --json state --jq .state 2>/dev/null || true)
+        # Every push of any branch gets here while main is vulnerable: pushing the same fix again
+        # would replace the PR's commit with a new one, leaving its CI runs for nothing.
+        if [[ "\$open" == OPEN ]] \\
+          && git fetch --depth=1 "\$remote" "refs/heads/\$branch" \\
+          && git diff --quiet FETCH_HEAD -- Cargo.lock; then
+          echo "PR for \$branch already has this fix"
+          exit
+        fi
         git config user.name 'github-actions[bot]'
         git config user.email 'action@github.com'
         git switch -c "\$branch"
         git commit -m 'chore(deps): update vulnerable dependencies' -- Cargo.lock
-        git push --force "https://x-access-token:\$GH_TOKEN@github.com/\$GITHUB_REPOSITORY" "HEAD:refs/heads/\$branch"
-        if [[ "\$(gh pr view "\$branch" --json state --jq .state 2>/dev/null)" == OPEN ]]; then
+        git push --force "\$remote" "HEAD:refs/heads/\$branch"
+        if [[ "\$open" == OPEN ]]; then
           gh pr edit "\$branch" --body-file ../body.md
         else
           gh pr create --base main --head "\$branch" --title 'chore(deps): update vulnerable dependencies' --body-file ../body.md
