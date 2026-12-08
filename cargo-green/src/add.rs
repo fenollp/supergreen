@@ -60,9 +60,8 @@ impl Add {
         // TODO: do better once baseimage is overridable
         let alpine = image.noscheme().contains("alpine");
 
-        // TODO: remove dep on xx? rustup-init
+        // TODO: remove dep on xx?
         // calling apt before ADDing toolchain should help share apt layer
-        //   with also TODO: replace rustup usage with ADDs/RUNs at least in common case
 
         let pkgs = if alpine { &self.apk } else { &self.apt };
         if pkgs.is_empty() {

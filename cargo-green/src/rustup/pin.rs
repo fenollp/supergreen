@@ -1,28 +1,12 @@
 use std::str::FromStr;
 
 use anyhow::{Error, Result, anyhow, bail};
-use camino::{Utf8Path, Utf8PathBuf};
+use camino::Utf8Path;
 use log::info;
 use rustup_toolchain_manifest::{Toolchain, toolchain::Channel};
 use serde::{Deserialize, Serialize};
 
 use crate::{all_our_envs::RUSTUP_TOOLCHAIN, sys::fs};
-
-pub(crate) const VERSION: &str = "1.29.0";
-
-pub(crate) static CHECKSUMS: phf::Map<&'static str, &'static str> = phf::phf_map! {
-    "aarch64-apple-darwin"      => "aeb4105778ca1bd3c6b0e75768f581c656633cd51368fa61289b6a71696ac7e1",
-    "aarch64-unknown-linux-gnu" => "9732d6c5e2a098d3521fca8145d826ae0aaa067ef2385ead08e6feac88fa5792",
-    "x86_64-unknown-linux-gnu"  => "4acc9acc76d5079515b46346a485974457b5a79893cfb01112423c89aeb5aa10",
-};
-
-/// Path of `$RUSTUP_HOME` eg. `~/.rustup`
-pub(crate) fn home() -> Result<Utf8PathBuf> {
-    home::rustup_home()
-        .map_err(|e| anyhow!("Bad $RUSTUP_HOME or something: {e}"))?
-        .try_into()
-        .map_err(|e| anyhow!("Corrupted $RUSTUP_HOME path: {e}"))
-}
 
 /// Resolve a moving channel to a fixed immutable point release.
 ///
