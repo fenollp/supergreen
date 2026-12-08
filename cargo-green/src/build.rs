@@ -129,8 +129,16 @@ impl Paths {
 
         if let Some((expected, md_path)) = expected {
             // NOTE: what got extracted gets replaced once built
-            let Some(md) = md.filter(|md| expected.same_recipe(md)) else {
-                bail!("Result of another recipe")
+            let md = match md.map(|md| (expected.recipe_change(&md), md)) {
+                Some((None, md)) => md,
+                missed => {
+                    let why =
+                        missed.and_then(|(why, _)| why).unwrap_or_else(|| "md.toml".to_owned());
+                    if let Some(chitchat) = self.chitchat() {
+                        chitchat.missed(expected.this(), &why);
+                    }
+                    bail!("Result of another recipe ({why})")
+                }
             };
             info!("opening (Watomic) Md {md_path}");
             fs().write_atomic(md_path, &md)

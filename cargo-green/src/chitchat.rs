@@ -75,6 +75,9 @@ enum Ask {
 
     /// Not answered: what that crate brings to the final path.
     Final(Box<Part>),
+
+    /// Not answered: that crate's stored result was of another recipe, for that reason.
+    Missed { this: MdId, why: String },
 }
 
 /// A socket path on Unix, a pipe's name on Windows.
@@ -164,6 +167,7 @@ impl Server {
             warnings: Mutex::default(),
             reran: Mutex::default(),
             finals: Mutex::default(),
+            missed: Mutex::default(),
         });
         let (stop, stopped) = oneshot::channel();
         let task = tokio::spawn(serve(listener, mind.clone(), stopped));
@@ -179,8 +183,8 @@ impl Server {
     /// and reports what they told: what building the crates this run built cost, what replaying
     /// the crates this run replayed cost, with what building them had (when that was recorded),
     /// how many of the built results were stored in the results cache, how many crates were
-    /// compiled here, what to warn about and what to write the final path out of. `wall_ms`: how
-    /// long the build took.
+    /// compiled here, why stored results were not reused, what to warn about and what to write
+    /// the final path out of. `wall_ms`: how long the build took.
     ///
     /// Wrappers don't wait for an answer when telling us such things: this takes in the last ones.
     pub(crate) async fn shutdown(mut self, wall_ms: u64) -> Report {
@@ -201,11 +205,13 @@ impl Server {
         let known =
             self.mind.mds.lock().unwrap().values().map(|md| (md.this(), md.clone())).collect();
         let finals = Finals { parts, known };
+        let missed = take(&mut *self.mind.missed.lock().unwrap());
         Report {
             built: built.into_values().collect(),
             replayed: replayed.into_values().collect(),
             compiled_here,
             stored,
+            missed: missed.into_values().collect(),
             warnings,
             reran,
             finals,
@@ -234,6 +240,8 @@ struct Mind {
     reran: Mutex<(u32, u64)>,
     /// What wrappers bring to the final path
     finals: Mutex<Vec<Part>>,
+    /// Why stored results wrappers found were not of their recipe
+    missed: Mutex<HashMap<MdId, String>>,
 }
 
 impl Mind {
@@ -267,6 +275,10 @@ impl Mind {
             }
             Ask::Final(part) => {
                 self.finals.lock().unwrap().push(*part);
+                Ok(None)
+            }
+            Ask::Missed { this, why } => {
+                let _ = self.missed.lock().unwrap().insert(this, why);
                 Ok(None)
             }
         }
@@ -462,6 +474,11 @@ impl Client {
         self.tell(&Ask::Final(Box::new(part)));
     }
 
+    /// Tell the plugin that crate's stored result was of another recipe, and why.
+    pub(crate) fn missed(&self, this: MdId, why: &str) {
+        self.tell(&Ask::Missed { this, why: why.to_owned() });
+    }
+
     /// Says something to the plugin that needs no answer.
     ///
     /// Stats are nice to have: failing to tell them is not worth stopping a build for.
@@ -573,12 +590,14 @@ mod tests {
             client.built(this, stats, Some(file), true);
             client.built(other, BuildStats::default(), None, false);
             client.compiled_here(MdId::from("1111111111111111"));
+            client.missed(other, "env FOO");
         })
         .await
         .unwrap();
-        let Report { built, replayed, stored, compiled_here, .. } = run.shutdown(0).await;
+        let Report { built, replayed, stored, compiled_here, missed, .. } = run.shutdown(0).await;
         assert_eq!(stored, 1);
         assert_eq!(compiled_here, 1);
+        assert_eq!(missed, ["env FOO"]);
         assert_eq!(built.iter().map(|b| b.building_ms).max(), Some(4_242));
         assert_eq!(built.len(), 2);
         assert!(replayed.is_empty());
@@ -592,7 +611,8 @@ mod tests {
         })
         .await
         .unwrap();
-        let Report { built, mut replayed, stored, .. } = next.shutdown(0).await;
+        let Report { built, mut replayed, stored, missed, .. } = next.shutdown(0).await;
+        assert!(missed.is_empty());
         assert_eq!(stored, 0, "replays store nothing");
         assert!(built.is_empty(), "replays are not builds");
         replayed.sort_by_key(|(_, was)| was.building_ms);
