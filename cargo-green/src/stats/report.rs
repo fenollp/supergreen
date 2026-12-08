@@ -16,6 +16,8 @@ pub(crate) struct Report {
     pub(crate) compiled_here: usize,
     /// Results this run stored in the results cache: new ones
     pub(crate) stored: usize,
+    /// Why stored results did not get reused: each a recipe change (see `Md::recipe_change`)
+    pub(crate) missed: Vec<String>,
     /// What wrappers warned about
     pub(crate) warnings: IndexSet<String>,
     /// Steps that should have been cached: how many ran, and for how long (in ms)
@@ -29,7 +31,10 @@ pub(crate) struct Report {
 impl Report {
     #[must_use]
     pub(crate) fn is_empty(&self) -> bool {
-        self.built.is_empty() && self.replayed.is_empty() && self.compiled_here == 0
+        self.built.is_empty()
+            && self.replayed.is_empty()
+            && self.compiled_here == 0
+            && self.missed.is_empty()
     }
 
     /// What to warn the user about, once the build is over. Of steps that ran again, only how many:
@@ -82,6 +87,30 @@ impl Report {
             if total == 1 { "" } else { "s" },
             counts.join(", "),
         );
+
+        // Most common causes first, then by name: the same report for the same misses
+        let mut whys: Vec<(usize, &str)> = vec![];
+        for why in &self.missed {
+            match whys.iter_mut().find(|(_, w)| *w == why) {
+                Some((n, _)) => *n += 1,
+                None => whys.push((1, why)),
+            }
+        }
+        whys.sort_unstable_by(|(n, a), (m, b)| m.cmp(n).then(a.cmp(b)));
+        if !whys.is_empty() {
+            let whys: Vec<_> = whys.iter().map(|(n, why)| format!("{n} {why}")).collect();
+            let missed = self.missed.len();
+            let _ = writeln!(
+                lines,
+                "{}  {}",
+                label("missed"),
+                yellow.apply_to(format!(
+                    "{missed} result{} of another recipe: {}",
+                    if missed == 1 { "" } else { "s" },
+                    whys.join(", ")
+                ))
+            );
+        }
 
         let replaying: u64 = self.replayed.iter().map(|(r, _)| r.replaying_ms).sum();
         let building: u64 = self.built.iter().map(|b| b.building_ms).sum();
@@ -196,6 +225,28 @@ cargo-green: 2 crates — 2 built, 1 remotely, 2 new
     }
 
     #[test]
+    fn a_build_says_why_results_missed() {
+        let report = Report {
+            built: vec![built(false, 8_000)],
+            missed: ["env FOO", "a dependency's recipe", "base image", "a dependency's recipe"]
+                .map(str::to_owned)
+                .into(),
+            wall_ms: 9_000,
+            ..Report::default()
+        };
+
+        assert_data_eq!(
+            report.report(&Paint::plain(80)),
+            str![[r#"
+cargo-green: 1 crate — 1 built
+      missed  4 results of another recipe: 2 a dependency's recipe, 1 base image, 1 env FOO
+        time  wall 9.00s · building 8.00s
+
+"#]]
+        );
+    }
+
+    #[test]
     fn times_read_as_times() {
         assert_eq!(secs(0), "0ms");
         assert_eq!(secs(830), "830ms");
@@ -233,6 +284,7 @@ cargo-green: 120 crates — 105 replayed (87%), 15 compiled on the host
             replayed: vec![replayed(6_000)],
             built: vec![built(true, 2_000), built(false, 2_000)],
             stored: 1,
+            missed: vec![],
             wall_ms: 1_200,
             ..Report::default()
         };

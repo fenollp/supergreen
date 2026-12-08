@@ -33,6 +33,7 @@ mod compact;
 mod md_id;
 mod mds;
 mod named_mount;
+mod recipe_change;
 
 pub(crate) use build_context::{BuildContext, ContextDir};
 pub(crate) use compact::Compacted;
@@ -45,12 +46,12 @@ pub(crate) const DIESES: &str = "##";
 /// Version of the `md.toml` format: bump it only when a field changes meaning or layout.
 ///
 /// Changing how we build calls for no bump: a stored result only gets reused if made by the very
-/// recipe it'd be built with now (see [`Md::same_recipe`]). One made by another `cargo-green`
+/// recipe it'd be built with now (see [`Md::recipe_change`]). One made by another `cargo-green`
 /// simply gets built again, then replaced: no need to throw away all others with it.
 ///
 /// What still relies on it:
 /// * Mds of the target dir: cargo calls nobody for fresh crates, so these get read as they are
-/// * the fields [`Md::same_recipe`] leaves out, which only building writes (eg. `writes`)
+/// * the fields [`Md::recipe_change`] leaves out, which only building writes (eg. `writes`)
 pub(crate) const STAMP: u8 = 5;
 
 /// Sequence stages carefully avoiding duplication
@@ -245,7 +246,9 @@ impl Md {
         Self::from_str(txt).map_err(|e| anyhow!("Failed deserializing Md {path}: {e}"))
     }
 
-    /// Whether `stored` (eg. a result's) was made of this very recipe: all but what building wrote.
+    /// Whether `stored` (eg. a result's) was made of this very recipe, all but what building wrote:
+    /// `None` when it was, else why not, named after what changed (eg. `env FOO`, `base image`,
+    /// `a dependency's recipe`).
     ///
     /// Results are named after cargo's hash, which knows nothing of how we build: a result made
     /// by another recipe (eg. by another `cargo-green`) is to be built again. Comparing recipes, not
@@ -254,11 +257,33 @@ impl Md {
     /// `rustc_envs` are left out as building writes them: they are what a build script run printed.
     /// A crate's `set_envs`, from its build script run, are part of its recipe.
     #[must_use]
-    pub(crate) fn same_recipe(&self, stored: &str) -> bool {
+    pub(crate) fn recipe_change(&self, stored: &str) -> Option<String> {
         if Self::stamp(stored) != Some(STAMP) {
-            return false;
+            return Some("md.toml format".to_owned());
         }
-        let Ok(stored) = Self::from_str(stored) else { return false };
+        let Ok(stored) = Self::from_str(stored) else { return Some("md.toml".to_owned()) };
+
+        if self.stages != stored.stages {
+            let blocks =
+                |md: &Self| md.own_blocks().map(|(_, block)| block).collect::<Vec<_>>().join("\n");
+            let (why, [had, wants]) = recipe_change::first_change(&blocks(&stored), &blocks(self));
+            debug!("recipes differ on {why}:\n{had}\n{wants}");
+            return Some(why);
+        }
+        if self.set_envs != stored.set_envs {
+            let var = (self.set_envs.iter().chain(&stored.set_envs))
+                .find(|(var, val)| {
+                    self.set_envs.get(*var) != Some(val) || stored.set_envs.get(*var) != Some(val)
+                })
+                .map(|(var, _)| var.as_str())
+                .unwrap_or_default();
+            return Some(format!("env {var}"));
+        }
+        if self.recipe != stored.recipe {
+            return Some("a dependency's recipe".to_owned());
+        }
+
+        // The rest: what this one is and depends on, all of which [`Self::recipe`] covers too.
         let recipe = |md: &Self| {
             let built = Self {
                 rustc_envs: IndexMap::new(),
@@ -269,11 +294,13 @@ impl Md {
             };
             toml::to_string(&built).ok()
         };
-        let (Some(this), Some(stored)) = (recipe(self), recipe(&stored)) else { return false };
+        let (Some(this), Some(stored)) = (recipe(self), recipe(&stored)) else {
+            return Some("md.toml".to_owned());
+        };
         if let Some((this, stored)) = this.lines().zip(stored.lines()).find(|(a, b)| a != b) {
             debug!("recipes differ: {this:?} vs (stored) {stored:?}");
         }
-        this == stored
+        (this != stored).then(|| "dependencies".to_owned())
     }
 
     fn stamp(txt: &str) -> Option<u8> {
@@ -729,14 +756,19 @@ fn only_results_of_the_same_recipe_are_the_same() {
     built.stdout.push("warning: x".to_owned());
     let _ = built.rustc_envs.insert("X".to_owned(), "1".to_owned());
     let built = toml::to_string(&built).unwrap();
-    assert!(md.same_recipe(&built), "what building wrote is no part of the recipe");
+    assert_eq!(md.recipe_change(&built), None, "what building wrote is no part of the recipe");
+
+    let mut envs = md.clone();
+    let _ = envs.set_envs.insert("X".to_owned(), "1".to_owned());
+    assert_eq!(envs.recipe_change(&built).as_deref(), Some("env X"), "what its RUN sets is");
 
     let mut other = md.clone();
     other.push_block(&Stage::new("y"), "FROM rust AS y\nRUN true");
-    assert!(!other.same_recipe(&built), "another recipe");
+    assert_eq!(other.recipe_change(&built).as_deref(), Some("base image"), "another recipe");
 
-    assert!(!md.same_recipe(&built.replace(&format!("stamp = {STAMP}"), "stamp = 1")), "stamp");
-    assert!(!md.same_recipe("nonsense"));
+    let old = built.replace(&format!("stamp = {STAMP}"), "stamp = 1");
+    assert_eq!(md.recipe_change(&old).as_deref(), Some("md.toml format"), "stamp");
+    assert_eq!(md.recipe_change("nonsense").as_deref(), Some("md.toml format"));
 }
 
 #[test]
@@ -755,10 +787,14 @@ fn a_result_built_on_another_recipe_of_a_dependency_is_another_recipe() {
     let built = toml::to_string(&built).unwrap();
 
     md.set_recipe(&green, &[dep("FROM rust AS d\nRUN rustc")]);
-    assert!(md.same_recipe(&built), "same dependency, same recipe");
+    assert_eq!(md.recipe_change(&built), None, "same dependency, same recipe");
 
     md.set_recipe(&green, &[dep("FROM rust AS d\nRUN rustc --cfg changed")]);
-    assert!(!md.same_recipe(&built), "a dependency built otherwise, though of the same hash");
+    assert_eq!(
+        md.recipe_change(&built).as_deref(),
+        Some("a dependency's recipe"),
+        "a dependency built otherwise, though of the same hash"
+    );
 }
 
 #[test]
