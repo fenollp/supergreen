@@ -1,6 +1,6 @@
 Sets the base as an image URL, with scheme: `docker-image://`.
 
-On top of this, [rustup](https://rustup.rs/) installs the toolchain.
+On top of this, the toolchain gets installed, without network nor `rustup`: its components' archives get `ADD`ed by checksum and unpacked by BuildKit, then copied into place as [rustup](https://rustup.rs/) would. Their checksums come from your own manifest rustup installed locally. Should that fail, `rustup-init` installs it (online, with a warning).
 This toolchain is picked by your local Rust installation or through `cargo +toolchain ..`.
 
 If needing additional envs to be passed to rustc or build script, set them in the base image.

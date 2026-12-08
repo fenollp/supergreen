@@ -26,7 +26,7 @@ use crate::{
     remote::RemoteDaemon,
     runner::Runner,
     runner_limits::reserve_for,
-    rustup::Pinned,
+    rustup::{self, Pinned},
     stage::{Script, Stage},
     supergreen,
     sys::fs,
@@ -128,6 +128,15 @@ async fn init(green: &mut Green, toolchain: &Pinned, remote: Option<&RemoteDaemo
     }
 
     green.base.toolchain = Some(toolchain.clone());
+    if !green.runner.is_none() {
+        match toolchain.dist(&green.components, &rustup::home()?) {
+            Ok(dist) => green.base.dist = Some(dist),
+            Err(e) => green.warn(&format!(
+                "rustup-init installs {} online, as its archives couldn't be pinned: {e}",
+                toolchain.name
+            )),
+        }
+    }
     green.base.rust = Some(green.make_rust_base(None)?);
 
     let unknowns = find_unknowns(&green.env);

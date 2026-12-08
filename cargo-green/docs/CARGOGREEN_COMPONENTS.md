@@ -1,4 +1,4 @@
-Tells `rustup` to add the given components to the base image.
+Adds the given components to the base image's toolchain.
 
 See <https://rust-lang.github.io/rustup/concepts/components.html>
 

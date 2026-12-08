@@ -165,7 +165,7 @@ Building a crate runs code: build scripts and procedural macros, yours and your 
 * **A constrained filesystem:** a sandbox holds the toolchain and what its step mounts, not your home directory or your SSH keys. Of your environment variables it only reads Cargo's and `rustc`'s (not those of registries, such as tokens), proxy settings and [`set-envs`](#cargogreen_set_envs).
 * **Read-only sources:** what a build writes in its sandbox doesn't reach your sources, your `$CARGO_HOME` nor your toolchain. Only its outputs come back, to the target directory. Moreover, with `cargo green`'s runner no build script can modify another crate's sources.
 * **Only files of your machine get watched:** cargo reruns a build script when a file it names (`cargo::rerun-if-changed=PATH`) changes. Files only the sandbox has (eg. `/usr/share/wayland-protocols/...` from an [added](#cargogreen_add_apt) OS package) are not passed on to `cargo`, which would never find them and so rebuild every time. Changing the base image or the list of OS packages changes the recipe, which reruns that build script instead.
-* **Hermetic and reproducible builds:** the base and BuildKit frontend images are locked to digests, `rustup-init` and crate archives are checked against their SHA256, git dependencies are added at their locked commit and timestamps are fixed. Builds are written down as a Containerfile you can read and replay, see [`$CARGOGREEN_FINAL_PATH`](#cargogreen_final_path).
+* **Hermetic and reproducible builds:** the base and BuildKit frontend images are locked to digests, the toolchain's components and crate archives are checked against their SHA256, git dependencies are added at their locked commit and timestamps are fixed. Builds are written down as a Containerfile you can read and replay, see [`$CARGOGREEN_FINAL_PATH`](#cargogreen_final_path).
 
 This takes the sting out of **common software supply chain attacks**, where a compromised or typosquatted package acts as soon as it gets built: **reading credentials**, sending them out, downloading a payload, persisting on your machine or **tampering** with other packages.
 
@@ -499,7 +499,7 @@ export CARGOGREEN_FINAL_PATH="$PWD/my-bin@1.0.0.Dockerfile"
 
 Sets the base as an image URL, with scheme: `docker-image://`.
 
-On top of this, [rustup](https://rustup.rs/) installs the toolchain.
+On top of this, the toolchain gets installed, without network nor `rustup`: its components' archives get `ADD`ed by checksum and unpacked by BuildKit, then copied into place as [rustup](https://rustup.rs/) would. Their checksums come from your own manifest rustup installed locally. Should that fail, `rustup-init` installs it (online, with a warning).
 This toolchain is picked by your local Rust installation or through `cargo +toolchain ..`.
 
 If needing additional envs to be passed to rustc or build script, set them in the base image.
@@ -582,7 +582,7 @@ export CARGOGREEN_DEPS_NETWORK="openssl-sys;zipsign-api@0.1.5;something_else:>=0
 
 ### `$CARGOGREEN_COMPONENTS`
 
-Tells `rustup` to add the given components to the base image.
+Adds the given components to the base image's toolchain.
 
 See <https://rust-lang.github.io/rustup/concepts/components.html>
 
