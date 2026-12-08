@@ -101,9 +101,11 @@ export \
   CARGOGREEN=1
 rustc --cap-lints=warn --cfg'=feature="default"' --cfg'=feature="proc-macro"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("default", "nightly", "proc-macro", "span-locations"))' --crate-name=build_script_build --crate-type=bin --edition=2021 --emit=dep-info,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/build/proc-macro2-adb7f41e68a46ec5 -Cdebug-assertions=off -Cembed-bitcode=no -Cextra-filename=-adb7f41e68a46ec5 -Cmetadata=8cfa93bb9c7e8ca2 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/proc-macro2-1.0.79/build.rs \
   1>../1 2>../2 || echo $? >../_
-mv ./build_script_build-adb7f41e68a46ec5 ./_build_script_build-adb7f41e68a46ec5
-printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >./build_script_build-adb7f41e68a46ec5
-chmod +x ./build_script_build-adb7f41e68a46ec5
+if [ -e ./build_script_build-adb7f41e68a46ec5 ]; then
+  mv ./build_script_build-adb7f41e68a46ec5 ./_build_script_build-adb7f41e68a46ec5
+  printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >./build_script_build-adb7f41e68a46ec5
+  chmod +x ./build_script_build-adb7f41e68a46ec5
+fi
 EOR
 FROM scratch AS out-adb7f41e68a46ec5
 COPY --link --parents --from=dep-x-proc-macro2-1.0.79-adb7f41e68a46ec5 /target/release/build/./proc-macro2-adb7f41e68a46ec5 /target/release/build/./[_12] /
@@ -365,9 +367,11 @@ export \
   CARGOGREEN=1
 rustc --cap-lints=warn --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("align", "const-extern-fn", "default", "extra_traits", "rustc-dep-of-std", "rustc-std-workspace-core", "std", "use_std"))' --crate-name=build_script_build --crate-type=bin --edition=2015 --emit=dep-info,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/build/libc-d82e2f86d6aaaf0d -Cdebug-assertions=off -Cembed-bitcode=no -Cextra-filename=-d82e2f86d6aaaf0d -Cmetadata=f4fa8ce875dfa7ce -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/libc-0.2.153/build.rs \
   1>../1 2>../2 || echo $? >../_
-mv ./build_script_build-d82e2f86d6aaaf0d ./_build_script_build-d82e2f86d6aaaf0d
-printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >./build_script_build-d82e2f86d6aaaf0d
-chmod +x ./build_script_build-d82e2f86d6aaaf0d
+if [ -e ./build_script_build-d82e2f86d6aaaf0d ]; then
+  mv ./build_script_build-d82e2f86d6aaaf0d ./_build_script_build-d82e2f86d6aaaf0d
+  printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >./build_script_build-d82e2f86d6aaaf0d
+  chmod +x ./build_script_build-d82e2f86d6aaaf0d
+fi
 EOR
 FROM scratch AS out-d82e2f86d6aaaf0d
 COPY --link --parents --from=dep-x-libc-0.2.153-d82e2f86d6aaaf0d /target/release/build/./libc-d82e2f86d6aaaf0d /target/release/build/./[_12] /
