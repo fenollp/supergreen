@@ -57,8 +57,7 @@ impl Add {
     /// TODO: finer package installs per os/distro (using crate-version-expressions)
     #[must_use]
     pub(crate) fn as_block(&self, image: &ImageUri, bitrepro: bool) -> String {
-        // TODO: do better once baseimage is overridable
-        let alpine = image.noscheme().contains("alpine");
+        let alpine = is_alpine(image);
 
         // TODO: remove dep on xx? rustup-init
         // calling apt before ADDing toolchain should help share apt layer
@@ -118,6 +117,14 @@ RUN \
 
 fn quote_pkgs(pkgs: &[String]) -> String {
     pkgs.iter().map(|pkg| quote_pkg(pkg)).collect::<Vec<_>>().join(" ")
+}
+
+/// Whether the image installs packages with apk, rather than apt
+///
+/// TODO: do better once baseimage is overridable
+#[must_use]
+fn is_alpine(image: &ImageUri) -> bool {
+    image.noscheme().contains("alpine")
 }
 
 fn quote_pkg(pkg: &str) -> String {
