@@ -30,13 +30,13 @@ use crate::{
     dirs::{Paths, virtual_wroot},
     dotd::{env_dep, is_dotd},
     green::Green,
-    md::{BuildContext, DIESES, Md, MdId},
+    md::{BuildContext, Change, DIESES, Md, MdId},
     progress::{self, Progress},
     proxies::{Proxies, any_run_has_network, is_proxy_build_arg},
     rechrome,
     retrier::Retrier,
     stage::Stage,
-    stats::{ReplayStats, human_size, ms_since},
+    stats::{Missed, ReplayStats, human_size, ms_since},
     sys::{builds, cargo, fs},
     wrap::in_result,
 };
@@ -132,12 +132,15 @@ impl Paths {
             let md = match md.map(|md| (expected.recipe_change(&md), md)) {
                 Some((None, md)) => md,
                 missed => {
-                    let why =
-                        missed.and_then(|(why, _)| why).unwrap_or_else(|| "md.toml".to_owned());
+                    let change = missed
+                        .and_then(|(change, _)| change)
+                        .unwrap_or_else(|| Change::Own("md.toml".to_owned()));
+                    let why = format!("Result of another recipe, as {change} changed");
                     if let Some(chitchat) = self.chitchat() {
-                        chitchat.missed(expected.this(), &why);
+                        let (this, name) = (expected.this(), expected.name());
+                        chitchat.missed(Missed { this, name, change });
                     }
-                    bail!("Result of another recipe ({why})")
+                    bail!("{why}")
                 }
             };
             info!("opening (Watomic) Md {md_path}");

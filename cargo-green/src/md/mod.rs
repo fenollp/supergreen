@@ -1,7 +1,7 @@
 // Our own MetaData utils
 
 use std::{
-    collections::{BTreeSet, HashSet},
+    collections::{BTreeMap, BTreeSet, HashSet},
     io::ErrorKind,
     ops::Deref,
     rc::Rc,
@@ -40,6 +40,7 @@ pub(crate) use compact::Compacted;
 pub(crate) use md_id::MdId;
 pub(crate) use mds::Mds;
 pub(crate) use named_mount::NamedMount;
+pub(crate) use recipe_change::Change;
 
 pub(crate) const DIESES: &str = "##";
 
@@ -127,6 +128,11 @@ pub(crate) struct Md {
     #[serde(default, skip_serializing_if = "String::is_empty")]
     recipe: String,
 
+    /// Digest of each dependency's own stages (see [`Self::set_recipe`]): when [`Self::recipe`]
+    /// changed, those that differ tell which dependency's recipe changed, of all built before.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    recipes: BTreeMap<MdId, String>,
+
     /// Paths of the files that are the result of the build
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub(crate) writes: Vec<Utf8PathBuf>,
@@ -163,6 +169,7 @@ impl From<MdId> for Md {
             contexts: BTreeSet::new(),
             stages: IndexSet::new(),
             recipe: String::new(),
+            recipes: BTreeMap::new(),
             writes: vec![],
             stdout: vec![],
             stderr: vec![],
@@ -247,8 +254,8 @@ impl Md {
     }
 
     /// Whether `stored` (eg. a result's) was made of this very recipe, all but what building wrote:
-    /// `None` when it was, else why not, named after what changed (eg. `env FOO`, `base image`,
-    /// `a dependency's recipe`).
+    /// `None` when it was, else what changed: its own recipe (named after what changed, eg.
+    /// `env FOO`, `base image`) or a dependency's.
     ///
     /// Results are named after cargo's hash, which knows nothing of how we build: a result made
     /// by another recipe (eg. by another `cargo-green`) is to be built again. Comparing recipes, not
@@ -257,18 +264,19 @@ impl Md {
     /// `rustc_envs` are left out as building writes them: they are what a build script run printed.
     /// A crate's `set_envs`, from its build script run, are part of its recipe.
     #[must_use]
-    pub(crate) fn recipe_change(&self, stored: &str) -> Option<String> {
+    pub(crate) fn recipe_change(&self, stored: &str) -> Option<Change> {
+        let own = |why: &str| Some(Change::Own(why.to_owned()));
         if Self::stamp(stored) != Some(STAMP) {
-            return Some("md.toml format".to_owned());
+            return own("md.toml format");
         }
-        let Ok(stored) = Self::from_str(stored) else { return Some("md.toml".to_owned()) };
+        let Ok(stored) = Self::from_str(stored) else { return own("md.toml") };
 
         if self.stages != stored.stages {
             let blocks =
                 |md: &Self| md.own_blocks().map(|(_, block)| block).collect::<Vec<_>>().join("\n");
             let (why, [had, wants]) = recipe_change::first_change(&blocks(&stored), &blocks(self));
             debug!("recipes differ on {why}:\n{had}\n{wants}");
-            return Some(why);
+            return Some(Change::Own(why));
         }
         if self.set_envs != stored.set_envs {
             let var = (self.set_envs.iter().chain(&stored.set_envs))
@@ -277,10 +285,12 @@ impl Md {
                 })
                 .map(|(var, _)| var.as_str())
                 .unwrap_or_default();
-            return Some(format!("env {var}"));
+            return Some(Change::Own(format!("env {var}")));
         }
         if self.recipe != stored.recipe {
-            return Some("a dependency's recipe".to_owned());
+            // In the order dependencies get built: the first that changed caused the others to
+            let changed = self.deps().find(|dep| self.recipes.get(dep) != stored.recipes.get(dep));
+            return Some(changed.map_or_else(|| Change::Own("recipe".to_owned()), Change::Dep));
         }
 
         // The rest: what this one is and depends on, all of which [`Self::recipe`] covers too.
@@ -295,12 +305,47 @@ impl Md {
             toml::to_string(&built).ok()
         };
         let (Some(this), Some(stored)) = (recipe(self), recipe(&stored)) else {
-            return Some("md.toml".to_owned());
+            return own("md.toml");
         };
         if let Some((this, stored)) = this.lines().zip(stored.lines()).find(|(a, b)| a != b) {
             debug!("recipes differ: {this:?} vs (stored) {stored:?}");
         }
-        (this != stored).then(|| "dependencies".to_owned())
+        (this != stored).then(|| Change::Own("dependencies".to_owned()))
+    }
+
+    /// What people call this: its crate's name, and which part of it this builds or runs (eg.
+    /// `ring`, `ring's build script`, `ring's build script run`). Read off its stage's name, eg.
+    /// `dep-n-ring-0.17.14-<mdid>`: cargo's hash alone says nothing.
+    #[must_use]
+    pub(crate) fn name(&self) -> String {
+        let this = format!("-{}", self.this);
+        let named = self.stages.iter().find_map(|ns| {
+            let name = ns.name().as_str();
+            let id = name.strip_prefix("dep-").or_else(|| name.strip_prefix("run-"))?;
+            // Build scripts' runs end with `<version>-<mdid>` too
+            id.strip_suffix(&this)
+        });
+        let Some((kind, name_dash_version)) = named.and_then(|id| id.split_once('-')) else {
+            return self.this.to_string();
+        };
+        // Crate names may hold dashes and digits (eg. `md-5`): versions start with `N.N.N`.
+        let semver = |v: &str| {
+            let digits = |p: &str| !p.is_empty() && p.bytes().all(|c| c.is_ascii_digit());
+            let mut parts = v.splitn(3, '.');
+            let (major, minor, patch) = (parts.next(), parts.next(), parts.next());
+            major.is_some_and(digits)
+                && minor.is_some_and(digits)
+                && patch.is_some_and(|p| p.starts_with(|c: char| c.is_ascii_digit()))
+        };
+        let name = name_dash_version
+            .match_indices('-')
+            .find(|(at, _)| semver(&name_dash_version[at + 1..]))
+            .map_or(name_dash_version, |(at, _)| &name_dash_version[..at]);
+        match kind {
+            "x" => format!("{name}'s build script"),
+            "z" => format!("{name}'s build script run"),
+            _ => name.to_owned(),
+        }
     }
 
     fn stamp(txt: &str) -> Option<u8> {
@@ -570,9 +615,20 @@ impl Md {
     /// A dependency's stages are its own recipe's: so a change to how any one gets built, however
     /// deep, changes the digest of every crate built on it. Comments are left out, `## md.toml`s
     /// included: these hold outputs (and earlier digests).
+    ///
+    /// Also keeps each dependency's own digest, for a change to be traced back to the one
+    /// dependency it started from. Short ones: telling a change apart needs no more.
     pub(crate) fn set_recipe(&mut self, green: &Green, mds: &[Rc<Self>]) {
         let blocks = Self::blocks_along_with_predecessors([(&*self, mds)], &BTreeSet::new(), false);
         self.recipe = sha256_hex(format!("{}\n{blocks}", green.syntax.noscheme()));
+        self.recipes = (mds.iter())
+            .map(|md| {
+                let own: Vec<_> = md.own_blocks().map(|(_, block)| block).collect();
+                let mut digest = sha256_hex(own.join("\n"));
+                digest.truncate(16);
+                (md.this, digest)
+            })
+            .collect();
     }
 
     /// No filesystem accessed here.
@@ -760,15 +816,23 @@ fn only_results_of_the_same_recipe_are_the_same() {
 
     let mut envs = md.clone();
     let _ = envs.set_envs.insert("X".to_owned(), "1".to_owned());
-    assert_eq!(envs.recipe_change(&built).as_deref(), Some("env X"), "what its RUN sets is");
+    assert_eq!(
+        envs.recipe_change(&built),
+        Some(Change::Own("env X".to_owned())),
+        "what its RUN sets is"
+    );
 
     let mut other = md.clone();
     other.push_block(&Stage::new("y"), "FROM rust AS y\nRUN true");
-    assert_eq!(other.recipe_change(&built).as_deref(), Some("base image"), "another recipe");
+    assert_eq!(
+        other.recipe_change(&built),
+        Some(Change::Own("base image".to_owned())),
+        "another recipe"
+    );
 
     let old = built.replace(&format!("stamp = {STAMP}"), "stamp = 1");
-    assert_eq!(md.recipe_change(&old).as_deref(), Some("md.toml format"), "stamp");
-    assert_eq!(md.recipe_change("nonsense").as_deref(), Some("md.toml format"));
+    assert_eq!(md.recipe_change(&old), Some(Change::Own("md.toml format".to_owned())), "stamp");
+    assert_eq!(md.recipe_change("nonsense"), Some(Change::Own("md.toml format".to_owned())));
 }
 
 #[test]
@@ -781,6 +845,7 @@ fn a_result_built_on_another_recipe_of_a_dependency_is_another_recipe() {
     };
     let mut md: Md = MdId::from(0x711ba64e1183a234).into();
     md.push_block(&md.output_stage(), "FROM rust AS x\nRUN rustc");
+    md.deps.push(MdId::from(0x1111111111111111));
 
     let mut built = md.clone();
     built.set_recipe(&green, &[dep("FROM rust AS d\nRUN rustc")]);
@@ -791,10 +856,27 @@ fn a_result_built_on_another_recipe_of_a_dependency_is_another_recipe() {
 
     md.set_recipe(&green, &[dep("FROM rust AS d\nRUN rustc --cfg changed")]);
     assert_eq!(
-        md.recipe_change(&built).as_deref(),
-        Some("a dependency's recipe"),
+        md.recipe_change(&built),
+        Some(Change::Dep(MdId::from(0x1111111111111111))),
         "a dependency built otherwise, though of the same hash"
     );
+}
+
+#[test]
+fn mds_are_named_after_their_crate() {
+    let named = |stage: &str| {
+        let mut md: Md = MdId::from(0x711ba64e1183a234).into();
+        md.push_block(&Stage::new("rust-73ef3471d48c7e96"), "FROM rust AS rust-73ef3471d48c7e96");
+        md.push_block(&Stage::new(stage), "FROM rust AS x\nRUN rustc");
+        md.name()
+    };
+    assert_eq!(named("dep-n-ring-0.17.14-711ba64e1183a234"), "ring");
+    assert_eq!(named("dep-n-openssl-sys-0.9.104-711ba64e1183a234"), "openssl-sys");
+    assert_eq!(named("dep-n-md-5-0.10.6-711ba64e1183a234"), "md-5");
+    assert_eq!(named("dep-n-ab-2d-1.0.0-rc.1-711ba64e1183a234"), "ab-2d");
+    assert_eq!(named("dep-x-ring-0.17.14-711ba64e1183a234"), "ring's build script");
+    assert_eq!(named("run-z-ring-0.17.14-711ba64e1183a234"), "ring's build script run");
+    assert_eq!(named("dep-n-ring-0.17.14-1111111111111111"), "711ba64e1183a234", "another's");
 }
 
 #[test]
@@ -873,6 +955,7 @@ fn md_ser() {
         })]
         .into(),
         recipe: "c0ffee".to_owned(),
+        recipes: [(0x81529f4c2380d9ec.into(), "decafbad".to_owned())].into(),
         writes: vec![
             "deps/primeorder-06397107ab8300fa.d".into(),
             "deps/libprimeorder-06397107ab8300fa.rmeta".into(),
@@ -912,6 +995,9 @@ uri = "/some/local/path"
 [stages.Script]
 stage = "rust-548bc4362232b1e5"
 script = "FROM rust AS rust-548bc4362232b1e5"
+
+[recipes]
+81529f4c2380d9ec = "decafbad"
 "#
         )[1..],
         md.to_string_pretty().unwrap()

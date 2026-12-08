@@ -8,9 +8,12 @@
 
 use std::time::Instant;
 
-pub(crate) use self::{build_stats::BuildStats, replay_stats::ReplayStats, report::Report};
+pub(crate) use self::{
+    build_stats::BuildStats, missed::Missed, replay_stats::ReplayStats, report::Report,
+};
 
 mod build_stats;
+mod missed;
 mod replay_stats;
 mod report;
 

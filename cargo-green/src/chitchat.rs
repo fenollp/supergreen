@@ -43,7 +43,7 @@ use crate::{
     dirs::Paths,
     r#final::{Finals, Part},
     md::{Md, MdId},
-    stats::{BuildStats, ReplayStats, Report},
+    stats::{BuildStats, Missed, ReplayStats, Report},
     sys::{SysFs, fs},
 };
 
@@ -76,8 +76,8 @@ enum Ask {
     /// Not answered: what that crate brings to the final path.
     Final(Box<Part>),
 
-    /// Not answered: that crate's stored result was of another recipe, for that reason.
-    Missed { this: MdId, why: String },
+    /// Not answered: that crate's stored result was of another recipe.
+    Missed(Missed),
 }
 
 /// A socket path on Unix, a pipe's name on Windows.
@@ -240,8 +240,8 @@ struct Mind {
     reran: Mutex<(u32, u64)>,
     /// What wrappers bring to the final path
     finals: Mutex<Vec<Part>>,
-    /// Why stored results wrappers found were not of their recipe
-    missed: Mutex<HashMap<MdId, String>>,
+    /// Stored results wrappers found were not of their recipe, and why
+    missed: Mutex<HashMap<MdId, Missed>>,
 }
 
 impl Mind {
@@ -277,8 +277,8 @@ impl Mind {
                 self.finals.lock().unwrap().push(*part);
                 Ok(None)
             }
-            Ask::Missed { this, why } => {
-                let _ = self.missed.lock().unwrap().insert(this, why);
+            Ask::Missed(missed) => {
+                let _ = self.missed.lock().unwrap().insert(missed.this, missed);
                 Ok(None)
             }
         }
@@ -475,8 +475,8 @@ impl Client {
     }
 
     /// Tell the plugin that crate's stored result was of another recipe, and why.
-    pub(crate) fn missed(&self, this: MdId, why: &str) {
-        self.tell(&Ask::Missed { this, why: why.to_owned() });
+    pub(crate) fn missed(&self, missed: Missed) {
+        self.tell(&Ask::Missed(missed));
     }
 
     /// Says something to the plugin that needs no answer.
@@ -520,8 +520,8 @@ mod tests {
 
     use super::{Client, Server, until_hung_up};
     use crate::{
-        md::{Md, MdId},
-        stats::{BuildStats, ReplayStats, Report},
+        md::{Change, Md, MdId},
+        stats::{BuildStats, Missed, ReplayStats, Report},
         sys::{Sys, fake::FakeFs},
     };
 
@@ -590,14 +590,15 @@ mod tests {
             client.built(this, stats, Some(file), true);
             client.built(other, BuildStats::default(), None, false);
             client.compiled_here(MdId::from("1111111111111111"));
-            client.missed(other, "env FOO");
+            let change = Change::Own("env FOO".to_owned());
+            client.missed(Missed { this: other, name: "foo".to_owned(), change });
         })
         .await
         .unwrap();
         let Report { built, replayed, stored, compiled_here, missed, .. } = run.shutdown(0).await;
         assert_eq!(stored, 1);
         assert_eq!(compiled_here, 1);
-        assert_eq!(missed, ["env FOO"]);
+        assert_eq!(missed.iter().map(|m| m.name.as_str()).collect::<Vec<_>>(), ["foo"]);
         assert_eq!(built.iter().map(|b| b.building_ms).max(), Some(4_242));
         assert_eq!(built.len(), 2);
         assert!(replayed.is_empty());
