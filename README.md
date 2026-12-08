@@ -184,7 +184,7 @@ Building a crate runs code: build scripts and procedural macros, yours and your 
 * **A constrained filesystem:** a sandbox holds the toolchain and what its step mounts, not your home directory or your SSH keys. Of your environment variables it only reads Cargo's and `rustc`'s (not those of registries, such as tokens), proxy settings and [`set-envs`](#cargogreen_set_envs).
 * **Read-only sources:** what a build writes in its sandbox doesn't reach your sources, your `$CARGO_HOME` nor your toolchain. Only its outputs come back, to the target directory. Moreover, with `cargo green`'s runner no build script can modify another crate's sources. See: [`$CARGOGREEN_PKG_<expr>_WRITABLE`](#cargogreen_pkg_expr_writable).
 * **Only files of your machine get watched:** cargo reruns a build script when a file it names (`cargo::rerun-if-changed=PATH`) changes. Files only the sandbox has (eg. `/usr/share/wayland-protocols/...` from an [added](#cargogreen_add_apt) OS package) are not passed on to `cargo`, which would never find them and so rebuild every time. Changing the base image or the list of OS packages changes the recipe, which reruns that build script instead.
-* **Hermetic and reproducible builds:** the base and BuildKit frontend images are locked to digests, the toolchain's components and crate archives are checked against their SHA256, git dependencies are added at their locked commit and timestamps are fixed. Builds are written down as a Containerfile you can read and replay, see [`$CARGOGREEN_FINAL_PATH`](#cargogreen_final_path).
+* **Hermetic and reproducible builds:** the base and BuildKit frontend images are locked to digests, the toolchain's components, crate archives and Debian packages are checked against their SHA256, git dependencies are added at their locked commit and timestamps are fixed. Builds are written down as a Containerfile you can read and replay, see [`$CARGOGREEN_FINAL_PATH`](#cargogreen_final_path).
 
 This takes the sting out of **common software supply chain attacks**, where a compromised or typosquatted package acts as soon as it gets built: **reading credentials**, sending them out, downloading a payload, persisting on your machine or **tampering** with other packages.
 
@@ -194,7 +194,7 @@ This takes the sting out of **common software supply chain attacks**, where a co
 * `rustdoc` (`cargo doc`, doctests) and `clippy-driver` (`cargo clippy`) run on your machine, along with the procedural macros they expand.
 * A local crate's sandbox sees all of its directory but what `.dockerignore` excludes, files you don't commit included.
 * A project's own `[package.metadata.green]` is trusted: it can pick the base image, add OS packages and grant network access. Read it before building a project you didn't write.
-* Base stages have network access, and OS packages ([`add`](#cargogreen_add_apt)) aren't locked. Neither is whatever a dependency granted network access downloads.
+* OS packages ([`add`](#cargogreen_add_apt)) only get pinned on Debian images. On others, or when pinning them fails (with a warning), base stages install whatever is current, with network access. Whatever a dependency granted network access downloads isn't locked.
 * Cached results are trusted: only use caches that people you trust can write.
 * These are containers, not virtual machines: the kernel is shared.
 * `$CARGOGREEN_RUNNER=none` is **not** a way to avoid running foreign code. It only reuses what earlier containerized builds stored: everything else is compiled and run on your machine, without any sandbox.
@@ -679,6 +679,8 @@ export CARGOGREEN_COMPONENTS="rust-src,llvm-tools-preview"
 ### `$CARGOGREEN_ADD_APT`
 
 Adds OS packages to the base image with `apt install`.
+
+These, and the packages every base installs (`ca-certificates gcc libc6-dev`), get pinned: on Debian images (which say which [snapshot](https://snapshot.debian.org) of the Debian archive they were made from), a build resolves them once against that snapshot and lists each `.deb`'s URL and SHA256. Bases then `ADD --checksum` these and install them without network: the same files anywhere, any time. There is nothing to commit: the (locked) base image decides which packages these are. `~/.cache/cargo-green/debs/` keeps these lists only to save time. Security updates published since the base image come with a newer base image. On other images, or when resolving fails, apt installs whatever is current (with a warning).
 
 Supported syntax:
 * `libssl-dev`

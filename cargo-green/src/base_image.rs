@@ -11,7 +11,7 @@ use siphasher::sip::SipHasher13;
 use url::Url;
 
 use crate::{
-    add::Add,
+    add::{Add, apt::Debs, is_alpine},
     challenges::Answers,
     dirs::{Paths, replace_tokens},
     doctor::SETUP,
@@ -66,6 +66,14 @@ pub(crate) struct BaseImage {
     #[serde(rename = "dist-server")]
     pub(crate) dist_server: Option<Url>,
 
+    /// The OS packages bases install, pinned (see [`crate::add::apt`]): without them, apt installs
+    /// whatever is current
+    ///
+    /// Cannot be set through environment variables nor TOML
+    #[doc(hidden)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) debs: Option<Debs>,
+
     /// Where bases install the toolchain, unless [`RUSTUP_HOME`]: the host's `$RUSTUP_HOME`,
     /// with experiment `norewrite` (`rustc` writes where std's sources are into what it builds)
     ///
@@ -108,6 +116,7 @@ impl Default for BaseImage {
             toolchain: None,
             dist: None,
             dist_server: None,
+            debs: None,
             rustup_home: None,
             cargo_home: None,
             rust: None,
@@ -120,13 +129,15 @@ impl Default for BaseImage {
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct RustBase {
-    /// A base is 3 [`Script`]s, in this (Containerfile) order:
+    /// A base is usually 3 [`Script`]s, in this (Containerfile) order:
     /// * `rust-dist-<hex>`: `FROM scratch` plus the `ADD`s of the toolchain's archives (see
     ///   [`Dist`])
-    /// * `xx`: `FROM` the xx image
+    /// * `debs-<hex>`: the `ADD`s of pinned packages (see [`Debs`]), otherwise `xx`: `FROM` the
+    ///   xx image
     /// * `rust-<hex>`: the base itself, copying or mounting from both
     ///
-    /// All bases share `xx`, and those needing the same archives share their `rust-dist-<hex>`.
+    /// Those before the base get shared by the bases that need the same ones. And there are more
+    /// of them when there are many packages (see [`Debs::stages`]).
     pub(crate) stages: Vec<Script>,
 }
 
@@ -153,6 +164,7 @@ pub(crate) struct RustBaseSpec {
     components: Vec<String>,
     target: Option<String>,
     add: Add,
+    debs: Option<Debs>,
     bitrepro: bool,
     dist: Option<Dist>,
     rustup_home: String,
@@ -160,7 +172,7 @@ pub(crate) struct RustBaseSpec {
 }
 
 /// The OS packages every Rust base installs
-fn baseline() -> Add {
+pub(crate) fn baseline() -> Add {
     Add {
         // From https://github.com/rust-lang/docker-rust/blob/d14e1ad7efeb270012b1a7e88fea699b1d1082f2/nightly/alpine3.20/Dockerfile
         apk: vec!["ca-certificates".to_owned(), "gcc".to_owned()],
@@ -186,6 +198,7 @@ impl Green {
             components: self.components.clone(),
             target: target.map(ToOwned::to_owned),
             add: baseline().union(&self.add),
+            debs: self.base.debs.clone(),
             bitrepro: self.bitrepro(),
             dist: self.base.dist.clone(),
             rustup_home: self
@@ -244,7 +257,8 @@ impl RustBaseSpec {
 
     /// The base, installing the toolchain with `install`, which needs the stage `needs`
     pub(crate) fn block(&self, needs: Script, install: &str) -> RustBase {
-        let Self { toolchain, image, add, bitrepro, rustup_home, cargo_home, .. } = self;
+        let Self { toolchain, image, add, debs, bitrepro, rustup_home, cargo_home, .. } = self;
+        let debs = debs.as_ref().filter(|_| !is_alpine(image));
         // TODO: multiplatformify (using auto ARG.s?)
 
         // https://scribe.rip/com/better-programming/cross-compiling-rust-from-mac-to-linux-7fad5a454ab1
@@ -273,7 +287,7 @@ SHELL {shell:?}
                 PATH={cargo_home}/bin:$PATH
 {install}
 "#,
-                packages = add.as_block(image, *bitrepro),
+                packages = add.as_block(image, debs, *bitrepro),
                 install = install.trim(),
                 shell = ["/bin/sh", "-eux", "-c"],
                 base = image.noscheme(),
@@ -300,13 +314,12 @@ SHELL {shell:?}
         // RUN cargo build --target=$(xx-cargo --print-target-triple) --release --target-dir ./build && \
         //     xx-verify ./build/$(xx-cargo --print-target-triple)/release/hello_cargo
 
-        // TODO: find a way to install packages without requiring Network (ie using only ADDs)
-        // TODO: lock distro packages we install, somehow.
-        //   https://github.com/reproducible-containers/repro-sources-list.sh
-        //   https://github.com/reproducible-containers/repro-pkg-cache
-        //   https://github.com/reproducible-containers/repro-get
-
-        let mut stages: Vec<_> = [needs].into_iter().chain(add.xx()).collect();
+        // Pinned packages install without xx
+        let packages = match debs {
+            Some(debs) => debs.stages(),
+            None => add.xx().into_iter().collect(),
+        };
+        let mut stages: Vec<_> = [needs].into_iter().chain(packages).collect();
         let stage = name_base(&stages, &base_block(UNNAMED));
         let script = base_block(&stage);
         stages.push(Script { stage, script });
@@ -647,6 +660,7 @@ mod a_rewrite_and_a_block_walk_into_a_bar {
             toolchain: Some(toolchain.clone()),
             dist: Some(crate::rustup::faked()),
             dist_server: None,
+            debs: None,
             rustup_home: None,
             cargo_home: None,
             rust: None,

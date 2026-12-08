@@ -1943,6 +1943,7 @@ docker build --output=. --build-context=cwd-0000000000000001=/home/u/mycrate --b
                     unpacked: "/unpacked".into(),
                     stats: "/stats".into(),
                     answers: "/answers".into(),
+                    debs: "/debs".into(),
                     buildkit: "/cache".into(),
                     var_run: "/run".into(),
                     results_suffix: None,

@@ -6,11 +6,12 @@ use log::{debug, info, warn};
 
 use crate::{
     PKG, REPO, VSN,
+    add::is_alpine,
     all_our_envs::{
         CARGOGREEN_BUILDER_IMAGE, CARGOGREEN_EXPERIMENT, CARGOGREEN_FINAL_PATH,
         CARGOGREEN_SYNTAX_IMAGE, find_unknowns,
     },
-    base_image::{BASE_IMAGE, BASE_IMAGE_LOCKED, RustBase},
+    base_image::{BASE_IMAGE, BASE_IMAGE_LOCKED, RustBase, baseline},
     checkouts,
     containerfile::Containerfile,
     cratesio::{self},
@@ -130,6 +131,22 @@ async fn init(
         }
         let base = green.maybe_lock_image(&green.base.image).await?;
         green.base.image = fetch_digest(&green.runner, &base).await?;
+    }
+
+    let packages = baseline().union(&green.add).apt;
+    if supergreen::needs_base() && !is_alpine(&green.base.image) && !packages.is_empty() {
+        let image = green.base.image.clone();
+        if green.runner.is_none() {
+            // Nothing to resolve them with, yet results of bases that pinned them are reused
+            green.base.debs = green.pinned_debs(&image, &packages);
+        } else {
+            match green.pin_debs(&image, &packages).await {
+                Ok(debs) => green.base.debs = Some(debs),
+                Err(e) => green.warn(&format!(
+                    "installing OS packages online, as they couldn't be pinned: {e}"
+                )),
+            }
+        }
     }
 
     green.base.toolchain = Some(toolchain.to_owned());
