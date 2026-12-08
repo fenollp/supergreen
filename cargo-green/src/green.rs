@@ -198,18 +198,18 @@ impl Green {
     }
 
     // TODO: handle worskpace cfg + merging fields
-    pub(crate) fn new_from_env_then_manifest(env: Vars, manifest: Manifest) -> Result<Self> {
+    pub(crate) fn new_from_env_then_manifest(env: Vars, manifest: &Manifest) -> Result<Self> {
         Self::try_new(manifest, env).map_err(|e| anyhow!("Failed reading {PKG} configuration: {e}"))
     }
 
-    fn try_new(manifest: Manifest, env: Vars) -> Result<Self> {
+    fn try_new(manifest: &Manifest, env: Vars) -> Result<Self> {
         let mut green = Self::default();
         if let Manifest { package: Some(Package { metadata: Some(metadata), .. }), .. } = manifest {
             #[derive(Deserialize, Default)]
             struct GreenMetadata {
                 green: Option<Green>,
             }
-            if let GreenMetadata { green: Some(from_manifest) } = metadata.try_into()? {
+            if let GreenMetadata { green: Some(from_manifest) } = metadata.clone().try_into()? {
                 green = from_manifest;
             }
         }
@@ -407,7 +407,7 @@ name = "test-package"
 "#
             ))
             .unwrap();
-            let err = Green::try_new(manifest, [].into()).err().unwrap().to_string();
+            let err = Green::try_new(&manifest, [].into()).err().unwrap().to_string();
             assert_eq!(err, format!("'{name}' setting cannot be set"));
         }
 
@@ -428,7 +428,7 @@ name = "test-package"
 "#
             ))
             .unwrap();
-            let err = Green::try_new(manifest, [].into()).err().unwrap().to_string();
+            let err = Green::try_new(&manifest, [].into()).err().unwrap().to_string();
             assert_eq!(err, format!("${var} can only be set through the environment variable"));
         }
     }
@@ -448,7 +448,7 @@ name = "test-package"
 "#
             ))
             .unwrap();
-            let mut green = Green::try_new(manifest, [].into()).unwrap();
+            let mut green = Green::try_new(&manifest, [].into()).unwrap();
 
             assert_eq!(green.base, BaseImage::default());
 
@@ -474,7 +474,7 @@ components = [ "rust-src", "llvm-tools-preview" ]
 "#,
             )
             .unwrap();
-            let green = Green::try_new(manifest, [].into()).unwrap();
+            let green = Green::try_new(&manifest, [].into()).unwrap();
             assert_eq!(
                 green.components,
                 vec!["rust-src".to_owned(), "llvm-tools-preview".to_owned()]
@@ -493,7 +493,7 @@ components = [ "" ]
 "#,
             )
             .unwrap();
-            let err = Green::try_new(manifest, [].into()).err().unwrap().to_string();
+            let err = Green::try_new(&manifest, [].into()).err().unwrap().to_string();
             assert!(err.contains("empty"), "In: {err}");
         }
 
@@ -509,7 +509,7 @@ components = [ "'a'" ]
 "#,
             )
             .unwrap();
-            let err = Green::try_new(manifest, [].into()).err().unwrap().to_string();
+            let err = Green::try_new(&manifest, [].into()).err().unwrap().to_string();
             assert!(err.contains("quotes"), "In: {err}");
         }
 
@@ -525,7 +525,7 @@ components = [ "a b" ]
 "#,
             )
             .unwrap();
-            let err = Green::try_new(manifest, [].into()).err().unwrap().to_string();
+            let err = Green::try_new(&manifest, [].into()).err().unwrap().to_string();
             assert!(err.contains("space"), "In: {err}");
         }
 
@@ -541,7 +541,7 @@ components = [ "a", "b", "a" ]
             "#,
             )
             .unwrap();
-            let err = Green::try_new(manifest, [].into()).err().unwrap().to_string();
+            let err = Green::try_new(&manifest, [].into()).err().unwrap().to_string();
             assert!(err.contains("duplicates"), "In: {err}");
         }
     }
@@ -563,7 +563,7 @@ add.apk = [ "libpq-dev", "pkgconf" ]
 "#,
             )
             .unwrap();
-            let green = Green::try_new(manifest, [].into()).unwrap();
+            let green = Green::try_new(&manifest, [].into()).unwrap();
             assert_eq!(green.add.apt, vec!["libpq-dev".to_owned(), "pkg-config".to_owned()]);
             assert_eq!(green.add.apk, vec!["libpq-dev".to_owned(), "pkgconf".to_owned()]);
         }
@@ -589,7 +589,7 @@ add.{setting} = [ "" ]
 "#
             ))
             .unwrap();
-            let err = Green::try_new(manifest, [].into()).err().unwrap().to_string();
+            let err = Green::try_new(&manifest, [].into()).err().unwrap().to_string();
             assert!(err.contains("empty"), "In: {err}");
         }
 
@@ -605,7 +605,7 @@ add.{setting} = [ "'a'" ]
 "#
             ))
             .unwrap();
-            let err = Green::try_new(manifest, [].into()).err().unwrap().to_string();
+            let err = Green::try_new(&manifest, [].into()).err().unwrap().to_string();
             assert!(err.contains("quotes"), "In: {err}");
         }
 
@@ -621,7 +621,7 @@ add.{setting} = [ "a b" ]
 "#
             ))
             .unwrap();
-            let err = Green::try_new(manifest, [].into()).err().unwrap().to_string();
+            let err = Green::try_new(&manifest, [].into()).err().unwrap().to_string();
             assert!(err.contains("space"), "In: {err}");
         }
 
@@ -637,7 +637,7 @@ add.{setting} = [ "a", "b", "a" ]
             "#
             ))
             .unwrap();
-            let err = Green::try_new(manifest, [].into()).err().unwrap().to_string();
+            let err = Green::try_new(&manifest, [].into()).err().unwrap().to_string();
             assert!(err.contains("duplicates"), "In: {err}");
         }
     }
@@ -657,7 +657,7 @@ set-envs = [ "GIT_AUTH_TOKEN", "TYPENUM_BUILD_CONSTS", "TYPENUM_BUILD_OP" ]
 "#,
             )
             .unwrap();
-            let green = Green::try_new(manifest, [].into()).unwrap();
+            let green = Green::try_new(&manifest, [].into()).unwrap();
             assert_eq!(
                 green.set_envs,
                 vec![
@@ -680,7 +680,7 @@ set-envs = [ "" ]
 "#,
             )
             .unwrap();
-            let err = Green::try_new(manifest, [].into()).err().unwrap().to_string();
+            let err = Green::try_new(&manifest, [].into()).err().unwrap().to_string();
             assert!(err.contains("empty name"), "In: {err}");
         }
 
@@ -696,7 +696,7 @@ set-envs = [ "'a'" ]
 "#,
             )
             .unwrap();
-            let err = Green::try_new(manifest, [].into()).err().unwrap().to_string();
+            let err = Green::try_new(&manifest, [].into()).err().unwrap().to_string();
             assert!(err.contains("quotes"), "In: {err}");
         }
 
@@ -712,7 +712,7 @@ set-envs = [ "A B" ]
 "#,
             )
             .unwrap();
-            let err = Green::try_new(manifest, [].into()).err().unwrap().to_string();
+            let err = Green::try_new(&manifest, [].into()).err().unwrap().to_string();
             assert!(err.contains("space"), "In: {err}");
         }
 
@@ -728,7 +728,7 @@ set-envs = [ "CARGOGREEN_LOG" ]
 "#,
             )
             .unwrap();
-            let err = Green::try_new(manifest, [].into()).err().unwrap().to_string();
+            let err = Green::try_new(&manifest, [].into()).err().unwrap().to_string();
             assert!(err.contains("CARGOGREEN"), "In: {err}");
         }
 
@@ -744,7 +744,7 @@ set-envs = [ "A", "B", "A" ]
 "#,
             )
             .unwrap();
-            let err = Green::try_new(manifest, [].into()).err().unwrap().to_string();
+            let err = Green::try_new(&manifest, [].into()).err().unwrap().to_string();
             assert!(err.contains("duplicates"), "In: {err}");
         }
     }
@@ -765,7 +765,7 @@ base-image = "docker-image://docker.io/library/ubuntu:latest"
 "#,
             )
             .unwrap();
-            let green = Green::try_new(manifest, [].into()).unwrap();
+            let green = Green::try_new(&manifest, [].into()).unwrap();
             let image = ImageUri::std("ubuntu:latest");
             assert_eq!(green.base, BaseImage { image, ..Default::default() });
         }
@@ -782,7 +782,7 @@ base-image = ""
 "#,
             )
             .unwrap();
-            let err = Green::try_new(manifest, [].into()).err().unwrap().to_string();
+            let err = Green::try_new(&manifest, [].into()).err().unwrap().to_string();
             assert!(err.contains("scheme"), "In: {err}");
         }
 
@@ -798,7 +798,7 @@ base-image = "docker.io/library/ubuntu:latest"
 "#,
             )
             .unwrap();
-            let err = Green::try_new(manifest, [].into()).err().unwrap().to_string();
+            let err = Green::try_new(&manifest, [].into()).err().unwrap().to_string();
             assert!(err.contains("scheme"), "In: {err}");
         }
 
@@ -814,7 +814,7 @@ base-image = " docker-image://docker.io/library/ubuntu:latest  "
 "#,
             )
             .unwrap();
-            let err = Green::try_new(manifest, [].into()).err().unwrap().to_string();
+            let err = Green::try_new(&manifest, [].into()).err().unwrap().to_string();
             assert!(err.contains("space"), "In: {err}");
         }
     }
@@ -838,7 +838,7 @@ name = "test-package"
 "#,
             ))
             .unwrap();
-            let green = Green::try_new(manifest, [].into()).unwrap();
+            let green = Green::try_new(&manifest, [].into()).unwrap();
             assert_eq!(
                 match setting {
                     "cache-images" => green.cache.images,
@@ -869,7 +869,7 @@ name = "test-package"
 "#,
             ))
             .unwrap();
-            let err = Green::try_new(manifest, [].into()).err().unwrap().to_string();
+            let err = Green::try_new(&manifest, [].into()).err().unwrap().to_string();
             assert!(err.contains("duplicates"), "In: {err}");
         }
 
@@ -885,7 +885,7 @@ name = "test-package"
 "#,
     ))
     .unwrap();
-            let err = Green::try_new(manifest, [].into()).err().unwrap().to_string();
+            let err = Green::try_new(&manifest, [].into()).err().unwrap().to_string();
             assert!(err.contains("names"), "In: {err}");
         }
 
@@ -901,7 +901,7 @@ name = "test-package"
 "#,
             ))
             .unwrap();
-            let err = Green::try_new(manifest, [].into()).err().unwrap().to_string();
+            let err = Green::try_new(&manifest, [].into()).err().unwrap().to_string();
             assert!(err.contains("scheme"), "In: {err}");
         }
 
@@ -917,7 +917,7 @@ name = "test-package"
 "#,
             ))
             .unwrap();
-            let err = Green::try_new(manifest, [].into()).err().unwrap().to_string();
+            let err = Green::try_new(&manifest, [].into()).err().unwrap().to_string();
             assert!(err.contains("registry"), "In: {err}");
         }
 
@@ -933,7 +933,7 @@ name = "test-package"
 "#,
             ))
             .unwrap();
-            let err = Green::try_new(manifest, [].into()).err().unwrap().to_string();
+            let err = Green::try_new(&manifest, [].into()).err().unwrap().to_string();
             assert!(err.contains("tag"), "In: {err}");
         }
     }
@@ -957,7 +957,7 @@ set-envs = [ "FROM_MANIFEST" ]
 "#;
 
     fn green<const N: usize>(kvs: [(&str, &str); N]) -> Result<Green> {
-        Green::try_new(Manifest::from_str(MANIFEST).unwrap(), kvs.into())
+        Green::try_new(&Manifest::from_str(MANIFEST).unwrap(), kvs.into())
     }
 
     #[test]
@@ -986,7 +986,7 @@ set-envs = [ "FROM_MANIFEST" ]
         assert!(green([(CARGOGREEN_REGISTRY_MIRRORS!(), "")]).unwrap().registry_mirrors.is_empty());
 
         let bare = Manifest::from_str("[package]\nname = \"p\"\n").unwrap();
-        let green = Green::try_new(bare, [].into()).unwrap();
+        let green = Green::try_new(&bare, [].into()).unwrap();
         assert!(!green.registry_mirrors.is_empty());
     }
 

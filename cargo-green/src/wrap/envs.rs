@@ -86,7 +86,7 @@ pub(crate) fn pass_env(var: &str) -> (bool, bool, bool) {
     //       cf https://doc.rust-lang.org/cargo/reference/config.html#buildincremental
     let skiplist = [
         "CARGO_BUILD_BUILD_DIR",                  // cargo-only
-        "CARGO_BUILD_INCREMENTAL",                // cargo-only
+        CARGO_BUILD_INCREMENTAL!(),               // cargo-only
         "CARGO_BUILD_JOBS",                       // cargo-only
         "CARGO_BUILD_RUSTC",                      // TODO? drop
         "CARGO_BUILD_RUSTC_WORKSPACE_WRAPPER",    // TODO? drop

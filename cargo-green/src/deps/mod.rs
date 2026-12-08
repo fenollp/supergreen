@@ -125,7 +125,7 @@ network = true
             .map(|val| ("CARGOGREEN_DEPS_NETWORK".to_owned(), val.to_owned()))
             .into_iter()
             .collect();
-        let green = Green::new_from_env_then_manifest(env, manifest).unwrap();
+        let green = Green::new_from_env_then_manifest(env, &manifest).unwrap();
 
         let packages = BTreeSet::from([("itoa".to_owned(), SemVer::new(1, 0, 0))]);
         let err = green.check_pkg_exprs(&packages).unwrap_err().to_string();

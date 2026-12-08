@@ -2,13 +2,14 @@ use std::future::Future;
 
 use anyhow::{Result, anyhow, bail};
 use camino::Utf8Path;
-use log::{info, warn};
+use log::info;
 
 use crate::{
     PKG, VSN, checkouts,
     cratesio::{self},
     dirs::locate_path,
     green::Green,
+    incremental::Incremental,
     md::{BuildContext, Md, NamedMount},
     relative,
     rustc_arguments::{Arg, RustcArgs, as_rustc},
@@ -79,11 +80,7 @@ async fn do_wrap_rustc(
     md.push_rust_base(&base);
 
     fs().create_dir_all(&out_dir).map_err(|e| anyhow!("Failed to `mkdir -p {out_dir}`: {e}"))?;
-    let incremental = green.incremental().then_some(incremental).flatten();
-    if let Some(ref incremental) = incremental {
-        fs().create_dir_all(incremental)
-            .map_err(|e| anyhow!("Failed to `mkdir -p {incremental}`: {e}"))?;
-    }
+    let incremental = Incremental::new(&green, mdid, incremental)?;
 
     info!("picked {rustc_stage} for {input}");
 
@@ -95,8 +92,7 @@ async fn do_wrap_rustc(
         rustc_block.push_str(&format!("WORKDIR {}\n", green.paths.rewrite(pwd)));
     }
     if let Some(ref incremental) = incremental {
-        let incremental = green.paths.rewrite_target_dir(incremental);
-        rustc_block.push_str(&format!("WORKDIR {incremental}\n"));
+        rustc_block.push_str(&incremental.workdir(&green));
     }
 
     // TODO: support non-crates.io crates managers + proxies
@@ -181,12 +177,8 @@ async fn do_wrap_rustc(
         green.bitrepro(),
     )?;
 
-    let incremental_stage = Stage::incremental(mdid);
     if let Some(ref incremental) = incremental {
-        let mut incremental_block = format!("FROM scratch AS {incremental_stage}\n");
-        let incremental = green.paths.rewrite_target_dir(incremental);
-        incremental_block.push_str(&format!("COPY --link --from={rustc_stage} {incremental} /\n"));
-        md.push_block(&incremental_stage, &incremental_block);
+        incremental.push_block(&green, &mut md, &rustc_stage);
     }
 
     md.out_block(&out_stage, &rustc_stage, &green.paths, &out_dir);
@@ -201,42 +193,11 @@ async fn do_wrap_rustc(
 
     md.do_build(&green, &md_path, &containerfile_path, &out_stage, &out_dir).await?;
 
-    if let Some(incremental) = incremental
-        && let Err(e) = green
-            .build_out(&containerfile_path, &incremental_stage, &md.contexts, &incremental)
-            .await
-            .built
-    {
-        warn!("Error building incremental data: {e}");
-        return Err(e);
+    if let Some(incremental) = incremental {
+        incremental.build(&green, &md, &containerfile_path).await?;
     }
 
     drop(code_stage); // Some impl cleans up files
 
     Ok(())
-}
-
-#[cfg(test)]
-mod with_incremental {
-    use crate::wrap::tree::{DEBUG, Krate, MYCRATE, Src, Tree, stage};
-
-    #[test]
-    fn the_incremental_dir_is_the_guests() {
-        let mut t = Tree::new();
-        t.experiments.push("incremental");
-        let mycrate = t.compile(Krate {
-            pkg: "mycrate",
-            version: "0.1.0",
-            mdid: MYCRATE,
-            src: Src::Local,
-            crate_types: &["bin"],
-            args: format!("-C incremental={DEBUG}/incremental/mycrate-{MYCRATE}"),
-            ..Default::default()
-        });
-        let dir = format!("/target/debug/incremental/mycrate-{MYCRATE}");
-        assert!(mycrate.contains(&format!("\nWORKDIR {dir}\n")), "{mycrate}");
-        assert!(mycrate.contains(&format!(" -Cincremental={dir} ")), "{mycrate}");
-        let inc = stage(&mycrate, &format!("inc-{MYCRATE}"));
-        assert!(inc.contains(&format!(" {dir} /\n")), "{inc}");
-    }
 }
