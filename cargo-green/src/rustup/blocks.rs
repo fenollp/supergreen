@@ -160,3 +160,257 @@ fn sort_components(bitrepro: bool) -> &'static str {
         ""
     }
 }
+
+/// Installing a toolchain from its archives makes the same files as `rustup-init` does, but for
+/// rustup's own: [`Dist`] says what's missing and how it'd come back.
+///
+/// Builds both (`rustup-init`'s with bitrepro, so its `components` are sorted too: see
+/// [`sort_components`]), each listing what got installed (with the env `cargo` gives what it
+/// runs), then compares these lists. Only the lists (and rustup's manifest, which pins the
+/// archives) leave the containers: into a temporary dir.
+///
+/// Needs `docker`, and network: skipped without the former. Out of nextest's default run, as
+/// all `slow` tests: see `.config/nextest.toml`.
+#[cfg(test)]
+mod slow {
+    use std::{
+        collections::BTreeMap,
+        env,
+        io::Write,
+        process::{Command, Stdio},
+        time::SystemTime,
+    };
+
+    use camino::Utf8Path;
+    use test_case::test_case;
+
+    use crate::{
+        base_image::{BaseImage, CARGO_HOME, RUSTUP_HOME},
+        green::Green,
+        image_uri::SYNTAX_IMAGE_LOCKED,
+        md::ContextDir,
+        rustup::Pinned,
+        sys::{Sys, fs},
+    };
+
+    /// Path => what's there: type, mode and digest (or where a link points)
+    type Tree = BTreeMap<String, String>;
+
+    /// What an install got listed as
+    struct Listed {
+        tree: Tree,
+        /// Path => mtime, in seconds
+        mtimes: BTreeMap<String, u64>,
+        /// What `cargo` runs things with
+        env: BTreeMap<String, String>,
+    }
+
+    const CROSS: &str = "aarch64-unknown-linux-musl";
+
+    /// Not yet 1.100: cargo-green doesn't build with it yet.
+    ///
+    /// `rustc-dev` sorts before `rustc`, and `llvm-tools` is a rename (of `llvm-tools-preview`).
+    #[test_case("1.99.1", None, &["clippy", "rust-src"], false; "with clippy and sources")]
+    #[test_case("1.99.1", Some(CROSS), &["rustfmt", "llvm-tools", "rustc-dev"], true; "cross and more, bitrepro")]
+    fn same_files_as_rustup_init(
+        version: &str,
+        target: Option<&str>,
+        components: &[&str],
+        bitrepro: bool,
+    ) {
+        let docker_info = Command::new("docker").arg("info").stdout(Stdio::null()).status();
+        if !docker_info.is_ok_and(|status| status.success()) {
+            return eprintln!("SKIPPED: no docker");
+        }
+        let _guard = Sys::install(Sys { fs: Sys::real().fs, ..Sys::fake() });
+        let started = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).unwrap().as_secs();
+
+        let host = format!("{}-unknown-linux-gnu", env::consts::ARCH);
+        let toolchain = Pinned::parse(&format!("{version}-{host}")).unwrap();
+        let mut green = Green {
+            base: BaseImage { toolchain: Some(toolchain.clone()), ..Default::default() },
+            components: components.iter().map(ToString::to_string).collect(),
+            experiment: vec!["bitrepro".to_owned()],
+            ..Default::default()
+        };
+        let ctx = ContextDir::new(&format!("as-rustup-{version}")).unwrap();
+
+        let theirs = install(&ctx.0, "theirs", &green, target);
+        // Exported as under $RUSTUP_HOME
+        let rustup_home = ctx.0.join("theirs").join(RUSTUP_HOME.trim_start_matches('/'));
+        green.base.dist = Some(toolchain.dist(&green.components, &rustup_home).unwrap());
+        if !bitrepro {
+            green.experiment.clear();
+        }
+        let ours = install(&ctx.0, "ours", &green, target);
+
+        // Rustup's own files: see Dist
+        let toolchain_dir = format!("{RUSTUP_HOME}/toolchains/{}", toolchain.name);
+        let rustups = [
+            format!("{CARGO_HOME}/bin/rustup"),
+            format!("{CARGO_HOME}/env"),
+            format!("{RUSTUP_HOME}/downloads"),
+            format!("{RUSTUP_HOME}/settings.toml"),
+            format!("{RUSTUP_HOME}/tmp"),
+            format!("{RUSTUP_HOME}/update-hashes"),
+            format!("{RUSTUP_HOME}/update-hashes/{}", toolchain.name),
+            // Of use only to a rustup binary, and rustup rewrites it as it reads it
+            format!("{toolchain_dir}/lib/rustlib/multirust-channel-manifest.toml"),
+        ];
+        let bin = format!("{CARGO_HOME}/bin/");
+        let mut diffs = vec![];
+        for (path, what) in &theirs.tree {
+            let ours = ours.tree.get(path);
+            if rustups.contains(path) && ours.is_none() {
+                continue;
+            }
+            // Rustup's proxies (all of them, whatever got installed) are links to rustup: ours
+            // link to the toolchain's binaries, those there are.
+            if let Some(name) = path.strip_prefix(&bin)
+                && what == "link -> rustup"
+            {
+                match ours {
+                    None => {}
+                    Some(ours) if *ours == format!("link -> {toolchain_dir}/bin/{name}") => {}
+                    Some(ours) => diffs.push(format!("{path}: {ours} vs {what}")),
+                }
+                continue;
+            }
+            match ours {
+                None => diffs.push(format!("only rustup-init's: {path} {what}")),
+                Some(ours) if ours != what => diffs.push(format!("{path}: {ours} vs {what}")),
+                Some(_) => {}
+            }
+        }
+        for (path, what) in &ours.tree {
+            if !theirs.tree.contains_key(path) {
+                diffs.push(format!("only ours: {path} {what}"));
+            }
+        }
+        for path in &rustups {
+            assert!(theirs.tree.contains_key(path), "rustup-init's install has no {path}");
+        }
+        assert_eq!(diffs, Vec::<String>::new());
+
+        // What rustup's proxies add to the env of what they run
+        let mut env_diffs = vec![];
+        for (var, val) in &theirs.env {
+            match (ours.env.get(var), var.as_str()) {
+                (None, "LD_LIBRARY_PATH") => assert_eq!(*val, format!("{toolchain_dir}/lib")),
+                (None, "RUST_RECURSION_COUNT" | "RUSTUP_TOOLCHAIN_SOURCE") => {}
+                (Some(ours), _) if ours == val => {}
+                (Some(_), "TRACEPARENT") => {} // BuildKit's, of each build
+                (ours, _) => env_diffs.push(format!("{var}={val} vs {ours:?}")),
+            }
+        }
+        for (var, val) in &ours.env {
+            if !theirs.env.contains_key(var) {
+                env_diffs.push(format!("only ours: {var}={val}"));
+            }
+        }
+        assert_eq!(env_diffs, Vec::<String>::new());
+
+        // Ours are dated as their archives are, whatever bitrepro: what the copies made on their
+        // way and what the RUN wrote get the newest of these dates, not the time of the build.
+        let newest = *ours.mtimes.values().max().unwrap();
+        assert!(newest < started, "{newest} isn't from an archive");
+        let rustlib = format!("{toolchain_dir}/lib/rustlib");
+        let made = ["/usr/local", CARGO_HOME, &bin[..bin.len() - 1], RUSTUP_HOME]
+            .into_iter()
+            .map(ToOwned::to_owned)
+            .chain([format!("{RUSTUP_HOME}/toolchains"), rustlib.clone()])
+            .chain(
+                ["components", "rust-installer-version", "multirust-config.toml"]
+                    .map(|f| format!("{rustlib}/{f}")),
+            )
+            .chain(ours.tree.keys().filter(|path| path.starts_with(&bin)).cloned());
+        for path in made {
+            assert_eq!(ours.mtimes[&path], newest, "{path}");
+        }
+    }
+
+    /// Builds a base (for `target` too) then lists its `$RUSTUP_HOME` and `$CARGO_HOME` (and the
+    /// env `cargo` runs things with), exporting that (and the manifest rustup keeps, if any)
+    /// into `ctx/name`.
+    fn install(ctx: &Utf8Path, name: &str, green: &Green, target: Option<&str>) -> Listed {
+        let base = green.make_rust_base(target).unwrap();
+        let toolchain = green.base.toolchain.as_ref().unwrap();
+        let rustlib = format!("{RUSTUP_HOME}/toolchains/{}/lib/rustlib", toolchain.name);
+        let containerfile = format!(
+            r#"# syntax={syntax}
+{script}
+FROM {stage} AS listed
+RUN --network=none <<'EOR'
+mkdir -p /out{rustlib} /tmp/bin
+printf '#!/bin/sh\nenv\n' >/tmp/bin/cargo-envdump
+chmod +x /tmp/bin/cargo-envdump
+PATH=/tmp/bin:$PATH cargo envdump >/out/env
+cd /
+homes="${{RUSTUP_HOME#/}} ${{CARGO_HOME#/}}"
+find $homes -printf '%y\t%m\t%l\t%p\n' >/out/types
+find $homes -type f -exec sha256sum {{}} + >/out/sums
+{{ find $homes -printf '%Ts\t%p\n'; stat -c '%Y	%n' usr/local; }} >/out/mtimes
+manifest={rustlib}/multirust-channel-manifest.toml
+if [ -f $manifest ]; then cp $manifest /out{rustlib}/; fi
+EOR
+
+FROM scratch
+COPY --from=listed /out /
+"#,
+            syntax = SYNTAX_IMAGE_LOCKED.noscheme(),
+            script = base.script(),
+            stage = base.stage(),
+        );
+
+        let out = ctx.join(name);
+        let mut build = Command::new("docker")
+            .args(["buildx", "build", "--progress=plain", "-f-", "-o"])
+            .arg(format!("type=local,dest={out}"))
+            .arg(ctx)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::null())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        build.stdin.take().unwrap().write_all(containerfile.as_bytes()).unwrap();
+        let res = build.wait_with_output().unwrap();
+        assert!(res.status.success(), "{}", String::from_utf8_lossy(&res.stderr));
+
+        let read = |file: &str| fs().read_to_string(&out.join(file)).unwrap();
+        let sums: BTreeMap<_, _> = read("sums")
+            .lines()
+            .map(|line| {
+                let (sum, path) = line.split_once("  ").unwrap();
+                (path.to_owned(), sum.to_owned())
+            })
+            .collect();
+        let tree = read("types")
+            .lines()
+            .map(|line| {
+                let [ty, mode, link, path] = line.splitn(4, '\t').collect::<Vec<_>>()[..] else {
+                    panic!("BUG: unexpected listing line {line:?}")
+                };
+                let what = match ty {
+                    "l" => format!("link -> {link}"),
+                    "d" => format!("dir {mode}"),
+                    "f" => format!("file {mode} {}", sums[path]),
+                    _ => format!("{ty} {mode}"),
+                };
+                (format!("/{path}"), what)
+            })
+            .collect();
+        let mtimes = read("mtimes")
+            .lines()
+            .map(|line| {
+                let (t, path) = line.split_once('\t').unwrap();
+                (format!("/{path}"), t.parse().unwrap())
+            })
+            .collect();
+        let env = read("env")
+            .lines()
+            .filter_map(|line| line.split_once('='))
+            .map(|(var, val)| (var.to_owned(), val.to_owned()))
+            .collect();
+        Listed { tree, mtimes, env }
+    }
+}
