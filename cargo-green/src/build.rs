@@ -1755,6 +1755,7 @@ docker build --output=. --build-context=cwd-0000000000000001=/home/u/mycrate --b
                 dirs: Some(Dirs {
                     results: "/results".into(),
                     stats: "/stats".into(),
+                    debs: "/debs".into(),
                     buildkit: "/cache".into(),
                     var_run: "/run".into(),
                 }),

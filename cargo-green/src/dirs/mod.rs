@@ -62,6 +62,10 @@ pub(crate) struct Dirs {
     #[doc(hidden)]
     pub(crate) buildkit: Utf8PathBuf,
 
+    /// The OS packages that were resolved (see [`crate::add::apt`])
+    #[doc(hidden)]
+    pub(crate) debs: Utf8PathBuf,
+
     /// A private place for sockets: `$XDG_RUNTIME_DIR/cargo-green` when available
     /// e.g. /run/user/1000: a short, private and tmpfs-backed on Linux.
     #[doc(hidden)]
@@ -77,13 +81,14 @@ impl Dirs {
             results: "/results".into(),
             stats: "/stats".into(),
             buildkit: "/buildkit".into(),
+            debs: "/debs".into(),
             var_run: "/run".into(),
         }
     }
 
     pub(crate) fn setup(&self) -> Result<()> {
-        let Dirs { results, stats, buildkit, var_run } = self;
-        for path in [results, stats, buildkit, var_run] {
+        let Dirs { results, stats, buildkit, debs, var_run } = self;
+        for path in [results, stats, buildkit, debs, var_run] {
             if let Err(e) = fs().create_dir_all(path) {
                 bail!("Failed to `mkdir -p {path}`: {e}")
             }
@@ -110,9 +115,10 @@ pub(crate) fn our_dirs() -> Result<Option<Dirs>> {
     let results = app_cache_dir.join("results");
     let stats = app_cache_dir.join("stats");
     let buildkit = app_cache_dir.join("buildkit");
+    let debs = app_cache_dir.join("debs");
     let var_run = match xdg.runtime_dir() {
         None => app_cache_dir.join("run"),
         Some(dir) => dir.to_owned().try_into().map_err(errf("runtime"))?,
     };
-    Ok(Some(Dirs { results, stats, buildkit, var_run }))
+    Ok(Some(Dirs { results, stats, buildkit, debs, var_run }))
 }

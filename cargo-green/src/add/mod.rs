@@ -1,10 +1,13 @@
 use serde::{Deserialize, Serialize};
 
+use self::apt::Debs;
 use crate::{
     build::SOURCE_DATE_EPOCH,
     image_uri::ImageUri,
     stage::{Script, Stage},
 };
+
+pub(crate) mod apt;
 
 // TODO: pin major + lock by pulling
 const XX: &str = "docker.io/tonistiigi/xx:1.6.1@sha256:923441d7c25f1e2eb5789f82d987693c47b8ed987c4ab3b075d6ed2b5d6779a3";
@@ -56,8 +59,11 @@ impl Add {
     ///
     /// TODO: finer package installs per os/distro (using crate-version-expressions)
     #[must_use]
-    pub(crate) fn as_block(&self, image: &ImageUri, bitrepro: bool) -> String {
+    pub(crate) fn as_block(&self, image: &ImageUri, debs: Option<&Debs>, bitrepro: bool) -> String {
         let alpine = is_alpine(image);
+        if let Some(debs) = debs.filter(|_| !alpine) {
+            return debs.as_block(bitrepro);
+        }
 
         // TODO: remove dep on xx?
         // calling apt before ADDing toolchain should help share apt layer
@@ -78,7 +84,7 @@ impl Add {
                 cleanup_apt_leftovers(bitrepro)
             )
         };
-        // TODO? install packages using RUN --network=none, using ADDs and URLs to DEBs
+        // TODO: pin apk packages too, then install them with RUN --network=none (see `apt`)
 
         // NOTE: `ARG TARGETPLATFORM` is needed by xx
         let block = format!(
@@ -107,9 +113,6 @@ RUN \
         // > satisfy satisfies dependency strings, as used in Build-Depends.
         // > It also handles conflicts, by prefixing an argument with "Conflicts: ".
 
-        // TODO: lock package resolving indexes to snaphots (date = base image's?)
-        // https://github.com/reproducible-containers/repro-sources-list.sh/blob/39fbf150e3a5062d4c6b9a241f25af133e7cb6f0/repro-sources-list.sh
-        // https://github.com/reproducible-containers/repro-get/blob/fcc0f1b7907fc0543d10b6934f1ef3a963bcd9c7/examples/gcc/Dockerfile
         block
     }
 }
@@ -122,7 +125,7 @@ fn quote_pkgs(pkgs: &[String]) -> String {
 ///
 /// TODO: do better once baseimage is overridable
 #[must_use]
-fn is_alpine(image: &ImageUri) -> bool {
+pub(crate) fn is_alpine(image: &ImageUri) -> bool {
     image.noscheme().contains("alpine")
 }
 
