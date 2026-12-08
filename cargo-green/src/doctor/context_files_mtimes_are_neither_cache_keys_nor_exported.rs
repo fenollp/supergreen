@@ -7,9 +7,9 @@ use anyhow::{Result, ensure};
 
 use super::{
     Check,
-    buildkit::{ContextDir, IMAGE, OURS, build, mtimes, nonce, ours, text_of},
+    buildkit::{IMAGE, OURS, build, mtimes, ours, text_of},
 };
-use crate::{build::SOURCE_DATE_EPOCH, green::Green, stage::Stage};
+use crate::{build::SOURCE_DATE_EPOCH, green::Green, md::ContextDir, stage::Stage};
 
 pub(super) const CONTEXT_MTIMES: Check = Check {
     name: "build contexts' mtimes don't matter",
@@ -28,9 +28,9 @@ pub(super) const CONTEXT_MTIMES: Check = Check {
 pub(super) async fn context_files_mtimes_are_neither_cache_keys_nor_exported(
     green: &mut Green,
 ) -> Result<()> {
-    let ctx = ContextDir::new("mtimes")?;
+    let ctx = ContextDir::new("doctor-mtimes")?;
     let src = ctx.0.join("lib.rs");
-    let nonce = nonce()?;
+    let nonce = ContextDir::nonce()?;
     std::fs::write(&src, format!("// {nonce}\n"))?;
     let set_mtime = |secs: u64| -> Result<()> {
         let t = SystemTime::UNIX_EPOCH + Duration::from_secs(secs);

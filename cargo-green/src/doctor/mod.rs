@@ -10,7 +10,6 @@ use anyhow::{Error, Result, anyhow, bail};
 use camino::Utf8Path;
 
 use self::{
-    buildkit::nonce,
     cargo_home_is_followable::{CARGO_HOME_LINK, cargo_home_is_followable},
     context_files_mtimes_are_neither_cache_keys_nor_exported::{
         CONTEXT_MTIMES, context_files_mtimes_are_neither_cache_keys_nor_exported,
@@ -39,6 +38,7 @@ use crate::{
     coloring::Paint,
     dirs::{Dirs, Paths},
     green::Green,
+    md::ContextDir,
     on_path,
     sys::{VAR_RUN_MODE, fs},
 };
@@ -128,7 +128,7 @@ const NO_BUILDER: &str = "the builder isn't ready";
 
 /// Whether we can make a file in `dir`: tried for real, then cleaned up
 fn can_write_in(dir: &Utf8Path) -> Result<()> {
-    let probe = dir.join(format!(".cargo-green-doctor-{}", nonce()?));
+    let probe = dir.join(format!(".cargo-green-doctor-{}", ContextDir::nonce()?));
     fs().write(&probe, "").map_err(|e| anyhow!("Can't write in {dir}: {e}"))?;
     fs().remove_file(&probe).map_err(|e| anyhow!("Can't remove from {dir}: {e}"))
 }

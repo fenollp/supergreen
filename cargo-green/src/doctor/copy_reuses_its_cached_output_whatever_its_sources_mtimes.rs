@@ -4,9 +4,9 @@ use anyhow::{Result, ensure};
 
 use super::{
     Check,
-    buildkit::{IMAGE, OURS, build, mtime_of, nonce, without_global_arg},
+    buildkit::{IMAGE, OURS, build, mtime_of, without_global_arg},
 };
-use crate::{build::SOURCE_DATE_EPOCH, green::Green, stage::Stage};
+use crate::{build::SOURCE_DATE_EPOCH, green::Green, md::ContextDir, stage::Stage};
 
 pub(super) const COPY_REUSE: Check = Check {
     name: "COPY's cache key ignores mtimes",
@@ -26,7 +26,7 @@ pub(super) const COPY_REUSE: Check = Check {
 pub(super) async fn copy_reuses_its_cached_output_whatever_its_sources_mtimes(
     green: &mut Green,
 ) -> Result<()> {
-    let nonce = nonce()?;
+    let nonce = ContextDir::nonce()?;
     // No global ARG: timestamps go through as they are
     let syntax = without_global_arg(green, "");
     // As our output stages copy what RUNs wrote

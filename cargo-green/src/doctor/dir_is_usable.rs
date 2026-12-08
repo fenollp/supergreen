@@ -1,8 +1,8 @@
 use anyhow::{Result, anyhow, ensure};
 use camino::Utf8Path;
 
-use super::{CHOWN, Check, buildkit::nonce};
-use crate::sys::fs;
+use super::{CHOWN, Check};
+use crate::{md::ContextDir, sys::fs};
 
 pub(super) const XDG_RESULTS: Check = Check {
     name: "results dir is usable",
@@ -41,7 +41,7 @@ pub(super) fn dir_is_usable(dir: &Utf8Path, exact_mode: Option<u32>) -> Result<(
         }
     }
 
-    let probe = dir.join(format!(".cargo-green-doctor-{}", nonce()?));
+    let probe = dir.join(format!(".cargo-green-doctor-{}", ContextDir::nonce()?));
     fs().write(&probe, "").map_err(|e| anyhow!("Can't write in {dir}: {e}"))?;
     let us = fs().uid(&probe);
     fs().remove_file(&probe).map_err(|e| anyhow!("Can't remove from {dir}: {e}"))?;

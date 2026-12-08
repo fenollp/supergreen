@@ -1,11 +1,8 @@
-use std::{
-    collections::{BTreeMap, BTreeSet},
-    time::SystemTime,
-};
+use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::{Result, anyhow, bail, ensure};
 use async_tar::Archive as TarArchive;
-use camino::{Utf8Path, Utf8PathBuf};
+use camino::Utf8Path;
 use tokio::io::{AsyncWriteExt, BufReader};
 use tokio_stream::StreamExt;
 
@@ -31,29 +28,6 @@ pub(super) fn ours(green: &Green, stages: &str) -> String {
 #[must_use]
 pub(super) fn without_global_arg(green: &Green, stages: &str) -> String {
     format!("# syntax={}\n{stages}", green.syntax.noscheme())
-}
-
-/// A fresh dir, for a build context: gone once dropped.
-pub(super) struct ContextDir(pub(super) Utf8PathBuf);
-
-impl ContextDir {
-    pub(super) fn new(name: &str) -> Result<Self> {
-        let dir = std::env::temp_dir().join(format!("cargo-green-doctor-{name}-{}", nonce()?));
-        let dir = Utf8PathBuf::try_from(dir)?;
-        std::fs::create_dir_all(&dir)?;
-        Ok(Self(dir))
-    }
-}
-
-impl Drop for ContextDir {
-    fn drop(&mut self) {
-        let _ = std::fs::remove_dir_all(&self.0);
-    }
-}
-
-/// For unique contents: a check's first build then can't be cached
-pub(super) fn nonce() -> Result<u128> {
-    Ok(SystemTime::now().duration_since(SystemTime::UNIX_EPOCH)?.as_nanos())
 }
 
 /// What a build exported, file by file: mtime and contents.
