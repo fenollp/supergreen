@@ -69,6 +69,18 @@ impl Stage {
         Self::named(format!("rustup-{toolchain}"))
     }
 
+    /// Where apt resolves packages, named after a `hash` of how
+    #[must_use]
+    pub(crate) fn apt_pins(hash: &str) -> Self {
+        Self::named(format!("apt-pins-{hash}")).expect("PROOF: hex is valid")
+    }
+
+    /// Pinned `.deb`s, named after a `hash` of them
+    #[must_use]
+    pub(crate) fn debs(hash: &str) -> Self {
+        Self::named(format!("debs-{hash}")).expect("PROOF: hex is valid")
+    }
+
     /// A Rust base stage, named after a `hash` of it
     #[must_use]
     pub(crate) fn rust(hash: u64) -> Self {

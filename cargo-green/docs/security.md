@@ -3,7 +3,7 @@ Building a crate runs code: build scripts and procedural macros, yours and your 
 * **No network** (`RUN --network=none`), so eg. build scripts can never reach the Internet. See: [`$CARGOGREEN_DEPS_NETWORK`](#cargogreen_deps_network).
 * **A constrained filesystem:** a sandbox holds the toolchain and what its step mounts, not your home directory or your SSH keys. Of your environment variables it only reads Cargo's and `rustc`'s (not those of registries, such as tokens), proxy settings and [`set-envs`](#cargogreen_set_envs).
 * **Read-only sources:** what a build writes in its sandbox doesn't reach your sources, your `$CARGO_HOME` nor your toolchain. Only its outputs come back, to the target directory. Moreover, with `cargo green`'s runner no build script can modify another crate's sources.
-* **Hermetic and reproducible builds:** the base and BuildKit frontend images are locked to digests, `rustup-init` and crate archives are checked against their SHA256, git dependencies are added at their locked commit and timestamps are fixed. Builds are written down as a Containerfile you can read and replay, see [`$CARGOGREEN_FINAL_PATH`](#cargogreen_final_path).
+* **Hermetic and reproducible builds:** the base and BuildKit frontend images are locked to digests, `rustup-init`, crate archives and Debian packages are checked against their SHA256, git dependencies are added at their locked commit and timestamps are fixed. Builds are written down as a Containerfile you can read and replay, see [`$CARGOGREEN_FINAL_PATH`](#cargogreen_final_path).
 
 This takes the sting out of **common software supply chain attacks**, where a compromised or typosquatted package acts as soon as it gets built: **reading credentials**, sending them out, downloading a payload, persisting on your machine or **tampering** with other packages.
 
@@ -13,7 +13,7 @@ This takes the sting out of **common software supply chain attacks**, where a co
 * `rustdoc` (`cargo doc`, doctests) and `clippy-driver` (`cargo clippy`) run on your machine, along with the procedural macros they expand.
 * A local crate's sandbox sees all of its directory but what `.dockerignore` excludes, files you don't commit included.
 * A project's own `[package.metadata.green]` is trusted: it can pick the base image, add OS packages and grant network access. Read it before building a project you didn't write.
-* Base stages have network access, and OS packages ([`add`](#cargogreen_add_apt)) aren't locked. Neither is whatever a dependency granted network access downloads.
+* Base stages have network access when what they install isn't pinned: `rustup-init` installs the toolchain online, and OS packages ([`add`](#cargogreen_add_apt)) only get pinned on Debian images (and get installed online, with a warning, when pinning them fails). Whatever a dependency granted network access downloads isn't locked.
 * Cached results are trusted: only use caches that people you trust can write.
 * These are containers, not virtual machines: the kernel is shared.
 * `$CARGOGREEN_RUNNER=none` is **not** a way to avoid running foreign code. It only reuses what earlier containerized builds stored: everything else is compiled and run on your machine, without any sandbox.

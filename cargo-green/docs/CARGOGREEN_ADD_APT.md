@@ -1,5 +1,7 @@
 Adds OS packages to the base image with `apt install`.
 
+These, and the packages every base installs (`ca-certificates gcc libc6-dev`), get pinned: on Debian images (which say which [snapshot](https://snapshot.debian.org) of the Debian archive they were made from), a build resolves them once against that snapshot and writes each `.deb`'s URL and SHA256 to `cargo-green.lock`, next to `Cargo.lock` (commit it). Bases then `ADD --checksum` these and install them without network: the same files anywhere, any time. Security updates published since the base image come with a newer base image. On other images, or when resolving fails, apt installs whatever is current (with a warning).
+
 Supported syntax:
 * `libssl-dev`
 * `libssl-dev(>=3.5)`
