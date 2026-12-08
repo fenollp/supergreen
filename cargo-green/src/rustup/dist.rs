@@ -48,7 +48,7 @@ pub(crate) const DIST_SERVER: &str = "https://static.rust-lang.org";
 ///   published one in its place: rustup reads it just as well (`rustup component add` needs it).
 ///   Matching bytes would mean following rustup's serializer, release after release.
 ///
-/// Then drop them from what `base_image`'s `same_files_as_rustup_init` test lets differ.
+/// Then drop them from what `blocks`'s `same_files_as_rustup_init` test lets differ.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Default)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct Dist {

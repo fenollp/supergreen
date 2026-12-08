@@ -21,7 +21,7 @@ use crate::{
 };
 
 pub(crate) const CARGO_HOME: &str = "/usr/local/cargo";
-const RUSTUP_HOME: &str = "/usr/local/rustup";
+pub(crate) const RUSTUP_HOME: &str = "/usr/local/rustup";
 
 /// Default base image: `docker-image://docker.io/library/debian:trixie-slim`
 pub(crate) static BASE_IMAGE: LazyLock<ImageUri> =
