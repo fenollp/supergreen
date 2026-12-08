@@ -1,5 +1,29 @@
 //! Says why a stored result was not reused, in the words of the recipe.
 
+use std::fmt::{self, Display, Formatter};
+
+use serde::{Deserialize, Serialize};
+
+use crate::md::MdId;
+
+/// What made a stored result one of another recipe
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub(crate) enum Change {
+    /// Its own recipe changed: named after what changed (eg. `env FOO`, `base image`)
+    Own(String),
+    /// That dependency's own recipe changed (and maybe others' after it)
+    Dep(MdId),
+}
+
+impl Display for Change {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Own(why) => write!(f, "{why}"),
+            Self::Dep(mdid) => write!(f, "dependency {mdid}"),
+        }
+    }
+}
+
 /// How much of a recipe line gets shown.
 const WIDTH: usize = 110;
 

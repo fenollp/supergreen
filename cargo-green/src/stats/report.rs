@@ -1,9 +1,14 @@
-use std::fmt::Write;
+use std::{collections::BTreeMap, fmt::Write};
 
 use indexmap::IndexSet;
 
-use super::{BuildStats, ReplayStats, human_size};
-use crate::{PKG, coloring::Paint, r#final::Finals};
+use super::{BuildStats, Missed, ReplayStats, human_size};
+use crate::{
+    PKG,
+    coloring::Paint,
+    r#final::Finals,
+    md::{Change, MdId},
+};
 
 /// The whole run, as its wrappers told it.
 #[derive(Debug, Default)]
@@ -16,8 +21,8 @@ pub(crate) struct Report {
     pub(crate) compiled_here: usize,
     /// Results this run stored in the results cache: new ones
     pub(crate) stored: usize,
-    /// Why stored results did not get reused: each a recipe change (see `Md::recipe_change`)
-    pub(crate) missed: Vec<String>,
+    /// Stored results that were of another recipe (see `Md::recipe_change`)
+    pub(crate) missed: Vec<Missed>,
     /// What wrappers warned about
     pub(crate) warnings: IndexSet<String>,
     /// Steps that should have been cached: how many ran, and for how long (in ms)
@@ -88,28 +93,9 @@ impl Report {
             counts.join(", "),
         );
 
-        // Most common causes first, then by name: the same report for the same misses
-        let mut whys: Vec<(usize, &str)> = vec![];
-        for why in &self.missed {
-            match whys.iter_mut().find(|(_, w)| *w == why) {
-                Some((n, _)) => *n += 1,
-                None => whys.push((1, why)),
-            }
-        }
-        whys.sort_unstable_by(|(n, a), (m, b)| m.cmp(n).then(a.cmp(b)));
-        if !whys.is_empty() {
-            let whys: Vec<_> = whys.iter().map(|(n, why)| format!("{n} {why}")).collect();
-            let missed = self.missed.len();
-            let _ = writeln!(
-                lines,
-                "{}  {}",
-                label("missed"),
-                yellow.apply_to(format!(
-                    "{missed} result{} of another recipe: {}",
-                    if missed == 1 { "" } else { "s" },
-                    whys.join(", ")
-                ))
-            );
+        for (n, line) in self.rebuilt().into_iter().enumerate() {
+            let label = label(if n == 0 { "rebuilt" } else { "" });
+            let _ = writeln!(lines, "{label}  {}", yellow.apply_to(line));
         }
 
         let replaying: u64 = self.replayed.iter().map(|(r, _)| r.replaying_ms).sum();
@@ -136,6 +122,57 @@ impl Report {
             let _ = writeln!(lines, "{}  {}", label("time"), times.join(" · "));
         }
 
+        lines
+    }
+}
+
+impl Report {
+    /// Why crates got built again, one line per change: crates whose own recipe changed the same
+    /// way, then how many of the others were built on them.
+    ///
+    /// A crate whose own recipe is the same was missed for a dependency's: that dependency was
+    /// most likely missed too, and gets named then. Most crates first, then by name: the same
+    /// report for the same misses.
+    #[must_use]
+    fn rebuilt(&self) -> Vec<String> {
+        let mut own: BTreeMap<&str, Vec<&Missed>> = BTreeMap::new();
+        let mut on: BTreeMap<MdId, usize> = BTreeMap::new();
+        for missed in &self.missed {
+            match &missed.change {
+                Change::Own(why) => own.entry(why).or_default().push(missed),
+                Change::Dep(dep) => *on.entry(*dep).or_default() += 1,
+            }
+        }
+        let mut own: Vec<_> = own.into_iter().collect();
+        own.sort_by(|(a, xs), (b, ys)| ys.len().cmp(&xs.len()).then(a.cmp(b)));
+
+        let crates = |n: usize| format!("{n} crate{}", if n == 1 { "" } else { "s" });
+        let mut lines = vec![];
+        for (why, mut misses) in own {
+            misses.sort_by(|a, b| a.name.cmp(&b.name));
+            let mut line = match &misses[..] {
+                [missed] => format!("{} (its {why} changed)", missed.name),
+                _ => {
+                    let mut names: Vec<_> =
+                        misses.iter().take(5).map(|m| m.name.as_str()).collect();
+                    if misses.len() > names.len() {
+                        names.push("…");
+                    }
+                    format!("{}: {why} changed ({})", crates(misses.len()), names.join(", "))
+                }
+            };
+            let dependents: usize = misses.iter().filter_map(|m| on.remove(&m.this)).sum();
+            if dependents != 0 {
+                let it = if misses.len() == 1 { "it" } else { "them" };
+                let _ = write!(line, ", and {} depended on {it}", crates(dependents));
+            }
+            lines.push(line);
+        }
+        // Built on dependencies that were not missed this run (eg. they had no stored result)
+        let others: usize = on.into_values().sum();
+        if others != 0 {
+            lines.push(format!("{}: a dependency changed", crates(others)));
+        }
         lines
     }
 }
@@ -173,8 +210,11 @@ fn secs(ms: u64) -> String {
 mod printed {
     use snapbox::{assert_data_eq, str};
 
-    use super::{BuildStats, ReplayStats, Report, secs};
-    use crate::coloring::Paint;
+    use super::{BuildStats, Missed, ReplayStats, Report, secs};
+    use crate::{
+        coloring::Paint,
+        md::{Change, MdId},
+    };
 
     fn replayed(building_ms: u64) -> (ReplayStats, BuildStats) {
         (
@@ -224,13 +264,53 @@ cargo-green: 2 crates — 2 built, 1 remotely, 2 new
         );
     }
 
+    fn missed(n: u64, name: &str, change: Change) -> Missed {
+        Missed { this: MdId::from(n), name: name.to_owned(), change }
+    }
+
+    fn own(why: &str) -> Change {
+        Change::Own(why.to_owned())
+    }
+
     #[test]
-    fn a_build_says_why_results_missed() {
+    fn a_build_says_which_crates_it_rebuilt_and_why() {
+        // A build script fix changes how ring gets built: ring and the 14 crates built on it
+        let ring = 0x1111;
+        let mut misses = vec![missed(ring, "ring", own("rustc call"))];
+        misses.extend((0..14).map(|n| missed(0x2000 + n, "rustls", Change::Dep(ring.into()))));
         let report = Report {
-            built: vec![built(false, 8_000)],
-            missed: ["env FOO", "a dependency's recipe", "base image", "a dependency's recipe"]
-                .map(str::to_owned)
-                .into(),
+            replayed: (0..105).map(|_| replayed(3_000)).collect(),
+            compiled_here: 15,
+            missed: misses,
+            wall_ms: 31_000,
+            ..Report::default()
+        };
+
+        assert_data_eq!(
+            report.report(&Paint::plain(80)),
+            str![[r#"
+cargo-green: 120 crates — 105 replayed (87%), 15 compiled on the host
+     rebuilt  ring (its rustc call changed), and 14 crates depended on it
+        time  saved 5m10s (98%) · wall 31.00s · total 4.20s · 300.4MiB read back
+
+"#]]
+        );
+    }
+
+    #[test]
+    fn a_build_says_which_crates_one_change_rebuilt() {
+        // $CARGOGREEN_SET_ENVS gained FOO, which 3 crates read; the crate on one of them is
+        // rebuilt too, and another crate's dependency had no stored result
+        let report = Report {
+            replayed: vec![replayed(3_000)],
+            compiled_here: 5,
+            missed: vec![
+                missed(1, "openssl-sys", own("env FOO")),
+                missed(2, "libz-sys", own("env FOO")),
+                missed(3, "cc", own("env FOO")),
+                missed(4, "openssl", Change::Dep(1.into())),
+                missed(5, "zip", Change::Dep(6.into())),
+            ],
             wall_ms: 9_000,
             ..Report::default()
         };
@@ -238,9 +318,32 @@ cargo-green: 2 crates — 2 built, 1 remotely, 2 new
         assert_data_eq!(
             report.report(&Paint::plain(80)),
             str![[r#"
-cargo-green: 1 crate — 1 built
-      missed  4 results of another recipe: 2 a dependency's recipe, 1 base image, 1 env FOO
-        time  wall 9.00s · building 8.00s
+cargo-green: 6 crates — 1 replayed (16%), 5 compiled on the host
+     rebuilt  3 crates: env FOO changed (cc, libz-sys, openssl-sys), and 1 crate depended on them
+              1 crate: a dependency changed
+        time  saved 2.96s (98%) · wall 9.00s · total 40ms · 2.9MiB read back
+
+"#]]
+        );
+    }
+
+    #[test]
+    fn a_build_that_missed_everything_says_so() {
+        let report = Report {
+            compiled_here: 120,
+            missed: (0..120)
+                .map(|n| missed(n, &format!("crate{n:03}"), own("base image")))
+                .collect(),
+            wall_ms: 95_000,
+            ..Report::default()
+        };
+
+        assert_data_eq!(
+            report.report(&Paint::plain(80)),
+            str![[r#"
+cargo-green: 120 crates — 120 compiled on the host
+     rebuilt  120 crates: base image changed (crate000, crate001, crate002, crate003, crate004, …)
+        time  wall 1m35s
 
 "#]]
         );
@@ -283,6 +386,7 @@ cargo-green: 120 crates — 105 replayed (87%), 15 compiled on the host
         let report = Report {
             replayed: vec![replayed(6_000)],
             built: vec![built(true, 2_000), built(false, 2_000)],
+            compiled_here: 0,
             stored: 1,
             missed: vec![],
             wall_ms: 1_200,
