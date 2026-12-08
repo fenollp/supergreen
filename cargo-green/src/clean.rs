@@ -269,6 +269,7 @@ mod spring {
             stats: "/cache/cargo-green/stats".into(),
             answers: "/cache/cargo-green/answers".into(),
             buildkit: "/cache/cargo-green/buildkit".into(),
+            debs: "/cache/cargo-green/debs".into(),
             var_run: "/run/cargo-green".into(),
             results_suffix: None,
         }

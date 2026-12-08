@@ -193,6 +193,12 @@ pub(crate) fn creating_builder() -> bool {
     matches!(subcommand(), Some(Supergreen::Builder { sub: Some(BuilderSub::Create) }))
 }
 
+/// Whether what we're to do uses the base: pinning its packages may run a build.
+#[must_use]
+pub(crate) fn needs_base() -> bool {
+    matches!(subcommand(), None | Some(Supergreen::ShowRustBase { .. }))
+}
+
 /// Whether we're to report on what's wrong: nothing should stop us from starting up.
 #[must_use]
 pub(crate) fn doctoring() -> bool {
