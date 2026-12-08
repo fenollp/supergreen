@@ -1,0 +1,7 @@
+# Run slow tests with: cargo nextest run --ignore-default-filter -E 'test(/::slow::/)'
+[profile.default]
+default-filter = 'not test(/::slow::/)'
+
+[[profile.default.overrides]]
+filter = 'test(/::slow::/)'
+slow-timeout = { period = "180s" }
