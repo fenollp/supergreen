@@ -186,14 +186,10 @@ impl RustBaseSpec {
         //   you must ensure your active toolchain meets those requirements before running the install command.
         //   Cargo won't auto-switch for you based on the dependency tree.
 
-        let rustup = Stage::rustup(toolchain)?;
-        let rustup_block = format!(
-            r#"
-FROM scratch AS {rustup}
-ADD --chmod=u+x --checksum=sha256:{checksum} \
-  https://static.rust-lang.org/rustup/archive/{VERSION}/{host}/rustup-init /rustup-init
-"#
-        );
+        let toolchain_dir = format!("{RUSTUP_HOME}/toolchains/{toolchain}");
+        let (install, needs) =
+            rustup_init(toolchain, host, checksum, &format!("{target}{components}"), *bitrepro)?;
+        let path = format!("{CARGO_HOME}/bin:$PATH");
         let base_block = |stage: &str| {
             format!(
                 r#"
@@ -202,19 +198,13 @@ SHELL {shell:?}
 {packages}ENV       CARGO_HOME={CARGO_HOME} \
          RUSTUP_HOME={RUSTUP_HOME} \
     RUSTUP_TOOLCHAIN={toolchain} \
-               CARGO={RUSTUP_HOME}/toolchains/{toolchain}/bin/cargo \
-               RUSTC={RUSTUP_HOME}/toolchains/{toolchain}/bin/rustc \
-                PATH={CARGO_HOME}/bin:$PATH
-RUN \
-  --mount=from={rustup},source=/rustup-init,dst=/rustup-init \
-  <<'EOR'
-/rustup-init --verbose -y --no-modify-path --profile minimal --default-toolchain {toolchain} --default-host {host}{target}{components}
-chmod -R a+w $RUSTUP_HOME $CARGO_HOME
-{sorted_components}{timestamp}EOR
+               CARGO={toolchain_dir}/bin/cargo \
+               RUSTC={toolchain_dir}/bin/rustc \
+                PATH={path}
+{install}
 "#,
                 packages = add.as_block(image, *bitrepro),
-                sorted_components = sort_components(*bitrepro),
-                timestamp = timestamp_what_run_changed(*bitrepro),
+                install = install.trim(),
                 shell = ["/bin/sh", "-eux", "-c"],
                 base = image.noscheme(),
             )
@@ -247,13 +237,43 @@ chmod -R a+w $RUSTUP_HOME $CARGO_HOME
         //   https://github.com/reproducible-containers/repro-pkg-cache
         //   https://github.com/reproducible-containers/repro-get
 
-        let rustup = Script { stage: rustup.clone(), script: rustup_block.trim().to_owned() };
-        let mut stages: Vec<_> = [rustup].into_iter().chain(add.xx()).collect();
+        let mut stages: Vec<_> = [needs].into_iter().chain(add.xx()).collect();
         let stage = name_base(&stages, &base_block(UNNAMED));
         let script = base_block(&stage);
         stages.push(Script { stage, script });
         Ok(RustBase { stages })
     }
+}
+
+/// Installs the toolchain online, with `rustup-init`: its `RUN`, and the stage `ADD`ing it.
+fn rustup_init(
+    toolchain: &str,
+    host: &str,
+    checksum: &str,
+    args: &str,
+    bitrepro: bool,
+) -> Result<(String, Script)> {
+    let rustup = Stage::rustup(toolchain)?;
+    let install = format!(
+        r#"
+RUN \
+  --mount=from={rustup},source=/rustup-init,dst=/rustup-init \
+  <<'EOR'
+/rustup-init --verbose -y --no-modify-path --profile minimal --default-toolchain {toolchain} --default-host {host}{args}
+chmod -R a+w $RUSTUP_HOME $CARGO_HOME
+{sorted_components}{timestamp}EOR
+"#,
+        sorted_components = sort_components(bitrepro),
+        timestamp = timestamp_what_run_changed(bitrepro),
+    );
+    let script = format!(
+        r#"
+FROM scratch AS {rustup}
+ADD --chmod=u+x --checksum=sha256:{checksum} \
+  https://static.rust-lang.org/rustup/archive/{VERSION}/{host}/rustup-init /rustup-init
+"#
+    );
+    Ok((install, Script { stage: rustup, script: script.trim().to_owned() }))
 }
 
 /// `rustup` installs components concurrently, listing them in download-order.
