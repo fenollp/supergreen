@@ -14,7 +14,7 @@ use crate::{
     },
     cargo_green::Startup,
     coloring::Paint,
-    dirs::{create_current_target_dir, hashed_args, our_dirs, tmp},
+    dirs::{Dirs, create_current_target_dir, hashed_args, our_dirs, tmp},
     green::Green,
     lockfile::CargoLock,
     logging::setup_logging,
@@ -52,6 +52,7 @@ mod ext;
 mod r#final;
 mod green;
 mod image_uri;
+mod incremental;
 mod lockfile;
 mod logging;
 mod md;
@@ -286,6 +287,7 @@ async fn really_actual_main(arg0: String, mut args: env::Args, env: Vars) -> Res
                 .map_err(|e| anyhow!("Can't read package manifest {path}: {e}"))
         })
     }?;
+    let manifest = &manifest;
 
     let mut runner = Runner::default();
     if let Some(val) = env.get(CARGOGREEN_RUNNER!()) {
@@ -297,7 +299,7 @@ async fn really_actual_main(arg0: String, mut args: env::Args, env: Vars) -> Res
     }
 
     let dirs = our_dirs()?;
-    match dirs.as_ref().map(dirs::Dirs::setup) {
+    match dirs.as_ref().map(Dirs::setup) {
         Some(Err(_)) if supergreen::doctoring() => {} // wait til appointment
         Some(Err(e)) => return Err(e),
         _ => {}
@@ -311,6 +313,11 @@ async fn really_actual_main(arg0: String, mut args: env::Args, env: Vars) -> Res
     let res = (async {
         let (mut green, apptmt) = cargo_green::main(startup, remote.as_ref()).await?;
         if !green.incremental() {
+            #[rustfmt::skip]
+            let felt_by = matches!(subcommand.as_deref(), Some("b" | "bench" | "build" | "c" | "check" | "clippy" | "r" | "run" | "rustc" | "t" | "test"));
+            if felt_by {
+                green.warn_about_disabling_incremental(manifest);
+            }
             cmd.env(CARGO_INCREMENTAL!(), "0");
         }
         match subcommand.as_deref() {

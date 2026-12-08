@@ -32,9 +32,9 @@ use crate::{
     sys::fs,
 };
 
-pub(crate) struct Startup {
+pub(crate) struct Startup<'a> {
     pub(crate) toolchain: Pinned,
-    pub(crate) manifest: Manifest,
+    pub(crate) manifest: &'a Manifest,
     pub(crate) wroot: Utf8PathBuf,
     pub(crate) env: Vars,
     pub(crate) verbose: bool,
@@ -43,7 +43,7 @@ pub(crate) struct Startup {
 }
 
 pub(crate) async fn main(
-    Startup { toolchain, manifest, wroot, env, verbose, runner, dirs }: Startup,
+    Startup { toolchain, manifest, wroot, env, verbose, runner, dirs }: Startup<'_>,
     remote: Option<&RemoteDaemon>,
 ) -> Result<(Green, Option<Error>)> {
     let mut green = Green::new_from_env_then_manifest(env, manifest)?;
