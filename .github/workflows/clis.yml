@@ -124,6 +124,7 @@ jobs:
         - {"nv":"yayo@0.2.7","sha1":"3e5e1b2d56c12e909ca62a5debfad67bacdf9b70"}
         - {"nv":"epanet-rs@0.2.3","sha1":"06425fe5575b2e2c4ea3e840051a886da9b812bb"}
         - {"nv":"cargo-with@0.3.2","sha1":"243292a23424a6368b8f69b4b35ebd10c1786d94"}
+        - {"nv":"awer@master","args":"--git https://github.com/Gnurou/awer.git --rev=5c306664ed9a87e37b86b1cf0ab4206d5fe53317 awer","envs":{"CARGOGREEN_ADD_APT":"libsdl2-dev,pkg-config"},"sha1":"1f34b6571baf3803da750bdc2e8bf44c097e5b8e"}
         - {"nv":"pulldown-cmark@0.13.6","args":"--target=wasm32-wasip1","sha1":"a8eecd49be1b08b09566c87c669c5fde1437d68a"}
         - {"nv":"marauder@master","args":"--git https://github.com/fenollp/reMarkable-tools.git --bin=whiteboard --tag=v0.6.0 --target=armv7-unknown-linux-musleabihf","envs":{"CARGO_TARGET_ARMV7_UNKNOWN_LINUX_MUSLEABIHF_LINKER":"arm-linux-gnueabihf-gcc","CARGOGREEN_ADD_APT":"gcc-arm-linux-gnueabihf,libc6-dev-armhf-cross,protobuf-compiler(>=3.6)"},"sha1":"d3a97f486a8f5d02449d3ff751a54cd3eef7ca01"}
     env:

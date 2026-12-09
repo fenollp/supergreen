@@ -171,13 +171,9 @@ declare -a nvs oks nvs_args toolchain
 
 ((i+=1)); nvs[i]=emulator_8086@master;         oks[i]=ok; nvs_args[i]='--git https://github.com/YJDoc2/8086-Emulator.git --rev=dc9f831f400cad396f02c750d2b59dc8e8caebc8 emulator_8086' # Pinned 2026/12/10
 
-# From TODO.md and links around the repo (2026/12/04). ko: untried yet, or fails as commented
-((i+=1)); nvs[i]=songrec@0.8.4;                oks[i]=ko; nvs_args[i]='--no-default-features -F gui,ffmpeg,pulse,mpris' # libspa-sys' build script fails
+# From TODO.md and links around the repo (2026/12/04)
 ((i+=1)); nvs[i]=cargo-lambda@1.9.2;           oks[i]=Ok; nvs_args[i]=''; toolchain[i]='1.99.1' # A dependency requires a newer rustc
-((i+=1)); nvs[i]=cargo-wdk@0.2.0;              oks[i]=ko; nvs_args[i]=''
 ((i+=1)); nvs[i]=meilisearch-importer@0.2.4;   oks[i]=0k; nvs_args[i]=''
-((i+=1)); nvs[i]=zizmor@1.33.1;                oks[i]=ko; nvs_args[i]=''; toolchain[i]='1.99.1' # Dependencies require a newer rustc. tikv-jemalloc-sys' build script fails
-((i+=1)); nvs[i]=voila@3.4.0;                  oks[i]=ko; nvs_args[i]=''; toolchain[i]='nightly-2021-11-14' # Published 2021/11/14: needs `#![feature(once_cell)]`. That nightly's cargo can't find it in today's crates.io index
 ((i+=1)); nvs[i]=wargo@0.5.0;                  oks[i]=0k; nvs_args[i]=''
 ((i+=1)); nvs[i]=cargo-machete@0.10.1;         oks[i]=0k; nvs_args[i]=''; toolchain[i]='1.99.1' # Uses `Path::is_empty`
 ((i+=1)); nvs[i]=trippy@0.13.0;                oks[i]=0k; nvs_args[i]=''
@@ -188,28 +184,18 @@ declare -a nvs oks nvs_args toolchain
 ((i+=1)); nvs[i]=coreutils@0.13.0;             oks[i]=0k; nvs_args[i]=''
 ((i+=1)); nvs[i]=aati@0.12.3;                  oks[i]=ok; nvs_args[i]=''
 ((i+=1)); nvs[i]=cargo-criterion@1.1.0;        oks[i]=0k; nvs_args[i]=''
-((i+=1)); nvs[i]=crabz@0.10.1;                 oks[i]=ko; nvs_args[i]='' # libz-ng-sys' build script fails
 ((i+=1)); nvs[i]=cratery@1.11.1;               oks[i]=Ok; nvs_args[i]=''
-((i+=1)); nvs[i]=lychee@0.24.2;                oks[i]=ko; nvs_args[i]='' # Its build script fails
 ((i+=1)); nvs[i]=pbcli@2.10.0;                 oks[i]=Ok; nvs_args[i]=''
 ((i+=1)); nvs[i]=rmd@0.5.3;                    oks[i]=0k; nvs_args[i]=''
 ((i+=1)); nvs[i]=rustup-mirror@0.12.0;         oks[i]=0k; nvs_args[i]=''
 ((i+=1)); nvs[i]=s3m@0.25.0;                   oks[i]=Ok; nvs_args[i]=''; toolchain[i]='1.99.1' # Uses `result_option_map_or_default`
-((i+=1)); nvs[i]=cargo-bpf@2.3.0;              oks[i]=ko; nvs_args[i]='' # bpf-sys' build script fails
 ((i+=1)); nvs[i]=cargo-sonic@0.2.1;            oks[i]=0k; nvs_args[i]=''
-((i+=1)); nvs[i]=canister@0.1.0;               oks[i]=ko; nvs_args[i]=''
-((i+=1)); nvs[i]=cargo@0.101.0;                oks[i]=ko; nvs_args[i]=''; toolchain[i]='1.99.1' # Requires rustc 1.98. openssl-sys' build script fails
-((i+=1)); nvs[i]=duplicate-checker@2.1.0;      oks[i]=ko; nvs_args[i]='' # Its build script fails
 ((i+=1)); nvs[i]=hfile@0.5.2;                  oks[i]=0k; nvs_args[i]=''
-((i+=1)); nvs[i]=muid@0.1.11;                  oks[i]=ko; nvs_args[i]=''; toolchain[i]='nightly-2020-09-11' # Published 2020/09/11: uses `#![feature]`. That nightly's cargo can't find it in today's crates.io index
-((i+=1)); nvs[i]=pw@1.1.0;                     oks[i]=ko; nvs_args[i]=''; toolchain[i]='1.42.0' # Published 2020/03/18: rustc-serialize 0.3.24 no longer compiles. That cargo can't find it in today's crates.io index
 ((i+=1)); nvs[i]=yayo@0.2.7;                   oks[i]=ok; nvs_args[i]=''
 ((i+=1)); nvs[i]=mediafire_rs@0.2.3;           oks[i]=0k; nvs_args[i]=''
 ((i+=1)); nvs[i]=epanet-rs@0.2.3;              oks[i]=ok; nvs_args[i]=''
-((i+=1)); nvs[i]=defaults-rs@1.2.2;            oks[i]=ko; nvs_args[i]=''
 ((i+=1)); nvs[i]=semwave@0.6.2;                oks[i]=0k; nvs_args[i]=''
 ((i+=1)); nvs[i]=vectorcraft@0.1.2;            oks[i]=0k; nvs_args[i]=''
-((i+=1)); nvs[i]=iggy-cli@0.15.0;              oks[i]=ko; nvs_args[i]='' # Requires rustc 1.95
 ((i+=1)); nvs[i]=cargo-with@0.3.2;             oks[i]=ok; nvs_args[i]=''
 ((i+=1)); nvs[i]=cargo-chef@0.1.78;            oks[i]=0k; nvs_args[i]=''
 ((i+=1)); nvs[i]=cargo-bloat@0.12.1;           oks[i]=0k; nvs_args[i]=''
@@ -218,20 +204,136 @@ declare -a nvs oks nvs_args toolchain
 ((i+=1)); nvs[i]=cargo-remote@0.2.0;           oks[i]=0k; nvs_args[i]=''
 ((i+=1)); nvs[i]=cargo-ft@0.3.0;               oks[i]=0k; nvs_args[i]=''
 ((i+=1)); nvs[i]=prqlc@0.13.14;                oks[i]=0k; nvs_args[i]=''
-((i+=1)); nvs[i]=cargo-maelstrom@0.14.0;       oks[i]=ko; nvs_args[i]='' # maelstrom-client-base's build script fails
 ((i+=1)); nvs[i]=distrustc@0.1.0;              oks[i]=0k; nvs_args[i]=''
 ((i+=1)); nvs[i]=cve-rs@0.7.0;                 oks[i]=0k; nvs_args[i]=''
 ((i+=1)); nvs[i]=toml-merge@0.2.0;             oks[i]=0k; nvs_args[i]=''
 ((i+=1)); nvs[i]=cargo-resources@1.4.1;        oks[i]=0k; nvs_args[i]=''
-((i+=1)); nvs[i]=criu-image-streamer@master;   oks[i]=ko; nvs_args[i]='--git https://github.com/checkpoint-restore/criu-image-streamer.git --rev=1bb35f0e86d24db19684d2ee0ed06e633b1c5190 criu-image-streamer' # Pinned 2026/12/03. protoc can't find google/protobuf's .proto files
-((i+=1)); nvs[i]=charon@main;                  oks[i]=ko; nvs_args[i]='--git https://github.com/AeneasVerif/charon.git --rev=f004304265485e8951955a6cac2c30eac185ce17 charon' # Pinned 2026/12/04. libspecr fails to compile
-((i+=1)); nvs[i]=wezterm@main;                 oks[i]=ko; nvs_args[i]='--git https://github.com/wezterm/wezterm.git --rev=a8bf87e5bcb1135161cb7a86d4e1451ce5c61f38 wezterm' # Pinned 2026/12/04. openssl-sys' build script fails
-((i+=1)); nvs[i]=nydus@master;                 oks[i]=ko; nvs_args[i]='--git https://github.com/dragonflyoss/nydus.git --rev=6f990faa110ad37d829d4305bd6ee7b27bd6f7ff nydus' # Pinned 2026/12/04. libz-ng-sys' build script finds no c++
 ((i+=1)); nvs[i]=doggy@main;                   oks[i]=Ok; nvs_args[i]='--git https://github.com/pyaillet/doggy.git --rev=182a2cfb02d7c43934a5ad988ff88573af435ec4 doggy' # Pinned 2024/05/17
 ((i+=1)); nvs[i]=plotextract@main;             oks[i]=Ok; nvs_args[i]='--git https://github.com/rajatmo/plotextract.git --rev=9a794b41e09ed80fcb2ac123342b14a3559bbb96 plotextract'; toolchain[i]='1.99.1' # Requires rustc 1.95
-((i+=1)); nvs[i]=awer@master;                  oks[i]=ko; nvs_args[i]='--git https://github.com/Gnurou/awer.git --rev=5c306664ed9a87e37b86b1cf0ab4206d5fe53317 awer' # Pinned 2025/09/27. Links to SDL2 despite libsdl2-dev
-((i+=1)); nvs[i]=symphonia-play@master;        oks[i]=ko; nvs_args[i]='--git https://github.com/pdeljanov/Symphonia.git --rev=512451e5b6bd9ed3d558b2876bd18106c5e48ac8 symphonia-play' # Pinned 2026/12/01. Links to libpulse-simple.so.0
-((i+=1)); nvs[i]=solidcraft@main;              oks[i]=ko; nvs_args[i]='--git https://github.com/tangency-labs/solidcraft.git --tag=v0.54.1 solidcraft'; toolchain[i]='1.99.1' # Pinned 2026/12/04 Its bin's Containerfile (4MiB) is too big for BuildKit: moby/buildkit#6097
+((i+=1)); nvs[i]=awer@master;                  oks[i]=ok; nvs_args[i]='--git https://github.com/Gnurou/awer.git --rev=5c306664ed9a87e37b86b1cf0ab4206d5fe53317 awer' # Pinned 2025/09/27
+
+# From TODO.md too: these fail, each with why then what (2026/12/09)
+((i+=1)); nvs[i]=songrec@0.8.4;                oks[i]=ko; nvs_args[i]='--no-default-features -F gui,ffmpeg,pulse,mpris'
+# libspa-sys' build script needs libpipewire-0.3, missing from the image (CARGOGREEN_ADD_APT lacks `libpipewire-0.3-dev`)
+#   > PKG_CONFIG_ALLOW_SYSTEM_CFLAGS=1 pkg-config --libs --cflags libpipewire-0.3 'libpipewire-0.3 >= 0.3'
+#     Package libpipewire-0.3 was not found in the pkg-config search path.
+#   The system library `libpipewire-0.3` required by crate `libspa-sys` was not found.
+((i+=1)); nvs[i]=cargo-wdk@0.2.0;              oks[i]=ko; nvs_args[i]=''
+# Builds for Windows only: windows-future's bindings are cfg'd out on Linux
+#   error[E0425]: cannot find function `marshaler` in module `windows_core::imp`
+#    --> windows-future-0.3.2/src/bindings.rs:752:470
+#   error[E0425]: cannot find function `submit` in crate `windows_threading`
+#    --> windows-future-0.3.2/src/async_spawn.rs:264:28
+#   error: aborting due to 16 previous errors
+((i+=1)); nvs[i]=zizmor@1.33.1;                oks[i]=ko; nvs_args[i]=''; toolchain[i]='1.99.1' # Dependencies require a newer rustc
+# tikv-jemalloc-sys' build script runs `make`, missing from the image (CARGOGREEN_ADD_APT lacks `make`)
+#   running: cd "/target/release/build/tikv-jemalloc-sys-8158094535280c7a/out/build" && "make" "-j" "1"
+#   thread 'main' panicked at tikv-jemalloc-sys-0.7.1+5.3.1-0-g81034ce1f1373e37dc865038e1bc8eeecf559ce8/build.rs:437:19:
+#   failed to execute command: No such file or directory (os error 2)
+((i+=1)); nvs[i]=voila@3.4.0;                  oks[i]=ko; nvs_args[i]=''; toolchain[i]='nightly-2021-11-14' # Published 2021/11/14
+# Needs `#![feature(once_cell)]`. That nightly's cargo can't read today's index
+#   error: could not find `voila@3.4.0` in registry `crates-io` with version `*`
+((i+=1)); nvs[i]=rqbit@9.1.0;                  oks[i]=ko; nvs_args[i]=''
+# librqbit's build script runs `npm install && npm run build` for its `webui` feature: no npm in the image, and RUNs have no network to fetch packages
+#   thread 'main' (7) panicked at librqbit-9.1.0/build.rs:52:37:
+#   called `Result::unwrap()` on an `Err` value: "npm install" failed
+#   stderr: sh: 1: npm: not found
+((i+=1)); nvs[i]=crabz@0.10.1;                 oks[i]=ko; nvs_args[i]=''
+# libz-ng-sys' and libz-sys' build scripts run cmake, which finds no `make` in the image (CARGOGREEN_ADD_APT has `cmake`, lacks `make`)
+#   CMake Error: CMake was unable to find a build program corresponding to "Unix Makefiles".  CMAKE_MAKE_PROGRAM is not set.  You probably need to select a different build tool.
+#   thread 'main' (7) panicked at cmake-0.1.58/src/lib.rs:1132:5:
+#   command did not execute successfully, got: exit status: 1
+((i+=1)); nvs[i]=lychee@0.24.2;                oks[i]=ko; nvs_args[i]=''
+# Its build script runs `git` for the commit date: no git in the image (CARGOGREEN_ADD_APT lacks `git`)
+#   thread 'main' (8) panicked at lychee-0.24.2/build.rs:19:10:
+#   Error while trying to determine latest commit date: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+((i+=1)); nvs[i]=cargo-bpf@2.3.0;              oks[i]=ko; nvs_args[i]=''
+# bpf-sys' build script needs pkg-config and libclang, missing from the image (CARGOGREEN_ADD_APT lacks `libclang-dev,pkg-config`)
+#   make: pkg-config: No such file or directory
+#   thread 'main' (7) panicked at bindgen-0.59.2/src/lib.rs:2144:31:
+#   Unable to find libclang: "couldn't find any valid shared libraries matching: ['libclang.so', 'libclang-*.so', 'libclang.so.*', 'libclang-*.so.*'], set the `LIBCLANG_PATH` environment variable to a path where one of these files can be found (invalid: [])"
+((i+=1)); nvs[i]=canister@0.1.0;               oks[i]=ko; nvs_args[i]=''
+# Its dependencies were yanked
+#   error: failed to compile `canister v0.1.0`
+#   Caused by:
+#   failed to select a version for the requirement `zeroize = "^0.4"`
+#     version 0.4.0 is yanked
+#     version 0.4.1 is yanked
+#     version 0.4.2 is yanked
+#   required by package `abscissa v0.0.6`      ... which satisfies dependency `abscissa = "^0.0.6"` of package `canister v0.1.0`
+((i+=1)); nvs[i]=cargo@0.101.0;                oks[i]=ko; nvs_args[i]=''; toolchain[i]='1.99.1' # Requires rustc 1.98
+# openssl-sys' build script finds neither pkg-config nor OpenSSL in the image (CARGOGREEN_ADD_APT lacks `libssl-dev,pkg-config`)
+#   Could not find directory of OpenSSL installation, and this `-sys` crate cannot
+#   proceed without this knowledge.
+#   It looks like you're compiling on Linux and also targeting Linux. Currently this
+#   requires the `pkg-config` utility to find OpenSSL but unfortunately `pkg-config`
+#   could not be found. If you have OpenSSL installed you can likely fix this by
+#   installing `pkg-config`.
+((i+=1)); nvs[i]=duplicate-checker@2.1.0;      oks[i]=ko; nvs_args[i]=''
+# Its build script writes shell completions (.bash_completion.d/, .zfunc/) into its sources, which cargo-green mounts read-only (as for rapidraw)
+#   thread 'main' (7) panicked at duplicate-checker-2.1.0/build.rs:10:27:
+#   called `Result::unwrap()` on an `Err` value: Os { code: 30, kind: ReadOnlyFilesystem, message: "Read-only file system" }
+((i+=1)); nvs[i]=muid@0.1.11;                  oks[i]=ko; nvs_args[i]=''; toolchain[i]='nightly-2020-09-11' # Published 2020/09/11
+# Uses `#![feature]`. That nightly's cargo can't read today's index
+#   error: could not find `muid@0.1.11` in registry `https://github.com/rust-lang/crates.io-index` with version `*`
+((i+=1)); nvs[i]=pw@1.1.0;                     oks[i]=ko; nvs_args[i]=''; toolchain[i]='1.42.0' # Published 2020/03/18
+# rustc-serialize 0.3.24 no longer compiles. That cargo can't read today's index
+#   error: could not find `pw@1.1.0` in registry `https://github.com/rust-lang/crates.io-index`
+((i+=1)); nvs[i]=defaults-rs@1.2.2;            oks[i]=ko; nvs_args[i]=''
+# Builds for macOS only: links to CoreFoundation
+#   error: linking with `cc` failed: exit status: 1
+#   = note: rust-lld: error: undefined symbol: CFStringGetCStringPtr
+#           rust-lld: error: undefined symbol: CFRelease
+#           rust-lld: error: undefined symbol: CFGetTypeID
+((i+=1)); nvs[i]=iggy-cli@0.15.0;              oks[i]=ko; nvs_args[i]=''
+# Requires a newer rustc than CI's stable
+#   error: cannot install package `iggy-cli 0.15.0`, it requires rustc 1.95 or newer, while the currently active rustc version is 1.94.0
+((i+=1)); nvs[i]=cargo-maelstrom@0.14.0;       oks[i]=ko; nvs_args[i]=''
+# BUG: maelstrom-client-base's build script runs protoc-bin-vendored's `bin/protoc`, found via that crate's `env!("CARGO_MANIFEST_DIR")`: that dependency's sources are not mounted when running the build script (its .crate does ship bin/protoc)
+#   thread 'main' (8) panicked at protoc-bin-vendored-linux-x86_64-3.1.0/src/lib.rs:20:5:
+#   internal: protoc not found /usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/protoc-bin-vendored-linux-x86_64-3.1.0/bin/protoc
+((i+=1)); nvs[i]=criu-image-streamer@master;   oks[i]=ko; nvs_args[i]='--git https://github.com/checkpoint-restore/criu-image-streamer.git --rev=1bb35f0e86d24db19684d2ee0ed06e633b1c5190 criu-image-streamer' # Pinned 2026/12/03
+# protoc runs but can't find google/protobuf's .proto files (CARGOGREEN_ADD_APT has `protobuf-compiler`, lacks `libprotobuf-dev`)
+#   thread 'main' (7) panicked at build.rs:31:10:
+#   Failed to generate protobuf wrappers for ./proto/criu/*.proto: Custom { kind: Other, error: "protoc failed: google/protobuf/descriptor.proto: File not found.
+#   opts.proto:9:1: Import "google/protobuf/descriptor.proto" was not found or had errors.
+#   opts.proto:21:8: "google.protobuf.FieldOptions" is not defined.
+#   tun.proto:9:1: Import "opts.proto" was not found or had errors.
+((i+=1)); nvs[i]=charon@main;                  oks[i]=ko; nvs_args[i]='--git https://github.com/AeneasVerif/charon.git --rev=f004304265485e8951955a6cac2c30eac185ce17 charon' # Pinned 2026/12/04
+# libspecr (a git dependency) needs nightly: `#![feature]`, and a newer `Step` trait. Built here with stable
+#   error[E0554]: `#![feature]` may not be used on the stable release channel
+#     --> /usr/local/cargo/git/checkouts/specr-e3093876d0898a68/1ff69f1/libspecr/src/lib.rs:10:1
+#      | #![feature(try_trait_v2_residual)]
+#   error[E0407]: method `forward_overflowing` is not a member of trait `Step`
+#     --> /usr/local/cargo/git/checkouts/specr-e3093876d0898a68/1ff69f1/libspecr/src/int/step.rs:21:5
+#   error[E0407]: method `backward_overflowing` is not a member of trait `Step`
+#     --> /usr/local/cargo/git/checkouts/specr-e3093876d0898a68/1ff69f1/libspecr/src/int/step.rs:25:5
+#   error: aborting due to 8 previous errors
+((i+=1)); nvs[i]=wezterm@main;                 oks[i]=ko; nvs_args[i]='--git https://github.com/wezterm/wezterm.git --rev=a8bf87e5bcb1135161cb7a86d4e1451ce5c61f38 wezterm' # Pinned 2026/12/04
+# openssl-sys' build script finds neither pkg-config nor OpenSSL in the image (CARGOGREEN_ADD_APT lacks `libssl-dev,pkg-config`)
+#   Could not find directory of OpenSSL installation, and this `-sys` crate cannot
+#   proceed without this knowledge.
+#   It looks like you're compiling on Linux and also targeting Linux. Currently this
+#   requires the `pkg-config` utility to find OpenSSL but unfortunately `pkg-config`
+#   could not be found. If you have OpenSSL installed you can likely fix this by
+#   installing `pkg-config`.
+((i+=1)); nvs[i]=nydus@master;                 oks[i]=ko; nvs_args[i]='--git https://github.com/dragonflyoss/nydus.git --rev=6f990faa110ad37d829d4305bd6ee7b27bd6f7ff nydus' # Pinned 2026/12/04
+# libz-ng-sys' build script runs cmake, missing from the image (no bin_envs: CARGOGREEN_ADD_APT lacks `cmake,make`)
+#   running: cd "/target/release/build/libz-ng-sys-d4a2afd406f0974c/out/build" && CMAKE_PREFIX_PATH="" LC_ALL="C" "cmake" ".../libz-ng-sys-1.1.29/src/zlib-ng" ...
+#   thread 'main' (7) panicked at cmake-0.1.58/src/lib.rs:1132:5:
+#   failed to execute command: No such file or directory (os error 2)
+#   is `cmake` not installed?
+((i+=1)); nvs[i]=symphonia-play@master;        oks[i]=ko; nvs_args[i]='--git https://github.com/pdeljanov/Symphonia.git --rev=512451e5b6bd9ed3d558b2876bd18106c5e48ac8 symphonia-play' # Pinned 2026/12/01
+# Links to PulseAudio, missing from the image (no bin_envs: CARGOGREEN_ADD_APT lacks `libpulse-dev`)
+#   error: linking with `cc` failed: exit status: 1
+#     = note: rust-lld: error: unable to find library -l:libpulse-simple.so.0
+#             rust-lld: error: unable to find library -l:libpulse.so.0
+((i+=1)); nvs[i]=solidcraft@main;              oks[i]=ko; nvs_args[i]='--git https://github.com/tangency-labs/solidcraft.git --tag=v0.54.1 solidcraft'; toolchain[i]='1.99.1' # Pinned 2026/12/04
+# Its bin's Containerfile is too big for BuildKit (moby/buildkit#6097): 937 of 938 crates build
+#   E solidcraft 0.54.1 c6ddd4cc153e9bb0
+#     .../release/solidcraft-c6ddd4cc153e9bb0.Dockerfile (4MiB) is too big for BuildKit to build:
+#     its gRPC messages are capped at 16MiB, and sending a Containerfile takes ~4 times its size.
+#     Runner failed to build: failed to solve: ResourceExhausted: trying to send message larger than max (18401170 vs. 16777216)
 
 # Cross compilation
 ((i+=1)); nvs[i]=pulldown-cmark@0.13.6;        oks[i]=ok; nvs_args[i]='--target=wasm32-wasip1' # Installs pulldown-cmark.wasm
