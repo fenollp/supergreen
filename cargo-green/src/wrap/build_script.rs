@@ -178,7 +178,7 @@ async fn do_exec(
 
     let mount_flag = |name: &str, src: Option<_>, dst: &Utf8Path, swappity| {
         let dst = green.paths.rewrite(dst);
-        let src = src.as_deref().map(|src| format!(",source={src}")).unwrap_or_default();
+        let src = src.as_deref().map(|src| format!(",src={src}")).unwrap_or_default();
         let mount = if swappity { format!(",dst={dst}{src}") } else { format!("{src},dst={dst}") };
         format!("  --mount=from={name}{mount} \\\n")
     };
@@ -186,7 +186,7 @@ async fn do_exec(
     let exe = green.paths.rewrite_target_dir(&exe);
     run_block.push_str(&format!("RUN{} \\\n", green.run_network_flag(pkg_name)));
     run_block.push_str(&format!(
-        "  --mount=from={previous_out_stage},source={previous_out_dst},dst={exe} \\\n"
+        "  --mount=from={previous_out_stage},src={previous_out_dst},dst={exe} \\\n"
     ));
     let code_stage_name = code_stage.name().to_string();
     let mut mounted: HashSet<_> = [code_stage_name.clone()].into();
@@ -218,7 +218,7 @@ async fn do_exec(
     }
     mds.extend_loading_depth1(&mut extern_mds, md.buildrs_runs())?;
     for NamedMount { name, mount } in md.out_dir_mounts() {
-        run_block.push_str(&format!("  --mount=from={name},source=/out,dst={mount} \\\n"));
+        run_block.push_str(&format!("  --mount=from={name},src=/out,dst={mount} \\\n"));
     }
 
     // $DEP_<LINKS>_<KEY> values may also point into crates' sources: eg. cxx's build script exports
@@ -433,7 +433,7 @@ mod a_build_script_run {
         });
         let run = stage(&run, "run-z-mycrate");
         assert!(run.contains("\nWORKDIR /work\n"), "{run}");
-        assert!(run.contains(",dst=/work/build.rs,source=/build.rs \\\n"), "{run}");
+        assert!(run.contains(",dst=/work/build.rs,src=/build.rs \\\n"), "{run}");
     }
 
     #[test]
@@ -517,7 +517,7 @@ mod a_build_script_run {
             "{own}"
         );
         let mount = format!(
-            "--mount=from=out-{SSH2_RUN},source=/out,dst=/target/debug/build/libssh2-sys-{SSH2_RUN}/out"
+            "--mount=from=out-{SSH2_RUN},src=/out,dst=/target/debug/build/libssh2-sys-{SSH2_RUN}/out"
         );
         assert!(own.contains(&mount), "{own}");
     }

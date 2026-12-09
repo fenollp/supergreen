@@ -318,8 +318,8 @@ mod do_build {
         f: impl AsyncFnOnce(Green, Arc<FakeFs>, Arc<FakeBuilds>) -> (),
     ) {
         const GENERATED: &str = "\
-FROM rust AS rust-73ef3471d48c7e96
-FROM rust-73ef3471d48c7e96 AS dep-n-mycrate-0.1.0
+FROM rust AS rust-7298ec5d11aecc1d
+FROM rust-7298ec5d11aecc1d AS dep-n-mycrate-0.1.0
 ";
         let fs = FakeFs::new();
         fs.file(CONTAINERFILE, GENERATED);
@@ -358,7 +358,7 @@ FROM rust-73ef3471d48c7e96 AS dep-n-mycrate-0.1.0
         ]);
         for buildrs in [false, true] {
             let mut md: Md = MdId::from(0x3333333333333333_u64).into();
-            md.push_block(&Stage::new(X86_64), "FROM rust AS rust-73ef3471d48c7e96");
+            md.push_block(&Stage::new(X86_64), "FROM rust AS rust-7298ec5d11aecc1d");
             if buildrs {
                 md.build_script_writes_to(
                     "/target/debug/build/mycrate-3333333333333333/out".into(),
@@ -403,7 +403,7 @@ FROM rust-73ef3471d48c7e96 AS dep-n-mycrate-0.1.0
     fn a_too_big_containerfile_fails_saying_so() {
         let mdid: MdId = 0x3333333333333333_u64.into();
         let mut md: Md = mdid.into();
-        md.push_block(&Stage::new(X86_64), "FROM rust AS rust-73ef3471d48c7e96");
+        md.push_block(&Stage::new(X86_64), "FROM rust AS rust-7298ec5d11aecc1d");
 
         with([""; 0], async |green, _, builds| {
             let out = WROOT!("/target/debug/deps").into();
@@ -425,7 +425,7 @@ FROM rust-73ef3471d48c7e96 AS dep-n-mycrate-0.1.0
     fn the_recipe_ends_with_the_crate_s_artifacts() {
         let mdid: MdId = 0x3333333333333333_u64.into();
         let mut md: Md = mdid.into();
-        md.push_block(&Stage::new(X86_64), "FROM rust AS rust-73ef3471d48c7e96");
+        md.push_block(&Stage::new(X86_64), "FROM rust AS rust-7298ec5d11aecc1d");
 
         let written = [
             // Kept

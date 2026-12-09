@@ -121,7 +121,7 @@ async fn do_wrap_rustc(
     for (src, dst, swappity) in code_stage.mounts() {
         let name = code_stage.name();
         let dst = green.paths.rewrite(&dst);
-        let src = src.as_deref().map(|src| format!(",source={src}")).unwrap_or_default();
+        let src = src.as_deref().map(|src| format!(",src={src}")).unwrap_or_default();
         let mount = if swappity { format!(",dst={dst}{src}") } else { format!("{src},dst={dst}") };
         rustc_block.push_str(&format!("  --mount=from={name}{mount} \\\n"));
     }
@@ -148,7 +148,7 @@ async fn do_wrap_rustc(
         rustc_block.push_str(&format!("  --mount=from={name},dst={dst},src=/deps/{mount} \\\n"));
     }
     for NamedMount { name, mount } in md.out_dir_mounts() {
-        rustc_block.push_str(&format!("  --mount=from={name},source=/out,dst={mount} \\\n"));
+        rustc_block.push_str(&format!("  --mount=from={name},src=/out,dst={mount} \\\n"));
     }
 
     let out_stage = Stage::output(mdid);

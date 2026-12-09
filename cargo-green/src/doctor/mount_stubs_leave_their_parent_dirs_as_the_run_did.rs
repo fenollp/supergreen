@@ -31,7 +31,7 @@ pub(super) async fn mount_stubs_leave_their_parent_dirs_as_the_run_did(
 RUN mkdir -p /left /touched && touch -d @1000 /left /touched && echo x >/f
 FROM base-{OURS} AS run-{OURS}
 RUN --mount=type=tmpfs,dst=/left/stub/deeper \
-    --mount=from=base-{OURS},source=/f,dst=/touched/f \
+    --mount=from=base-{OURS},src=/f,dst=/touched/f \
   touch -d @2000 /touched
 FROM run-{OURS} AS check-{OURS}
 RUN mkdir /o && ls -A /left /touched >/o/ls && stat -c %Y /left >/o/left && stat -c %Y /touched >/o/touched

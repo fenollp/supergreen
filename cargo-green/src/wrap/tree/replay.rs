@@ -157,7 +157,7 @@ fn call(name: &str, block: &str, blocks: &[(String, String)]) -> (Call, Vec<Stri
 
     if name.starts_with("run-") {
         // It wrote something iff a crate besides its own mounts its OUT_DIR
-        let mount = format!("--mount=from=out-{mdid},source=/out,dst=");
+        let mount = format!("--mount=from=out-{mdid},src=/out,dst=");
         let own = Regex::new(&format!(r"OUT_DIR=\S+-{mdid}/out")).unwrap();
         let wrote = blocks.iter().any(|(n, b)| {
             let mounted = b
