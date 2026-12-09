@@ -278,7 +278,8 @@ async fn do_exec(
 
     let (md_path, containerfile_path) = md.finalize(&green, &target_path, pkg_name, &mds)?;
 
-    md.do_build(&green, &md_path, &containerfile_path, &out_stage, out_dir_var).await
+    let store = md.reusable(&mds);
+    md.do_build(&green, &md_path, &containerfile_path, &out_stage, out_dir_var, store).await
 }
 
 impl Green {

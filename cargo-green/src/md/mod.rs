@@ -321,6 +321,16 @@ impl Md {
         })
     }
 
+    /// Whether results of this recipe may be reused: not if any of it builds local code (eg. a
+    /// workspace member's), as cargo's hash stays the same across edits of it and recipes only
+    /// name its files. Crates.io crates' code never changes, git dependencies' recipes name their
+    /// commit.
+    #[must_use]
+    pub(crate) fn reusable(&self, deps: &[Rc<Self>]) -> bool {
+        let local = |md: &Self| md.code_stage().is_some_and(|ns| ns.name().is_local());
+        !local(self) && !deps.iter().any(|dep| local(dep))
+    }
+
     #[must_use]
     fn output_stage(&self) -> Stage {
         Stage::output(self.this)
@@ -575,6 +585,25 @@ fn stamp_is_checked_before_strict_parsing() {
 
     let ok = format!("stamp = {STAMP}\nthis = \"711ba64e1183a234\"\nstages = []\n");
     assert_eq!(parse(&ok).unwrap().this(), MdId::from(0x711ba64e1183a234));
+}
+
+#[test]
+fn results_of_local_code_are_not_reusable() {
+    let cratesio = |mdid: u64| {
+        let mut md: Md = MdId::from(mdid).into();
+        md.push_block(&Stage::cratesio("x-1.0.0").unwrap(), "FROM rust AS x\nADD x.crate /");
+        md
+    };
+    let local = |mdid: u64| {
+        let mut md: Md = MdId::from(mdid).into();
+        md.push_block(&Stage::local(MdId::from(mdid)), "FROM scratch AS y\nCOPY . /");
+        md
+    };
+
+    assert!(cratesio(1).reusable(&[]));
+    assert!(cratesio(1).reusable(&[Rc::new(cratesio(2))]));
+    assert!(!local(1).reusable(&[]), "its code may have changed");
+    assert!(!cratesio(1).reusable(&[Rc::new(local(2))]), "a dependency's may have (eg. [patch]ed)");
 }
 
 #[test]

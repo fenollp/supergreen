@@ -153,6 +153,7 @@ impl Md {
         containerfile_path: &Utf8Path,
         stage: &Stage,
         out_dir: &Utf8Path,
+        store: bool,
     ) -> Result<()> {
         let start = Instant::now();
         let Built {
@@ -190,6 +191,15 @@ impl Md {
         // Now that Md is ready for other processes to use, let's emit to cargo, finally.
         self.stdout.iter().for_each(|line| green.paths.fwd_stdout_to_cargo(line));
         self.stderr.iter().for_each(|line| green.paths.fwd_stderr_to_cargo(line));
+
+        // Results of local code (or built on some) are named the same across edits of it (see
+        // `Md::reusable`): stored, they'd be replayed stale.
+        let result = result.filter(|_| {
+            if !store {
+                debug!("not storing the result of local code, nor of crates built on some");
+            }
+            store
+        });
 
         if built.is_ok() {
             let (mut stats_file, mut stored) = (None, false);
@@ -410,11 +420,11 @@ FROM rust-7298ec5d11aecc1d AS dep-n-mycrate-0.1.0
             let stage = Stage::output(mdid);
 
             builds.fail_next("Runner failed to build: something else");
-            let e = md.do_build(&green, MD.into(), CONTAINERFILE.into(), &stage, out).await;
+            let e = md.do_build(&green, MD.into(), CONTAINERFILE.into(), &stage, out, true).await;
             assert_eq!(e.unwrap_err().to_string(), "Runner failed to build: something else");
 
             builds.fail_next("failed to solve: ResourceExhausted: trying to send message larger than max (16939723 vs. 16777216)");
-            let e = md.do_build(&green, MD.into(), CONTAINERFILE.into(), &stage, out).await;
+            let e = md.do_build(&green, MD.into(), CONTAINERFILE.into(), &stage, out, true).await;
             let e = e.unwrap_err().to_string();
             assert!(e.contains(&format!("{CONTAINERFILE} (0MiB) is too big for BuildKit")), "{e}");
             assert!(e.contains("trying to send message larger than max"), "{e}");
@@ -445,6 +455,7 @@ FROM rust-7298ec5d11aecc1d AS dep-n-mycrate-0.1.0
                 CONTAINERFILE.into(),
                 &Stage::output(mdid),
                 WROOT!("/target/debug/deps").into(),
+                true,
             )
             .await
             .unwrap();
