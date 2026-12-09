@@ -102,7 +102,9 @@ pub(crate) async fn exec_build_script(green: Green, exe: Utf8PathBuf) -> Result<
         if green.paths.reuse_out(mdid, out_dir_var).await? {
             return Ok(());
         }
-        return exec_locally(&exe, previous_mdid).await;
+        exec_locally(&exe, previous_mdid).await?;
+        green.paths.compiled_here(mdid);
+        return Ok(());
     }
 
     let out_dir_var = out_dir_var.to_owned();

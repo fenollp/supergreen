@@ -39,7 +39,7 @@ use tokio::{
 use crate::{
     dirs::Paths,
     md::{Md, MdId},
-    stats::{BuildStats, ReplayStats},
+    stats::{BuildStats, ReplayStats, Report},
     sys::{SysFs, fs},
 };
 
@@ -60,6 +60,9 @@ enum Ask {
     /// Not answered: that crate was replayed at that cost, what building it cost being in
     /// that file.
     Replayed { this: MdId, replay: ReplayStats, file: Utf8PathBuf },
+
+    /// Not answered: that crate was compiled here, with no runner, as no result was stored.
+    CompiledHere { this: MdId },
 }
 
 /// A socket path on Unix, a pipe's name on Windows.
@@ -106,6 +109,13 @@ impl Paths {
         static CLIENT: OnceLock<Option<Client>> = OnceLock::new();
         CLIENT.get_or_init(|| self.chitchat_sock.as_deref().and_then(Client::connect)).as_ref()
     }
+
+    /// Tells the plugin (if any) that crate was compiled here, with no runner.
+    pub(crate) fn compiled_here(&self, this: MdId) {
+        if let Some(chitchat) = self.chitchat() {
+            chitchat.compiled_here(this);
+        }
+    }
 }
 
 /// Chitchats for as long as it lives.
@@ -138,6 +148,7 @@ impl Server {
             built: Mutex::default(),
             stored: Mutex::default(),
             replayed: Mutex::default(),
+            compiled_here: Mutex::default(),
         });
         let (stop, stopped) = oneshot::channel();
         let task = tokio::spawn(serve(listener, mind.clone(), stopped));
@@ -150,14 +161,13 @@ impl Server {
     }
 
     /// Ends the chitchat, once wrappers are done talking (they have hung up: the build is over),
-    /// and hands back what they told: what building the crates this run built cost, and what
-    /// replaying the crates this run replayed cost, with what building them had (when that was
-    /// recorded), and how many of the built results were stored in the results cache.
+    /// and reports what they told: what building the crates this run built cost, what replaying
+    /// the crates this run replayed cost, with what building them had (when that was recorded),
+    /// how many of the built results were stored in the results cache, and how many crates were
+    /// compiled here. `wall_ms`: how long the build took.
     ///
     /// Wrappers don't wait for an answer when telling us such things: this takes in the last ones.
-    pub(crate) async fn shutdown(
-        mut self,
-    ) -> (Vec<BuildStats>, Vec<(ReplayStats, BuildStats)>, usize) {
+    pub(crate) async fn shutdown(mut self, wall_ms: u64) -> Report {
         if let Some(stop) = self.stop.take() {
             let _ = stop.send(());
         }
@@ -168,7 +178,14 @@ impl Server {
         let built = take(&mut *self.mind.built.lock().unwrap());
         let replayed = take(&mut *self.mind.replayed.lock().unwrap());
         let stored = self.mind.stored.lock().unwrap().len();
-        (built.into_values().collect(), replayed.into_values().collect(), stored)
+        let compiled_here = self.mind.compiled_here.lock().unwrap().len();
+        Report {
+            built: built.into_values().collect(),
+            replayed: replayed.into_values().collect(),
+            compiled_here,
+            stored,
+            wall_ms,
+        }
     }
 }
 
@@ -184,6 +201,8 @@ struct Mind {
     stored: Mutex<HashSet<MdId>>,
     /// What wrappers reported they replayed, with what building them had cost
     replayed: Mutex<HashMap<MdId, (ReplayStats, BuildStats)>>,
+    /// What wrappers compiled themselves, with no runner
+    compiled_here: Mutex<HashSet<MdId>>,
 }
 
 impl Mind {
@@ -198,6 +217,10 @@ impl Mind {
             }
             Ask::Replayed { this, replay, file } => {
                 self.replayed(this, replay, &file);
+                Ok(None)
+            }
+            Ask::CompiledHere { this } => {
+                let _ = self.compiled_here.lock().unwrap().insert(this);
                 Ok(None)
             }
         }
@@ -366,6 +389,11 @@ impl Client {
         self.tell(&Ask::Replayed { this, replay, file: file.to_owned() });
     }
 
+    /// Tell the plugin that crate was compiled here, with no runner.
+    fn compiled_here(&self, this: MdId) {
+        self.tell(&Ask::CompiledHere { this });
+    }
+
     /// Says something to the plugin that needs no answer.
     ///
     /// Stats are nice to have: failing to tell them is not worth stopping a build for.
@@ -408,7 +436,7 @@ mod tests {
     use super::{Client, Server, until_hung_up};
     use crate::{
         md::{Md, MdId},
-        stats::{BuildStats, ReplayStats},
+        stats::{BuildStats, ReplayStats, Report},
         sys::{Sys, fake::FakeFs},
     };
 
@@ -476,11 +504,13 @@ mod tests {
             let stats = BuildStats { remote: true, building_ms: 4_242 };
             client.built(this, stats, Some(file), true);
             client.built(other, BuildStats::default(), None, false);
+            client.compiled_here(MdId::from("1111111111111111"));
         })
         .await
         .unwrap();
-        let (built, replayed, stored) = run.shutdown().await;
+        let Report { built, replayed, stored, compiled_here, .. } = run.shutdown(0).await;
         assert_eq!(stored, 1);
+        assert_eq!(compiled_here, 1);
         assert_eq!(built.iter().map(|b| b.building_ms).max(), Some(4_242));
         assert_eq!(built.len(), 2);
         assert!(replayed.is_empty());
@@ -494,7 +524,7 @@ mod tests {
         })
         .await
         .unwrap();
-        let (built, mut replayed, stored) = next.shutdown().await;
+        let Report { built, mut replayed, stored, .. } = next.shutdown(0).await;
         assert_eq!(stored, 0, "replays store nothing");
         assert!(built.is_empty(), "replays are not builds");
         replayed.sort_by_key(|(_, was)| was.building_ms);
