@@ -43,7 +43,7 @@ pub(super) async fn context_files_mtimes_are_neither_cache_keys_nor_exported(
         green,
         &format!(
             r#"FROM {IMAGE} AS run-{OURS}
-RUN --mount=from={name},source=/lib.rs,dst=/src/lib.rs \
+RUN --mount=from={name},src=/lib.rs,dst=/src/lib.rs \
   mkdir /o && stat -c %Y /src/lib.rs >/o/seen && cp -p /src/lib.rs /o/lib.rs
 FROM scratch AS out-{OURS}
 COPY --link --from=run-{OURS} /o /

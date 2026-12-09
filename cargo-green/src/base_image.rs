@@ -257,7 +257,7 @@ fn rustup_init(
     let install = format!(
         r#"
 RUN \
-  --mount=from={rustup},source=/rustup-init,dst=/rustup-init \
+  --mount=from={rustup},src=/rustup-init,dst=/rustup-init \
   <<'EOR'
 /rustup-init --verbose -y --no-modify-path --profile minimal --default-toolchain {toolchain} --default-host {host}{args}
 chmod -R a+w $RUSTUP_HOME $CARGO_HOME
@@ -417,18 +417,18 @@ mod duplo {
 SHELL ["/bin/sh", "-eux", "-c"]
 ARG TARGETPLATFORM
 RUN \
-  --mount=from=xx,source=/usr/bin/xx-apk,dst=/usr/bin/xx-apk \
-  --mount=from=xx,source=/usr/bin/xx-apt,dst=/usr/bin/xx-apt-get \
-  --mount=from=xx,source=/usr/bin/xx-cc,dst=/usr/bin/xx-c++ \
-  --mount=from=xx,source=/usr/bin/xx-cargo,dst=/usr/bin/xx-cargo \
-  --mount=from=xx,source=/usr/bin/xx-cc,dst=/usr/bin/xx-cc \
-  --mount=from=xx,source=/usr/bin/xx-cc,dst=/usr/bin/xx-clang \
-  --mount=from=xx,source=/usr/bin/xx-cc,dst=/usr/bin/xx-clang++ \
-  --mount=from=xx,source=/usr/bin/xx-go,dst=/usr/bin/xx-go \
-  --mount=from=xx,source=/usr/bin/xx-info,dst=/usr/bin/xx-info \
-  --mount=from=xx,source=/usr/bin/xx-ld-shas,dst=/usr/bin/xx-ld-shas \
-  --mount=from=xx,source=/usr/bin/xx-verify,dst=/usr/bin/xx-verify \
-  --mount=from=xx,source=/usr/bin/xx-windres,dst=/usr/bin/xx-windres \
+  --mount=from=xx,src=/usr/bin/xx-apk,dst=/usr/bin/xx-apk \
+  --mount=from=xx,src=/usr/bin/xx-apt,dst=/usr/bin/xx-apt-get \
+  --mount=from=xx,src=/usr/bin/xx-cc,dst=/usr/bin/xx-c++ \
+  --mount=from=xx,src=/usr/bin/xx-cargo,dst=/usr/bin/xx-cargo \
+  --mount=from=xx,src=/usr/bin/xx-cc,dst=/usr/bin/xx-cc \
+  --mount=from=xx,src=/usr/bin/xx-cc,dst=/usr/bin/xx-clang \
+  --mount=from=xx,src=/usr/bin/xx-cc,dst=/usr/bin/xx-clang++ \
+  --mount=from=xx,src=/usr/bin/xx-go,dst=/usr/bin/xx-go \
+  --mount=from=xx,src=/usr/bin/xx-info,dst=/usr/bin/xx-info \
+  --mount=from=xx,src=/usr/bin/xx-ld-shas,dst=/usr/bin/xx-ld-shas \
+  --mount=from=xx,src=/usr/bin/xx-verify,dst=/usr/bin/xx-verify \
+  --mount=from=xx,src=/usr/bin/xx-windres,dst=/usr/bin/xx-windres \
   <<'EOR'
 xx-apt-get update && DEBIAN_FRONTEND=noninteractive xx-apt-get satisfy --no-install-recommends -y ca-certificates gcc libc6-dev
 EOR
@@ -439,7 +439,7 @@ ENV       CARGO_HOME=/usr/local/cargo \
                RUSTC=/usr/local/rustup/toolchains/1.94.0-x86_64-unknown-linux-gnu/bin/rustc \
                 PATH=/usr/local/cargo/bin:$PATH
 RUN \
-  --mount=from=rustup-1.94.0-x86_64-unknown-linux-gnu,source=/rustup-init,dst=/rustup-init \
+  --mount=from=rustup-1.94.0-x86_64-unknown-linux-gnu,src=/rustup-init,dst=/rustup-init \
   <<'EOR'
 /rustup-init --verbose -y --no-modify-path --profile minimal --default-toolchain 1.94.0-x86_64-unknown-linux-gnu --default-host x86_64-unknown-linux-gnu
 chmod -R a+w $RUSTUP_HOME $CARGO_HOME
@@ -565,11 +565,11 @@ mod same_ingredients_same_name {
 
     /// The values these assert on change whenever the way bases get named does: be it the hash
     /// function, how `std` feeds it, or the text of every base.
-    #[test_case(&[], None, &[], false => "rust-73ef3471d48c7e96"; "bare")]
-    #[test_case(&["clippy"], None, &[], false => "rust-849a11ee9da5a0dc"; "a component")]
-    #[test_case(&[], Some(ARM), &[], false => "rust-00f7d97b9749c105"; "a target")]
-    #[test_case(&[], None, &["libssl-dev"], false => "rust-9b6a11d01f57bfcd"; "a package")]
-    #[test_case(&[], None, &[], true => "rust-016eca21dc219509"; "bitrepro")]
+    #[test_case(&[], None, &[], false => "rust-7298ec5d11aecc1d"; "bare")]
+    #[test_case(&["clippy"], None, &[], false => "rust-fcc85fb4ca4163f3"; "a component")]
+    #[test_case(&[], Some(ARM), &[], false => "rust-3b018d7bcb5836b1"; "a target")]
+    #[test_case(&[], None, &["libssl-dev"], false => "rust-4a1c75289e6a6d8a"; "a package")]
+    #[test_case(&[], None, &[], true => "rust-6b3b18d0ee24e030"; "bitrepro")]
     fn stage(components: &[&str], target: Option<&str>, apt: &[&str], bitrepro: bool) -> String {
         let owned = |xs: &[&str]| xs.iter().map(ToString::to_string).collect::<Vec<_>>();
         let toolchain = Some(Pinned::parse("1.99.0-x86_64-unknown-linux-gnu").unwrap());

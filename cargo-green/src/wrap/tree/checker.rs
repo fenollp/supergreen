@@ -155,13 +155,13 @@ mod spotting_violations {
     fn in_a_containerfile() {
         let containerfile = "\
 # syntax=docker.io/docker/dockerfile:1
-FROM rust AS rust-73ef3471d48c7e96
-FROM rust-73ef3471d48c7e96 AS dep-n-a-1
+FROM rust AS rust-7298ec5d11aecc1d
+FROM rust-7298ec5d11aecc1d AS dep-n-a-1
 WORKDIR /target/debug/deps
 RUN \\
-  --mount=from=out-2,dst=/target/debug/deps/libb-2.rmeta,source=/deps/libb-2.rmeta \\
-  --mount=from=out-0,dst=/target/debug/deps/libc-0.rmeta,source=/deps/libc-0.rmeta \\
-  --mount=from=out-0,dst=/target/debug/deps/libc-0.rmeta,source=/deps/libc-0.rmeta \\
+  --mount=from=out-2,dst=/target/debug/deps/libb-2.rmeta,src=/deps/libb-2.rmeta \\
+  --mount=from=out-0,dst=/target/debug/deps/libc-0.rmeta,src=/deps/libc-0.rmeta \\
+  --mount=from=out-0,dst=/target/debug/deps/libc-0.rmeta,src=/deps/libc-0.rmeta \\
   <<'EOR'
 export \\
   DEP_X_ROOT=/target/debug/build/x-9/out \\
@@ -170,7 +170,7 @@ export \\
 rustc --extern d'=/target/debug/deps/libd-3.rmeta' -L native'=/target/debug/build/n-4/out' -L native'=/usr/lib' /home/u/a/src/lib.rs \\
   1>../1 2>../2 || echo $? >../_
 EOR
-FROM rust-73ef3471d48c7e96 AS run-z-a-5
+FROM rust-7298ec5d11aecc1d AS run-z-a-5
 RUN \\
   <<'EOR'
 export \\
@@ -178,15 +178,15 @@ export \\
 /target/debug/build/a-6/build-script-build \\
   1>../1 2>../2 || echo $? >../_
 EOR
-FROM rust-73ef3471d48c7e96 AS run-z-a-5
-FROM rust-73ef3471d48c7e96 AS dep-n-b-7
+FROM rust-7298ec5d11aecc1d AS run-z-a-5
+FROM rust-7298ec5d11aecc1d AS dep-n-b-7
 RUN \\
   <<'EOR'
 export \\
   X=it' s \\
   CARGOGREEN=1
 EOR
-FROM rust-73ef3471d48c7e96 AS dep-n-c-8
+FROM rust-7298ec5d11aecc1d AS dep-n-c-8
 RUN \\
   <<'EOR'
 export \\
@@ -195,7 +195,7 @@ EOR
 b' \\
   CARGOGREEN=1
 EOR
-FROM rust-73ef3471d48c7e96 AS dep-n-d-9
+FROM rust-7298ec5d11aecc1d AS dep-n-d-9
 RUN \\
   <<'EOR'
 export \\

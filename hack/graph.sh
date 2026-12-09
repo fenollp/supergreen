@@ -30,8 +30,8 @@ FROM ubuntu AS run
 WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends fonts-dejavu=2.37-8 graphviz=2.42.2-9ubuntu0.1
 RUN \
-  --mount=from=build,source=/app/dockerfilegraph,dst=/bin/dockerfilegraph \
-  --mount=source=$fname,dst=/app/$fname \
+  --mount=from=build,src=/app/dockerfilegraph,dst=/bin/dockerfilegraph \
+  --mount=src=$fname,dst=/app/$fname \
   dockerfilegraph \
     --concentrate \
     --nodesep 0.3 \

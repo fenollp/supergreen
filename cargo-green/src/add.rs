@@ -86,18 +86,18 @@ impl Add {
         let block = format!(
             r#"ARG TARGETPLATFORM
 RUN \
-  --mount=from=xx,source=/usr/bin/xx-apk,dst=/usr/bin/xx-apk \
-  --mount=from=xx,source=/usr/bin/xx-apt,dst=/usr/bin/xx-apt-get \
-  --mount=from=xx,source=/usr/bin/xx-cc,dst=/usr/bin/xx-c++ \
-  --mount=from=xx,source=/usr/bin/xx-cargo,dst=/usr/bin/xx-cargo \
-  --mount=from=xx,source=/usr/bin/xx-cc,dst=/usr/bin/xx-cc \
-  --mount=from=xx,source=/usr/bin/xx-cc,dst=/usr/bin/xx-clang \
-  --mount=from=xx,source=/usr/bin/xx-cc,dst=/usr/bin/xx-clang++ \
-  --mount=from=xx,source=/usr/bin/xx-go,dst=/usr/bin/xx-go \
-  --mount=from=xx,source=/usr/bin/xx-info,dst=/usr/bin/xx-info \
-  --mount=from=xx,source=/usr/bin/xx-ld-shas,dst=/usr/bin/xx-ld-shas \
-  --mount=from=xx,source=/usr/bin/xx-verify,dst=/usr/bin/xx-verify \
-  --mount=from=xx,source=/usr/bin/xx-windres,dst=/usr/bin/xx-windres \
+  --mount=from=xx,src=/usr/bin/xx-apk,dst=/usr/bin/xx-apk \
+  --mount=from=xx,src=/usr/bin/xx-apt,dst=/usr/bin/xx-apt-get \
+  --mount=from=xx,src=/usr/bin/xx-cc,dst=/usr/bin/xx-c++ \
+  --mount=from=xx,src=/usr/bin/xx-cargo,dst=/usr/bin/xx-cargo \
+  --mount=from=xx,src=/usr/bin/xx-cc,dst=/usr/bin/xx-cc \
+  --mount=from=xx,src=/usr/bin/xx-cc,dst=/usr/bin/xx-clang \
+  --mount=from=xx,src=/usr/bin/xx-cc,dst=/usr/bin/xx-clang++ \
+  --mount=from=xx,src=/usr/bin/xx-go,dst=/usr/bin/xx-go \
+  --mount=from=xx,src=/usr/bin/xx-info,dst=/usr/bin/xx-info \
+  --mount=from=xx,src=/usr/bin/xx-ld-shas,dst=/usr/bin/xx-ld-shas \
+  --mount=from=xx,src=/usr/bin/xx-verify,dst=/usr/bin/xx-verify \
+  --mount=from=xx,src=/usr/bin/xx-windres,dst=/usr/bin/xx-windres \
   <<'EOR'
 {install}{timestamp}EOR
 "#,
