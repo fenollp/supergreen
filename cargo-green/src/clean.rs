@@ -340,14 +340,14 @@ mod spring {
         assert_eq!((results, unusable), (1, 0));
 
         for bucket in ["44", "55"] {
-            fs.file(format!("{dir}/{bucket}/out-{bucket}.tar.zst"), "written by something else");
+            fs.file(format!("{dir}/{bucket}/out-{bucket}.tar.zst"), "written by earlier versions");
         }
         let mut cut = good.clone();
         cut.truncate(good.len() / 2);
         fs.file(format!("{dir}/66/out-66.tar.zst"), cut);
         let Checked { results, unusable, why } = check_results(dir.into()).await;
         assert_eq!((results, unusable, why.len()), (4, 3, 2), "{why:?}");
-        assert!(why.values().any(|(count, _)| *count == 2), "{why:?}");
+        assert_eq!(why["Bad head: none"].0, 2);
         Ok(())
     }
 }
