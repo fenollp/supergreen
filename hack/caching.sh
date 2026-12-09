@@ -372,8 +372,8 @@ fi
 
 [[ ${#failed[@]} -eq 0 ]] || exit 1
 
-bitrepro_rows=$(awk '$(NF-5) == 1' <<<"$rows" | grep -c . || true)
-bitrepro_identical=$(awk '$(NF-5) == 1 && $NF == "identical"' <<<"$rows" | grep -c . || true)
+bitrepro_rows=$(awk 'NF > 5 && $(NF-5) == 1' <<<"$rows" | grep -c . || true)
+bitrepro_identical=$(awk 'NF > 5 && $(NF-5) == 1 && $NF == "identical"' <<<"$rows" | grep -c . || true)
 if [[ $bitrepro_rows -gt 0 ]] && [[ $bitrepro_identical -eq $bitrepro_rows ]]; then
 	echo "All identical with bitrepro: BuildKit's build cache is bit-reproducible!"
 	exit 42
