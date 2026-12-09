@@ -45,7 +45,9 @@ pub(crate) async fn wrap_rustc(
         if green.paths.reuse_out(mdid, &st.out_dir).await? {
             return Ok(());
         }
-        return fallback.await;
+        fallback.await?;
+        green.paths.compiled_here(mdid);
+        return Ok(());
     }
 
     do_wrap_rustc(

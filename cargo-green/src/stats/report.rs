@@ -7,29 +7,21 @@ use crate::{PKG, coloring::Paint};
 #[derive(Debug, Default)]
 pub(crate) struct Report {
     /// Crates this run built.
-    built: Vec<BuildStats>,
+    pub(crate) built: Vec<BuildStats>,
     /// Crates this run replayed, with what building them had cost (when that was recorded).
-    replayed: Vec<(ReplayStats, BuildStats)>,
+    pub(crate) replayed: Vec<(ReplayStats, BuildStats)>,
+    /// Crates this run compiled itself, with no runner
+    pub(crate) compiled_here: usize,
     /// Results this run stored in the results cache: new ones
-    stored: usize,
+    pub(crate) stored: usize,
     /// How long the build took, as the one who waited on it saw it.
-    wall_ms: u64,
+    pub(crate) wall_ms: u64,
 }
 
 impl Report {
     #[must_use]
-    pub(crate) const fn new(
-        built: Vec<BuildStats>,
-        replayed: Vec<(ReplayStats, BuildStats)>,
-        stored: usize,
-        wall_ms: u64,
-    ) -> Self {
-        Self { built, replayed, stored, wall_ms }
-    }
-
-    #[must_use]
     pub(crate) fn is_empty(&self) -> bool {
-        self.built.is_empty() && self.replayed.is_empty()
+        self.built.is_empty() && self.replayed.is_empty() && self.compiled_here == 0
     }
 
     /// The report, as printed once the build is over, in the colors of `paint`: two lines.
@@ -43,8 +35,8 @@ impl Report {
         // Cargo's own status style: bold green labels, right-aligned on 12 columns.
         let label = |txt: &str| paint.title.apply_to(format!("{txt:>12}"));
 
-        let (replayed, built) = (self.replayed.len(), self.built.len());
-        let total = replayed + built;
+        let (replayed, built, here) = (self.replayed.len(), self.built.len(), self.compiled_here);
+        let total = replayed + built + here;
         let remotely = self.built.iter().filter(|b| b.remote).count();
 
         let mut counts = vec![];
@@ -57,6 +49,9 @@ impl Report {
         }
         if remotely != 0 {
             counts.push(cyan.apply_to(format!("{remotely} remotely")).to_string());
+        }
+        if here != 0 {
+            counts.push(yellow.apply_to(format!("{here} compiled on the host")).to_string());
         }
         if self.stored != 0 {
             counts.push(green.apply_to(format!("{} new", self.stored)).to_string());
@@ -194,10 +189,30 @@ cargo-green: 2 crates — 2 built, 1 remotely, 2 new
     }
 
     #[test]
+    fn a_build_without_runner_says_what_it_compiled_on_the_host() {
+        let report = Report {
+            replayed: (0..105).map(|_| replayed(3_000)).collect(),
+            compiled_here: 15,
+            wall_ms: 31_000,
+            ..Report::default()
+        };
+
+        assert_data_eq!(
+            report.report(&Paint::plain(80)),
+            str![[r#"
+cargo-green: 120 crates — 105 replayed (87%), 15 compiled on the host
+        time  saved 5m10s (98%) · wall 31.00s · total 4.20s · 300.4MiB read back
+
+"#]]
+        );
+    }
+
+    #[test]
     fn a_mixed_build_tells_shares_not_wall_clock_claims() {
         let report = Report {
             replayed: vec![replayed(6_000)],
             built: vec![built(true, 2_000), built(false, 2_000)],
+            compiled_here: 0,
             stored: 1,
             wall_ms: 1_200,
         };

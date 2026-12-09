@@ -373,16 +373,15 @@ async fn really_actual_main(arg0: String, mut args: env::Args, env: Vars) -> Res
                 let success = cmd.status().await?.success();
                 let wall_ms = stats::ms_since(start);
 
-                let (built, replayed, stored) = match chitchat {
-                    Some(chitchat) => chitchat.shutdown().await,
-                    None => Default::default(),
+                let report = match chitchat {
+                    Some(chitchat) => chitchat.shutdown(wall_ms).await,
+                    None => Report::default(),
                 };
 
                 if green.runner.is_buildkit() {
                     green.warn_if_nearly_full().await;
                 }
 
-                let report = Report::new(built, replayed, stored, wall_ms);
                 if !report.is_empty() {
                     let paint = Paint::for_stderr(green.env.color_stderr_flagged(color));
                     eprint!("{}", report.report(&paint));
