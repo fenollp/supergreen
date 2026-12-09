@@ -1,46 +1,86 @@
 #!/usr/bin/env -S bash -eu
 set -o pipefail
 
+# Usage:        $0           #=> baseline build, then all other parts, concurrently
+# Usage:        $0 <part>..  #=> baseline build, then only these parts
+# Usage: jobs=N $0 ..        #=> at most N parts at once (default: 3. Builds here are disk-bound)
+#
+# Parts: rebuild registry0 registry1 standalone rustc targetdir
+#
+# Each part has a builder, target dir, results dir, install root and log of its own, and compares
+# what it builds to the baseline's (recipe, results and binary): parts never wait on each other.
+# The rustc part's recipe ends up staged as recipes/$install_package.Dockerfile, for CI to diff.
+
 repo_root=$(realpath "$(dirname "$(dirname "$0")")")
 source "$repo_root"/hack/ck.sh
 use_fresh_green_root
 install_green
 
-install_package=buildxargs@1.4.0
-install_root=$(mktemp -d)
+all_parts=(rebuild registry0 registry1 standalone rustc targetdir)
+parts=("$@")
+[[ ${#parts[@]} -ne 0 ]] || parts=("${all_parts[@]}")
+for part in "${parts[@]}"; do
+	[[ " ${all_parts[*]} " = *" $part "* ]] || { echo "Unknown part: $part (parts: ${all_parts[*]})"; exit 1; }
+done
+unset part
 
-export CARGOGREEN_FINAL_PATH=./recipes/$install_package.Dockerfile
+install_package=buildxargs@1.4.0
+recipe=./recipes/$install_package.Dockerfile
+
 export CARGOGREEN_SYNTAX_IMAGE=docker-image://docker.io/docker/dockerfile:1@sha256:2780b5c3bab67f1f76c781860de469442999ed1a0d7992a5efdf2cffc0e3d769
 export CARGOGREEN_BASE_IMAGE=docker-image://docker.io/library/debian:trixie-slim@sha256:cedb1ef40439206b673ee8b33a46a03a0c9fa90bf3732f54704f99cb061d2c5a
-CARGO='cargo +1.85.1'
 export CARGOGREEN_LOG=trace
-export CARGOGREEN_LOG_PATH=/tmp/cargo-green--hack-caching--$install_package.log
-export CARGO_TARGET_DIR=/tmp/cargo-green--hack-caching--target-dir
-XDG_CACHE_HOME=$(mktemp -d) # Where cargo-green keeps results: fresh, and only ours
-export XDG_CACHE_HOME
-results=$XDG_CACHE_HOME/cargo-green/results
-mkdir -p $results $CARGO_TARGET_DIR
-rm -rf $CARGO_TARGET_DIR/* $CARGOGREEN_LOG_PATH* >/dev/null
+CARGO='cargo +1.85.1'
+
+work=/tmp/cargo-green--hack-caching # One dir per part, plus the baseline's
+base=$work/baseline                  # What parts compare to
+rm -rf "$work" >/dev/null
+mkdir -p "$base"
 
 if [[ ! -L /usr/local/cargo ]]; then
 	{ $CARGO green supergreen setup 2>/dev/null || true; } | sudo /bin/sh -xe
 fi
 
-# A builder of our own: this empties its build cache, and reads its data dir
-caching_builder=supergreen-caching
-docker buildx rm --force --builder $caching_builder >/dev/null 2>&1 || true # Left by an interrupted run
-export BUILDX_BUILDER=$caching_builder
-$CARGO green supergreen builder create
-trap 'docker buildx rm --force --builder $caching_builder || true' EXIT
+# Gives the calling (sub)shell a part of its own: dirs, builder (gone on exit) and recipe path
+part_setup() { # <part>
+	local name=$1; shift
+	[[ $# -eq 0 ]]
+	part_dir=$work/$name
+	mkdir -p "$part_dir"/{target,cache,root}
+	export CARGO_TARGET_DIR=$part_dir/target
+	export XDG_CACHE_HOME=$part_dir/cache # Where cargo-green keeps results: fresh, and only ours
+	export CARGOGREEN_LOG_PATH=$part_dir/cargo-green.log
+	export CARGOGREEN_FINAL_PATH=$part_dir/recipe.Dockerfile
+	install_root=$part_dir/root
+	results=$XDG_CACHE_HOME/cargo-green/results
+	mkdir -p "$results"
 
-$CARGO green supergreen env
+	# A builder of our own: this empties its build cache, and reads its data dir
+	export BUILDX_BUILDER=supergreen-caching-$name
+	docker buildx rm --force --builder "$BUILDX_BUILDER" >/dev/null 2>&1 || true # Left by an interrupted run
+	$CARGO green supergreen builder create
+	trap 'docker buildx rm --force --builder $BUILDX_BUILDER || true' EXIT
+}
+
+part_clean() {
+	[[ $# -eq 0 ]]
+	rm -rf "${CARGO_TARGET_DIR:?}"/* "$CARGOGREEN_LOG_PATH" "${results:?}"/* "${install_root:?}"/* >/dev/null
+}
+
+part_install() { # [cargo install args]..
+	$CARGO green install --locked --force "$install_package" --root="$install_root" "$@"
+}
 
 compute_installed_bin_sha256() {
-	sha256sum $install_root/bin/${install_package%@*} | awk '{print $1}'
+	sha256sum "$install_root/bin/${install_package%@*}" | awk '{print $1}'
 }
 
 ensure__rewrite_target_dir__works() {
-	! grep -F "$CARGO_TARGET_DIR" $CARGOGREEN_FINAL_PATH
+	! grep -F "$CARGO_TARGET_DIR" "$CARGOGREEN_FINAL_PATH"
+}
+
+ensure__bin_runs() {
+	"$install_root/bin/${install_package%@*}" --help >/dev/null
 }
 
 compute_results_shas() { # <entries|whole> => per result: each of its entries' header and contents' sha256 | the sha256 of its tarball and of it (compressed)
@@ -63,70 +103,62 @@ compute_results_shas() { # <entries|whole> => per result: each of its entries' h
 		esac
 	done
 }
-ensure__results_same_shas() { # Results hold md.toml, which holds Containerfile parts: one baseline per $CARGOGREEN_EXPERIMENT
-	local baseline=$CARGOGREEN_LOG_PATH.results${CARGOGREEN_EXPERIMENT:+.$CARGOGREEN_EXPERIMENT}
+ensure__results_same_shas() { # [baseline dir] Results hold md.toml, which holds Containerfile parts: one baseline per $CARGOGREEN_EXPERIMENT
+	local baseline=${1:-$base}/results${CARGOGREEN_EXPERIMENT:+.$CARGOGREEN_EXPERIMENT}
 	if [[ ! -f $baseline.whole ]]; then
-		compute_results_shas entries >$baseline.entries
-		compute_results_shas whole >$baseline.whole
+		compute_results_shas entries >"$baseline.entries"
+		compute_results_shas whole >"$baseline.whole"
 		[[ -s $baseline.whole ]] # ensure some results
 	else
 		# Entry by entry first: says what differs
-		diff --width=150 -y <(cat $baseline.entries) <(compute_results_shas entries)
-		diff --width=150 -y <(cat $baseline.whole) <(compute_results_shas whole)
+		diff --width=150 -y "$baseline.entries" <(compute_results_shas entries)
+		diff --width=150 -y "$baseline.whole" <(compute_results_shas whole)
 	fi
 }
 
 registry_blobs() {
 	local dir=$1; shift
 	[[ $# -eq 0 ]]
-	find $dir/docker/registry/v2/blobs/sha256/ -type f | while read -r p; do basename $(dirname $p); done | sort -u
+	find "$dir/docker/registry/v2/blobs/sha256/" -type f | while read -r p; do basename "$(dirname "$p")"; done | sort -u
 }
 
 echo Sortons nos cartes!
 echo
 
 
-#---
+#--- baseline: builds, keeping its recipe, results' shas and binary's sha for the parts to compare to
 
-
-rm -rf $CARGO_TARGET_DIR/* >/dev/null
-rm -rf $CARGOGREEN_LOG_PATH >/dev/null
-rm -rf "$results"/* >/dev/null
-rm -rf $install_root/* >/dev/null
-$CARGO green install --locked                            $install_package --root=$install_root
-git add $CARGOGREEN_FINAL_PATH
-ensure__results_same_shas # => just computes shas
-ensure__rewrite_target_dir__works
-$install_root/bin/${install_package%@*} --help >/dev/null
-install_sha=$(compute_installed_bin_sha256)
-
-grep -A2 '# Pipe this file to:' $CARGOGREEN_FINAL_PATH
+(
+	part_setup baseline
+	part_install
+	ensure__results_same_shas # => just computes shas
+	ensure__rewrite_target_dir__works
+	ensure__bin_runs
+	compute_installed_bin_sha256 >"$base/bin.sha256"
+	cp "$CARGOGREEN_FINAL_PATH" "$base/recipe.Dockerfile"
+	grep -A2 '# Pipe this file to:' "$CARGOGREEN_FINAL_PATH"
+) >"$work/baseline.log" 2>&1 || { tail -n50 "$work/baseline.log"; echo "baseline: FAILED (log: $work/baseline.log)"; exit 1; }
+install_sha=$(cat "$base/bin.sha256")
 echo Builds fine
 echo
 
 
-#---
+#--- rebuild: offline, from nothing again => same results, same recipe, same binary
+
+part_rebuild() {
+	part_setup rebuild
+	part_install --frozen --offline
+	ensure__results_same_shas # rebuild => same shas
+	ensure__rewrite_target_dir__works
+	ensure__bin_runs
+	[[ $install_sha = $(compute_installed_bin_sha256) ]] # rebuild => no change
+	diff -u "$base/recipe.Dockerfile" "$CARGOGREEN_FINAL_PATH"
+	echo Re-builds fine
+}
 
 
-rm -rf $CARGO_TARGET_DIR/* >/dev/null
-rm -rf $CARGOGREEN_LOG_PATH >/dev/null
-rm -rf "$results"/* >/dev/null
-rm -rf $install_root/* >/dev/null
-$CARGO green install --locked --frozen --offline --force $install_package --root=$install_root
-git add $CARGOGREEN_FINAL_PATH
-ensure__results_same_shas # rebuild => same shas
-ensure__rewrite_target_dir__works
-$install_root/bin/${install_package%@*} --help >/dev/null
-[[ $install_sha = $(compute_installed_bin_sha256) ]] # rebuild => no change
+#--- registry0, registry1: BuildKit build cache (exported to registries, and as found in the builder's data dir): is it bit-reproducible?
 
-echo Re-builds fine
-echo
-
-
-#---
-
-
-# BuildKit build cache (exported to registries, and as found in the builder's data dir): is it bit-reproducible?
 # Results (above) are: the tar exporter rewrites timestamps to $SOURCE_DATE_EPOCH.
 # The build cache isn't by default: cache keys are made of contents, not mtimes, so it needn't be.
 # With the bitrepro experiment, our RUNs timestamp what they write. What's left then is BuildKit's:
@@ -154,9 +186,7 @@ registry_layers() { # <registry dir> => digests of the layers its manifests list
 		[[ $(head -c1 "$p") != '{' ]] || jq -r 'select(.schemaVersion == 2) | .layers[]?.digest' "$p"
 	done | sort -u
 }
-reproducible=() # One row per comparison below
-bitrepro_rows=0 bitrepro_identical=0
-warn_unless_same() { # <what> <file> <file>
+warn_unless_same() { # <what> <file> <file> => a row of the summary, into $part_dir/rows
 	local what=$1 a=$2 b=$3; shift 3
 	[[ $# -eq 0 ]]
 	local same differ verdict=differ
@@ -169,11 +199,7 @@ warn_unless_same() { # <what> <file> <file>
 		echo "WARNING: $what (bitrepro=$bitrepro): differ (or are empty)"
 		diff --width=150 -y "$a" "$b" | head -n 20 || true
 	fi
-	if [[ $bitrepro = 1 ]]; then
-		bitrepro_rows=$((bitrepro_rows + 1))
-		[[ $verdict = differ ]] || bitrepro_identical=$((bitrepro_identical + 1))
-	fi
-	reproducible+=("$(printf '%-70s %8s %6s same %6s differ  %s' "$what" "$bitrepro" "$same" "$differ" "$verdict")")
+	printf '%-70s %8s %6s same %6s differ  %s\n' "$what" "$bitrepro" "$same" "$differ" "$verdict" >>"$part_dir/rows"
 }
 builder_snapshots() { # => mtime and sha256 of every file in the builder's snapshots (minus their ids and paths)
 	local data; data=$($CARGO green supergreen sync-data)
@@ -185,104 +211,98 @@ builder_snapshots() { # => mtime and sha256 of every file in the builder's snaps
 build_writing_cache_to() { # <cache image>...
 	local to; to=$(IFS=,; echo "$*")
 	CARGOGREEN_CACHE_TO_IMAGES=$to $CARGO green supergreen builder recreate --clean # Empty build cache, new builder knows these registries
-	rm -rf "${CARGO_TARGET_DIR:?}"/* "$CARGOGREEN_LOG_PATH" "$results"/* "${install_root:?}"/* >/dev/null
+	part_clean
 	# Write only: reading would just copy blobs over
-	CARGOGREEN_CACHE_TO_IMAGES=$to $CARGO green install --locked --frozen --offline --force "$install_package" --root="$install_root"
-	git add "$CARGOGREEN_FINAL_PATH"
-	ensure__results_same_shas # rebuild => same shas
+	CARGOGREEN_CACHE_TO_IMAGES=$to part_install --frozen --offline
+	# With bitrepro, results differ from the baseline's: this part's first build is theirs
+	if [[ $bitrepro = 1 ]]; then ensure__results_same_shas "$part_dir"; else ensure__results_same_shas; fi
 	ensure__rewrite_target_dir__works
-	"$install_root/bin/${install_package%@*}" --help >/dev/null
+	ensure__bin_runs
 	[[ $install_sha = $(compute_installed_bin_sha256) ]] # rebuild => no change
 }
 
-for bitrepro in 0 1; do # Without, then with, the bitrepro experiment
+part_registry() { # <bitrepro: 0|1> Without, or with, the bitrepro experiment
+	bitrepro=$1; shift
+	[[ $# -eq 0 ]]
+	part_setup "registry$bitrepro"
 	if [[ $bitrepro = 1 ]]; then export CARGOGREEN_EXPERIMENT=bitrepro; else unset CARGOGREEN_EXPERIMENT; fi
+	local log=$part_dir/cmp ports=($((12345 + bitrepro)) $((23456 + bitrepro)) $((34567 + bitrepro)))
+	trap 'docker stop --timeout 2 ${ports[*]/#/regis3-} >/dev/null 2>&1 || true; docker buildx rm --force --builder $BUILDX_BUILDER || true' EXIT
 
 	# 1. One build, writing its cache to two registries at once: same blobs?
-	reg1=$(start_registry $((12345 + bitrepro)))
-	reg2=$(start_registry $((23456 + bitrepro)))
-	build_writing_cache_to docker-image://localhost:$((12345 + bitrepro))/ca/ching docker-image://localhost:$((23456 + bitrepro))/ca/ching
-	registry_blobs "$reg1" >$CARGOGREEN_LOG_PATH.$bitrepro.reg1
-	registry_blobs "$reg2" >$CARGOGREEN_LOG_PATH.$bitrepro.reg2
-	warn_unless_same 'one build, written to two registries: blobs' $CARGOGREEN_LOG_PATH.$bitrepro.reg1 $CARGOGREEN_LOG_PATH.$bitrepro.reg2
-	builder_snapshots >$CARGOGREEN_LOG_PATH.$bitrepro.snapshots1
+	local reg1 reg2 reg3
+	reg1=$(start_registry "${ports[0]}")
+	reg2=$(start_registry "${ports[1]}")
+	build_writing_cache_to "docker-image://localhost:${ports[0]}/ca/ching" "docker-image://localhost:${ports[1]}/ca/ching"
+	registry_blobs "$reg1" >"$log.reg1"
+	registry_blobs "$reg2" >"$log.reg2"
+	warn_unless_same 'one build, written to two registries: blobs' "$log.reg1" "$log.reg2"
+	builder_snapshots >"$log.snapshots1"
 
 	# 2. The same build, from an empty build cache again: same blobs?
-	reg3=$(start_registry $((34567 + bitrepro)))
-	build_writing_cache_to docker-image://localhost:$((34567 + bitrepro))/ca/ching
-	registry_blobs "$reg3" >$CARGOGREEN_LOG_PATH.$bitrepro.reg3
-	warn_unless_same 'two builds, from an empty build cache each: blobs' $CARGOGREEN_LOG_PATH.$bitrepro.reg1 $CARGOGREEN_LOG_PATH.$bitrepro.reg3
-	builder_snapshots >$CARGOGREEN_LOG_PATH.$bitrepro.snapshots2
-	warn_unless_same "two builds, from an empty build cache each: builder's snapshots" $CARGOGREEN_LOG_PATH.$bitrepro.snapshots1 $CARGOGREEN_LOG_PATH.$bitrepro.snapshots2
+	reg3=$(start_registry "${ports[2]}")
+	build_writing_cache_to "docker-image://localhost:${ports[2]}/ca/ching"
+	registry_blobs "$reg3" >"$log.reg3"
+	warn_unless_same 'two builds, from an empty build cache each: blobs' "$log.reg1" "$log.reg3"
+	builder_snapshots >"$log.snapshots2"
+	warn_unless_same "two builds, from an empty build cache each: builder's snapshots" "$log.snapshots1" "$log.snapshots2"
 
 	# 3. Of those registries, the layers alone: same ones?
-	for n in 1 2 3; do reg=reg$n; registry_layers "${!reg}" >$CARGOGREEN_LOG_PATH.$bitrepro.layers$n; done
-	warn_unless_same 'one build, written to two registries: layers' $CARGOGREEN_LOG_PATH.$bitrepro.layers1 $CARGOGREEN_LOG_PATH.$bitrepro.layers2
-	warn_unless_same 'two builds, from an empty build cache each: layers' $CARGOGREEN_LOG_PATH.$bitrepro.layers1 $CARGOGREEN_LOG_PATH.$bitrepro.layers3
+	local n reg
+	for n in 1 2 3; do reg=reg$n; registry_layers "${!reg}" >"$log.layers$n"; done
+	warn_unless_same 'one build, written to two registries: layers' "$log.layers1" "$log.layers2"
+	warn_unless_same 'two builds, from an empty build cache each: layers' "$log.layers1" "$log.layers3"
 
-	for port in $((12345 + bitrepro)) $((23456 + bitrepro)) $((34567 + bitrepro)); do docker stop --timeout 2 "regis3-$port" >/dev/null; done
 	rm -rf "$reg1" "$reg2" "$reg3" >/dev/null
-	unset reg1 reg2 reg3 reg n
-done
-unset CARGOGREEN_EXPERIMENT bitrepro
-rm -rf "${CARGO_TARGET_DIR:?}"/* "$CARGOGREEN_LOG_PATH" "$results"/* "${install_root:?}"/* >/dev/null
-
-echo Re-builds fine, writing build cache to registries
-echo
+	echo Re-builds fine, writing build cache to registries
+}
+part_registry0() { part_registry 0; }
+part_registry1() { part_registry 1; }
 
 
-#---
+#--- standalone: the baseline's recipe builds alone, into the same binary
+
+part_standalone() {
+	part_setup standalone
+	local out=$CARGO_TARGET_DIR/release/deps/
+	local invocation
+	invocation=$(grep -vE '^## ' "$base/recipe.Dockerfile" | grep -E '^# ' | tail -n1 | cut -c2- | head -n1 | cut -d'<' -f1 | sed "s%--output=.%-o=$out%")
+	$invocation --call=format=json,check   <"$base/recipe.Dockerfile" | jq 'del(.sources[0])'
+	$invocation --call=format=json,outline <"$base/recipe.Dockerfile" | jq 'del(.sources[0])'
+	$invocation --call=format=json,targets <"$base/recipe.Dockerfile" | jq 'del(.sources[0])'
+	$invocation                            <"$base/recipe.Dockerfile"
+	"$out/${install_package%@*}" --help >/dev/null
+	[[ $install_sha = $(sha256sum "$out/${install_package%@*}" | awk '{print $1}') ]] # rebuild => no change
+	echo Builds fine and in a standalone way
+}
 
 
-invocation=$(grep -vE '^## ' $CARGOGREEN_FINAL_PATH | grep -E '^# ' | tail -n1 | cut -c2- | head -n1 | cut -d'<' -f1 | sed "s%--output=.%-o=$CARGO_TARGET_DIR/release/deps/%")
-$invocation --call=format=json,check   <$CARGOGREEN_FINAL_PATH | jq 'del(.sources[0])'
-$invocation --call=format=json,outline <$CARGOGREEN_FINAL_PATH | jq 'del(.sources[0])'
-$invocation --call=format=json,targets <$CARGOGREEN_FINAL_PATH | jq 'del(.sources[0])'
-$invocation                            <$CARGOGREEN_FINAL_PATH
-$CARGO_TARGET_DIR/release/deps/${install_package%@*} --help >/dev/null
-[[ $install_sha = $(sha256sum $CARGO_TARGET_DIR/release/deps/${install_package%@*} | awk '{print $1}') ]] # rebuild => no change
+#--- rustc: another rustc => another base image (at least), other results and another binary
 
-echo Builds fine and in a standalone way
-echo
-
-
-#---
-
-
-CARGO='cargo +1.85.0'
-
-rm -rf $CARGO_TARGET_DIR/* >/dev/null
-rm -rf $CARGOGREEN_LOG_PATH >/dev/null
-rm -rf "$results"/* >/dev/null
-rm -rf $install_root/* >/dev/null
-$CARGO green install --locked --frozen --offline --force $install_package --root=$install_root
-git --no-pager diff -- $CARGOGREEN_FINAL_PATH
-echo 'Change rustc => changes base image (at least)'
-cat <<EOF | diff -u - <(git --no-pager diff -- $CARGOGREEN_FINAL_PATH | head -n12 | tail -n+9)
+part_rustc() {
+	CARGO='cargo +1.85.0'
+	part_setup rustc
+	part_install --frozen --offline
+	diff -u "$base/recipe.Dockerfile" "$CARGOGREEN_FINAL_PATH" || true
+	echo 'Change rustc => changes base image (at least)'
+	cat <<'EOF' | diff -u - <(diff -u "$base/recipe.Dockerfile" "$CARGOGREEN_FINAL_PATH" | head -n10 | tail -n+7)
 -FROM scratch AS rustup-1.85.1-x86_64-unknown-linux-gnu
 +FROM scratch AS rustup-1.85.0-x86_64-unknown-linux-gnu
- ADD --chmod=u+x --checksum=sha256:4acc9acc76d5079515b46346a485974457b5a79893cfb01112423c89aeb5aa10 \\
+ ADD --chmod=u+x --checksum=sha256:4acc9acc76d5079515b46346a485974457b5a79893cfb01112423c89aeb5aa10 \
    https://static.rust-lang.org/rustup/archive/1.29.0/x86_64-unknown-linux-gnu/rustup-init /rustup-init
 EOF
-git add $CARGOGREEN_FINAL_PATH
-echo 'Change rustc => changes shas' && ! ensure__results_same_shas
-rm -f $CARGOGREEN_LOG_PATH.results.entries $CARGOGREEN_LOG_PATH.results.whole >/dev/null
-ensure__results_same_shas # (here, we just re-compute shas)
-ensure__rewrite_target_dir__works
-$install_root/bin/${install_package%@*} --help >/dev/null
-echo 'Change rustc => change final bin' && [[ $install_sha != $(compute_installed_bin_sha256) ]]
-install_sha=$(compute_installed_bin_sha256)
+	echo 'Change rustc => changes shas'
+	if ensure__results_same_shas >/dev/null; then echo 'Same shas with another rustc!'; exit 1; fi # `! cmd` never trips set -e
+	ensure__results_same_shas "$part_dir" # (here, we just compute shas)
+	ensure__rewrite_target_dir__works
+	ensure__bin_runs
+	echo 'Change rustc => change final bin' && [[ $install_sha != $(compute_installed_bin_sha256) ]]
 
-# https://github.com/rust-lang/cargo/issues/10367#issuecomment-1053678306
-# > This is currently intentional behavior. There are situations where RUSTC changes, but we don't want that to trigger a full recompile. If one rustc emits the same version output as another, then cargo assumes they essentially behave the same, even if they are from different paths. I'm not sure this is something that can be changed without causing unwanted recompiles in some situations.
-#=> no changes to final path (except for that base image)
-
-echo Changing rustc may change crates metadata
-echo
-
-
-#---
-
+	# https://github.com/rust-lang/cargo/issues/10367#issuecomment-1053678306
+	# > This is currently intentional behavior. There are situations where RUSTC changes, but we don't want that to trigger a full recompile. If one rustc emits the same version output as another, then cargo assumes they essentially behave the same, even if they are from different paths. I'm not sure this is something that can be changed without causing unwanted recompiles in some situations.
+	#=> no changes to final path (except for that base image)
+	echo Changing rustc may change crates metadata
+}
 
 # Adding -vv => s/'--cap-lints' 'allow'/'--cap-lints' 'warn'/g
 # TODO: cargo -vv test != cargo test: => the rustc flags will change => Dockerfile needs new cache key
@@ -293,48 +313,67 @@ echo
 # Adding +nightly => changes '-C' 'metadata=' and '-C' 'extra-filename='
 # Changing CARGOGREEN_LOG_LEVEL shouldn't evict cache
 
-# rm -rf $CARGO_TARGET_DIR/* >/dev/null
-# rm -rf $CARGOGREEN_LOG_PATH >/dev/null
-# rm -rf $install_root/* >/dev/null
-# $CARGO green +nightly install --locked --frozen --offline --force $install_package --root=$install_root
-# git --no-pager diff --color-words=. --exit-code -- $CARGOGREEN_FINAL_PATH
+
+#--- targetdir: every part builds in a target dir of its own, but this one checks it changes nothing else
+
+part_targetdir() {
+	part_setup targetdir
+	part_install --frozen --offline
+	echo 'Change CARGO_TARGET_DIR => no diff!'
+	diff -u "$base/recipe.Dockerfile" "$CARGOGREEN_FINAL_PATH"
+	ensure__results_same_shas # change targetdir => same results
+	ensure__rewrite_target_dir__works
+	ensure__bin_runs
+	[[ $install_sha = $(compute_installed_bin_sha256) ]] # change targetdir => no binary changes
+	echo Changing CARGO_TARGET_DIR only changes runner call!
+}
 
 
-#---
+#--- run the parts: concurrently, each logging into $work/<part>.log
 
-
-old_target_dir=$CARGO_TARGET_DIR
-rm -rf $old_target_dir/* >/dev/null
-export CARGO_TARGET_DIR=/tmp/cargo-green--hack-caching
-mkdir -p $CARGO_TARGET_DIR
-
-rm -rf $CARGO_TARGET_DIR/* >/dev/null
-rm -rf $CARGOGREEN_LOG_PATH >/dev/null
-rm -rf "$results"/* >/dev/null
-rm -rf $install_root/* >/dev/null
-$CARGO green install --locked --frozen --offline --force $install_package --root=$install_root
-git --no-pager diff -- $CARGOGREEN_FINAL_PATH
-echo 'Change CARGO_TARGET_DIR => no diff!'
-cat <<'EOF' | diff -u - <(git --no-pager diff -- $CARGOGREEN_FINAL_PATH | tail -n+7)
-EOF
-unset old_target_dir
-ensure__results_same_shas # change targetdir => same results
-ensure__rewrite_target_dir__works
-$install_root/bin/${install_package%@*} --help >/dev/null
-[[ $install_sha = $(compute_installed_bin_sha256) ]] # change targetdir => no binary changes
-git --no-pager diff -- $CARGOGREEN_FINAL_PATH
-git add $CARGOGREEN_FINAL_PATH
-
-echo Changing CARGO_TARGET_DIR only changes runner call!
+max_jobs=${jobs:-3}
+declare -A running=() # pid => part
+failed=()
+reap() { # Waits for one part to end
+	local pid
+	if wait -n -p pid "${!running[@]}"; then
+		echo "${running[$pid]}: ok"
+	else
+		echo "${running[$pid]}: FAILED (log: $work/${running[$pid]}.log)"
+		failed+=("${running[$pid]}")
+	fi
+	unset "running[$pid]"
+}
+for part in "${parts[@]}"; do
+	while [[ ${#running[@]} -ge $max_jobs ]]; do reap; done
+	( "part_$part" ) >"$work/$part.log" 2>&1 &
+	running[$!]=$part
+	echo "$part: started"
+done
+while [[ ${#running[@]} -ne 0 ]]; do reap; done
 echo
 
+for part in "${failed[@]}"; do
+	echo "=== $part (log: $work/$part.log)"
+	tail -n50 "$work/$part.log"
+done
 
-#---
+if [[ -f $work/rustc/recipe.Dockerfile ]]; then
+	cp "$work/rustc/recipe.Dockerfile" "$recipe"
+	git add "$recipe"
+fi
 
+rows=$(cat "$work"/registry*/rows 2>/dev/null || true)
+if [[ -n "$rows" ]]; then
+	echo "BuildKit build cache bit-reproducibility:"
+	printf '  %-70s %8s\n' 'comparison' 'bitrepro'
+	sed 's/^/  /' <<<"$rows"
+fi
 
-echo "BuildKit build cache bit-reproducibility:"
-printf '  %-70s %8s\n' 'comparison' 'bitrepro'
-printf '  %s\n' "${reproducible[@]}"
+[[ ${#failed[@]} -eq 0 ]] || exit 1
+
+bitrepro_rows=$(awk '$(NF-5) == 1' <<<"$rows" | grep -c . || true)
+bitrepro_identical=$(awk '$(NF-5) == 1 && $NF == "identical"' <<<"$rows" | grep -c . || true)
 if [[ $bitrepro_rows -gt 0 ]] && [[ $bitrepro_identical -eq $bitrepro_rows ]]; then
 	echo "All identical with bitrepro: BuildKit's build cache is bit-reproducible!"
 	exit 42

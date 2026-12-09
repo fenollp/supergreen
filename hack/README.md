@@ -66,6 +66,7 @@ The generates `./recipes` can all be built using e.g.:
 
 ### `./hack/caching.sh`
 Verifies properties about caching crates & granularity.
+A baseline build first, then the other parts concurrently (each with a builder of its own): `./hack/caching.sh rustc targetdir` runs only these, `jobs=N` caps how many at once.
 > docker buildx prune --all --force
 
 ### `./hack/hit.sh`
