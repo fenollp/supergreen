@@ -171,6 +171,16 @@ declare -a nvs oks nvs_args toolchain
 
 ((i+=1)); nvs[i]=crosvm@main;                  oks[i]=ok; nvs_args[i]='--git https://github.com/google/crosvm.git --rev=fd7b51fb924df7968e834051382076746cc5e03b crosvm' # Pinned 2026/12/03
 
+((i+=1)); nvs[i]=rqbit@9.1.0;                  oks[i]=Ok; nvs_args[i]=''
+# Takes 76min: too slow for CI (emulator_8086 below tests the same)
+# librqbit's build script runs `npm install && npm run build` for its `webui` feature, writing webui/node_modules then webui/dist into its sources,
+# that its lib then include_str!s: sources must be writable and what the build script writes there must reach rustc
+# (CARGOGREEN_DEPS_NETWORK=librqbit and npm get it this far; without the written sources reaching rustc:)
+#   error: couldn't read `/usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/librqbit-9.1.0/src/http_api/../../webui/dist/index.html`: No such file or directory (os error 2)
+#     --> /usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/librqbit-9.1.0/src/http_api/webui.rs:10:21
+
+((i+=1)); nvs[i]=emulator_8086@master;         oks[i]=ok; nvs_args[i]='--git https://github.com/YJDoc2/8086-Emulator.git --rev=dc9f831f400cad396f02c750d2b59dc8e8caebc8 emulator_8086' # Pinned 2026/12/10
+
 # Cross compilation
  ((i+=1)); nvs[i]=marauder@master;             oks[i]=ok; nvs_args[i]='--git https://github.com/fenollp/reMarkable-tools.git --bin=whiteboard --tag=v0.6.0 --target=armv7-unknown-linux-musleabihf' # Pinned on 2026/07/09
 #((i+=1)); nvs[i]=marauder@master;             oks[i]=ok; nvs_args[i]='--git https://github.com/fenollp/reMarkable-tools.git --bin=whiteboard --rev=49f037f --target=armv7-unknown-linux-musleabihf' # Pinned on 2026/07/09 Uses buildscriptsources
@@ -230,6 +240,7 @@ bin_envs() {
     crater@*) envvars+=(CARGOGREEN_ADD_APT='build-essential,ca-certificates,cmake,curl,git,libsqlite3-dev,libssh2-1-dev,libssl-dev,pkg-config,zlib1g-dev') ;; # From https://github.com/rust-lang/crater/blob/102a0c7b0e4298e7f21c8e177120b6e143409d63/Dockerfile#L11-L18
     crosvm@*) envvars+=(CARGOGREEN_ADD_APT='clang,g++,gcc,libcap-dev,libclang-dev,libdbus-1-dev,libdrm-dev,libepoxy-dev,libglib2.0-dev,libslirp-dev,libssl-dev,libva-dev,libwayland-dev,libxext-dev,make,meson,nasm,ninja-build,pkg-config,protobuf-compiler,python3,wayland-protocols') ;; # From https://github.com/google/crosvm/blob/fd7b51fb924df7968e834051382076746cc5e03b/tools/deps/install-x86_64-debs
     diesel_cli@*) envvars+=(CARGOGREEN_ADD_APT='libpq-dev') ;;
+    emulator_8086@*) envvars+=(CARGOGREEN_DEPS_WRITABLE_SOURCES='emulator_8086') ;; # Its build.rs has lalrpop write its parsers next to their grammars, in its sources
     marauder@*) envvars+=(CARGO_TARGET_ARMV7_UNKNOWN_LINUX_MUSLEABIHF_LINKER='arm-linux-gnueabihf-gcc'); envvars+=(CARGOGREEN_ADD_APT='gcc-arm-linux-gnueabihf,libc6-dev-armhf-cross,protobuf-compiler(>=3.6)') ;; # ; envvars+=(CARGOGREEN_EXPERIMENT='buildscriptsources') ;;
     miri@*) envvars+=(CARGOGREEN_COMPONENTS='llvm-tools-preview,rust-src,rustc-dev'); envvars+=(CARGOGREEN_ADD_APT='build-essential') ;;
     mussh@*) envvars+=(CARGOGREEN_ADD_APT='libsqlite3-dev,libssl-dev(=3.5.10-1~deb13u1),pkg-config,zlib1g-dev') ;;
@@ -238,6 +249,7 @@ bin_envs() {
     privaxy@*) envvars+=(CARGOGREEN_ADD_APT='build-essential,libayatana-appindicator3-dev,libgtk-3-dev,librsvg2-dev,libsoup2.4-dev,libssl-dev=3.5.5-1~deb13u2,pkg-config') ;;
     pyrefly@*) envvars+=(CARGOGREEN_ADD_APT='make') ;;
     rapidraw@*) envvars+=(CARGOGREEN_ADD_APT='g++,libgtk-3-dev,libjavascriptcoregtk-4.1-dev,libsoup-3.0-dev,libssl-dev=3.5.5-1~deb13u2,libwebkit2gtk-4.1-dev') ;;
+    rqbit@*) envvars+=(CARGOGREEN_ADD_APT='libssl-dev,npm,pkg-config'); envvars+=(CARGOGREEN_DEPS_NETWORK='librqbit'); envvars+=(CARGOGREEN_DEPS_WRITABLE_SOURCES='librqbit') ;; # Its build.rs runs `npm install` then `npm run build` in its sources, for the webui feature
     rublk@*) envvars+=(CARGOGREEN_ADD_APT='libclang-dev') ;;
     sccache@*) envvars+=(CARGOGREEN_ADD_APT='libssl-dev(>=3.5),pkg-config,zlib1g-dev') ;;
     torrust-index@*) envvars+=(CARGOGREEN_ADD_APT='libssl-dev(>=3.5),pkg-config,zlib1g-dev') ;;
