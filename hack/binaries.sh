@@ -223,8 +223,11 @@ declare -a nvs oks nvs_args toolchain
 ((i+=1)); nvs[i]=wezterm@main;                 oks[i]=ok; nvs_args[i]='--git https://github.com/wezterm/wezterm.git --rev=a8bf87e5bcb1135161cb7a86d4e1451ce5c61f38 wezterm' # Pinned 2026/12/04
 ((i+=1)); nvs[i]=nydus@master;                 oks[i]=ok; nvs_args[i]='--git https://github.com/dragonflyoss/nydus.git --rev=6f990faa110ad37d829d4305bd6ee7b27bd6f7ff -F cli nydus' # Pinned 2026/12/04. Its only binary requires its cli feature
 ((i+=1)); nvs[i]=symphonia-play@master;        oks[i]=ok; nvs_args[i]='--git https://github.com/pdeljanov/Symphonia.git --rev=512451e5b6bd9ed3d558b2876bd18106c5e48ac8 symphonia-play' # Pinned 2026/12/01
+((i+=1)); nvs[i]=charon@main;                  oks[i]=ok; nvs_args[i]='--git https://github.com/AeneasVerif/charon.git --rev=ee838658f900745d4534d29b11ebe0f6017810d8 charon'; toolchain[i]='nightly-2026-06-01' # Pinned 2026/12/10: its last commit on that nightly
 
 # From TODO.md too: these fail, each with why then what (2026/12/09)
+((i+=1)); nvs[i]=cargo-bpf@2.3.0;              oks[i]=ko; nvs_args[i]='--no-default-features -F command-line,llvm13' # Its default llvm12 feature refuses Rust >= 1.56
+# Builds on Debian 12 (bindgen 0.59 needs libclang < 16, llvm-sys 130 needs LLVM >= 13): kept for when cargo-green overrides and resolves base images again
 ((i+=1)); nvs[i]=songrec@0.8.4;                oks[i]=ko; nvs_args[i]='--no-default-features -F gui,ffmpeg,pulse,mpris'
 # Its build script writes assets/tray_icon.raw into its sources, which cargo-green mounts read-only (as for rapidraw)
 # (a Debian forky base for libadwaita >= 1.8, plus rustfmt for its `cargo fmt`, get it this far)
@@ -242,16 +245,6 @@ declare -a nvs oks nvs_args toolchain
 # (also, cargo then did not know `name@version`: as `--version=3.4.0 voila`)
 #   failed to parse manifest at `…/unicode-segmentation-1.14.0/Cargo.toml`
 #   `resolver` setting `3` is not valid, valid options are "1" or "2"
-((i+=1)); nvs[i]=rqbit@9.1.0;                  oks[i]=ko; nvs_args[i]=''
-# librqbit's build script runs `npm install` for its `webui` feature, writing node_modules into its sources: cargo-green mounts them read-only (as for rapidraw)
-# (CARGOGREEN_DEPS_NETWORK=librqbit and npm get it this far)
-#   thread 'main' (9) panicked at librqbit-9.1.0/build.rs:52:37:
-#   called `Result::unwrap()` on an `Err` value: "npm install" failed
-#   npm ERR! enoent ENOENT: no such file or directory, mkdir '/usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/librqbit-9.1.0/webui/node_modules'
-((i+=1)); nvs[i]=cargo-bpf@2.3.0;              oks[i]=ko; nvs_args[i]=''
-# bpf-sys' build script uses bindgen 0.59, which breaks with libclang >= 16: Debian 13 has 17 and up. `cargo install` fails the same
-#   thread 'main' (7) panicked at proc-macro2-1.0.36/src/fallback.rs:708:9:
-#   "__kernel_sockaddr_storage_union_(anonymous_at_/usr/include/linux/socket_h_17_2)" is not a valid Ident
 ((i+=1)); nvs[i]=canister@0.1.0;               oks[i]=ko; nvs_args[i]=''
 # Its .crate ships no Cargo.lock and all zeroize 0.4 versions were yanked: `cargo install` fails the same
 #   error: failed to compile `canister v0.1.0`
@@ -281,10 +274,6 @@ declare -a nvs oks nvs_args toolchain
 #   = note: rust-lld: error: undefined symbol: CFStringGetCStringPtr
 #           rust-lld: error: undefined symbol: CFRelease
 #           rust-lld: error: undefined symbol: CFGetTypeID
-((i+=1)); nvs[i]=charon@main;                  oks[i]=ko; nvs_args[i]='--git https://github.com/AeneasVerif/charon.git --rev=f004304265485e8951955a6cac2c30eac185ce17 charon'; toolchain[i]='nightly-2026-11-25' # Pinned 2026/12/04
-# BUG: that nightly's cargo lays out build dirs anew (build/<pkg>/<hash>/out), which cargo-green does not know
-#   error: BUG: --out-dir path should match /deps$|.+/build/.+: (".../release/build/proc-macro2/d0f6c92c296fd8e4/out", None)
-#   error: could not compile `proc-macro2` (build script)
 ((i+=1)); nvs[i]=solidcraft@main;              oks[i]=ko; nvs_args[i]='--git https://github.com/tangency-labs/solidcraft.git --tag=v0.54.1 solidcraft'; toolchain[i]='1.99.1' # Pinned 2026/12/04
 # Its bin's Containerfile is too big for BuildKit (moby/buildkit#6097): 937 of 938 crates build
 #   E solidcraft 0.54.1 c6ddd4cc153e9bb0
@@ -354,14 +343,14 @@ bin_envs() {
     awer@*) envvars+=(CARGOGREEN_ADD_APT='libsdl2-dev,pkg-config') ;;
     bottom@*) envvars+=(CARGOGREEN_SET_ENVS='GITHUB_SHA'); envvars+=(GITHUB_SHA=) ;; # "Dirty bottom v0.11.4: the environment variable GITHUB_SHA changed"
     cargo-authors@*) envvars+=(CARGOGREEN_ADD_APT='libcurl4-openssl-dev,libssl-dev(=3.5.10-1~deb13u1),pkg-config') ;;
-    cargo-bpf@*) envvars+=(CARGOGREEN_ADD_APT='libclang-dev,libelf-dev,make,pkg-config,zlib1g-dev') ;;
+    cargo-bpf@*) envvars+=(CARGOGREEN_ADD_APT='libclang-dev,libelf-dev,libpolly-14-dev,llvm-dev,make,pkg-config,zlib1g-dev'); envvars+=(CARGOGREEN_BASE_IMAGE='docker-image://docker.io/library/debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e') ;; # Debian 12: bindgen 0.59 needs libclang < 16, llvm-sys 130 needs LLVM >= 13
     cargo-c@*) envvars+=(CARGOGREEN_ADD_APT='libcurl4-openssl-dev,libssl-dev(=3.5.10-1~deb13u1),pkg-config') ;;
     cargo-llvm-cov@*) envvars+=(CARGOGREEN_COMPONENTS='llvm-tools-preview') ;;
     cargo-maelstrom@*) envvars+=(CARGOGREEN_ADD_APT='libssl-dev,pkg-config'); envvars+=(CARGOGREEN_EXPERIMENT='buildscriptsources,finalpathnonprimary') ;; # Debian's protoc (3.21) is older than the 24 its build script wants: it runs protoc-bin-vendored's
     cargo-udeps@*) envvars+=(CARGOGREEN_ADD_APT='libcurl4-openssl-dev,libssl-dev(>=3.5),pkg-config,zlib1g-dev') ;;
     coccinelleforrust@*) envvars+=(CARGOGREEN_ADD_APT='python3-dev') ;;
     cargo@*) envvars+=(CARGOGREEN_ADD_APT='libssl-dev,pkg-config') ;;
-    charon@*) envvars+=(CARGOGREEN_COMPONENTS='llvm-tools-preview,rust-src,rustc-dev') ;; # From its rust-toolchain
+    charon@*) envvars+=(CARGOGREEN_COMPONENTS='llvm-tools,rust-src,rustc-dev') ;; # From its rust-toolchain
     crabz@*) envvars+=(CARGOGREEN_ADD_APT='cmake,make') ;;
     crater@*) envvars+=(CARGOGREEN_ADD_APT='build-essential,ca-certificates,cmake,curl,git,libsqlite3-dev,libssh2-1-dev,libssl-dev,pkg-config,zlib1g-dev') ;; # From https://github.com/rust-lang/crater/blob/102a0c7b0e4298e7f21c8e177120b6e143409d63/Dockerfile#L11-L18
     crosvm@*) envvars+=(CARGOGREEN_ADD_APT='clang,g++,gcc,libcap-dev,libclang-dev,libdbus-1-dev,libdrm-dev,libepoxy-dev,libglib2.0-dev,libslirp-dev,libssl-dev,libva-dev,libwayland-dev,libxext-dev,make,meson,nasm,ninja-build,pkg-config,protobuf-compiler,python3,wayland-protocols') ;; # From https://github.com/google/crosvm/blob/fd7b51fb924df7968e834051382076746cc5e03b/tools/deps/install-x86_64-debs
