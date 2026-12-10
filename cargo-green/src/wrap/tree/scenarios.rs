@@ -169,6 +169,50 @@ NUM_TRAITS_PROBED = "1"
 
 /// The crate gets its build script's `$OUT_DIR` mounted and its `rustc-env`s set.
 #[test]
+fn a_crate_writing_into_its_sources() {
+    let mut t = Tree::new();
+    t.deps.set_writable_sources("num-traits", "$VAR").unwrap();
+    t.autocfg();
+    t.num_traits_buildrs();
+    let run = t.num_traits_run(&["out/probe.rs"]);
+    // Its sources get copied in, for what it writes there to stay in that stage
+    assert_snapshots_eq!(
+        brief(stage(&run, "run-z-num-traits")),
+        snapbox::str![[r#"
+FROM rust-7298ec5d11aecc1d AS run-z-num-traits-0.2.14-3333333333333333
+WORKDIR /target/debug/build/num-traits-3333333333333333/out
+WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/num-traits-0.2.14
+COPY --link --from=cratesio-num-traits-0.2.14 /num-traits-0.2.14 $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/num-traits-0.2.14
+RUN --network=none \
+  --mount=from=out-2222222222222222,src=/num-traits-2222222222222222/_build_script_build-2222222222222222,dst=/target/debug/build/num-traits-2222222222222222/build-script-build \
+  <<'EOR'
+export \
+  CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/num-traits-0.2.14 \
+  CARGO_PKG_NAME=num-traits \
+  CARGO_PKG_VERSION=0.2.14 \
+  NUM_JOBS=1 \
+  OUT_DIR=/target/debug/build/num-traits-3333333333333333/out \
+  TARGET=x86_64-unknown-linux-gnu \
+  CARGOGREEN=1
+/target/debug/build/num-traits-2222222222222222/build-script-build \
+  …
+EOR
+
+"#]]
+    );
+    let num_traits = t.num_traits();
+    // Then the crate gets compiled with these
+    assert_snapshots_eq!(
+        mounts(&num_traits, "dep-n-num-traits"),
+        snapbox::str![[r#"
+  --mount=from=run-z-num-traits-0.2.14-3333333333333333,src=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/num-traits-0.2.14,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/num-traits-0.2.14,rw
+  --mount=from=out-3333333333333333,src=/out,dst=/target/debug/build/num-traits-3333333333333333/out
+
+"#]]
+    );
+}
+
+#[test]
 fn a_crate_compiled_with_its_out_dir() {
     let t = Tree::new();
     t.autocfg();

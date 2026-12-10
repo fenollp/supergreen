@@ -313,6 +313,12 @@ impl Md {
         })
     }
 
+    /// The stage of this build script run, where it may have written into its own sources
+    #[must_use]
+    pub(crate) fn run_stage(&self) -> Option<&Stage> {
+        self.stages.iter().map(NamedStage::name).find(|name| name.starts_with("run-"))
+    }
+
     #[must_use]
     pub(crate) fn code_stage(&self) -> Option<&NamedStage> {
         self.stages.iter().find(|ns| {

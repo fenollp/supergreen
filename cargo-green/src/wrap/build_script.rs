@@ -185,16 +185,27 @@ async fn do_exec(
     };
 
     let exe = green.paths.rewrite_target_dir(&exe);
+    let code_stage_name = code_stage.name().to_string();
+    let rw = green.sources_mount_flag(pkg_name);
+    if !rw.is_empty() {
+        // Copied in, not mounted: what the build script writes there stays in this stage,
+        // for compiling the crate to mount (see `Md::run_stage`)
+        for (src, dst, _) in code_stage.mounts() {
+            let src = src.unwrap_or_else(|| "/".into());
+            let dst = green.paths.rewrite(&dst);
+            run_block.push_str(&format!("COPY --link --from={code_stage_name} {src} {dst}\n"));
+        }
+    }
     run_block.push_str(&format!("RUN{} \\\n", green.run_network_flag(pkg_name)));
     run_block.push_str(&format!(
         "  --mount=from={previous_out_stage},src={previous_out_dst},dst={exe} \\\n"
     ));
-    let code_stage_name = code_stage.name().to_string();
     let mut mounted: HashSet<_> = [code_stage_name.clone()].into();
     let mut dsts = HashSet::new();
-    let rw = green.sources_mount_flag(pkg_name);
     for (src, dst, swappity) in code_stage.mounts() {
-        run_block.push_str(&mount_flag(&code_stage_name, src, &dst, swappity, rw));
+        if rw.is_empty() {
+            run_block.push_str(&mount_flag(&code_stage_name, src, &dst, swappity, rw));
+        }
         dsts.insert(dst);
     }
 
@@ -455,11 +466,12 @@ mod a_build_script_run {
         let srcs = |mounts: String| -> Vec<String> {
             mounts.lines().filter(|l| l.contains("=cratesio-")).map(ToOwned::to_owned).collect()
         };
-        for mounts in [mounts(&buildrs, "dep-x-x-"), mounts(&run, "run-z-x-")] {
-            let srcs = srcs(mounts);
-            assert_eq!(srcs.len(), 1, "{srcs:?}");
-            assert!(srcs[0].contains("=cratesio-x-1.0.0,") && srcs[0].ends_with(",rw"), "{srcs:?}");
-        }
+        let compiling = srcs(mounts(&buildrs, "dep-x-x-"));
+        assert_eq!(compiling.len(), 1, "{compiling:?}");
+        assert!(compiling[0].contains("=cratesio-x-1.0.0,"), "{compiling:?}");
+        assert!(compiling[0].ends_with(",rw"), "{compiling:?}");
+        // Its run copies them in instead: see `scenarios::a_crate_writing_into_its_sources`
+        assert_eq!(srcs(mounts(&run, "run-z-x-")), Vec::<String>::new());
     }
 
     #[test]

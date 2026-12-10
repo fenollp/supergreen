@@ -10,7 +10,7 @@ use crate::{
     dirs::locate_path,
     green::Green,
     incremental::Incremental,
-    md::{BuildContext, Md, NamedMount},
+    md::{BuildContext, Md, MdId, NamedMount},
     relative,
     rustc_arguments::{Arg, RustcArgs, as_rustc},
     stage::{AsStage, Stage},
@@ -117,15 +117,6 @@ async fn do_wrap_rustc(
         bail!("BUG: unhandled input {input:?} ({pkg_manifest_dir})")
     };
     md.push_stage(&code_stage);
-    rustc_block.push_str(&format!("RUN{} \\\n", green.run_network_flag(pkg_name)));
-    let rw = green.sources_mount_flag(pkg_name);
-    for (src, dst, swappity) in code_stage.mounts() {
-        let name = code_stage.name();
-        let dst = green.paths.rewrite(&dst);
-        let src = src.as_deref().map(|src| format!(",src={src}")).unwrap_or_default();
-        let mount = if swappity { format!(",dst={dst}{src}") } else { format!("{src},dst={dst}") };
-        rustc_block.push_str(&format!("  --mount=from={name}{mount}{rw} \\\n"));
-    }
 
     if let Some((name, uri)) = code_stage.context() {
         info!("loading {name:?}: {uri}");
@@ -133,11 +124,30 @@ async fn do_wrap_rustc(
         info!("loading 1 build context");
     }
 
+    let mut mds_cache = green.paths.new_mds_cache(&target_path);
     let mds = md.assemble_build_dependencies(
-        &mut green.paths.new_mds_cache(&target_path),
+        &mut mds_cache,
         externs,
         green.out_dir().map(|p| green.paths.rewrite_target_dir(p)).as_deref(),
     )?;
+
+    rustc_block.push_str(&format!("RUN{} \\\n", green.run_network_flag(pkg_name)));
+    let rw = green.sources_mount_flag(pkg_name);
+    // Sources its build script may have written into, kept in the stage that ran it
+    let written = match green.out_dir().and_then(MdId::from_out_dir_var) {
+        Some(run) if !rw.is_empty() => mds_cache.load(run)?.run_stage().cloned(),
+        _ => None,
+    };
+    for (src, dst, swappity) in code_stage.mounts() {
+        let dst = green.paths.rewrite(&dst);
+        let (name, src) = match written {
+            Some(ref run) => (run, Some(dst.clone().into())),
+            None => (code_stage.name(), src),
+        };
+        let src = src.as_deref().map(|src| format!(",src={src}")).unwrap_or_default();
+        let mount = if swappity { format!(",dst={dst}{src}") } else { format!("{src},dst={dst}") };
+        rustc_block.push_str(&format!("  --mount=from={name}{mount}{rw} \\\n"));
+    }
     for NamedMount { name, mount } in md.externs() {
         let located = locate_path(
             |path| path.join("deps").join(mount),
