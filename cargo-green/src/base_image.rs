@@ -11,7 +11,7 @@ use siphasher::sip::SipHasher13;
 
 use crate::{
     REPO,
-    add::{Add, timestamp_what_run_changed},
+    add::{Add, apt::Debs, is_alpine, timestamp_what_run_changed},
     dirs::{Paths, replace_tokens},
     doctor::SETUP,
     green::Green,
@@ -48,6 +48,14 @@ pub(crate) struct BaseImage {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) toolchain: Option<Pinned>,
 
+    /// The OS packages bases install, pinned (see [`crate::add::apt`]): without them, apt installs
+    /// whatever is current
+    ///
+    /// Cannot be set through environment variables nor TOML
+    #[doc(hidden)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) debs: Option<Debs>,
+
     /// The base stage builds start from, computed from the above and friends
     ///
     /// Cannot be set through environment variables nor TOML
@@ -59,7 +67,7 @@ pub(crate) struct BaseImage {
 
 impl Default for BaseImage {
     fn default() -> Self {
-        Self { image: BASE_IMAGE.clone(), toolchain: None, rust: None }
+        Self { image: BASE_IMAGE.clone(), toolchain: None, debs: None, rust: None }
     }
 }
 
@@ -69,7 +77,8 @@ impl Default for BaseImage {
 pub(crate) struct RustBase {
     /// A base is always 3 [`Script`]s, in this (Containerfile) order:
     /// * `rustup-<toolchain>`: `FROM scratch` plus the `ADD` of `rustup-init`
-    /// * `xx`: `FROM` the xx image
+    /// * `xx`: `FROM` the xx image, otherwise `debs-<hex>`: the `ADD`s of pinned packages (see
+    ///   [`Debs`])
     /// * `rust-<hex>`: the base itself, mounting from both
     ///
     /// The first two are shared by bases alike.
@@ -99,11 +108,12 @@ pub(crate) struct RustBaseSpec {
     components: Vec<String>,
     target: Option<String>,
     add: Add,
+    debs: Option<Debs>,
     bitrepro: bool,
 }
 
 /// The OS packages every Rust base installs
-fn baseline() -> Add {
+pub(crate) fn baseline() -> Add {
     Add {
         // From https://github.com/rust-lang/docker-rust/blob/d14e1ad7efeb270012b1a7e88fea699b1d1082f2/nightly/alpine3.20/Dockerfile
         apk: vec!["ca-certificates".to_owned(), "gcc".to_owned()],
@@ -128,6 +138,7 @@ impl Green {
             components: self.components.clone(),
             target: target.map(ToOwned::to_owned),
             add: baseline().union(&self.add),
+            debs: self.base.debs.clone(),
             bitrepro: self.bitrepro(),
         }
     }
@@ -159,7 +170,8 @@ impl RustBaseSpec {
     /// * <https://rust-lang.github.io/rustup/environment-variables.html>
     /// * <https://rust-lang.github.io/rustup/concepts/toolchains.html#toolchain-specification>
     pub(crate) fn make_block(&self) -> Result<RustBase> {
-        let Self { toolchain, host, image, components, target, add, bitrepro } = self;
+        let Self { toolchain, host, image, components, target, add, debs, bitrepro } = self;
+        let debs = debs.as_ref().filter(|_| !is_alpine(image));
         // TODO: multiplatformify (using auto ARG.s?)
 
         let Some(checksum) = CHECKSUMS.get(host) else {
@@ -212,7 +224,7 @@ RUN \
 chmod -R a+w $RUSTUP_HOME $CARGO_HOME
 {sorted_components}{timestamp}EOR
 "#,
-                packages = add.as_block(image, *bitrepro),
+                packages = add.as_block(image, debs, *bitrepro),
                 sorted_components = sort_components(*bitrepro),
                 timestamp = timestamp_what_run_changed(*bitrepro),
                 shell = ["/bin/sh", "-eux", "-c"],
@@ -248,7 +260,12 @@ chmod -R a+w $RUSTUP_HOME $CARGO_HOME
         //   https://github.com/reproducible-containers/repro-get
 
         let rustup = Script { stage: rustup.clone(), script: rustup_block.trim().to_owned() };
-        let mut stages: Vec<_> = [rustup].into_iter().chain(add.xx()).collect();
+        // Pinned packages install without xx
+        let packages = match debs {
+            Some(debs) => Some(debs.stage()),
+            None => add.xx(),
+        };
+        let mut stages: Vec<_> = [rustup].into_iter().chain(packages).collect();
         let stage = name_base(&stages, &base_block(UNNAMED));
         let script = base_block(&stage);
         stages.push(Script { stage, script });
@@ -522,8 +539,12 @@ mod a_rewrite_and_a_block_walk_into_a_bar {
     fn base_make_block(toolchain: &str) {
         let base_image = BASE_IMAGE_LOCKED.clone();
         let toolchain = Pinned::parse(toolchain).unwrap();
-        let base =
-            BaseImage { image: base_image.clone(), toolchain: Some(toolchain.clone()), rust: None };
+        let base = BaseImage {
+            image: base_image.clone(),
+            toolchain: Some(toolchain.clone()),
+            debs: None,
+            rust: None,
+        };
         let green = Green { base, ..Default::default() };
         let res = green.make_rust_base(None).unwrap();
         let script = res.script();

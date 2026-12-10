@@ -1,10 +1,13 @@
 use serde::{Deserialize, Serialize};
 
+use self::apt::Debs;
 use crate::{
     build::SOURCE_DATE_EPOCH,
     image_uri::ImageUri,
     stage::{Script, Stage},
 };
+
+pub(crate) mod apt;
 
 // TODO: pin major + lock by pulling
 const XX: &str = "docker.io/tonistiigi/xx:1.6.1@sha256:923441d7c25f1e2eb5789f82d987693c47b8ed987c4ab3b075d6ed2b5d6779a3";
@@ -14,11 +17,11 @@ const XX: &str = "docker.io/tonistiigi/xx:1.6.1@sha256:923441d7c25f1e2eb5789f82d
 #[serde(deny_unknown_fields)]
 #[serde(rename_all = "kebab-case")]
 pub(crate) struct Add {
-    #[doc = envdocs!(CARGOGREEN_ADD_APK)]
+    #[doc = envdocs2!(CARGOGREEN_ADD_APK)]
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(crate) apk: Vec<String>,
 
-    #[doc = envdocs!(CARGOGREEN_ADD_APT)]
+    #[doc = envdocs2!(CARGOGREEN_ADD_APT)]
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(crate) apt: Vec<String>,
 }
@@ -56,9 +59,11 @@ impl Add {
     ///
     /// TODO: finer package installs per os/distro (using crate-version-expressions)
     #[must_use]
-    pub(crate) fn as_block(&self, image: &ImageUri, bitrepro: bool) -> String {
-        // TODO: do better once baseimage is overridable
-        let alpine = image.noscheme().contains("alpine");
+    pub(crate) fn as_block(&self, image: &ImageUri, debs: Option<&Debs>, bitrepro: bool) -> String {
+        let alpine = is_alpine(image);
+        if let Some(debs) = debs.filter(|_| !alpine) {
+            return debs.as_block(bitrepro);
+        }
 
         // TODO: remove dep on xx? rustup-init
         // calling apt before ADDing toolchain should help share apt layer
@@ -116,8 +121,16 @@ RUN \
     }
 }
 
-fn quote_pkgs(pkgs: &[String]) -> String {
+pub(crate) fn quote_pkgs(pkgs: &[String]) -> String {
     pkgs.iter().map(|pkg| quote_pkg(pkg)).collect::<Vec<_>>().join(" ")
+}
+
+/// Whether the image installs packages with apk, rather than apt
+///
+/// TODO: do better once baseimage is overridable
+#[must_use]
+pub(crate) fn is_alpine(image: &ImageUri) -> bool {
+    image.noscheme().contains("alpine")
 }
 
 fn quote_pkg(pkg: &str) -> String {
@@ -133,7 +146,7 @@ fn test_quote_pkgs() {
 }
 
 /// Package lists, caches and logs hold download times and such
-fn cleanup_apt_leftovers(bitrepro: bool) -> &'static str {
+pub(crate) fn cleanup_apt_leftovers(bitrepro: bool) -> &'static str {
     if bitrepro {
         "rm -rf /var/lib/apt/lists/* /var/cache/apt/*.bin /var/cache/ldconfig/aux-cache /var/log/apt/* /var/log/*.log\n"
     } else {
