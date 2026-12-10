@@ -7,22 +7,22 @@ FROM scratch AS rustup-nightly-2026-03-16-x86_64-unknown-linux-gnu
 ADD --chmod=u+x --checksum=sha256:4acc9acc76d5079515b46346a485974457b5a79893cfb01112423c89aeb5aa10 \
   https://static.rust-lang.org/rustup/archive/1.29.0/x86_64-unknown-linux-gnu/rustup-init /rustup-init
 FROM --platform=$BUILDPLATFORM docker.io/tonistiigi/xx:1.6.1@sha256:923441d7c25f1e2eb5789f82d987693c47b8ed987c4ab3b075d6ed2b5d6779a3 AS xx
-FROM --platform=$BUILDPLATFORM docker.io/library/debian:trixie-slim@sha256:cedb1ef40439206b673ee8b33a46a03a0c9fa90bf3732f54704f99cb061d2c5a AS rust-d2a2ec2233ecff25
+FROM --platform=$BUILDPLATFORM docker.io/library/debian:trixie-slim@sha256:cedb1ef40439206b673ee8b33a46a03a0c9fa90bf3732f54704f99cb061d2c5a AS rust-a8c1ebf24f168590
 SHELL ["/bin/sh", "-eux", "-c"]
 ARG TARGETPLATFORM
 RUN \
-  --mount=from=xx,source=/usr/bin/xx-apk,dst=/usr/bin/xx-apk \
-  --mount=from=xx,source=/usr/bin/xx-apt,dst=/usr/bin/xx-apt-get \
-  --mount=from=xx,source=/usr/bin/xx-cc,dst=/usr/bin/xx-c++ \
-  --mount=from=xx,source=/usr/bin/xx-cargo,dst=/usr/bin/xx-cargo \
-  --mount=from=xx,source=/usr/bin/xx-cc,dst=/usr/bin/xx-cc \
-  --mount=from=xx,source=/usr/bin/xx-cc,dst=/usr/bin/xx-clang \
-  --mount=from=xx,source=/usr/bin/xx-cc,dst=/usr/bin/xx-clang++ \
-  --mount=from=xx,source=/usr/bin/xx-go,dst=/usr/bin/xx-go \
-  --mount=from=xx,source=/usr/bin/xx-info,dst=/usr/bin/xx-info \
-  --mount=from=xx,source=/usr/bin/xx-ld-shas,dst=/usr/bin/xx-ld-shas \
-  --mount=from=xx,source=/usr/bin/xx-verify,dst=/usr/bin/xx-verify \
-  --mount=from=xx,source=/usr/bin/xx-windres,dst=/usr/bin/xx-windres \
+  --mount=from=xx,src=/usr/bin/xx-apk,dst=/usr/bin/xx-apk \
+  --mount=from=xx,src=/usr/bin/xx-apt,dst=/usr/bin/xx-apt-get \
+  --mount=from=xx,src=/usr/bin/xx-cc,dst=/usr/bin/xx-c++ \
+  --mount=from=xx,src=/usr/bin/xx-cargo,dst=/usr/bin/xx-cargo \
+  --mount=from=xx,src=/usr/bin/xx-cc,dst=/usr/bin/xx-cc \
+  --mount=from=xx,src=/usr/bin/xx-cc,dst=/usr/bin/xx-clang \
+  --mount=from=xx,src=/usr/bin/xx-cc,dst=/usr/bin/xx-clang++ \
+  --mount=from=xx,src=/usr/bin/xx-go,dst=/usr/bin/xx-go \
+  --mount=from=xx,src=/usr/bin/xx-info,dst=/usr/bin/xx-info \
+  --mount=from=xx,src=/usr/bin/xx-ld-shas,dst=/usr/bin/xx-ld-shas \
+  --mount=from=xx,src=/usr/bin/xx-verify,dst=/usr/bin/xx-verify \
+  --mount=from=xx,src=/usr/bin/xx-windres,dst=/usr/bin/xx-windres \
   <<'EOR'
 xx-apt-get update && DEBIAN_FRONTEND=noninteractive xx-apt-get satisfy --no-install-recommends -y ca-certificates gcc libc6-dev
 EOR
@@ -33,7 +33,7 @@ ENV       CARGO_HOME=/usr/local/cargo \
                RUSTC=/usr/local/rustup/toolchains/nightly-2026-03-16-x86_64-unknown-linux-gnu/bin/rustc \
                 PATH=/usr/local/cargo/bin:$PATH
 RUN \
-  --mount=from=rustup-nightly-2026-03-16-x86_64-unknown-linux-gnu,source=/rustup-init,dst=/rustup-init \
+  --mount=from=rustup-nightly-2026-03-16-x86_64-unknown-linux-gnu,src=/rustup-init,dst=/rustup-init \
   <<'EOR'
 /rustup-init --verbose -y --no-modify-path --profile minimal --default-toolchain nightly-2026-03-16-x86_64-unknown-linux-gnu --default-host x86_64-unknown-linux-gnu
 chmod -R a+w $RUSTUP_HOME $CARGO_HOME
@@ -42,10 +42,10 @@ EOR
 FROM scratch AS cratesio-libc-0.2.172
 ADD --chown=0:0 --unpack --checksum=sha256:d750af042f7ef4f724306de029d18836c26c1765a54a6a3f094cbd23a7267ffa \
   https://static.crates.io/crates/libc/libc-0.2.172.crate /
-FROM rust-d2a2ec2233ecff25 AS dep-x-libc-0.2.172-511472849bd6a7b9
+FROM rust-a8c1ebf24f168590 AS dep-x-libc-0.2.172-511472849bd6a7b9
 WORKDIR /target/release/build/libc-511472849bd6a7b9
 RUN --network=none \
-  --mount=from=cratesio-libc-0.2.172,source=/libc-0.2.172,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/libc-0.2.172 \
+  --mount=from=cratesio-libc-0.2.172,src=/libc-0.2.172,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/libc-0.2.172 \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=build_script_build \
@@ -78,12 +78,12 @@ EOR
 FROM scratch AS out-511472849bd6a7b9
 COPY --link --parents --from=dep-x-libc-0.2.172-511472849bd6a7b9 /target/release/build/./libc-511472849bd6a7b9 /target/release/build/./[_12] /
 
-FROM rust-d2a2ec2233ecff25 AS run-z-libc-0.2.172-04a03301ee2772a2
+FROM rust-a8c1ebf24f168590 AS run-z-libc-0.2.172-04a03301ee2772a2
 WORKDIR /target/release/build/libc-04a03301ee2772a2/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/libc-0.2.172
 RUN --network=none \
-  --mount=from=out-511472849bd6a7b9,source=/libc-511472849bd6a7b9/_build_script_build-511472849bd6a7b9,dst=/target/release/build/libc-511472849bd6a7b9/build-script-build \
-  --mount=from=cratesio-libc-0.2.172,source=/libc-0.2.172,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/libc-0.2.172 \
+  --mount=from=out-511472849bd6a7b9,src=/libc-511472849bd6a7b9/_build_script_build-511472849bd6a7b9,dst=/target/release/build/libc-511472849bd6a7b9/build-script-build \
+  --mount=from=cratesio-libc-0.2.172,src=/libc-0.2.172,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/libc-0.2.172 \
   <<'EOR'
 export \
   CARGO_CFG_EMSCRIPTEN_WASM_EH= \
@@ -145,11 +145,11 @@ EOR
 FROM scratch AS out-04a03301ee2772a2
 COPY --link --parents --from=run-z-libc-0.2.172-04a03301ee2772a2 /target/release/build/libc-04a03301ee2772a2/./out /target/release/build/libc-04a03301ee2772a2/./[_12] /
 
-FROM rust-d2a2ec2233ecff25 AS dep-n-libc-0.2.172-392aeff92c0e8f19
+FROM rust-a8c1ebf24f168590 AS dep-n-libc-0.2.172-392aeff92c0e8f19
 WORKDIR /target/release/deps
 RUN --network=none \
-  --mount=from=cratesio-libc-0.2.172,source=/libc-0.2.172,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/libc-0.2.172 \
-  --mount=from=out-04a03301ee2772a2,source=/out,dst=/target/release/build/libc-04a03301ee2772a2/out \
+  --mount=from=cratesio-libc-0.2.172,src=/libc-0.2.172,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/libc-0.2.172 \
+  --mount=from=out-04a03301ee2772a2,src=/out,dst=/target/release/build/libc-04a03301ee2772a2/out \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=libc \
@@ -181,7 +181,7 @@ COPY --link --parents --from=dep-n-libc-0.2.172-392aeff92c0e8f19 /target/release
 FROM scratch AS checkout-edit-d235d8189188b09c-91a9a5f808af7711810b0d0f9df23c42884263e2
 ADD --keep-git-dir=false \
   https://github.com/microsoft/edit.git#91a9a5f808af7711810b0d0f9df23c42884263e2 /
-FROM rust-d2a2ec2233ecff25 AS dep-x-edit-1.2.1-ef0e44c03f8f6e35
+FROM rust-a8c1ebf24f168590 AS dep-x-edit-1.2.1-ef0e44c03f8f6e35
 WORKDIR /target/release/build/edit-ef0e44c03f8f6e35
 WORKDIR $CARGO_HOME/git/checkouts/edit-d235d8189188b09c/91a9a5f
 RUN --network=none \
@@ -218,11 +218,11 @@ EOR
 FROM scratch AS out-ef0e44c03f8f6e35
 COPY --link --parents --from=dep-x-edit-1.2.1-ef0e44c03f8f6e35 /target/release/build/./edit-ef0e44c03f8f6e35 /target/release/build/./[_12] /
 
-FROM rust-d2a2ec2233ecff25 AS run-z-edit-1.2.1-5229da92903ebe58
+FROM rust-a8c1ebf24f168590 AS run-z-edit-1.2.1-5229da92903ebe58
 WORKDIR /target/release/build/edit-5229da92903ebe58/out
 WORKDIR $CARGO_HOME/git/checkouts/edit-d235d8189188b09c/91a9a5f
 RUN --network=none \
-  --mount=from=out-ef0e44c03f8f6e35,source=/edit-ef0e44c03f8f6e35/_build_script_build-ef0e44c03f8f6e35,dst=/target/release/build/edit-ef0e44c03f8f6e35/build-script-build \
+  --mount=from=out-ef0e44c03f8f6e35,src=/edit-ef0e44c03f8f6e35/_build_script_build-ef0e44c03f8f6e35,dst=/target/release/build/edit-ef0e44c03f8f6e35/build-script-build \
   --mount=from=checkout-edit-d235d8189188b09c-91a9a5f808af7711810b0d0f9df23c42884263e2,dst=$CARGO_HOME/git/checkouts/edit-d235d8189188b09c/91a9a5f \
   <<'EOR'
 export \
@@ -282,13 +282,13 @@ EOR
 FROM scratch AS out-5229da92903ebe58
 COPY --link --parents --from=run-z-edit-1.2.1-5229da92903ebe58 /target/release/build/edit-5229da92903ebe58/./out /target/release/build/edit-5229da92903ebe58/./[_12] /
 
-FROM rust-d2a2ec2233ecff25 AS dep-n-edit-1.2.1-7a81b7a4ac7326d1
+FROM rust-a8c1ebf24f168590 AS dep-n-edit-1.2.1-7a81b7a4ac7326d1
 WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/git/checkouts/edit-d235d8189188b09c/91a9a5f
 RUN --network=none \
   --mount=from=checkout-edit-d235d8189188b09c-91a9a5f808af7711810b0d0f9df23c42884263e2,dst=$CARGO_HOME/git/checkouts/edit-d235d8189188b09c/91a9a5f \
-  --mount=from=out-392aeff92c0e8f19,dst=/target/release/deps/liblibc-392aeff92c0e8f19.rmeta,source=/deps/liblibc-392aeff92c0e8f19.rmeta \
-  --mount=from=out-5229da92903ebe58,source=/out,dst=/target/release/build/edit-5229da92903ebe58/out \
+  --mount=from=out-392aeff92c0e8f19,dst=/target/release/deps/liblibc-392aeff92c0e8f19.rmeta,src=/deps/liblibc-392aeff92c0e8f19.rmeta \
+  --mount=from=out-5229da92903ebe58,src=/out,dst=/target/release/build/edit-5229da92903ebe58/out \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=edit \
@@ -317,14 +317,14 @@ EOR
 FROM scratch AS out-7a81b7a4ac7326d1
 COPY --link --parents --from=dep-n-edit-1.2.1-7a81b7a4ac7326d1 /target/release/./deps /target/release/./[_12] /
 
-FROM rust-d2a2ec2233ecff25 AS dep-n-edit-1.2.1-08c0b4c9bb99f4a2
+FROM rust-a8c1ebf24f168590 AS dep-n-edit-1.2.1-08c0b4c9bb99f4a2
 WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/git/checkouts/edit-d235d8189188b09c/91a9a5f
 RUN --network=none \
   --mount=from=checkout-edit-d235d8189188b09c-91a9a5f808af7711810b0d0f9df23c42884263e2,dst=$CARGO_HOME/git/checkouts/edit-d235d8189188b09c/91a9a5f \
-  --mount=from=out-7a81b7a4ac7326d1,dst=/target/release/deps/libedit-7a81b7a4ac7326d1.rlib,source=/deps/libedit-7a81b7a4ac7326d1.rlib \
-  --mount=from=out-392aeff92c0e8f19,dst=/target/release/deps/liblibc-392aeff92c0e8f19.rlib,source=/deps/liblibc-392aeff92c0e8f19.rlib \
-  --mount=from=out-5229da92903ebe58,source=/out,dst=/target/release/build/edit-5229da92903ebe58/out \
+  --mount=from=out-7a81b7a4ac7326d1,dst=/target/release/deps/libedit-7a81b7a4ac7326d1.rlib,src=/deps/libedit-7a81b7a4ac7326d1.rlib \
+  --mount=from=out-392aeff92c0e8f19,dst=/target/release/deps/liblibc-392aeff92c0e8f19.rlib,src=/deps/liblibc-392aeff92c0e8f19.rlib \
+  --mount=from=out-5229da92903ebe58,src=/out,dst=/target/release/build/edit-5229da92903ebe58/out \
   <<'EOR'
 export \
   CARGO_BIN_NAME=edit \
