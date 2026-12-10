@@ -233,9 +233,6 @@ https://github.com/uutils/coreutils/releases/tag/0.5.0
 
 https://github.com/Gnurou/awer
 
-
-https://github.com/google/crosvm
-
 ---
 
 if any issue with submodules
