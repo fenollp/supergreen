@@ -33,6 +33,7 @@ envname!(BUILDKIT_HOST);
 envname!(BUILDX_BUILDER); // buildx'
 envname!(BUILDX_CONFIG); // buildx setting we read/write
 envname!(CARGO); // rustup setting we read
+envname!(CARGO_BIN_NAME); // cargo setting we read
 envname!(CARGO_CRATE_NAME); // cargo setting we read
 envname!(CARGO_BUILD_INCREMENTAL); // cargo setting we read
 envname!(CARGO_ENCODED_RUSTFLAGS); // cargo setting we read/write/canonicalize
