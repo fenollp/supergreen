@@ -51,6 +51,7 @@
                , "stu"
                , "crater"
                , "topiary"
+               , "rqbit"
                , "torrust-index"
                ]}},
 
@@ -308,6 +309,11 @@
   , "topiary": {
       "context": "recipes",
       "dockerfile": "topiary-cli@0.7.3.Dockerfile",
+      "output": ["."]
+    }
+  , "rqbit": {
+      "context": "recipes",
+      "dockerfile": "rqbit@9.1.0.Dockerfile",
       "output": ["."]
     }
   , "torrust-index": {
