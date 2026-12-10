@@ -31,6 +31,9 @@ use self::{
     tar_exporter_writes_deterministic_tarballs::{
         DETERMINISTIC_TARBALLS, tar_exporter_writes_deterministic_tarballs,
     },
+    unpacked_archives_keep_their_files_mtimes::{
+        UNPACKED_MTIMES, unpacked_archives_keep_their_files_mtimes,
+    },
     workdir_timestamps_only_its_leaf_dir::{WORKDIR_LEAF, workdir_timestamps_only_its_leaf_dir},
 };
 use crate::{
@@ -57,6 +60,7 @@ mod mount_stubs_leave_their_parent_dirs_as_the_run_did;
 mod proxy_settings_are_not_cache_keys;
 mod tar_exporter_rewrites_produced_files_timestamps;
 mod tar_exporter_writes_deterministic_tarballs;
+mod unpacked_archives_keep_their_files_mtimes;
 mod workdir_timestamps_only_its_leaf_dir;
 
 struct Check {
@@ -264,6 +268,7 @@ pub(crate) async fn main(mut green: Green, startup_error: Option<Error>) -> Resu
     tell!(&DETERMINISTIC_TARBALLS, unless_skipped!(tar_exporter_writes_deterministic_tarballs));
     tell!(&ADD_URLS, unless_skipped!(add_checksum_cache_key_ignores_its_url));
     tell!(&PROXY_ARGS, unless_skipped!(proxy_settings_are_not_cache_keys));
+    tell!(&UNPACKED_MTIMES, unless_skipped!(unpacked_archives_keep_their_files_mtimes));
     tell!(&MOUNT_STUBS, if_bitrepro!(mount_stubs_leave_their_parent_dirs_as_the_run_did));
     tell!(&WORKDIR_LEAF, if_bitrepro!(workdir_timestamps_only_its_leaf_dir));
 
