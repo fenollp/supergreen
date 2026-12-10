@@ -224,6 +224,15 @@ impl Md {
 
         let base = green.paths.rewrite_target_dir(out_dir);
         let base = base.file_name().expect("PROOF: out_dir has a file name");
+        let installed_as = {
+            let bin_name = green.env(CARGO_BIN_NAME!());
+            move |f: String| {
+                bin_name
+                    .filter(|bin| f == bin.replace('-', "_"))
+                    .map(ToOwned::to_owned)
+                    .unwrap_or(f)
+            }
+        };
         let final_stage = format!(
             "FROM scratch\n{}\n",
             self.writes
@@ -232,7 +241,7 @@ impl Md {
                 .filter(|(_, f)| !is_dotd(f))
                 .filter(|(_, f)| !f.ends_with(".dwp")) // TODO? should we be dropping this
                 .map(|(w, f)| (w, f.replace(&format!("-{}", self.this()), "")))
-                .map(|(w, f)| (w, f.replace("_", "-"))) // cargo-install rewrites underscores
+                .map(|(w, f)| (w, installed_as(f)))
                 .map(|(src, dst)| format!("COPY --link --from={stage} /{base}/{src} /{dst}"))
                 .collect::<Vec<_>>()
                 .join("\n")
@@ -431,7 +440,7 @@ FROM rust-7298ec5d11aecc1d AS dep-n-mycrate-0.1.0
             // Kept
             "libmycrate-3333333333333333.rlib",
             "libmycrate-3333333333333333.rmeta",
-            // cargo-install rewrites underscores
+            // Without $CARGO_BIN_NAME, kept as named
             "my_bin-3333333333333333",
             // Dropped
             "mycrate-3333333333333333.d",
@@ -464,7 +473,7 @@ FROM rust-7298ec5d11aecc1d AS dep-n-mycrate-0.1.0
 FROM scratch
 COPY --link --from=out-3333333333333333 /deps/libmycrate-3333333333333333.rlib /libmycrate.rlib
 COPY --link --from=out-3333333333333333 /deps/libmycrate-3333333333333333.rmeta /libmycrate.rmeta
-COPY --link --from=out-3333333333333333 /deps/my_bin-3333333333333333 /my-bin
+COPY --link --from=out-3333333333333333 /deps/my_bin-3333333333333333 /my_bin
 
 "#]]
             );
