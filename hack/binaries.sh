@@ -165,6 +165,8 @@ declare -a nvs oks nvs_args toolchain
 
 ((i+=1)); nvs[i]=crater@master;               oks[i]=Ok; nvs_args[i]='--git https://github.com/rust-lang/crater --rev=102a0c7b0e4298e7f21c8e177120b6e143409d63'
 
+((i+=1)); nvs[i]=jxl_cli@main;                oks[i]=ok; nvs_args[i]='--git https://github.com/libjxl/jxl-rs.git --rev=dcefbcf7021e79f3efabc5d91cbd26077e5ed02c jxl_cli' # Pinned 2026/12/02
+
 ((i+=1)); nvs[i]=tract@0.22.1;                oks[i]=ok; nvs_args[i]=''
 
 ((i+=1)); nvs[i]=crosvm@main;                  oks[i]=ok; nvs_args[i]='--git https://github.com/google/crosvm.git --rev=fd7b51fb924df7968e834051382076746cc5e03b crosvm' # Pinned 2026/12/03
