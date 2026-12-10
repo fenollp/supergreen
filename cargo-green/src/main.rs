@@ -9,8 +9,8 @@ use tokio::process::Command;
 
 use crate::{
     all_our_envs::{
-        CARGOGREEN_DEPS_NETWORK, CARGOGREEN_LOG_PATH, CARGOGREEN_PLUGINSETTINGS, CARGOGREEN_RUNNER,
-        RUSTC_WRAPPER,
+        CARGOGREEN_DEPS_NETWORK, CARGOGREEN_DEPS_WRITABLE_SOURCES, CARGOGREEN_LOG_PATH,
+        CARGOGREEN_PLUGINSETTINGS, CARGOGREEN_RUNNER, RUSTC_WRAPPER,
     },
     cargo_green::Startup,
     coloring::Paint,
@@ -348,7 +348,7 @@ async fn really_actual_main(arg0: String, mut args: env::Args, env: Vars) -> Res
                     // packages are to be expected. cc <https://github.com/rust-lang/cargo/issues/9700>
                     green.warn(&format!(
                         "Deps settings ({}) can't be verified with `cargo green install`",
-                        [CARGOGREEN_DEPS_NETWORK].join(", ")
+                        [CARGOGREEN_DEPS_NETWORK, CARGOGREEN_DEPS_WRITABLE_SOURCES].join(", ")
                     ));
                 }
                 green.prebuild(locked.as_ref(), &targets).await?;

@@ -3,12 +3,10 @@
 //! NOTE the BuildKit runner makes "does RUN have net access?" part of its cache key,
 //! ie. `RUN --network=none` and `RUN` don't share results.
 
-use std::mem;
-
 use anyhow::Result;
 use serde::{Deserialize, Serialize};
 
-use super::{Dep, Deps, pkg_exprs};
+use super::Deps;
 use crate::green::Green;
 
 /// Ordered by how much is granted. Written in TOML as `network = true` or `false`.
@@ -49,28 +47,13 @@ impl Deps {
     }
 
     pub(crate) fn set_network(&mut self, val: &str, origin: &str) -> Result<()> {
-        let exprs = pkg_exprs::parse_list(val, origin)?;
-        let mut settings = mem::take(&mut self.0);
-        settings.values_mut().for_each(|dep| dep.network = None);
-        for expr in exprs {
-            settings.entry(expr).or_default().network = Some(Network::Default);
-        }
-        settings.retain(|_, dep| *dep != Dep::default());
-        *self = Self::checked(settings, origin)?;
-        Ok(())
+        self.set_grants(val, origin, |dep| &mut dep.network, Network::Default)
     }
 
     /// As [`Deps::set_network`] reads them. Grants only: what isn't granted isn't listed.
     #[must_use]
     pub(crate) fn network_list(&self) -> String {
-        pkg_exprs::to_list(
-            &self
-                .0
-                .iter()
-                .filter_map(|(expr, dep)| (dep.network == Some(Network::Default)).then_some(expr))
-                .cloned()
-                .collect::<Vec<_>>(),
-        )
+        self.grants_list(|dep| dep.network == Some(Network::Default))
     }
 }
 
@@ -87,7 +70,8 @@ mod who_gets_to_phone_home {
     use anyhow::Result;
     use test_case::test_case;
 
-    use super::{Deps, Network, pkg_exprs};
+    use super::{Deps, Network};
+    use crate::deps::pkg_exprs;
 
     fn from_env(val: &str) -> Result<Deps> {
         let mut deps = Deps::default();

@@ -118,12 +118,13 @@ async fn do_wrap_rustc(
     };
     md.push_stage(&code_stage);
     rustc_block.push_str(&format!("RUN{} \\\n", green.run_network_flag(pkg_name)));
+    let rw = green.sources_mount_flag(pkg_name);
     for (src, dst, swappity) in code_stage.mounts() {
         let name = code_stage.name();
         let dst = green.paths.rewrite(&dst);
         let src = src.as_deref().map(|src| format!(",src={src}")).unwrap_or_default();
         let mount = if swappity { format!(",dst={dst}{src}") } else { format!("{src},dst={dst}") };
-        rustc_block.push_str(&format!("  --mount=from={name}{mount} \\\n"));
+        rustc_block.push_str(&format!("  --mount=from={name}{mount}{rw} \\\n"));
     }
 
     if let Some((name, uri)) = code_stage.context() {

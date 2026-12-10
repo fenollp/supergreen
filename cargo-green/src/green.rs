@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 use crate::{
     PKG,
     add::Add,
-    all_our_envs::{self, CARGOGREEN_DEPS_NETWORK},
+    all_our_envs::{self, CARGOGREEN_DEPS_NETWORK, CARGOGREEN_DEPS_WRITABLE_SOURCES},
     base_image::{BaseImage, RustBase},
     builder::Builder,
     buildkitd::MIRRORS,
@@ -318,6 +318,9 @@ impl Green {
 
         if let Some(val) = green.env.get(CARGOGREEN_DEPS_NETWORK!()) {
             green.deps.set_network(val, CARGOGREEN_DEPS_NETWORK)?;
+        }
+        if let Some(val) = green.env.get(CARGOGREEN_DEPS_WRITABLE_SOURCES!()) {
+            green.deps.set_writable_sources(val, CARGOGREEN_DEPS_WRITABLE_SOURCES)?;
         }
 
         let var = CARGOGREEN_BASE_IMAGE!();

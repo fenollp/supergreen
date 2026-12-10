@@ -1,5 +1,6 @@
 Entries under `[package.metadata.green.deps]` allow some per-dependency settings using *version expressions*. See also:
 * [`$CARGOGREEN_DEPS_NETWORK`](#cargogreen_deps_network)
+* [`$CARGOGREEN_DEPS_WRITABLE_SOURCES`](#cargogreen_deps_writable_sources)
 
 An expression as in [package ID specs](https://doc.rust-lang.org/cargo/reference/pkgid-spec.html) is one of:
 * `name`: all versions of that crate

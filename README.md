@@ -35,6 +35,7 @@
   - [`$CARGOGREEN_BASE_IMAGE`](#cargogreen_base_image)
   - [`$CARGOGREEN_SET_ENVS`](#cargogreen_set_envs)
   - [`$CARGOGREEN_DEPS_NETWORK`](#cargogreen_deps_network)
+  - [`$CARGOGREEN_DEPS_WRITABLE_SOURCES`](#cargogreen_deps_writable_sources)
   - [`$CARGOGREEN_COMPONENTS`](#cargogreen_COMPONENTS)
   - [`$CARGOGREEN_ADD_APT`](#cargogreen_add_apt)
   - [`$CARGOGREEN_ADD_APK`](#cargogreen_add_apk)
@@ -161,7 +162,7 @@ Building a crate runs code: build scripts and procedural macros, yours and your 
 
 * **No network** (`RUN --network=none`), so eg. build scripts can never reach the Internet. See: [`$CARGOGREEN_DEPS_NETWORK`](#cargogreen_deps_network).
 * **A constrained filesystem:** a sandbox holds the toolchain and what its step mounts, not your home directory or your SSH keys. Of your environment variables it only reads Cargo's and `rustc`'s (not those of registries, such as tokens), proxy settings and [`set-envs`](#cargogreen_set_envs).
-* **Read-only sources:** what a build writes in its sandbox doesn't reach your sources, your `$CARGO_HOME` nor your toolchain. Only its outputs come back, to the target directory. Moreover, with `cargo green`'s runner no build script can modify another crate's sources.
+* **Read-only sources:** what a build writes in its sandbox doesn't reach your sources, your `$CARGO_HOME` nor your toolchain. Only its outputs come back, to the target directory. Moreover, with `cargo green`'s runner no build script can modify another crate's sources. See: [`$CARGOGREEN_DEPS_WRITABLE_SOURCES`](#cargogreen_deps_writable_sources).
 * **Only files of your machine get watched:** cargo reruns a build script when a file it names (`cargo::rerun-if-changed=PATH`) changes. Files only the sandbox has (eg. `/usr/share/wayland-protocols/...` from an [added](#cargogreen_add_apt) OS package) are not passed on to `cargo`, which would never find them and so rebuild every time. Changing the base image or the list of OS packages changes the recipe, which reruns that build script instead.
 * **Hermetic and reproducible builds:** the base and BuildKit frontend images are locked to digests, `rustup-init` and crate archives are checked against their SHA256, git dependencies are added at their locked commit and timestamps are fixed. Builds are written down as a Containerfile you can read and replay, see [`$CARGOGREEN_FINAL_PATH`](#cargogreen_final_path).
 
@@ -578,6 +579,22 @@ network = true
 export CARGOGREEN_DEPS_NETWORK="openssl-sys;zipsign-api@0.1.5;something_else:>=0.11, <1"
 ```
 
+### `$CARGOGREEN_DEPS_WRITABLE_SOURCES`
+
+By default, sources are mounted read-only, for both `rustc` calls and build script runs. This setting lets some dependencies write into their own sources (eg. a build script running `npm install`), as `cargo` would. What gets written never reaches your sources nor your `$CARGO_HOME`.
+
+It takes [crate version expressions](#crate-version-expressions).
+
+```toml
+[package.metadata.green.deps.librqbit]
+writable-sources = true
+```
+
+*This environment variable takes precedence over any `Cargo.toml` settings:*
+```shell
+export CARGOGREEN_DEPS_WRITABLE_SOURCES="librqbit"
+```
+
 ### `$CARGOGREEN_COMPONENTS`
 
 Tells `rustup` to add the given components to the base image.
@@ -697,6 +714,7 @@ export CARGOGREEN_EXPERIMENT="finalpathnonprimary,repro"
 
 Entries under `[package.metadata.green.deps]` allow some per-dependency settings using *version expressions*. See also:
 * [`$CARGOGREEN_DEPS_NETWORK`](#cargogreen_deps_network)
+* [`$CARGOGREEN_DEPS_WRITABLE_SOURCES`](#cargogreen_deps_writable_sources)
 
 An expression as in [package ID specs](https://doc.rust-lang.org/cargo/reference/pkgid-spec.html) is one of:
 * `name`: all versions of that crate

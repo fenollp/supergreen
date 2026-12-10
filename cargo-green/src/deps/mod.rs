@@ -2,7 +2,10 @@
 //!
 //! Crates versions expressions are defined in [`pkg_exprs`].
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    mem,
+};
 
 use anyhow::{Result, bail};
 use network::Network;
@@ -11,12 +14,13 @@ use semver::Version as SemVer;
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    all_our_envs::CARGOGREEN_DEPS_NETWORK,
+    all_our_envs::{CARGOGREEN_DEPS_NETWORK, CARGOGREEN_DEPS_WRITABLE_SOURCES},
     green::{Green, toml_name},
 };
 
 mod network;
 mod pkg_exprs;
+mod writable_sources;
 
 /// Crate-specific configuration settings
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
@@ -25,6 +29,10 @@ struct Dep {
     #[doc = envdocs2!(CARGOGREEN_DEPS_NETWORK)]
     #[serde(skip_serializing_if = "Option::is_none")]
     network: Option<Network>,
+
+    #[doc = envdocs2!(CARGOGREEN_DEPS_WRITABLE_SOURCES)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    writable_sources: Option<bool>,
 }
 
 /// Maps an expression to package-specific configuration settings
@@ -77,6 +85,40 @@ impl Deps {
     fn exprs(&self) -> Vec<PkgExpr> {
         self.0.keys().cloned().collect()
     }
+
+    /// Replaces what `field` grants with grants to the expressions of `val` (a list).
+    fn set_grants<T>(
+        &mut self,
+        val: &str,
+        origin: &str,
+        field: fn(&mut Dep) -> &mut Option<T>,
+        granted: T,
+    ) -> Result<()>
+    where
+        T: Copy,
+    {
+        let exprs = pkg_exprs::parse_list(val, origin)?;
+        let mut settings = mem::take(&mut self.0);
+        settings.values_mut().for_each(|dep| *field(dep) = None);
+        for expr in exprs {
+            *field(settings.entry(expr).or_default()) = Some(granted);
+        }
+        settings.retain(|_, dep| *dep != Dep::default());
+        *self = Self::checked(settings, origin)?;
+        Ok(())
+    }
+
+    /// As [`Deps::set_grants`] reads them. Grants only: what isn't granted isn't listed.
+    fn grants_list(&self, granted: impl Fn(&Dep) -> bool) -> String {
+        pkg_exprs::to_list(
+            &self
+                .0
+                .iter()
+                .filter(|(_, dep)| granted(dep))
+                .map(|(expr, _)| expr.clone())
+                .collect::<Vec<_>>(),
+        )
+    }
 }
 
 impl Green {
@@ -86,11 +128,11 @@ impl Green {
         if unmatched.is_empty() {
             return Ok(());
         }
-        let origin = if self.env(CARGOGREEN_DEPS_NETWORK!()).is_some() {
-            CARGOGREEN_DEPS_NETWORK.to_owned()
-        } else {
-            toml_name("deps")
-        };
+        let vars: Vec<_> = [CARGOGREEN_DEPS_NETWORK, CARGOGREEN_DEPS_WRITABLE_SOURCES]
+            .into_iter()
+            .filter(|var| self.env(&var[1..]).is_some())
+            .collect();
+        let origin = if vars.is_empty() { toml_name("deps") } else { vars.join(", ") };
         let unmatched: String = unmatched.iter().map(|expr| format!("\n  {expr}")).collect();
         bail!(
             "{origin} has expressions matching no package of Cargo.lock (is it up to date?):{unmatched}"
