@@ -699,6 +699,38 @@ COPY --link --from=out-0303030303030303 /deps/CreuSAT-0303030303030303 /CreuSAT
     );
 }
 
+/// A binary is installed under its target's name: dashes or underscores. (corpus: jxl_cli, cargo-hack)
+#[test]
+fn bin_names_keep_their_underscores_or_dashes() {
+    let t = Tree::new();
+    let crate_types = &["bin"][..];
+    let (pkg, version, mdid) = ("jxl_cli", "0.8.0", "0404040404040404");
+    let vars = &[("CARGO_BIN_NAME", pkg)];
+    t.compile(Krate { pkg, version, mdid, crate_types, vars, ..Default::default() });
+    let underscored = recipe_tail(&t);
+    let (pkg, version, mdid) = ("cargo-hack", "0.6.47", "0505050505050505");
+    let vars = &[("CARGO_BIN_NAME", pkg)];
+    t.compile(Krate { pkg, version, mdid, crate_types, vars, ..Default::default() });
+    assert_snapshots_eq!(
+        underscored + &recipe_tail(&t),
+        snapbox::str![[r#"
+ this file to:
+# DOCKER_BUILDKIT="1" \
+#   docker buildx build --target=out-0404040404040404 <THIS_FILE
+
+FROM scratch
+COPY --link --from=out-0404040404040404 /deps/jxl_cli-0404040404040404 /jxl_cli
+ this file to:
+# DOCKER_BUILDKIT="1" \
+#   docker buildx build --target=out-0505050505050505 <THIS_FILE
+
+FROM scratch
+COPY --link --from=out-0505050505050505 /deps/cargo_hack-0505050505050505 /cargo-hack
+
+"#]]
+    );
+}
+
 /// Mounts follow `--extern`s, each followed by what it depends on (which rustc reads too,
 /// though not named: 77% of the corpus' mounts), and a crate depended on twice is built and
 /// written once. (corpus: regex, hundreds of `rmeta > so > rmeta`)
@@ -1068,7 +1100,7 @@ export \
 #   docker buildx build --target=out-8a8a8a8a8a8a8a8a <THIS_FILE
 
 FROM scratch
-COPY --link --from=out-8a8a8a8a8a8a8a8a /alacritty-8a8a8a8a8a8a8a8a/build_script_build-8a8a8a8a8a8a8a8a /build-script-build
+COPY --link --from=out-8a8a8a8a8a8a8a8a /alacritty-8a8a8a8a8a8a8a8a/build_script_build-8a8a8a8a8a8a8a8a /build_script_build
 
 "#]]
     );

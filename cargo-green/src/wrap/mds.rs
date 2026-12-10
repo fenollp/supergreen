@@ -224,6 +224,7 @@ impl Md {
 
         let base = green.paths.rewrite_target_dir(out_dir);
         let base = base.file_name().expect("PROOF: out_dir has a file name");
+        let bin_name = green.env(CARGO_BIN_NAME!());
         let final_stage = format!(
             "FROM scratch\n{}\n",
             self.writes
@@ -232,7 +233,7 @@ impl Md {
                 .filter(|(_, f)| !is_dotd(f))
                 .filter(|(_, f)| !f.ends_with(".dwp")) // TODO? should we be dropping this
                 .map(|(w, f)| (w, f.replace(&format!("-{}", self.this()), "")))
-                .map(|(w, f)| (w, f.replace("_", "-"))) // cargo-install rewrites underscores
+                .map(|(w, f)| (w, installed_as(bin_name, f)))
                 .map(|(src, dst)| format!("COPY --link --from={stage} /{base}/{src} /{dst}"))
                 .collect::<Vec<_>>()
                 .join("\n")
@@ -243,6 +244,35 @@ impl Md {
             .map_err(|e| anyhow!("Failed finishing final path: {e}"))?;
 
         built
+    }
+}
+
+/// Names a written file as `cargo install` does: a binary after its target (eg. jxl_cli,
+/// cargo-hack, kebab-tool.wasm), whose crate name spells dashes as underscores.
+/// Target names have no dots, so what follows the first one is the file's extension.
+#[must_use]
+fn installed_as(bin_name: Option<&str>, f: String) -> String {
+    bin_name
+        .filter(|bin| f.split('.').next() == Some(&bin.replace('-', "_")))
+        .map(|bin| format!("{bin}{}", &f[bin.len()..]))
+        .unwrap_or(f)
+}
+
+#[test]
+fn installed_as_cargo_install_names_them() {
+    for (bin_name, f, installed) in [
+        (Some("jxl_cli"), "jxl_cli", "jxl_cli"),
+        (Some("cargo-hack"), "cargo_hack", "cargo-hack"),
+        (Some("Mixed_Case-tool"), "Mixed_Case_tool", "Mixed_Case-tool"),
+        (Some("kebab-tool"), "kebab_tool.wasm", "kebab-tool.wasm"),
+        (Some("kebab-tool"), "kebab_tool.exe", "kebab-tool.exe"),
+        (Some("snake_tool"), "snake_tool.wasm", "snake_tool.wasm"),
+        (Some("kebab-tool"), "libkebab_tool.rlib", "libkebab_tool.rlib"),
+        (Some("kebab-tool"), "kebab_tool_extra", "kebab_tool_extra"),
+        (None, "my_bin", "my_bin"),
+        (None, "libmy_crate.rlib", "libmy_crate.rlib"),
+    ] {
+        assert_eq!(installed_as(bin_name, f.to_owned()), installed, "{bin_name:?} {f}");
     }
 }
 
@@ -431,7 +461,7 @@ FROM rust-7298ec5d11aecc1d AS dep-n-mycrate-0.1.0
             // Kept
             "libmycrate-3333333333333333.rlib",
             "libmycrate-3333333333333333.rmeta",
-            // cargo-install rewrites underscores
+            // Without $CARGO_BIN_NAME, kept as named
             "my_bin-3333333333333333",
             // Dropped
             "mycrate-3333333333333333.d",
@@ -464,7 +494,7 @@ FROM rust-7298ec5d11aecc1d AS dep-n-mycrate-0.1.0
 FROM scratch
 COPY --link --from=out-3333333333333333 /deps/libmycrate-3333333333333333.rlib /libmycrate.rlib
 COPY --link --from=out-3333333333333333 /deps/libmycrate-3333333333333333.rmeta /libmycrate.rmeta
-COPY --link --from=out-3333333333333333 /deps/my_bin-3333333333333333 /my-bin
+COPY --link --from=out-3333333333333333 /deps/my_bin-3333333333333333 /my_bin
 
 "#]]
             );
