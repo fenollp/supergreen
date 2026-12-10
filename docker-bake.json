@@ -23,6 +23,7 @@
                , "cargo-tally"
                , "cargo-osdk"
                , "gst-webrtc-signalling-server"
+               , "jxl_cli"
                , "shpool"
                , "qair"
                , "diesel"
@@ -167,6 +168,11 @@
   , "gst-webrtc-signalling-server": {
       "context": "recipes",
       "dockerfile": "gst-plugin-webrtc-signalling@main.Dockerfile",
+      "output": ["."]
+    }
+  , "jxl_cli": {
+      "context": "recipes",
+      "dockerfile": "jxl_cli@main.Dockerfile",
       "output": ["."]
     }
   , "shpool": {
