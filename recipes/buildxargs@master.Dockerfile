@@ -7,22 +7,22 @@ FROM scratch AS rustup-1.94.0-x86_64-unknown-linux-gnu
 ADD --chmod=u+x --checksum=sha256:4acc9acc76d5079515b46346a485974457b5a79893cfb01112423c89aeb5aa10 \
   https://static.rust-lang.org/rustup/archive/1.29.0/x86_64-unknown-linux-gnu/rustup-init /rustup-init
 FROM --platform=$BUILDPLATFORM docker.io/tonistiigi/xx:1.6.1@sha256:923441d7c25f1e2eb5789f82d987693c47b8ed987c4ab3b075d6ed2b5d6779a3 AS xx
-FROM --platform=$BUILDPLATFORM docker.io/library/debian:trixie-slim@sha256:cedb1ef40439206b673ee8b33a46a03a0c9fa90bf3732f54704f99cb061d2c5a AS rust-345c745e34965aeb
+FROM --platform=$BUILDPLATFORM docker.io/library/debian:trixie-slim@sha256:cedb1ef40439206b673ee8b33a46a03a0c9fa90bf3732f54704f99cb061d2c5a AS rust-80af9008d5b7f423
 SHELL ["/bin/sh", "-eux", "-c"]
 ARG TARGETPLATFORM
 RUN \
-  --mount=from=xx,source=/usr/bin/xx-apk,dst=/usr/bin/xx-apk \
-  --mount=from=xx,source=/usr/bin/xx-apt,dst=/usr/bin/xx-apt-get \
-  --mount=from=xx,source=/usr/bin/xx-cc,dst=/usr/bin/xx-c++ \
-  --mount=from=xx,source=/usr/bin/xx-cargo,dst=/usr/bin/xx-cargo \
-  --mount=from=xx,source=/usr/bin/xx-cc,dst=/usr/bin/xx-cc \
-  --mount=from=xx,source=/usr/bin/xx-cc,dst=/usr/bin/xx-clang \
-  --mount=from=xx,source=/usr/bin/xx-cc,dst=/usr/bin/xx-clang++ \
-  --mount=from=xx,source=/usr/bin/xx-go,dst=/usr/bin/xx-go \
-  --mount=from=xx,source=/usr/bin/xx-info,dst=/usr/bin/xx-info \
-  --mount=from=xx,source=/usr/bin/xx-ld-shas,dst=/usr/bin/xx-ld-shas \
-  --mount=from=xx,source=/usr/bin/xx-verify,dst=/usr/bin/xx-verify \
-  --mount=from=xx,source=/usr/bin/xx-windres,dst=/usr/bin/xx-windres \
+  --mount=from=xx,src=/usr/bin/xx-apk,dst=/usr/bin/xx-apk \
+  --mount=from=xx,src=/usr/bin/xx-apt,dst=/usr/bin/xx-apt-get \
+  --mount=from=xx,src=/usr/bin/xx-cc,dst=/usr/bin/xx-c++ \
+  --mount=from=xx,src=/usr/bin/xx-cargo,dst=/usr/bin/xx-cargo \
+  --mount=from=xx,src=/usr/bin/xx-cc,dst=/usr/bin/xx-cc \
+  --mount=from=xx,src=/usr/bin/xx-cc,dst=/usr/bin/xx-clang \
+  --mount=from=xx,src=/usr/bin/xx-cc,dst=/usr/bin/xx-clang++ \
+  --mount=from=xx,src=/usr/bin/xx-go,dst=/usr/bin/xx-go \
+  --mount=from=xx,src=/usr/bin/xx-info,dst=/usr/bin/xx-info \
+  --mount=from=xx,src=/usr/bin/xx-ld-shas,dst=/usr/bin/xx-ld-shas \
+  --mount=from=xx,src=/usr/bin/xx-verify,dst=/usr/bin/xx-verify \
+  --mount=from=xx,src=/usr/bin/xx-windres,dst=/usr/bin/xx-windres \
   <<'EOR'
 xx-apt-get update && DEBIAN_FRONTEND=noninteractive xx-apt-get satisfy --no-install-recommends -y ca-certificates gcc libc6-dev
 EOR
@@ -33,7 +33,7 @@ ENV       CARGO_HOME=/usr/local/cargo \
                RUSTC=/usr/local/rustup/toolchains/1.94.0-x86_64-unknown-linux-gnu/bin/rustc \
                 PATH=/usr/local/cargo/bin:$PATH
 RUN \
-  --mount=from=rustup-1.94.0-x86_64-unknown-linux-gnu,source=/rustup-init,dst=/rustup-init \
+  --mount=from=rustup-1.94.0-x86_64-unknown-linux-gnu,src=/rustup-init,dst=/rustup-init \
   <<'EOR'
 /rustup-init --verbose -y --no-modify-path --profile minimal --default-toolchain 1.94.0-x86_64-unknown-linux-gnu --default-host x86_64-unknown-linux-gnu
 chmod -R a+w $RUSTUP_HOME $CARGO_HOME
@@ -42,10 +42,10 @@ EOR
 FROM scratch AS cratesio-pico-args-0.5.0
 ADD --chown=0:0 --unpack --checksum=sha256:5be167a7af36ee22fe3115051bc51f6e6c7054c9348e28deb4f49bd6f705a315 \
   https://static.crates.io/crates/pico-args/pico-args-0.5.0.crate /
-FROM rust-345c745e34965aeb AS dep-n-pico-args-0.5.0-032c3c86f219fdca
+FROM rust-80af9008d5b7f423 AS dep-n-pico-args-0.5.0-032c3c86f219fdca
 WORKDIR /target/release/deps
 RUN --network=none \
-  --mount=from=cratesio-pico-args-0.5.0,source=/pico-args-0.5.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/pico-args-0.5.0 \
+  --mount=from=cratesio-pico-args-0.5.0,src=/pico-args-0.5.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/pico-args-0.5.0 \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=pico_args \
@@ -75,10 +75,10 @@ COPY --link --parents --from=dep-n-pico-args-0.5.0-032c3c86f219fdca /target/rele
 FROM scratch AS cratesio-shlex-1.3.0
 ADD --chown=0:0 --unpack --checksum=sha256:0fda2ff0d084019ba4d7c6f371c95d8fd75ce3524c3cb8fb653a3023f6323e64 \
   https://static.crates.io/crates/shlex/shlex-1.3.0.crate /
-FROM rust-345c745e34965aeb AS dep-n-shlex-1.3.0-0a241a4d93417b0d
+FROM rust-80af9008d5b7f423 AS dep-n-shlex-1.3.0-0a241a4d93417b0d
 WORKDIR /target/release/deps
 RUN --network=none \
-  --mount=from=cratesio-shlex-1.3.0,source=/shlex-1.3.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/shlex-1.3.0 \
+  --mount=from=cratesio-shlex-1.3.0,src=/shlex-1.3.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/shlex-1.3.0 \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=shlex \
@@ -108,13 +108,13 @@ COPY --link --parents --from=dep-n-shlex-1.3.0-0a241a4d93417b0d /target/release/
 FROM scratch AS checkout-buildxargs-76dd4ee9dadcdcf0-0060a682a2f84b295cfd2cff36602784f36ed9cf
 ADD --keep-git-dir=false \
   https://github.com/fenollp/buildxargs.git#0060a682a2f84b295cfd2cff36602784f36ed9cf /
-FROM rust-345c745e34965aeb AS dep-n-buildxargs-1.4.0-0cc8c700f758d6b3
+FROM rust-80af9008d5b7f423 AS dep-n-buildxargs-1.4.0-0cc8c700f758d6b3
 WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/git/checkouts/buildxargs-76dd4ee9dadcdcf0/0060a68
 RUN --network=none \
   --mount=from=checkout-buildxargs-76dd4ee9dadcdcf0-0060a682a2f84b295cfd2cff36602784f36ed9cf,dst=$CARGO_HOME/git/checkouts/buildxargs-76dd4ee9dadcdcf0/0060a68 \
-  --mount=from=out-032c3c86f219fdca,dst=/target/release/deps/libpico_args-032c3c86f219fdca.rmeta,source=/deps/libpico_args-032c3c86f219fdca.rmeta \
-  --mount=from=out-0a241a4d93417b0d,dst=/target/release/deps/libshlex-0a241a4d93417b0d.rmeta,source=/deps/libshlex-0a241a4d93417b0d.rmeta \
+  --mount=from=out-032c3c86f219fdca,dst=/target/release/deps/libpico_args-032c3c86f219fdca.rmeta,src=/deps/libpico_args-032c3c86f219fdca.rmeta \
+  --mount=from=out-0a241a4d93417b0d,dst=/target/release/deps/libshlex-0a241a4d93417b0d.rmeta,src=/deps/libshlex-0a241a4d93417b0d.rmeta \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=buildxargs \
@@ -142,14 +142,14 @@ EOR
 FROM scratch AS out-0cc8c700f758d6b3
 COPY --link --parents --from=dep-n-buildxargs-1.4.0-0cc8c700f758d6b3 /target/release/./deps /target/release/./[_12] /
 
-FROM rust-345c745e34965aeb AS dep-n-buildxargs-1.4.0-e4b32e5f783993ac
+FROM rust-80af9008d5b7f423 AS dep-n-buildxargs-1.4.0-e4b32e5f783993ac
 WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/git/checkouts/buildxargs-76dd4ee9dadcdcf0/0060a68
 RUN --network=none \
   --mount=from=checkout-buildxargs-76dd4ee9dadcdcf0-0060a682a2f84b295cfd2cff36602784f36ed9cf,dst=$CARGO_HOME/git/checkouts/buildxargs-76dd4ee9dadcdcf0/0060a68 \
-  --mount=from=out-0cc8c700f758d6b3,dst=/target/release/deps/libbuildxargs-0cc8c700f758d6b3.rlib,source=/deps/libbuildxargs-0cc8c700f758d6b3.rlib \
-  --mount=from=out-032c3c86f219fdca,dst=/target/release/deps/libpico_args-032c3c86f219fdca.rlib,source=/deps/libpico_args-032c3c86f219fdca.rlib \
-  --mount=from=out-0a241a4d93417b0d,dst=/target/release/deps/libshlex-0a241a4d93417b0d.rlib,source=/deps/libshlex-0a241a4d93417b0d.rlib \
+  --mount=from=out-0cc8c700f758d6b3,dst=/target/release/deps/libbuildxargs-0cc8c700f758d6b3.rlib,src=/deps/libbuildxargs-0cc8c700f758d6b3.rlib \
+  --mount=from=out-032c3c86f219fdca,dst=/target/release/deps/libpico_args-032c3c86f219fdca.rlib,src=/deps/libpico_args-032c3c86f219fdca.rlib \
+  --mount=from=out-0a241a4d93417b0d,dst=/target/release/deps/libshlex-0a241a4d93417b0d.rlib,src=/deps/libshlex-0a241a4d93417b0d.rlib \
   <<'EOR'
 export \
   CARGO_BIN_NAME=buildxargs \
