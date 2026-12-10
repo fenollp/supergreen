@@ -917,6 +917,13 @@ impl Paths {
     pub(crate) fn fwd_stdout_to_cargo(&self, line: &str) {
         cargo().stdout(&self.un_rewrite_str(line));
     }
+
+    /// Whether `path` names a file of the image only, that maps to no host path
+    /// (e.g. `/usr/share/wayland-protocols/...`, unlike `/usr/local/cargo/...`).
+    #[must_use]
+    fn only_in_image(&self, path: &str) -> bool {
+        path.starts_with('/') && self.un_rewrite_str(path) == path
+    }
 }
 
 #[derive(Debug, Default)]
@@ -985,66 +992,73 @@ impl Paths {
 
             if let Some(badge) = badge {
                 debug!("{badge} {}", strip_ansi_escapes::strip_str(line));
+            }
 
-                let modern = msg.strip_prefix("cargo::");
-                if let Some(rhs) = modern.or_else(|| msg.strip_prefix("cargo:")) {
-                    // https://doc.rust-lang.org/cargo/reference/build-scripts.html#outputs-of-the-build-script
-                    // > MSRV: 1.77 is required for cargo::KEY=VALUE syntax. To support older versions, use the cargo:KEY=VALUE syntax.
-                    if rhs.starts_with("rerun-if-changed=") {
-                        // PATH — Tells Cargo when to re-run the script.
-                    } else if rhs.starts_with("rerun-if-env-changed=") {
-                        // VAR — Tells Cargo when to re-run the script.
-                    } else if rhs.starts_with("rustc-link-arg=") {
-                        // FLAG — Passes custom flags to a linker for benchmarks, binaries, cdylib crates, examples, and tests.
-                    } else if rhs.starts_with("rustc-link-arg-cdylib=") {
-                        // FLAG — Passes custom flags to a linker for cdylib crates.
-                    } else if rhs.starts_with("rustc-link-arg-bin=BIN=") {
-                        // FLAG — Passes custom flags to a linker for the binary BIN.
-                    } else if rhs.starts_with("rustc-link-arg-bins=") {
-                        // FLAG — Passes custom flags to a linker for binaries.
-                    } else if rhs.starts_with("rustc-link-arg-tests=") {
-                        // FLAG — Passes custom flags to a linker for tests.
-                    } else if rhs.starts_with("rustc-link-arg-examples=") {
-                        // FLAG — Passes custom flags to a linker for examples.
-                    } else if rhs.starts_with("rustc-link-arg-benches=") {
-                        // FLAG — Passes custom flags to a linker for benchmarks.
-                    } else if rhs.starts_with("rustc-link-lib=") {
-                        // LIB — Adds a library to link.
-                    } else if rhs.starts_with("rustc-link-search=") {
-                        // [KIND=]PATH — Adds to the library search path.
-                    } else if rhs.starts_with("rustc-flags=") {
-                        // FLAGS — Passes certain flags to the compiler.
-                    } else if rhs.starts_with("rustc-cfg=") {
-                        // KEY[="VALUE"] — Enables compile-time cfg settings.
-                    } else if rhs.starts_with("rustc-check-cfg=") {
-                        // CHECK_CFG – Register custom cfgs as expected for compile-time checking of configs.
-                    } else if rhs.starts_with("rustc-env=") {
-                        // VAR=VALUE — Sets an environment variable.
-                        if let Some((var, val)) =
-                            rhs.trim_start_matches("rustc-env=").split_once("=")
-                        {
-                            // NOTE: cargo errors if second '=' doesn't exist
-                            acc.rustc_envs.insert(var.to_owned(), val.to_owned());
-                        }
-                    } else if modern.is_some() && rhs.starts_with("error=") {
-                        // MESSAGE — Displays an error on the terminal.
-                        // No new keys to the old syntax: `cargo:error=` is metadata (below).
-                    } else if rhs.starts_with("warning=") {
-                        // MESSAGE — Displays a warning on the terminal.
-                    } else if rhs.starts_with("metadata=") {
-                        // KEY=VALUE — Metadata, used by links scripts.
-                    } else if modern.is_none() {
-                        // rhs contains the ≤1.77 way of passing metadata:
-                        // KEY=VALUE — Metadata, used by links scripts.
-                        //   https://doc.rust-lang.org/cargo/reference/build-scripts.html#the-links-manifest-key
-                        // e.g: crate zstd-sys prints cargo:include=/some/path
-                        //   which cargo actually interprets as cargo::metadata=include=/some/path
-                        //     which then sets env DEP_ZSTD_INCLUDE=/some/path
-                    } else {
-                        warn!("unexpected cargo directive {rhs:?}")
+            let modern = msg.strip_prefix("cargo::");
+            if let Some(rhs) = modern.or_else(|| msg.strip_prefix("cargo:")) {
+                // https://doc.rust-lang.org/cargo/reference/build-scripts.html#outputs-of-the-build-script
+                // > MSRV: 1.77 is required for cargo::KEY=VALUE syntax. To support older versions, use the cargo:KEY=VALUE syntax.
+                if let Some(path) = rhs.strip_prefix("rerun-if-changed=") {
+                    // PATH — Tells Cargo when to re-run the script.
+                    // Cargo looks for it on the host: one only in the image, it would never
+                    // find, and so rerun that build script every time. Changes to such files
+                    // come with the base image, which is part of the recipe already.
+                    if self.only_in_image(path) {
+                        info!("not passing on {msg:?}: that file is only in the image");
+                        continue;
                     }
+                } else if rhs.starts_with("rerun-if-env-changed=") {
+                    // VAR — Tells Cargo when to re-run the script.
+                } else if rhs.starts_with("rustc-link-arg=") {
+                    // FLAG — Passes custom flags to a linker for benchmarks, binaries, cdylib crates, examples, and tests.
+                } else if rhs.starts_with("rustc-link-arg-cdylib=") {
+                    // FLAG — Passes custom flags to a linker for cdylib crates.
+                } else if rhs.starts_with("rustc-link-arg-bin=BIN=") {
+                    // FLAG — Passes custom flags to a linker for the binary BIN.
+                } else if rhs.starts_with("rustc-link-arg-bins=") {
+                    // FLAG — Passes custom flags to a linker for binaries.
+                } else if rhs.starts_with("rustc-link-arg-tests=") {
+                    // FLAG — Passes custom flags to a linker for tests.
+                } else if rhs.starts_with("rustc-link-arg-examples=") {
+                    // FLAG — Passes custom flags to a linker for examples.
+                } else if rhs.starts_with("rustc-link-arg-benches=") {
+                    // FLAG — Passes custom flags to a linker for benchmarks.
+                } else if rhs.starts_with("rustc-link-lib=") {
+                    // LIB — Adds a library to link.
+                } else if rhs.starts_with("rustc-link-search=") {
+                    // [KIND=]PATH — Adds to the library search path.
+                } else if rhs.starts_with("rustc-flags=") {
+                    // FLAGS — Passes certain flags to the compiler.
+                } else if rhs.starts_with("rustc-cfg=") {
+                    // KEY[="VALUE"] — Enables compile-time cfg settings.
+                } else if rhs.starts_with("rustc-check-cfg=") {
+                    // CHECK_CFG – Register custom cfgs as expected for compile-time checking of configs.
+                } else if rhs.starts_with("rustc-env=") {
+                    // VAR=VALUE — Sets an environment variable.
+                    if let Some((var, val)) = rhs.trim_start_matches("rustc-env=").split_once("=") {
+                        // NOTE: cargo errors if second '=' doesn't exist
+                        acc.rustc_envs.insert(var.to_owned(), val.to_owned());
+                    }
+                } else if modern.is_some() && rhs.starts_with("error=") {
+                    // MESSAGE — Displays an error on the terminal.
+                    // No new keys to the old syntax: `cargo:error=` is metadata (below).
+                } else if rhs.starts_with("warning=") {
+                    // MESSAGE — Displays a warning on the terminal.
+                } else if rhs.starts_with("metadata=") {
+                    // KEY=VALUE — Metadata, used by links scripts.
+                } else if modern.is_none() {
+                    // rhs contains the ≤1.77 way of passing metadata:
+                    // KEY=VALUE — Metadata, used by links scripts.
+                    //   https://doc.rust-lang.org/cargo/reference/build-scripts.html#the-links-manifest-key
+                    // e.g: crate zstd-sys prints cargo:include=/some/path
+                    //   which cargo actually interprets as cargo::metadata=include=/some/path
+                    //     which then sets env DEP_ZSTD_INCLUDE=/some/path
+                } else if badge.is_some() {
+                    warn!("unexpected cargo directive {rhs:?}")
                 }
+            }
 
+            if badge.is_some() {
                 acc.stdout.push(msg.to_owned());
             } else {
                 self.fwd_stdout_to_cargo(msg);
@@ -1248,6 +1262,32 @@ fn rustc_env_instructions_set_env_vars_at_line_start() {
         assert_eq!(set, [("A".to_owned(), "b c".to_owned())], "{prefix}");
         let echoed = Paths::default().fwd_stdout(&format!("echo {prefix}rustc-env=A=b"), Some("➤"));
         assert!(echoed.rustc_envs.is_empty(), "{prefix}");
+    }
+}
+
+/// Cargo never gets to watch files only the image has, only files the host has too.
+#[test]
+fn rerun_if_changed_only_on_host_paths() {
+    let paths = Paths {
+        cargo_home: "/h/.cargo".into(),
+        wroot: "/h/work".into(),
+        host_target_dir: Some("/h/target".into()),
+        ..Default::default()
+    };
+    for prefix in ["cargo:", "cargo::"] {
+        for (line, kept) in [
+            ("rerun-if-changed=//usr/share/wayland-protocols/a.xml", false),
+            ("rerun-if-changed=/usr/include/b.h", false),
+            ("rerun-if-changed=src/c.c", true),
+            ("rerun-if-changed=/work/d.c", true),
+            ("rerun-if-changed=/target/release/build/e/out/f", true),
+            ("rerun-if-changed=/usr/local/cargo/git/checkouts/g", true),
+            ("rustc-link-search=/usr/lib", true),
+        ] {
+            let line = format!("{prefix}{line}");
+            let FromStdout { stdout, .. } = paths.fwd_stdout(&line, Some("➤"));
+            assert_eq!(stdout == [line.clone()], kept, "{line}");
+        }
     }
 }
 
