@@ -230,6 +230,7 @@ mod you_shall_maybe_pass {
             "CARGO_MAKEFLAGS",
             RUSTC_WRAPPER!(),
             "RUSTUP_HOME",
+            RUSTUP_DIST_SERVER!(), // A build arg: see BaseImage::dist_server
             "LD_LIBRARY_PATH",
         ] {
             assert_eq!(verdict(var), (false, false), "{var}");

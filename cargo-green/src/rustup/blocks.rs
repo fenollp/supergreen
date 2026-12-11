@@ -3,9 +3,10 @@ use std::hash::{Hash, Hasher};
 use anyhow::Result;
 use siphasher::sip::SipHasher13;
 
-use super::{DIST_SERVER, Dist, Tarball};
+use super::{Dist, Tarball};
 use crate::{
     add::timestamp_what_run_changed,
+    all_our_envs::RUSTUP_DIST_SERVER,
     stage::{Script, Stage},
 };
 
@@ -16,6 +17,19 @@ use crate::{
 ///
 /// `--link`: each archive gets fetched and unpacked on its own, all at once, and stays cached
 /// whatever the others (e.g. when adding a component).
+///
+/// Archives get fetched from `$RUSTUP_DIST_SERVER`: a global `ARG` (see
+/// [`crate::containerfile::Containerfile`]) defaulting to [`super::DIST_SERVER`], set as a
+/// `--build-arg` when the user's rustup uses a mirror (see [`crate::base_image::BaseImage`]).
+/// That keeps the cache hits mirrors would otherwise cost:
+/// * this text stays the same, and so do the names of this stage and of the bases needing it;
+/// * BuildKit keys an `ADD --checksum` by the file's name (the URL's last segment), the checksum
+///   and the file's permissions (and the auth header's secret, if any): not by its URL. Its HTTP
+///   source (`source/http`) says so: with a checksum, `CacheKey` hashes `formatCacheKey`'s
+///   `{Filename, Perm, UID, GID, Checksum, …}` without ever resolving the URL. So an archive
+///   fetched from a mirror is the very cache entry of one fetched from `static.rust-lang.org`;
+/// * a build arg only gets into the cache keys of the steps it gets expanded in: here only into
+///   these `ADD`s' URLs.
 pub(crate) fn dist_block(
     dist: &Dist,
     host: &str,
@@ -26,14 +40,17 @@ pub(crate) fn dist_block(
     let adds: String = tarballs
         .iter()
         .map(|Tarball { path, sha256, .. }| {
-            format!("ADD --link --unpack --checksum=sha256:{sha256} {DIST_SERVER}/dist/{path} /\n")
+            format!(
+                "ADD --link --unpack --checksum=sha256:{sha256} {RUSTUP_DIST_SERVER}/dist/{path} /\n"
+            )
         })
         .collect();
 
     let mut hasher = SipHasher13::new();
     adds.hash(&mut hasher);
     let stage = Stage::rust_dist(hasher.finish());
-    let script = format!("FROM scratch AS {stage}\n{adds}").trim().to_owned();
+    let script = format!("FROM scratch AS {stage}\nARG {}\n{adds}", RUSTUP_DIST_SERVER!());
+    let script = script.trim().to_owned();
     Ok((Script { stage, script }, tarballs))
 }
 
@@ -140,7 +157,7 @@ mod slow {
         green::Green,
         image_uri::SYNTAX_IMAGE_LOCKED,
         md::ContextDir,
-        rustup::Pinned,
+        rustup::{DIST_SERVER, Pinned},
         stage::{Script, Stage},
         sys::{Sys, fs},
     };
@@ -293,6 +310,7 @@ mod slow {
         let rustlib = format!("{RUSTUP_HOME}/toolchains/{toolchain}/lib/rustlib");
         let containerfile = format!(
             r#"# syntax={syntax}
+ARG {RUSTUP_DIST_SERVER}={DIST_SERVER}
 {script}
 FROM {stage} AS listed
 RUN --network=none <<'EOR'
@@ -313,6 +331,7 @@ FROM scratch
 COPY --from=listed /out /
 "#,
             syntax = SYNTAX_IMAGE_LOCKED.noscheme(),
+            RUSTUP_DIST_SERVER = RUSTUP_DIST_SERVER!(),
             script = base.script(),
             stage = base.stage(),
         );

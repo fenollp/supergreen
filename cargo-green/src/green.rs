@@ -234,6 +234,8 @@ impl Green {
             (builder.data.is_some(), "data"),
             (base.rust.is_some(), "rust-base"),
             (base.toolchain.is_some(), "toolchain"),
+            (base.dist.is_some(), "dist"),
+            (base.dist_server.is_some(), "dist-server"),
         ] {
             if set {
                 bail!("'{name}' setting cannot be set")

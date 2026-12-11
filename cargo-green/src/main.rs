@@ -223,6 +223,7 @@ async fn really_actual_main(arg0: String, mut args: env::Args, env: Vars) -> Res
             )
     });
     let is_install = subcommand.as_deref() == Some("install");
+    let is_update = subcommand.as_deref() == Some("update");
 
     if !handled {
         return Ok(cmd.status().await?.success());
@@ -283,7 +284,6 @@ async fn really_actual_main(arg0: String, mut args: env::Args, env: Vars) -> Res
     if let Some(val) = env.get(CARGOGREEN_RUNNER!()) {
         runner = val.parse().map_err(|e| anyhow!("{CARGOGREEN_RUNNER}={val:?} {e}"))?;
     }
-    let is_update = subcommand.as_deref() == Some("update");
     if is_update {
         runner = Runner::None; // No (yet) need for a runner / remote
     }
@@ -298,8 +298,9 @@ async fn really_actual_main(arg0: String, mut args: env::Args, env: Vars) -> Res
     let remote = if is_update { None } else { env.remote_daemon(runner)? };
     let shutdown = RemotePool::maybe_start(remote.as_ref(), runner, dirs.as_ref()).await?;
 
-    let toolchain = rustup::pinned(&toolchain, &rustup::home()?)?; // Eg resolve "stable" to "1.94.1"
-    let startup = Startup { toolchain, manifest, wroot, env, verbose, runner, dirs };
+    let rustup_home = rustup::home()?;
+    let toolchain = rustup::pinned(&toolchain, &rustup_home)?; // Eg resolve "stable" to "1.94.1"
+    let startup = Startup { toolchain, rustup_home, manifest, wroot, env, verbose, runner, dirs };
     let res = (async {
         let (mut green, apptmt) = cargo_green::main(startup, remote.as_ref()).await?;
         if !green.incremental() {

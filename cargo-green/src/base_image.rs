@@ -8,6 +8,7 @@ use anyhow::{Result, bail};
 use camino::Utf8Path;
 use serde::{Deserialize, Serialize};
 use siphasher::sip::SipHasher13;
+use url::Url;
 
 use crate::{
     add::Add,
@@ -54,6 +55,16 @@ pub(crate) struct BaseImage {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) dist: Option<Dist>,
 
+    /// Where the toolchain's archives get fetched from, unless [`crate::rustup::DIST_SERVER`]:
+    /// the user's `$RUSTUP_DIST_SERVER` (e.g. a mirror), handed to builds as a `--build-arg` (see
+    /// [`crate::rustup::dist_block`]). Not passed on to builds' environments.
+    ///
+    /// Cannot be set through environment variables nor TOML
+    #[doc(hidden)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(rename = "dist-server")]
+    pub(crate) dist_server: Option<Url>,
+
     /// The base stage builds start from, computed from the above and friends
     ///
     /// Cannot be set through environment variables nor TOML
@@ -65,7 +76,13 @@ pub(crate) struct BaseImage {
 
 impl Default for BaseImage {
     fn default() -> Self {
-        Self { image: BASE_IMAGE.clone(), toolchain: None, dist: None, rust: None }
+        Self {
+            image: BASE_IMAGE.clone(),
+            toolchain: None,
+            dist: None,
+            dist_server: None,
+            rust: None,
+        }
     }
 }
 
@@ -388,16 +405,16 @@ mod duplo {
             ..Default::default()
         };
         let base = green.make_rust_base(None).unwrap();
-        assert_eq!(base.stages[0].stage.to_string(), "rust-dist-8f87bcc7e3d763e3");
+        assert_eq!(base.stages[0].stage.to_string(), "rust-dist-6c15653a50c5108c");
         assert_snapshots_eq!(
             base.script(),
             snapbox::str![[r#"
-FROM scratch AS rust-dist-8f87bcc7e3d763e3
-ADD --link --unpack --checksum=sha256:8e17624f3de39e079845bfb25ed15a042f4b50ceca78e37c56c4b9b15949b9f7 https://static.rust-lang.org/dist/2026-03-05/cargo-1.94.0-x86_64-unknown-linux-gnu.tar.xz /
-ADD --link --unpack --checksum=sha256:1111111111111111111111111111111111111111111111111111111111111111 https://static.rust-lang.org/dist/2026-03-05/clippy-1.94.0-x86_64-unknown-linux-gnu.tar.xz /
-ADD --link --unpack --checksum=sha256:4444444444444444444444444444444444444444444444444444444444444444 https://static.rust-lang.org/dist/2026-03-05/rust-src-1.94.0.tar.xz /
-ADD --link --unpack --checksum=sha256:dd33653107c36e040082050d9e547e64dac5b456ba74069430d838c00c189a05 https://static.rust-lang.org/dist/2026-03-05/rust-std-1.94.0-x86_64-unknown-linux-gnu.tar.xz /
-ADD --link --unpack --checksum=sha256:31a0d3ac9383dfdeb4fce86eeed5ade3230131c635264c0eab7252dbf235f28e https://static.rust-lang.org/dist/2026-03-05/rustc-1.94.0-x86_64-unknown-linux-gnu.tar.xz /
+FROM scratch AS rust-dist-6c15653a50c5108c
+ARG RUSTUP_DIST_SERVER
+ADD --link --unpack --checksum=sha256:8e17624f3de39e079845bfb25ed15a042f4b50ceca78e37c56c4b9b15949b9f7 $RUSTUP_DIST_SERVER/dist/2026-03-05/cargo-1.94.0-x86_64-unknown-linux-gnu.tar.xz /
+ADD --link --unpack --checksum=sha256:1111111111111111111111111111111111111111111111111111111111111111 $RUSTUP_DIST_SERVER/dist/2026-03-05/clippy-1.94.0-x86_64-unknown-linux-gnu.tar.xz /
+ADD --link --unpack --checksum=sha256:4444444444444444444444444444444444444444444444444444444444444444 $RUSTUP_DIST_SERVER/dist/2026-03-05/rust-src-1.94.0.tar.xz /
+ADD --link --unpack --checksum=sha256:dd33653107c36e040082050d9e547e64dac5b456ba74069430d838c00c189a05 $RUSTUP_DIST_SERVER/dist/2026-03-05/rust-std-1.94.0-x86_64-unknown-linux-gnu.tar.xz /
 ...
 ENV       CARGO_HOME=/usr/local/cargo \
          RUSTUP_HOME=/usr/local/rustup \
@@ -405,16 +422,16 @@ ENV       CARGO_HOME=/usr/local/cargo \
                CARGO=/usr/local/rustup/toolchains/1.94.0-x86_64-unknown-linux-gnu/bin/cargo \
                RUSTC=/usr/local/rustup/toolchains/1.94.0-x86_64-unknown-linux-gnu/bin/rustc \
                 PATH=/usr/local/cargo/bin:$PATH
-COPY --link --from=rust-dist-8f87bcc7e3d763e3 --chmod=a+w --exclude=manifest.in /cargo-1.94.0-x86_64-unknown-linux-gnu/cargo* /usr/local/rustup/toolchains/1.94.0-x86_64-unknown-linux-gnu/
-COPY --link --from=rust-dist-8f87bcc7e3d763e3 --chmod=a+w /cargo-1.94.0-x86_64-unknown-linux-gnu/cargo*/manifest.in /usr/local/rustup/toolchains/1.94.0-x86_64-unknown-linux-gnu/lib/rustlib/manifest-cargo-x86_64-unknown-linux-gnu
-COPY --link --from=rust-dist-8f87bcc7e3d763e3 --chmod=a+w --exclude=manifest.in /clippy-1.94.0-x86_64-unknown-linux-gnu/clippy-preview* /usr/local/rustup/toolchains/1.94.0-x86_64-unknown-linux-gnu/
-COPY --link --from=rust-dist-8f87bcc7e3d763e3 --chmod=a+w /clippy-1.94.0-x86_64-unknown-linux-gnu/clippy-preview*/manifest.in /usr/local/rustup/toolchains/1.94.0-x86_64-unknown-linux-gnu/lib/rustlib/manifest-clippy-preview-x86_64-unknown-linux-gnu
-COPY --link --from=rust-dist-8f87bcc7e3d763e3 --chmod=a+w --exclude=manifest.in /rust-src-1.94.0/rust-src* /usr/local/rustup/toolchains/1.94.0-x86_64-unknown-linux-gnu/
-COPY --link --from=rust-dist-8f87bcc7e3d763e3 --chmod=a+w /rust-src-1.94.0/rust-src*/manifest.in /usr/local/rustup/toolchains/1.94.0-x86_64-unknown-linux-gnu/lib/rustlib/manifest-rust-src
-COPY --link --from=rust-dist-8f87bcc7e3d763e3 --chmod=a+w --exclude=manifest.in /rust-std-1.94.0-x86_64-unknown-linux-gnu/rust-std* /usr/local/rustup/toolchains/1.94.0-x86_64-unknown-linux-gnu/
-COPY --link --from=rust-dist-8f87bcc7e3d763e3 --chmod=a+w /rust-std-1.94.0-x86_64-unknown-linux-gnu/rust-std*/manifest.in /usr/local/rustup/toolchains/1.94.0-x86_64-unknown-linux-gnu/lib/rustlib/manifest-rust-std-x86_64-unknown-linux-gnu
-COPY --link --from=rust-dist-8f87bcc7e3d763e3 --chmod=a+w --exclude=manifest.in /rustc-1.94.0-x86_64-unknown-linux-gnu/rustc* /usr/local/rustup/toolchains/1.94.0-x86_64-unknown-linux-gnu/
-COPY --link --from=rust-dist-8f87bcc7e3d763e3 --chmod=a+w /rustc-1.94.0-x86_64-unknown-linux-gnu/rustc*/manifest.in /usr/local/rustup/toolchains/1.94.0-x86_64-unknown-linux-gnu/lib/rustlib/manifest-rustc-x86_64-unknown-linux-gnu
+COPY --link --from=rust-dist-6c15653a50c5108c --chmod=a+w --exclude=manifest.in /cargo-1.94.0-x86_64-unknown-linux-gnu/cargo* /usr/local/rustup/toolchains/1.94.0-x86_64-unknown-linux-gnu/
+COPY --link --from=rust-dist-6c15653a50c5108c --chmod=a+w /cargo-1.94.0-x86_64-unknown-linux-gnu/cargo*/manifest.in /usr/local/rustup/toolchains/1.94.0-x86_64-unknown-linux-gnu/lib/rustlib/manifest-cargo-x86_64-unknown-linux-gnu
+COPY --link --from=rust-dist-6c15653a50c5108c --chmod=a+w --exclude=manifest.in /clippy-1.94.0-x86_64-unknown-linux-gnu/clippy-preview* /usr/local/rustup/toolchains/1.94.0-x86_64-unknown-linux-gnu/
+COPY --link --from=rust-dist-6c15653a50c5108c --chmod=a+w /clippy-1.94.0-x86_64-unknown-linux-gnu/clippy-preview*/manifest.in /usr/local/rustup/toolchains/1.94.0-x86_64-unknown-linux-gnu/lib/rustlib/manifest-clippy-preview-x86_64-unknown-linux-gnu
+COPY --link --from=rust-dist-6c15653a50c5108c --chmod=a+w --exclude=manifest.in /rust-src-1.94.0/rust-src* /usr/local/rustup/toolchains/1.94.0-x86_64-unknown-linux-gnu/
+COPY --link --from=rust-dist-6c15653a50c5108c --chmod=a+w /rust-src-1.94.0/rust-src*/manifest.in /usr/local/rustup/toolchains/1.94.0-x86_64-unknown-linux-gnu/lib/rustlib/manifest-rust-src
+COPY --link --from=rust-dist-6c15653a50c5108c --chmod=a+w --exclude=manifest.in /rust-std-1.94.0-x86_64-unknown-linux-gnu/rust-std* /usr/local/rustup/toolchains/1.94.0-x86_64-unknown-linux-gnu/
+COPY --link --from=rust-dist-6c15653a50c5108c --chmod=a+w /rust-std-1.94.0-x86_64-unknown-linux-gnu/rust-std*/manifest.in /usr/local/rustup/toolchains/1.94.0-x86_64-unknown-linux-gnu/lib/rustlib/manifest-rust-std-x86_64-unknown-linux-gnu
+COPY --link --from=rust-dist-6c15653a50c5108c --chmod=a+w --exclude=manifest.in /rustc-1.94.0-x86_64-unknown-linux-gnu/rustc* /usr/local/rustup/toolchains/1.94.0-x86_64-unknown-linux-gnu/
+COPY --link --from=rust-dist-6c15653a50c5108c --chmod=a+w /rustc-1.94.0-x86_64-unknown-linux-gnu/rustc*/manifest.in /usr/local/rustup/toolchains/1.94.0-x86_64-unknown-linux-gnu/lib/rustlib/manifest-rustc-x86_64-unknown-linux-gnu
 RUN --network=none <<'EOR'
 cd /usr/local/rustup/toolchains/1.94.0-x86_64-unknown-linux-gnu/lib/rustlib
 printf '%s\n' \
@@ -574,6 +591,7 @@ mod a_rewrite_and_a_block_walk_into_a_bar {
             image: base_image.clone(),
             toolchain: Some(toolchain.clone()),
             dist: Some(crate::rustup::faked()),
+            dist_server: None,
             rust: None,
         };
         let green = Green { base, ..Default::default() };
@@ -597,11 +615,11 @@ mod same_ingredients_same_name {
 
     /// The values these assert on change whenever the way bases get named does: be it the hash
     /// function, how `std` feeds it, or the text of every base.
-    #[test_case(&[], None, &[], false => "rust-11513a2dabd6a8b3"; "bare")]
-    #[test_case(&["clippy"], None, &[], false => "rust-0ccdd04530d6a7bb"; "a component")]
-    #[test_case(&[], Some(ARM), &[], false => "rust-6af0fada0c2213b9"; "a target")]
-    #[test_case(&[], None, &["libssl-dev"], false => "rust-b4094d58303fde1f"; "a package")]
-    #[test_case(&[], None, &[], true => "rust-ddd575aeae4cf2c1"; "bitrepro")]
+    #[test_case(&[], None, &[], false => "rust-548bc4362232b1e5"; "bare")]
+    #[test_case(&["clippy"], None, &[], false => "rust-34fe28c85681d79d"; "a component")]
+    #[test_case(&[], Some(ARM), &[], false => "rust-68d6ab7352ad34ca"; "a target")]
+    #[test_case(&[], None, &["libssl-dev"], false => "rust-2522879580966685"; "a package")]
+    #[test_case(&[], None, &[], true => "rust-7cd5e5da18d57478"; "bitrepro")]
     fn stage(components: &[&str], target: Option<&str>, apt: &[&str], bitrepro: bool) -> String {
         let owned = |xs: &[&str]| xs.iter().map(ToString::to_string).collect::<Vec<_>>();
         let toolchain = Some(Pinned::parse("1.99.0-x86_64-unknown-linux-gnu").unwrap());

@@ -132,7 +132,8 @@ impl Runner {
 
     /// Strip out flags that don't affect a build's outputs:
     pub(crate) fn buildnoop_flags(&self) -> impl Iterator<Item = &str> {
-        ["--cache-from=", "--cache-to=", "--no-cache"].into_iter()
+        let dist_server = concat!("--build-arg=", RUSTUP_DIST_SERVER!(), "=");
+        ["--cache-from=", "--cache-to=", "--no-cache", dist_server].into_iter()
     }
 }
 
