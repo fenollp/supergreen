@@ -14,11 +14,11 @@ pub(crate) mod bona_fide_bases {
     use crate::{base_image::BaseImage, green::Green, rustup::Pinned};
 
     /// On and for `x86_64-unknown-linux-gnu`
-    pub(crate) const X86_64: &str = "rust-11513a2dabd6a8b3";
+    pub(crate) const X86_64: &str = "rust-548bc4362232b1e5";
     /// On and for `aarch64-unknown-linux-gnu`
-    const AARCH64: &str = "rust-5de0e5ae004ab2a7";
+    const AARCH64: &str = "rust-2671a1a626ed29c3";
     /// On `x86_64-unknown-linux-gnu` for `armv7-unknown-linux-musleabihf`
-    const ARMV7_MUSL: &str = "rust-eb9503c8a11d9e9a";
+    const ARMV7_MUSL: &str = "rust-8dce31d404d18ac5";
 
     #[test_case("x86_64", None => X86_64; "x86_64")]
     #[test_case("aarch64", None => AARCH64; "aarch64")]

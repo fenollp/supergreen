@@ -2,7 +2,10 @@ use anyhow::{Result, anyhow};
 use camino::Utf8Path;
 use log::{info, log_enabled, trace};
 
-use crate::{REPO, VSN, build::SOURCE_DATE_EPOCH, dirs::hash, image_uri::ImageUri, sys::fs};
+use crate::{
+    REPO, VSN, build::SOURCE_DATE_EPOCH, dirs::hash, image_uri::ImageUri, rustup::DIST_SERVER,
+    sys::fs,
+};
 
 pub(crate) struct Containerfile {
     script: String,
@@ -18,6 +21,8 @@ impl Containerfile {
         // Global scope (before any FROM): the frontend then sets WORKDIRs' (leaf) dirs' timestamps
         // with it, and so does the tar exporter for every file it exports.
         header.push_str(&format!("ARG SOURCE_DATE_EPOCH={SOURCE_DATE_EPOCH}\n"));
+        // Where toolchains' archives get fetched from: see `dist_block`
+        header.push_str(&format!("ARG {}={DIST_SERVER}\n", RUSTUP_DIST_SERVER!()));
         Self { script: header }
     }
 

@@ -87,6 +87,7 @@ envname!(no_proxy);
 envname!(OUT_DIR); // cargo setting we read
 envname!(PATH);
 envname!(RUSTC_WRAPPER); // cargo setting we read/write
+envname!(RUSTUP_DIST_SERVER); // rustup setting we read
 envname!(RUSTUP_TOOLCHAIN); // rustup setting we read
 envname!(TARGET); // cargo setting we read (build scripts)
 
