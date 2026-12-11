@@ -53,7 +53,6 @@ interprocess = { version = "2", features = [ "tokio" ], default-features = false
 locked-tripwire = { version = "0.1.1", default-features = false }                                                                            # never upgrade
 log = { version = "0, >=0.4", default-features = false }
 nutype = { version = "0, >=0.4", features = [ "serde" ], default-features = false }
-phf = { version = "0, >=0.13", features = [ "macros" ], default-features = false }
 pico-args = { version = "0, >=0.5", features = [ "eq-separator" ], default-features = false }
 pretty_assertions = { version = "1", features = [ "std" ], default-features = false }
 proptest = { version = "1", features = [ "std" ], default-features = false }

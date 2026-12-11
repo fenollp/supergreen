@@ -84,7 +84,7 @@ Found by the corpus/property tests.
 
 ## 8. Hermeticity and long tail (post-v1)
 
-- [ ] Remove network needs: package installs via `ADD`s (`Network::None`), and `rustup-init` when the toolchain's archives can't be pinned (`rustup::Dist`).
+- [ ] Remove network needs: package installs via `ADD`s (`Network::None`).
 - [ ] Private deps via `--secret` mounts; non-crates.io registries and proxies (`wrap/rustc.rs:99`).
 - [ ] Proxies on `localhost` (eg. `HTTPS_PROXY=http://localhost:3128`): the builder and its steps run in containers, where that's another host.
 - [ ] Jobserver interaction, especially for remote builders.

@@ -657,7 +657,7 @@ writes = [
 ]
 
 [[externs]]
-name = "rust-7298ec5d11aecc1d"
+name = "rust-11513a2dabd6a8b3"
 mount = "blop"
 
 [[contexts]]
@@ -667,8 +667,8 @@ uri = "/some/local/path"
 [[stages]]
 
 [stages.Script]
-stage = "rust-7298ec5d11aecc1d"
-script = "FROM rust AS rust-7298ec5d11aecc1d"
+stage = "rust-11513a2dabd6a8b3"
+script = "FROM rust AS rust-11513a2dabd6a8b3"
 "#[1..],
         md.to_string_pretty().unwrap()
     );

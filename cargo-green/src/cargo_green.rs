@@ -6,7 +6,7 @@ use cargo_toml::Manifest;
 use log::{debug, info, warn};
 
 use crate::{
-    PKG, VSN,
+    PKG, REPO, VSN,
     all_our_envs::{
         CARGOGREEN_BUILDER_IMAGE, CARGOGREEN_EXPERIMENT, CARGOGREEN_FINAL_PATH,
         CARGOGREEN_SYNTAX_IMAGE, find_unknowns,
@@ -128,15 +128,13 @@ async fn init(green: &mut Green, toolchain: &Pinned, remote: Option<&RemoteDaemo
     }
 
     green.base.toolchain = Some(toolchain.clone());
-    if !green.runner.is_none() {
-        match toolchain.dist(&green.components, &rustup::home()?) {
-            Ok(dist) => green.base.dist = Some(dist),
-            Err(e) => green.warn(&format!(
-                "rustup-init installs {} online, as its archives couldn't be pinned: {e}",
-                toolchain.name
-            )),
-        }
-    }
+    let dist = toolchain.dist(&green.components, &rustup::home()?).map_err(|e| {
+        anyhow!(
+            "Failed pinning toolchain {}'s archives, please report to {REPO}: {e}",
+            toolchain.name
+        )
+    })?;
+    green.base.dist = Some(dist);
     green.base.rust = Some(green.make_rust_base(None)?);
 
     let unknowns = find_unknowns(&green.env);
@@ -332,7 +330,8 @@ COPY --link --from=prebuild-0 / /prebuild-0
     #[tokio::test]
     async fn builds_the_base_of_each_target_once() -> Result<()> {
         let toolchain = Some(Pinned::parse(&format!("1.99.0-{HOST}"))?);
-        let base = BaseImage { toolchain, ..Default::default() };
+        let base =
+            BaseImage { toolchain, dist: Some(crate::rustup::faked()), ..Default::default() };
         let mut green = Green { runner: Runner::None, base, ..Default::default() };
         green.base.rust = Some(green.make_rust_base(None)?);
         let fs = FakeFs::new();
@@ -352,7 +351,7 @@ COPY --link --from=prebuild-0 / /prebuild-0
             let copy = format!("COPY --link --from={stg} / /{stg}\n");
             assert_eq!(containerfile.matches(&copy).count(), 1, "{containerfile}");
         }
-        assert_eq!(containerfile.matches("COPY --link --from=rust-").count(), 3, "{containerfile}");
+        assert_eq!(containerfile.matches(" / /rust-").count(), 3, "{containerfile}");
         Ok(())
     }
 }
