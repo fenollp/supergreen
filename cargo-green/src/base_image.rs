@@ -15,7 +15,7 @@ use crate::{
     doctor::SETUP,
     green::Green,
     image_uri::ImageUri,
-    rustup::{Dist, Pinned, dist_block, install_block, rustup_init},
+    rustup::{Dist, Pinned, dist_block, install_block},
     stage::{Script, Stage},
     sys::fs,
 };
@@ -47,7 +47,7 @@ pub(crate) struct BaseImage {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) toolchain: Option<Pinned>,
 
-    /// The toolchain's archives, pinned: without them, `rustup-init` installs it online
+    /// The toolchain's archives, pinned: bases need them
     ///
     /// Cannot be set through environment variables nor TOML
     #[doc(hidden)]
@@ -74,12 +74,12 @@ impl Default for BaseImage {
 #[serde(deny_unknown_fields)]
 pub(crate) struct RustBase {
     /// A base is 3 [`Script`]s, in this (Containerfile) order:
-    /// * `rust-dist-<hex>`: `FROM scratch` plus the `ADD`s of the toolchain's archives (when
-    ///   pinned, see [`Dist`]), otherwise `rustup-<toolchain>`: plus the `ADD` of `rustup-init`
+    /// * `rust-dist-<hex>`: `FROM scratch` plus the `ADD`s of the toolchain's archives (see
+    ///   [`Dist`])
     /// * `xx`: `FROM` the xx image
     /// * `rust-<hex>`: the base itself, copying or mounting from both
     ///
-    /// The first two are shared by bases alike.
+    /// All bases share `xx`, and those needing the same archives share their `rust-dist-<hex>`.
     pub(crate) stages: Vec<Script>,
 }
 
@@ -127,7 +127,7 @@ impl Green {
     }
 
     /// What the Rust base is made of, when building for `target`
-    fn rust_base_spec(&self, target: Option<&str>) -> RustBaseSpec {
+    pub(crate) fn rust_base_spec(&self, target: Option<&str>) -> RustBaseSpec {
         let Pinned { name, host } = self.base.toolchain.as_ref().expect("BUG: no toolchain");
         RustBaseSpec {
             toolchain: name.clone(),
@@ -168,18 +168,22 @@ impl RustBaseSpec {
     /// * <https://rust-lang.github.io/rustup/environment-variables.html>
     /// * <https://rust-lang.github.io/rustup/concepts/toolchains.html#toolchain-specification>
     pub(crate) fn make_block(&self) -> Result<RustBase> {
-        let Self { toolchain, host, image, components, target, add, bitrepro, dist } = self;
-        // TODO: multiplatformify (using auto ARG.s?)
+        let Self { toolchain, host, components, target, bitrepro, dist, .. } = self;
+        let Some(dist) = dist else { bail!("BUG: toolchain {toolchain}'s archives aren't pinned") };
+        let (needs, tarballs) = dist_block(dist, host, components, target.as_deref())?;
+        let install = install_block(&needs.stage, &tarballs, &self.toolchain_dir(), *bitrepro);
+        Ok(self.block(needs, &install))
+    }
 
-        let dist = dist
-            .as_ref()
-            .map(|dist| dist_block(dist, host, components, target.as_deref()))
-            .transpose()?;
-        let components = if !components.is_empty() {
-            format!(" --component {}", components.join(","))
-        } else {
-            "".to_owned()
-        };
+    /// Where the toolchain gets installed
+    fn toolchain_dir(&self) -> String {
+        format!("{RUSTUP_HOME}/toolchains/{}", self.toolchain)
+    }
+
+    /// The base, installing the toolchain with `install`, which needs the stage `needs`
+    pub(crate) fn block(&self, needs: Script, install: &str) -> RustBase {
+        let Self { toolchain, image, add, bitrepro, .. } = self;
+        // TODO: multiplatformify (using auto ARG.s?)
 
         // https://scribe.rip/com/better-programming/cross-compiling-rust-from-mac-to-linux-7fad5a454ab1
         // https://github.com/rust-cross/cargo-zigbuild/blob/f36f2f23c169937b680a963595e5002cf79f1cc8/src/zig.rs#L879
@@ -187,21 +191,13 @@ impl RustBaseSpec {
         // https://github.com/cross-rs/cross/blob/v0.2.5/docker/Dockerfile.armv7-unknown-linux-musleabihf
         // https://github.com/cross-rs/cross/wiki/Contributing#how-cross-works
 
-        let target = target.as_ref().map(|t| format!(" --target {t}")).unwrap_or_default();
-
         // Rewrite host cargo/rustc so the base_image ones can be used
         // Also, propagate RUSTUP_TOOLCHAIN so Rustup skips looking for rust-toolchain.toml
         //   If you are trying to install a package that requires a specific nightly feature or a very new stable version,
         //   you must ensure your active toolchain meets those requirements before running the install command.
         //   Cargo won't auto-switch for you based on the dependency tree.
 
-        let toolchain_dir = format!("{RUSTUP_HOME}/toolchains/{toolchain}");
-        let (install, needs) = match dist {
-            Some((dist, tarballs)) => {
-                (install_block(&dist.stage, &tarballs, &toolchain_dir, *bitrepro), dist)
-            }
-            None => rustup_init(toolchain, host, &format!("{target}{components}"), *bitrepro)?,
-        };
+        let toolchain_dir = self.toolchain_dir();
         let base_block = |stage: &str| {
             format!(
                 r#"
@@ -252,7 +248,7 @@ SHELL {shell:?}
         let stage = name_base(&stages, &base_block(UNNAMED));
         let script = base_block(&stage);
         stages.push(Script { stage, script });
-        Ok(RustBase { stages })
+        RustBase { stages }
     }
 }
 
@@ -366,56 +362,18 @@ mod duplo {
     ) -> RustBase {
         let toolchain = Some(Pinned::parse(STABLE).unwrap());
         let green = Green {
-            base: BaseImage { image, toolchain, ..Default::default() },
+            base: BaseImage {
+                image,
+                toolchain,
+                dist: Some(crate::rustup::faked()),
+                ..Default::default()
+            },
             components: components.iter().map(ToString::to_string).collect(),
             add,
             experiment: if bitrepro { vec!["bitrepro".to_owned()] } else { vec![] },
             ..Default::default()
         };
         green.make_rust_base(target).unwrap()
-    }
-
-    #[test]
-    fn the_default_toolchain_stage() {
-        assert_snapshots_eq!(
-            block(&[], None, Add::default()).script(),
-            snapbox::str![[r#"
-...
-  https://static.rust-lang.org/rustup/archive/1.29.0/x86_64-unknown-linux-gnu/rustup-init /rustup-init
-...
-SHELL ["/bin/sh", "-eux", "-c"]
-ARG TARGETPLATFORM
-RUN \
-  --mount=from=xx,src=/usr/bin/xx-apk,dst=/usr/bin/xx-apk \
-  --mount=from=xx,src=/usr/bin/xx-apt,dst=/usr/bin/xx-apt-get \
-  --mount=from=xx,src=/usr/bin/xx-cc,dst=/usr/bin/xx-c++ \
-  --mount=from=xx,src=/usr/bin/xx-cargo,dst=/usr/bin/xx-cargo \
-  --mount=from=xx,src=/usr/bin/xx-cc,dst=/usr/bin/xx-cc \
-  --mount=from=xx,src=/usr/bin/xx-cc,dst=/usr/bin/xx-clang \
-  --mount=from=xx,src=/usr/bin/xx-cc,dst=/usr/bin/xx-clang++ \
-  --mount=from=xx,src=/usr/bin/xx-go,dst=/usr/bin/xx-go \
-  --mount=from=xx,src=/usr/bin/xx-info,dst=/usr/bin/xx-info \
-  --mount=from=xx,src=/usr/bin/xx-ld-shas,dst=/usr/bin/xx-ld-shas \
-  --mount=from=xx,src=/usr/bin/xx-verify,dst=/usr/bin/xx-verify \
-  --mount=from=xx,src=/usr/bin/xx-windres,dst=/usr/bin/xx-windres \
-  <<'EOR'
-xx-apt-get update && DEBIAN_FRONTEND=noninteractive xx-apt-get satisfy --no-install-recommends -y ca-certificates gcc libc6-dev
-EOR
-ENV       CARGO_HOME=/usr/local/cargo \
-         RUSTUP_HOME=/usr/local/rustup \
-    RUSTUP_TOOLCHAIN=1.94.0-x86_64-unknown-linux-gnu \
-               CARGO=/usr/local/rustup/toolchains/1.94.0-x86_64-unknown-linux-gnu/bin/cargo \
-               RUSTC=/usr/local/rustup/toolchains/1.94.0-x86_64-unknown-linux-gnu/bin/rustc \
-                PATH=/usr/local/cargo/bin:$PATH
-RUN \
-  --mount=from=rustup-1.94.0-x86_64-unknown-linux-gnu,src=/rustup-init,dst=/rustup-init \
-  <<'EOR'
-/rustup-init --verbose -y --no-modify-path --profile minimal --default-toolchain 1.94.0-x86_64-unknown-linux-gnu --default-host x86_64-unknown-linux-gnu
-chmod -R a+w $RUSTUP_HOME $CARGO_HOME
-EOR
-
-"#]]
-        );
     }
 
     #[test]
@@ -517,10 +475,14 @@ EOR
     fn components_and_a_cross_target() {
         let target = "armv7-unknown-linux-musleabihf";
         let block = block(&["clippy", "rustfmt"], Some(target), Add::default()).script();
-        let patt = format!(
-            " --default-host x86_64-unknown-linux-gnu --target {target} --component clippy,rustfmt\n"
-        );
-        assert!(block.contains(&patt), "no {patt} in {block}");
+        for archive in [
+            "clippy-1.94.0-x86_64-unknown-linux-gnu",
+            "rustfmt-1.94.0-x86_64-unknown-linux-gnu",
+            &format!("rust-std-1.94.0-{target}"),
+        ] {
+            let patt = format!("/dist/2026-03-05/{archive}.tar.xz /\n");
+            assert!(block.contains(&patt), "no {patt} in {block}");
+        }
     }
 
     #[test]
@@ -545,8 +507,10 @@ EOR
         let names =
             |base: &RustBase| base.stages.iter().map(|s| s.stage.to_string()).collect::<Vec<_>>();
         let (host_names, arm_names) = (names(&host), names(&arm));
-        assert_eq!(host_names[..2], ["rustup-1.94.0-x86_64-unknown-linux-gnu", "xx"]);
-        assert_eq!(host.stages[..2], arm.stages[..2]);
+        assert!(host_names[0].starts_with("rust-dist-"), "{host_names:?}");
+        assert_eq!(host_names[1], "xx");
+        assert_eq!(host.stages[1], arm.stages[1]);
+        assert_ne!(host_names[0], arm_names[0], "arm needs its std's archive too");
         assert_ne!(host_names[2], arm_names[2]);
     }
 
@@ -609,7 +573,7 @@ mod a_rewrite_and_a_block_walk_into_a_bar {
         let base = BaseImage {
             image: base_image.clone(),
             toolchain: Some(toolchain.clone()),
-            dist: None,
+            dist: Some(crate::rustup::faked()),
             rust: None,
         };
         let green = Green { base, ..Default::default() };
@@ -633,17 +597,22 @@ mod same_ingredients_same_name {
 
     /// The values these assert on change whenever the way bases get named does: be it the hash
     /// function, how `std` feeds it, or the text of every base.
-    #[test_case(&[], None, &[], false => "rust-7298ec5d11aecc1d"; "bare")]
-    #[test_case(&["clippy"], None, &[], false => "rust-fcc85fb4ca4163f3"; "a component")]
-    #[test_case(&[], Some(ARM), &[], false => "rust-3b018d7bcb5836b1"; "a target")]
-    #[test_case(&[], None, &["libssl-dev"], false => "rust-4a1c75289e6a6d8a"; "a package")]
-    #[test_case(&[], None, &[], true => "rust-6b3b18d0ee24e030"; "bitrepro")]
+    #[test_case(&[], None, &[], false => "rust-11513a2dabd6a8b3"; "bare")]
+    #[test_case(&["clippy"], None, &[], false => "rust-0ccdd04530d6a7bb"; "a component")]
+    #[test_case(&[], Some(ARM), &[], false => "rust-6af0fada0c2213b9"; "a target")]
+    #[test_case(&[], None, &["libssl-dev"], false => "rust-b4094d58303fde1f"; "a package")]
+    #[test_case(&[], None, &[], true => "rust-ddd575aeae4cf2c1"; "bitrepro")]
     fn stage(components: &[&str], target: Option<&str>, apt: &[&str], bitrepro: bool) -> String {
         let owned = |xs: &[&str]| xs.iter().map(ToString::to_string).collect::<Vec<_>>();
         let toolchain = Some(Pinned::parse("1.99.0-x86_64-unknown-linux-gnu").unwrap());
         let image = ImageUri::std("debian:trixie-slim");
         let green = Green {
-            base: BaseImage { image, toolchain, ..Default::default() },
+            base: BaseImage {
+                image,
+                toolchain,
+                dist: Some(crate::rustup::faked()),
+                ..Default::default()
+            },
             components: owned(components),
             add: Add { apt: owned(apt), apk: vec![] },
             experiment: if bitrepro { vec!["bitrepro".to_owned()] } else { vec![] },
@@ -663,8 +632,10 @@ mod reaches_wrappers {
     #[test]
     fn with_its_computed_fields() -> Result<()> {
         let toolchain = Some(Pinned::parse("1.99.0-x86_64-unknown-linux-gnu")?);
-        let mut green =
-            Green { base: BaseImage { toolchain, ..Default::default() }, ..Default::default() };
+        let mut green = Green {
+            base: BaseImage { toolchain, dist: Some(crate::rustup::faked()), ..Default::default() },
+            ..Default::default()
+        };
         green.base.rust = Some(green.make_rust_base(None)?);
         let read: Green = serde_json::from_str(&serde_json::to_string(&green)?)?;
         assert_eq!(read.base, green.base);

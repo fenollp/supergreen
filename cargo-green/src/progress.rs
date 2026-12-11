@@ -122,7 +122,6 @@ impl Parser {
             _ if instr.starts_with("ADD ") => Kind::Source,
             _ if stage == "xx" => Kind::Base,
             _ if stage.starts_with("rust-") => Kind::Base,
-            _ if stage.starts_with("rustup-") => Kind::Base,
             // Same instruction atop the base image, whatever the stage: one vertex for all of them,
             // named after whichever came first
             _ if instr.starts_with("WORKDIR ") => Kind::Base,
@@ -283,7 +282,7 @@ mod tests {
 #9 DONE 0.0s
 #10 [cratesio-buildxargs-1.4.0 1/1] ADD --unpack --checksum=sha256:56c3   https://static.crates.io/crates/buildxargs/buildxargs-1.4.0.crat
 #10 CACHED
-#18 [rust-7298ec5d11aecc1d 2/3] RUN   --mount=from=rustup-1.85.1-x86_64-unknown-linux-gnu,source=/rustup-init,dst=/rustup-init   <<'EOR' (/rustup-init
+#18 [rust-7298ec5d11aecc1d 2/3] RUN --network=none <<'EOR' (cd /usr/local/rustup/toolchains/1.85.1-x86_64-unknown-linux-gnu/lib/rustlib
 #18 CACHED
 #8 [cratesio-pico-args-0.5.0 1/1] ADD --unpack --checksum=sha256:5be1   https://static.crates.io/crates/pico-args/pico-args-0.5.0.crate /
 #8 DONE 0.4s

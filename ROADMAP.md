@@ -84,7 +84,7 @@ Found by the corpus/property tests.
 
 ## 8. Hermeticity and long tail (post-v1)
 
-- [ ] Remove network needs: package installs via `ADD`s (`Network::None`), and `rustup-init` when the toolchain's archives can't be pinned (`rustup::Dist`).
+- [ ] Remove network needs: package installs via `ADD`s (`Network::None`).
 - [ ] Private deps via `--secret` mounts; non-crates.io registries and proxies (`wrap/rustc.rs:99`).
 - [ ] Proxy env vars hinder reproducibility (`runner.rs`).
 - [ ] Jobserver interaction, especially for remote builders.

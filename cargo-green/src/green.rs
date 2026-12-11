@@ -1060,8 +1060,10 @@ mod pick_a_base_any_base {
 
     fn green() -> Result<Green> {
         let toolchain = Some(Pinned::parse("1.99.0-x86_64-unknown-linux-gnu")?);
-        let mut green =
-            Green { base: BaseImage { toolchain, ..Default::default() }, ..Default::default() };
+        let mut green = Green {
+            base: BaseImage { toolchain, dist: Some(crate::rustup::faked()), ..Default::default() },
+            ..Default::default()
+        };
         green.base.rust = Some(green.make_rust_base(None)?);
         Ok(green)
     }
@@ -1083,7 +1085,8 @@ mod pick_a_base_any_base {
         let base = green.rust_base_for(Some(target))?;
         assert_ne!(base.stage(), green.rust_base().stage());
         let script = base.script();
-        assert!(script.contains(&format!(" --target {target}")), "{script}");
+        let std = format!("-{target}.tar.xz /");
+        assert!(script.lines().any(|l| l.contains("/rust-std-") && l.ends_with(&std)), "{script}");
         Ok(())
     }
 }

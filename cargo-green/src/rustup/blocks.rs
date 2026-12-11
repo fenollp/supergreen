@@ -1,47 +1,13 @@
 use std::hash::{Hash, Hasher};
 
-use anyhow::{Result, bail};
+use anyhow::Result;
 use siphasher::sip::SipHasher13;
 
-use super::{CHECKSUMS, DIST_SERVER, Dist, Tarball, VERSION};
+use super::{DIST_SERVER, Dist, Tarball};
 use crate::{
-    REPO,
     add::timestamp_what_run_changed,
     stage::{Script, Stage},
 };
-
-/// Installs the toolchain online, with `rustup-init`: its `RUN`, and the stage `ADD`ing it.
-pub(crate) fn rustup_init(
-    toolchain: &str,
-    host: &str,
-    args: &str,
-    bitrepro: bool,
-) -> Result<(String, Script)> {
-    let Some(checksum) = CHECKSUMS.get(host) else {
-        bail!("Unhandled rustup host {host:?} please report to {REPO}")
-    };
-    let rustup = Stage::rustup(toolchain)?;
-    let install = format!(
-        r#"
-RUN \
-  --mount=from={rustup},src=/rustup-init,dst=/rustup-init \
-  <<'EOR'
-/rustup-init --verbose -y --no-modify-path --profile minimal --default-toolchain {toolchain} --default-host {host}{args}
-chmod -R a+w $RUSTUP_HOME $CARGO_HOME
-{sorted_components}{timestamp}EOR
-"#,
-        sorted_components = sort_components(bitrepro),
-        timestamp = timestamp_what_run_changed(bitrepro),
-    );
-    let script = format!(
-        r#"
-FROM scratch AS {rustup}
-ADD --chmod=u+x --checksum=sha256:{checksum} \
-  https://static.rust-lang.org/rustup/archive/{VERSION}/{host}/rustup-init /rustup-init
-"#
-    );
-    Ok((install, Script { stage: rustup, script: script.trim().to_owned() }))
-}
 
 /// A stage holding the toolchain's archives, each unpacked: e.g.
 /// `/cargo-1.94.0-x86_64-unknown-linux-gnu/cargo/bin/cargo`
@@ -117,7 +83,7 @@ pub(crate) fn install_block(
             "\n[[components]]\npkg = \"{pkg}\"\ntarget = \"{target}\"\nis_extension = false\n"
         ));
     }
-    // Sorted by name, as sort_components sorts rustup's. Tarballs come by package then target:
+    // Sorted by name, as the test sorts rustup's. Tarballs come by package then target:
     // rustc's before rustc-dev's, whereas `rustc-dev-<target>` sorts before `rustc-<target>`.
     names.sort_unstable();
     let names: String = names.iter().map(|name| format!(" \\\n  {name}")).collect();
@@ -147,26 +113,11 @@ touch -r bin/cargo ${{RUSTUP_HOME%/*}} ${{CARGO_HOME%/*}}
     )
 }
 
-/// `rustup` installs components concurrently, listing them in download-order.
-///
-/// Only `rustup-init`'s install needs this: [`install_block`] writes them already sorted, as
-/// rustup's own fix would.
-///
-/// See (closed) [fix(dist): write lib/rustlib/components in sorted order](https://github.com/rust-lang/rustup/pull/5199)
-fn sort_components(bitrepro: bool) -> &'static str {
-    if bitrepro {
-        "for f in $RUSTUP_HOME/toolchains/*/lib/rustlib/components; do sort -o \"$f\" \"$f\"; done\n"
-    } else {
-        ""
-    }
-}
-
 /// Installing a toolchain from its archives makes the same files as `rustup-init` does, but for
 /// rustup's own: [`Dist`] says what's missing and how it'd come back.
 ///
-/// Builds both (`rustup-init`'s with bitrepro, so its `components` are sorted too: see
-/// [`sort_components`]), each listing what got installed (with the env `cargo` gives what it
-/// runs), then compares these lists. Only the lists (and rustup's manifest, which pins the
+/// Builds both (`rustup-init`'s `components` sorted: see [`rustup_init`]), each listing what got
+/// installed (with the env `cargo` gives what it runs), then compares these lists. Only the lists (and rustup's manifest, which pins the
 /// archives) leave the containers: into a temporary dir.
 ///
 /// Needs `docker`, and network: skipped without the former. Out of nextest's default run, as
@@ -185,11 +136,12 @@ mod slow {
     use test_case::test_case;
 
     use crate::{
-        base_image::{BaseImage, CARGO_HOME, RUSTUP_HOME},
+        base_image::{BaseImage, CARGO_HOME, RUSTUP_HOME, RustBase},
         green::Green,
         image_uri::SYNTAX_IMAGE_LOCKED,
         md::ContextDir,
         rustup::Pinned,
+        stage::{Script, Stage},
         sys::{Sys, fs},
     };
 
@@ -230,19 +182,24 @@ mod slow {
         let mut green = Green {
             base: BaseImage { toolchain: Some(toolchain.clone()), ..Default::default() },
             components: components.iter().map(ToString::to_string).collect(),
-            experiment: vec!["bitrepro".to_owned()],
+            experiment: if bitrepro { vec!["bitrepro".to_owned()] } else { vec![] },
             ..Default::default()
         };
         let ctx = ContextDir::new(&format!("as-rustup-{version}")).unwrap();
 
-        let theirs = install(&ctx.0, "theirs", &green, target);
+        let args = target.map(|t| format!(" --target {t}")).unwrap_or_default()
+            + &(if components.is_empty() {
+                String::new()
+            } else {
+                format!(" --component {}", components.join(","))
+            });
+        let (install_rustup, needs) = rustup_init(&toolchain.name, &host, &args);
+        let theirs = green.rust_base_spec(target).block(needs, &install_rustup);
+        let theirs = install(&ctx.0, "theirs", &theirs, &toolchain.name);
         // Exported as under $RUSTUP_HOME
         let rustup_home = ctx.0.join("theirs").join(RUSTUP_HOME.trim_start_matches('/'));
         green.base.dist = Some(toolchain.dist(&green.components, &rustup_home).unwrap());
-        if !bitrepro {
-            green.experiment.clear();
-        }
-        let ours = install(&ctx.0, "ours", &green, target);
+        let ours = install(&ctx.0, "ours", &green.make_rust_base(target).unwrap(), &toolchain.name);
 
         // Rustup's own files: see Dist
         let toolchain_dir = format!("{RUSTUP_HOME}/toolchains/{}", toolchain.name);
@@ -329,13 +286,11 @@ mod slow {
         }
     }
 
-    /// Builds a base (for `target` too) then lists its `$RUSTUP_HOME` and `$CARGO_HOME` (and the
+    /// Builds a base then lists its `$RUSTUP_HOME` and `$CARGO_HOME` (and the
     /// env `cargo` runs things with), exporting that (and the manifest rustup keeps, if any)
     /// into `ctx/name`.
-    fn install(ctx: &Utf8Path, name: &str, green: &Green, target: Option<&str>) -> Listed {
-        let base = green.make_rust_base(target).unwrap();
-        let toolchain = green.base.toolchain.as_ref().unwrap();
-        let rustlib = format!("{RUSTUP_HOME}/toolchains/{}/lib/rustlib", toolchain.name);
+    fn install(ctx: &Utf8Path, name: &str, base: &RustBase, toolchain: &str) -> Listed {
+        let rustlib = format!("{RUSTUP_HOME}/toolchains/{toolchain}/lib/rustlib");
         let containerfile = format!(
             r#"# syntax={syntax}
 {script}
@@ -412,5 +367,43 @@ COPY --from=listed /out /
             .map(|(var, val)| (var.to_owned(), val.to_owned()))
             .collect();
         Listed { tree, mtimes, env }
+    }
+
+    /// Installs the toolchain online, with `rustup-init`: its `RUN`, and the stage `ADD`ing it.
+    ///
+    /// `rustup` installs components concurrently, listing them in download-order: sorted here,
+    /// as [`super::install_block`] writes them, for the lists to compare. See (closed)
+    /// [fix(dist): write lib/rustlib/components in sorted order](https://github.com/rust-lang/rustup/pull/5199)
+    fn rustup_init(toolchain: &str, host: &str, args: &str) -> (String, Script) {
+        // `rustup-init` (that is `rustup`) 1.29.0
+        let checksum = match host {
+            "aarch64-unknown-linux-gnu" => {
+                "9732d6c5e2a098d3521fca8145d826ae0aaa067ef2385ead08e6feac88fa5792"
+            }
+            "x86_64-unknown-linux-gnu" => {
+                "4acc9acc76d5079515b46346a485974457b5a79893cfb01112423c89aeb5aa10"
+            }
+            _ => unreachable!("an unexpected host: {host}"),
+        };
+        let rustup = Stage::new(&format!("rustup-{toolchain}"));
+        let install = format!(
+            r#"
+RUN \
+  --mount=from={rustup},src=/rustup-init,dst=/rustup-init \
+  <<'EOR'
+/rustup-init --verbose -y --no-modify-path --profile minimal --default-toolchain {toolchain} --default-host {host}{args}
+chmod -R a+w $RUSTUP_HOME $CARGO_HOME
+for f in $RUSTUP_HOME/toolchains/*/lib/rustlib/components; do sort -o "$f" "$f"; done
+EOR
+"#
+        );
+        let script = format!(
+            r#"
+FROM scratch AS {rustup}
+ADD --chmod=u+x --checksum=sha256:{checksum} \
+  https://static.rust-lang.org/rustup/archive/1.29.0/{host}/rustup-init /rustup-init
+"#
+        );
+        (install, Script { stage: rustup, script: script.trim().to_owned() })
     }
 }

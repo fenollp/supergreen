@@ -226,7 +226,11 @@ impl Tree {
     /// Builds with `toolchain`, as `cargo green` sets it up.
     pub(crate) fn toolchain(&mut self, toolchain: &str) {
         let pinned = Pinned::parse(toolchain).unwrap();
-        let base = BaseImage { toolchain: Some(pinned.clone()), ..Default::default() };
+        let base = BaseImage {
+            toolchain: Some(pinned.clone()),
+            dist: Some(crate::rustup::faked()),
+            ..Default::default()
+        };
         let green = Green { base, ..Default::default() };
         self.rust_base = green.make_rust_base(None).unwrap();
         self.pinned = pinned;
@@ -239,6 +243,7 @@ impl Tree {
             runner: Runner::Docker,
             base: BaseImage {
                 toolchain: Some(self.pinned.clone()),
+                dist: Some(crate::rustup::faked()),
                 rust: Some(self.rust_base.clone()),
                 ..Default::default()
             },

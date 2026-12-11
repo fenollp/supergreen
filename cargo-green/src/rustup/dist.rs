@@ -30,8 +30,8 @@ pub(crate) const DIST_SERVER: &str = "https://static.rust-lang.org";
 ///
 /// NOTE: should a crate's build turn out to call `rustup` or `cargo +T` (e.g. a `build.rs`
 /// running `rustup component add …`), here's what bringing them back takes, easiest first:
-/// * The binary and its proxies: `rustup-init` *is* `rustup` (it acts on its `argv[0]`), and its
-///   `ADD --checksum` is already pinned (the fallback's `rustup-<T>` stage). `COPY` it as
+/// * The binary and its proxies: `rustup-init` *is* `rustup` (it acts on its `argv[0]`), and the
+///   `same_files_as_rustup_init` test `ADD --checksum`s it, by host. `COPY` it as
 ///   `$CARGO_HOME/bin/rustup`, then `ln -s rustup` each proxy (in place of our links to the
 ///   toolchain's binaries): `cargo`, `cargo-clippy`, `cargo-fmt`, `cargo-miri`, `clippy-driver`,
 ///   `rls`, `rust-analyzer`, `rust-gdb`, `rust-gdbgui`, `rust-lldb`, `rustc`, `rustdoc`,
@@ -202,6 +202,8 @@ fn dist_of(manifest: &str, components: &[String]) -> Result<Dist> {
 
 #[cfg(test)]
 pub(crate) mod pinned_archives {
+    use std::collections::BTreeMap;
+
     use super::{Dist, Tarball, dist_of};
 
     /// A trimmed channel manifest, as rustup keeps it
@@ -263,6 +265,44 @@ to = "clippy-preview"
     pub(crate) fn dist(components: &[&str]) -> Dist {
         let components: Vec<_> = components.iter().map(ToString::to_string).collect();
         dist_of(MANIFEST, &components).unwrap()
+    }
+
+    /// Archives of what tests ask for: the minimal profile, `clippy`, `rustfmt` and `rust-src`,
+    /// for every triple tests name
+    pub(crate) fn faked() -> Dist {
+        let triples = [
+            "aarch64-apple-darwin",
+            "aarch64-unknown-linux-gnu",
+            "aarch64-unknown-linux-musl",
+            "armv7-unknown-linux-musleabihf",
+            "riscv64gc-unknown-linux-gnu",
+            "wasm32-unknown-unknown",
+            "x86_64-unknown-linux-gnu",
+        ];
+        let tarball = |name: &str, triple: &str| {
+            let path = format!("2026-03-05/{name}-1.94.0-{triple}.tar.xz");
+            (triple.to_owned(), (path, "0".repeat(64)))
+        };
+        let mut pkgs: BTreeMap<_, _> = [
+            ("cargo", "cargo"),
+            ("clippy-preview", "clippy"),
+            ("rust-std", "rust-std"),
+            ("rustc", "rustc"),
+            ("rustfmt-preview", "rustfmt"),
+        ]
+        .into_iter()
+        .map(|(pkg, name)| (pkg.to_owned(), triples.map(|t| tarball(name, t)).into()))
+        .collect();
+        let src =
+            ("*".to_owned(), ("2026-03-05/rust-src-1.94.0.tar.xz".to_owned(), "0".repeat(64)));
+        let _ = pkgs.insert("rust-src".to_owned(), [src].into());
+        Dist {
+            minimal: ["rustc", "cargo", "rust-std"].map(ToOwned::to_owned).into(),
+            renames: [("clippy", "clippy-preview"), ("rustfmt", "rustfmt-preview")]
+                .map(|(from, to)| (from.to_owned(), to.to_owned()))
+                .into(),
+            pkgs,
+        }
     }
 
     fn names(tarballs: Vec<Tarball>) -> Vec<String> {
