@@ -62,7 +62,6 @@ Found by the corpus/property tests.
 
 ## 6. Test and CI coverage
 
-- [ ] **Test build** [plotextract v1.2.0](https://github.com/rajatmo/plotextract/blob/v1.2.0/Cargo.toml).
 - [ ] **ESP32 build** and a special build for Raspberry Pi.
 - [ ] **Paused time for retries** — `#[tokio::test(start_paused = true)]` or an injectable clock in `Retrier` to test counts/backoff without waiting.
 - [ ] **Run tests remotely**, like [`cross`](https://github.com/cross-rs/cross/blob/49cd054de9b832dfc11a4895c72b0aef533b5c6a/README.md#supported-targets) (README).
@@ -105,7 +104,7 @@ No branch changes made; this is a table to decide on.
 
 | Branch | Last commit | Note |
 |---|---|---|
-| `try--coccinelleforrust`, `try--miri`, `try--nanometers`, `try--privaxy`, `try--rapidraw`, `try--servo`, `try--uv`, `try--zed` | 2026-07/11 | CLI corpus attempts; revive via tier 6 |
+| `try--coccinelleforrust`, `try--rapidraw`, `try--servo`, `try--zed` | 2026-07/11 | CLI corpus attempts; revive via tier 6 |
 | `try--rusty-man` | 2026-11-06 | recent; likely mergeable |
 | `rustc-version-check` | 2026-11-04 | without a runner, reuse only host-rustc libraries; review for merge |
 | `buildctl` | 2026-07-12 | runner experiment (tier 8) |
