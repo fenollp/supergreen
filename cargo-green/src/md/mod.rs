@@ -3,6 +3,7 @@
 use std::{
     collections::{BTreeSet, HashSet},
     io::ErrorKind,
+    ops::Deref,
     rc::Rc,
     str::FromStr,
 };
@@ -419,29 +420,50 @@ impl Md {
         buf.push('\n');
     }
 
+    /// The blocks of each of `leaves`, along with those of its predecessors: each only once.
     #[must_use]
-    fn block_along_with_predecessors(&self, mds: &[Rc<Self>], finalpathcomments: bool) -> String {
+    fn blocks_along_with_predecessors<'a, M: Deref<Target = Self> + 'a>(
+        leaves: impl IntoIterator<Item = (&'a Self, &'a [M])>,
+        finalpathcomments: bool,
+    ) -> String {
         let mut blocks = String::new();
         let mut visited = BTreeSet::new(); // Only ever asked what it holds, never iterated
-        for md in mds {
-            append_blocks(&mut blocks, &mut visited, md.own_blocks());
-            blocks.push('\n');
-            if finalpathcomments {
-                for line in toml::to_string_pretty(md.as_ref()).expect("previously enc").lines() {
-                    Self::comment_pretty(line, &mut blocks);
-                }
+        let mut seen = BTreeSet::new(); // Same
+        for (nth, (leaf, mds)) in leaves.into_iter().enumerate() {
+            if nth != 0 {
                 blocks.push('\n');
             }
+            for md in mds.iter().filter(|md| seen.insert(md.this)) {
+                append_blocks(&mut blocks, &mut visited, md.own_blocks());
+                blocks.push('\n');
+                if finalpathcomments {
+                    for line in toml::to_string_pretty(&**md).expect("previously enc").lines() {
+                        Self::comment_pretty(line, &mut blocks);
+                    }
+                    blocks.push('\n');
+                }
+            }
+            append_blocks(&mut blocks, &mut visited, leaf.own_blocks());
         }
-        append_blocks(&mut blocks, &mut visited, self.own_blocks());
         blocks
     }
 
     /// No filesystem accessed here.
     #[must_use]
     pub(crate) fn containerfile(&self, green: &Green, mds: &[Rc<Self>]) -> Containerfile {
+        Self::containerfile_of(green, [(self, mds)])
+    }
+
+    /// The Containerfile that builds all of `leaves`, given their predecessors.
+    /// No filesystem accessed here.
+    #[must_use]
+    pub(crate) fn containerfile_of<'a, M: Deref<Target = Self> + 'a>(
+        green: &Green,
+        leaves: impl IntoIterator<Item = (&'a Self, &'a [M])>,
+    ) -> Containerfile {
         let mut containerfile = green.new_containerfile();
-        containerfile.push(&self.block_along_with_predecessors(mds, green.finalpathcomments()));
+        containerfile
+            .push(&Self::blocks_along_with_predecessors(leaves, green.finalpathcomments()));
         containerfile
     }
 

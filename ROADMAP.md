@@ -16,7 +16,6 @@ The same crate, built twice on different machines or days, must hit the same cac
 - [ ] **Lock distro packages** — pin `apt`/`apk` package resolution (snapshot date = base image's); finer per-distro package installs. See `add.rs`, `base_image.rs`.
 - [ ] **Nix flakes: is the key as coarse?** — check whether all crates share one system-package cache key under nix; maybe retry compilation with and without the PRIMARY custom OS packages.
 - [ ] **Install packages in separate stages, then merge with `--link`** — so one package change doesn't bust the rest.
-- [ ] **Non-determinism in the generated Containerfile** — kani-verifier recipe flips between runs (two bins, `cargo-kani` and `kani`, both picked). Sort `--bins` when generating the final path; the final `scratch` stage must contain all bins. Repro: `CARGOGREEN_EXPERIMENT=repro ./hack/clis.sh kani`.
 - [ ] **Property: `buildkitd.toml` is invariant to ordering.**
 - [ ] **`SOURCE_DATE_EPOCH` on `COPY`** — adopt [`COPY --rewrite-timestamp`](https://github.com/moby/buildkit/issues/6348) when it lands.
 

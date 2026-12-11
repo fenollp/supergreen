@@ -3,7 +3,7 @@ use std::fmt::Write;
 use indexmap::IndexSet;
 
 use super::{BuildStats, ReplayStats, human_size};
-use crate::{PKG, coloring::Paint};
+use crate::{PKG, coloring::Paint, r#final::Finals};
 
 /// The whole run, as its wrappers told it.
 #[derive(Debug, Default)]
@@ -20,6 +20,8 @@ pub(crate) struct Report {
     pub(crate) warnings: IndexSet<String>,
     /// Steps that should have been cached: how many ran, and for how long (in ms)
     pub(crate) reran: (u32, u64),
+    /// What to write the final path out of
+    pub(crate) finals: Finals,
     /// How long the build took, as the one who waited on it saw it.
     pub(crate) wall_ms: u64,
 }

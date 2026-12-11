@@ -17,7 +17,7 @@ use super::{exec_build_script, wrap_rustc};
 use crate::{
     base_image::{BaseImage, RustBase},
     dirs::Paths,
-    r#final::Final,
+    r#final::{Final, Finals, TOLD},
     green::Green,
     redact::Vars,
     runner::Runner,
@@ -31,7 +31,6 @@ use crate::{
 
 pub(crate) const PWD: &str = "/home/u/mycrate";
 pub(crate) const DEBUG: &str = "/home/u/mycrate/target/debug";
-pub(crate) const RECIPE: &str = "/home/u/recipe.Dockerfile";
 
 pub(crate) const AUTOCFG: &str = "1111111111111111";
 pub(crate) const BUILT: &str = "2222222222222222";
@@ -212,6 +211,7 @@ impl Tree {
         fs.file("/src/main.rs", "");
         fs.file("/target/CACHEDIR.TAG", "");
         fs.popd();
+        TOLD.set(Some(vec![])); // Plays the plugin
         Self {
             host,
             fs,
@@ -236,6 +236,14 @@ impl Tree {
         let green = Green { base, ..Default::default() };
         self.rust_base = green.make_rust_base(None).unwrap();
         self.pinned = pinned;
+    }
+
+    /// The recipe, as `cargo green` writes it once `cargo` is done, out of what wrappers told it
+    pub(crate) fn recipe(&self) -> Option<String> {
+        let parts = TOLD.with_borrow(Clone::clone).unwrap_or_default();
+        let _guard = Sys::install(Sys { fs: self.fs.clone(), ..Sys::fake() });
+        self.green(&[]).write_final_path(Finals { parts, ..Default::default() }).unwrap();
+        self.fs.read(self.host.recipe())
     }
 
     pub(crate) fn green(&self, vars: &[(&str, &str)]) -> Green {
@@ -539,7 +547,7 @@ pub(crate) fn mounts(containerfile: &str, name: &str) -> String {
 }
 
 pub(crate) fn recipe_tail(t: &Tree) -> String {
-    t.fs.read(t.host.recipe()).unwrap().split_once("\n# Pipe").unwrap().1.to_owned()
+    t.recipe().unwrap().split_once("\n# Pipe").unwrap().1.to_owned()
 }
 
 mod checker;

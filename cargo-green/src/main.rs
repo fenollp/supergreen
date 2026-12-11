@@ -1,5 +1,5 @@
 use std::{
-    env, ffi::OsStr, fs, os::unix::fs::OpenOptionsExt, path::PathBuf, process::ExitCode,
+    env, ffi::OsStr, fs, mem::take, os::unix::fs::OpenOptionsExt, path::PathBuf, process::ExitCode,
     time::Instant,
 };
 
@@ -9,8 +9,8 @@ use tokio::{process::Command, runtime::Builder};
 
 use crate::{
     all_our_envs::{
-        CARGOGREEN_DEPS_NETWORK, CARGOGREEN_LOG_PATH, CARGOGREEN_PLUGINSETTINGS, CARGOGREEN_RUNNER,
-        RUSTC_WRAPPER,
+        CARGOGREEN_DEPS_NETWORK, CARGOGREEN_FINAL_PATH, CARGOGREEN_LOG_PATH,
+        CARGOGREEN_PLUGINSETTINGS, CARGOGREEN_RUNNER, RUSTC_WRAPPER,
     },
     cargo_green::Startup,
     coloring::Paint,
@@ -377,6 +377,11 @@ async fn really_actual_main(arg0: String, mut args: env::Args, env: Vars) -> Res
 
                 let chitchat = green.paths.new_chitchat();
                 green.paths.chitchat_sock = chitchat.as_ref().map(chitchat::Server::sock);
+                if chitchat.is_none() && green.r#final.path.is_some() {
+                    green.warn(&format!(
+                        "{CARGOGREEN_FINAL_PATH} won't be written: wrappers have no socket to tell its parts to"
+                    ));
+                }
                 green.paths.host_target_dir = Some(target_dir);
 
                 cmd.env(RUSTC_WRAPPER!(), arg0);
@@ -388,12 +393,15 @@ async fn really_actual_main(arg0: String, mut args: env::Args, env: Vars) -> Res
                 let wall_ms = stats::ms_since(start);
                 drop(upkeep); // Done or not
 
-                let report = match chitchat {
+                let mut report = match chitchat {
                     Some(chitchat) => chitchat.shutdown(wall_ms).await,
                     None => Report::default(),
                 };
                 green.paths.chitchat_sock = None; // Over: we're the one printing warnings now
                 report.warnings().for_each(|warning| green.warn(&warning));
+
+                // Even when cargo failed: then the final path builds up to what failed
+                green.write_final_path(take(&mut report.finals))?;
 
                 if green.runner.is_buildkit() {
                     green.warn_if_nearly_full().await;

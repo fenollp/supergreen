@@ -6,6 +6,7 @@
 //! * wrappers hold a lifeline to the plugin: they stop once it is gone
 //! * wrappers tell the plugin what their builds cost, for its report and for replays' to come
 //! * wrappers have the plugin print their warnings
+//! * wrappers tell the plugin what they bring to the final path, for it to write it once
 //!
 //! A wrapper writes an [`Ask`] as a JSON line, the plugin answers with a JSON line
 //! whose type depends on the ask. Some asks are just told: no answer.
@@ -40,6 +41,7 @@ use tokio::{
 
 use crate::{
     dirs::Paths,
+    r#final::{Finals, Part},
     md::{Md, MdId},
     stats::{BuildStats, ReplayStats, Report},
     sys::{SysFs, fs},
@@ -70,6 +72,9 @@ enum Ask {
 
     /// Not answered: that many steps that should have been cached ran again, taking that long.
     Reran { steps: u32, ms: u64 },
+
+    /// Not answered: what that crate brings to the final path.
+    Final(Box<Part>),
 }
 
 /// A socket path on Unix, a pipe's name on Windows.
@@ -158,6 +163,7 @@ impl Server {
             compiled_here: Mutex::default(),
             warnings: Mutex::default(),
             reran: Mutex::default(),
+            finals: Mutex::default(),
         });
         let (stop, stopped) = oneshot::channel();
         let task = tokio::spawn(serve(listener, mind.clone(), stopped));
@@ -173,7 +179,8 @@ impl Server {
     /// and reports what they told: what building the crates this run built cost, what replaying
     /// the crates this run replayed cost, with what building them had (when that was recorded),
     /// how many of the built results were stored in the results cache, how many crates were
-    /// compiled here, and what to warn about. `wall_ms`: how long the build took.
+    /// compiled here, what to warn about and what to write the final path out of. `wall_ms`: how
+    /// long the build took.
     ///
     /// Wrappers don't wait for an answer when telling us such things: this takes in the last ones.
     pub(crate) async fn shutdown(mut self, wall_ms: u64) -> Report {
@@ -190,6 +197,10 @@ impl Server {
         let compiled_here = self.mind.compiled_here.lock().unwrap().len();
         let warnings = take(&mut *self.mind.warnings.lock().unwrap());
         let reran = *self.mind.reran.lock().unwrap();
+        let parts = take(&mut *self.mind.finals.lock().unwrap());
+        let known =
+            self.mind.mds.lock().unwrap().values().map(|md| (md.this(), md.clone())).collect();
+        let finals = Finals { parts, known };
         Report {
             built: built.into_values().collect(),
             replayed: replayed.into_values().collect(),
@@ -197,6 +208,7 @@ impl Server {
             stored,
             warnings,
             reran,
+            finals,
             wall_ms,
         }
     }
@@ -220,6 +232,8 @@ struct Mind {
     warnings: Mutex<IndexSet<String>>,
     /// Steps that should have been cached: how many ran, and for how long (in ms)
     reran: Mutex<(u32, u64)>,
+    /// What wrappers bring to the final path
+    finals: Mutex<Vec<Part>>,
 }
 
 impl Mind {
@@ -249,6 +263,10 @@ impl Mind {
                 reran.0 += steps;
                 reran.1 += ms;
                 drop(reran);
+                Ok(None)
+            }
+            Ask::Final(part) => {
+                self.finals.lock().unwrap().push(*part);
                 Ok(None)
             }
         }
@@ -437,6 +455,11 @@ impl Client {
     /// Tell the plugin that many steps that should have been cached ran again, taking that long.
     pub(crate) fn reran(&self, (steps, ms): (u32, u64)) {
         self.tell(&Ask::Reran { steps, ms });
+    }
+
+    /// Tell the plugin what this crate brings to the final path.
+    pub(crate) fn final_part(&self, part: Part) {
+        self.tell(&Ask::Final(Box::new(part)));
     }
 
     /// Says something to the plugin that needs no answer.

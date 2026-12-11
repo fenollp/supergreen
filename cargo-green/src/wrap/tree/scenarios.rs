@@ -1,6 +1,6 @@
 use super::{
-    AUTOCFG, BUILT, DEBUG, Krate, MYCRATE, NUM_TRAITS, PWD, RECIPE, RUN, Run, Src, Tree, brief,
-    envs, ext, grown, mounts, recipe_tail, rustc, stage,
+    AUTOCFG, BUILT, DEBUG, Krate, MYCRATE, NUM_TRAITS, PWD, RUN, Run, Src, Tree, brief, envs, ext,
+    grown, mounts, recipe_tail, rustc, stage,
 };
 use crate::{
     sys::fake::Stream::{Stderr, Stdout},
@@ -619,7 +619,7 @@ fn only_the_primary_package_writes_the_recipe() {
     t.experiments.clear();
     let (pkg, version, crate_types) = ("buildxargs", "1.4.0", &["bin"][..]);
     t.compile(Krate { pkg, version, mdid: "0101010101010101", crate_types, ..Default::default() });
-    assert_eq!(t.fs.read(RECIPE), None);
+    assert_eq!(t.recipe(), None);
 
     let vars = &[("CARGO_PRIMARY_PACKAGE", "1"), ("CARGO_BIN_NAME", "buildxargs")];
     let primary = t.compile(Krate {
@@ -723,25 +723,19 @@ fn bin_names_keep_their_underscores_or_dashes() {
     let (pkg, version, mdid) = ("jxl_cli", "0.8.0", "0404040404040404");
     let vars = &[("CARGO_BIN_NAME", pkg)];
     t.compile(Krate { pkg, version, mdid, crate_types, vars, ..Default::default() });
-    let underscored = recipe_tail(&t);
     let (pkg, version, mdid) = ("cargo-hack", "0.6.47", "0505050505050505");
     let vars = &[("CARGO_BIN_NAME", pkg)];
     t.compile(Krate { pkg, version, mdid, crate_types, vars, ..Default::default() });
     assert_snapshots_eq!(
-        underscored + &recipe_tail(&t),
+        recipe_tail(&t),
         snapbox::str![[r#"
  this file to:
 # DOCKER_BUILDKIT="1" \
-#   docker buildx build --target=out-0404040404040404 <THIS_FILE
-
-FROM scratch
-COPY --link --from=out-0404040404040404 /deps/jxl_cli-0404040404040404 /jxl_cli
- this file to:
-# DOCKER_BUILDKIT="1" \
-#   docker buildx build --target=out-0505050505050505 <THIS_FILE
+#   docker buildx build --target=out-0505050505050505 --target=out-0404040404040404 <THIS_FILE
 
 FROM scratch
 COPY --link --from=out-0505050505050505 /deps/cargo_hack-0505050505050505 /cargo-hack
+COPY --link --from=out-0404040404040404 /deps/jxl_cli-0404040404040404 /jxl_cli
 
 "#]]
     );

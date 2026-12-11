@@ -64,11 +64,6 @@ impl Fs for RealFs {
         file.write_all(data.as_bytes())
     }
 
-    fn copy(&self, from: &Utf8Path, to: &Utf8Path) -> io::Result<()> {
-        let _ = fs::copy(from, to)?;
-        Ok(())
-    }
-
     fn create_dir_all(&self, path: &Utf8Path) -> io::Result<()> {
         fs::create_dir_all(path)
     }
