@@ -423,6 +423,11 @@ impl Green {
             cmd.arg(arg);
         }
 
+        if let Some(ref server) = self.base.dist_server {
+            let server = server.as_str().trim_end_matches('/');
+            cmd.arg(format!("--build-arg={}={server}", RUSTUP_DIST_SERVER!()));
+        }
+
         cmd.arg("--platform=local");
         cmd.arg("--pull=false");
         cmd.arg(format!("--target={target}"));
@@ -1619,6 +1624,31 @@ mod docker_args {
         green.env = Vars::from([(DOCKER_HOST!(), "ssh://me@h"), (https_proxy!(), "http://p:3128")]);
         let far = shown(&green, "FROM a\nRUN \\\n  true\n");
         assert!(!far.contains("--build-arg"), "{far}");
+    }
+
+    #[test]
+    fn with_a_rustup_mirror() {
+        let _guard = Sys::install(Sys::fake());
+        let mut green = Green::default();
+        green.base.dist_server = Some("https://rsproxy.cn".parse().unwrap());
+        assert_snapshots_eq!(
+            args(&green, true, false),
+            snapbox::str![[r#"
+/usr/bin/docker
+  build
+  --build-arg=RUSTUP_DIST_SERVER=https://rsproxy.cn
+  --platform=local
+  --pull=false
+  --target=out-0000000000000001
+  --output=type=tar
+  --build-context=cwd-0000000000000001=/home/u/mycrate
+  --build-context=cwd-0000000000000002=/home/u/other
+  -
+docker build --output=. --build-context=cwd-0000000000000001=/home/u/mycrate --build-context=cwd-0000000000000002=/home/u/other -
+
+
+"#]]
+        );
     }
 
     #[test]

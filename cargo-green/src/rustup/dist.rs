@@ -3,12 +3,46 @@ use std::collections::{BTreeMap, BTreeSet};
 use anyhow::{Result, anyhow, bail};
 use camino::Utf8Path;
 use serde::{Deserialize, Serialize};
+use url::Url;
 
 use super::Pinned;
-use crate::sys::fs;
+use crate::{all_our_envs::RUSTUP_DIST_SERVER, green::Green, sys::fs};
 
 /// Rustup's default dist server: where it downloads channel manifests and components from.
 pub(crate) const DIST_SERVER: &str = "https://static.rust-lang.org";
+
+impl Green {
+    /// The user's `$RUSTUP_DIST_SERVER`, unless it is [`DIST_SERVER`]
+    pub(crate) fn dist_server_mirror(&self) -> Result<Option<Url>> {
+        let Some(server) = self.env.get_nonempty(RUSTUP_DIST_SERVER!()) else { return Ok(None) };
+        if server.trim_end_matches('/') == DIST_SERVER {
+            return Ok(None);
+        }
+        let url =
+            Url::parse(server).map_err(|e| anyhow!("Bad {RUSTUP_DIST_SERVER}={server:?}: {e}"))?;
+        Ok(Some(url))
+    }
+}
+
+#[test]
+fn dist_server_mirror_is_only_another_server() {
+    use crate::redact::Vars;
+
+    let mirror = |server: &str| {
+        let green =
+            Green { env: Vars::from([(RUSTUP_DIST_SERVER!(), server)]), ..Default::default() };
+        green.dist_server_mirror().map(|url| url.map(String::from))
+    };
+    assert_eq!(mirror("").unwrap(), None);
+    assert_eq!(mirror(DIST_SERVER).unwrap(), None);
+    assert_eq!(mirror(&format!("{DIST_SERVER}/")).unwrap(), None);
+    assert_eq!(mirror("https://rsproxy.cn").unwrap().as_deref(), Some("https://rsproxy.cn/"));
+    assert_eq!(
+        mirror("https://example.org/rustup/").unwrap().as_deref(),
+        Some("https://example.org/rustup/")
+    );
+    assert!(mirror("rsproxy.cn").is_err());
+}
 
 /// What installing a toolchain takes, each archive pinned by checksum: so that BuildKit
 /// installs it, without `rustup-init` nor network.
@@ -133,7 +167,7 @@ impl Dist {
 }
 
 impl Pinned {
-    /// Pins what installing this toolchain downloads, off the manifest the host's rustup
+    /// Finds the URLs to download and their checksums, off the manifest the host's rustup
     /// installed this toolchain with (having checked it against the dist server's checksum).
     pub(crate) fn dist(&self, components: &[String], rustup_home: &Utf8Path) -> Result<Dist> {
         let path = rustup_home
