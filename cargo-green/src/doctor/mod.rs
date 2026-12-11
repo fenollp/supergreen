@@ -10,6 +10,7 @@ use anyhow::{Error, Result, anyhow, bail};
 use camino::Utf8Path;
 
 use self::{
+    add_checksum_cache_key_ignores_its_url::{ADD_URLS, add_checksum_cache_key_ignores_its_url},
     cargo_home_is_followable::{CARGO_HOME_LINK, cargo_home_is_followable},
     context_files_mtimes_are_neither_cache_keys_nor_exported::{
         CONTEXT_MTIMES, context_files_mtimes_are_neither_cache_keys_nor_exported,
@@ -43,6 +44,7 @@ use crate::{
     sys::{VAR_RUN_MODE, fs},
 };
 
+mod add_checksum_cache_key_ignores_its_url;
 mod buildkit;
 mod cargo_home_is_followable;
 mod context_files_mtimes_are_neither_cache_keys_nor_exported;
@@ -258,6 +260,7 @@ pub(crate) async fn main(mut green: Green, startup_error: Option<Error>) -> Resu
     tell!(&CONTEXT_MTIMES, unless_skipped!(context_files_mtimes_are_neither_cache_keys_nor_exported));
     tell!(&COPY_REUSE, unless_skipped!(copy_reuses_its_cached_output_whatever_its_sources_mtimes));
     tell!(&DETERMINISTIC_TARBALLS, unless_skipped!(tar_exporter_writes_deterministic_tarballs));
+    tell!(&ADD_URLS, unless_skipped!(add_checksum_cache_key_ignores_its_url));
     tell!(&MOUNT_STUBS, if_bitrepro!(mount_stubs_leave_their_parent_dirs_as_the_run_did));
     tell!(&WORKDIR_LEAF, if_bitrepro!(workdir_timestamps_only_its_leaf_dir));
 
