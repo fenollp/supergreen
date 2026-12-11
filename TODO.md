@@ -235,12 +235,6 @@ https://github.com/Gnurou/awer
 
 ---
 
-if any issue with submodules
-    peek at https://github.com/rust-lang/cargo/pull/16246/files
-    after 1.92
-
----
-
 https://github.com/nix-community/trustix
  Trustix: Distributed trust and reproducibility tracking for binary caches [maintainer=@adisbladis] 
 
@@ -554,20 +548,6 @@ https://github.com/uandere/semwave
 
 ---
 
-I 26/02/18 12:57:00.113 N kani-verifier 0.66.0 9e144b88b270f21c ✖ #32 [run-z-anyhow-1.0.100-d45b6249b823f856 1/3] WORKDIR /target/release/build/anyhow-d45b6249b823f856/out
-I 26/02/18 12:57:00.113 N kani-verifier 0.66.0 9e144b88b270f21c ✖ #32 CACHED
-I 26/02/18 12:57:00.113 N kani-verifier 0.66.0 9e144b88b270f21c ✖ #33 [run-z-kani-verifier-0.66.0-5b332a90b563b71d 1/3] WORKDIR /target/release/build/kani-verifier-5b332a90b563b71d/out
-I 26/02/18 12:57:00.113 N kani-verifier 0.66.0 9e144b88b270f21c ✖ #33 CACHED
-I 26/02/18 12:57:00.113 N kani-verifier 0.66.0 9e144b88b270f21c ✖ #34 exporting to client tarball
-I 26/02/18 12:57:00.113 N kani-verifier 0.66.0 9e144b88b270f21c ✖ #34 sending tarball 0.0s done
-I 26/02/18 12:57:00.167 N kani-verifier 0.66.0 9e144b88b270f21c ✖ #34 DONE 0.0s
-I 26/02/18 12:57:00.175 N kani-verifier 0.66.0 9e144b88b270f21c Terminating task CACHED:23 DONE:11 {"context": " 2B", "dockerfile": " 33.56kB"}
-T 26/02/18 12:57:00.175 N kani-verifier 0.66.0 9e144b88b270f21c deregistering event source from poller
-
-==> acc "sending tarball 0.0s"
-
----
-
 salti@0.5.1
 
 ---
@@ -609,8 +589,6 @@ https://github.com/rust-lang/docker-rust/blob/3a5e32f235c2be1989511f9e7a6b48c9cf
 ---
 
 https://github.com/googlefonts/fontations/blob/fa64a3d65f68f981a41314b1a3e48c2dbddd55b0/skera/Cargo.toml#L15
-
-https://github.com/libjxl/jxl-rs/blob/7cf3a662ea0f487c3b47ad871aab3575d1a3146a/jxl_cli/Cargo.toml
 
 https://github.com/pdeljanov/Symphonia/blob/e5313f610d0c0a233c61da51d89c1bca29a85e9e/symphonia-play/Cargo.toml#L2
 

@@ -105,7 +105,7 @@ No branch changes made; this is a table to decide on.
 
 | Branch | Last commit | Note |
 |---|---|---|
-| `try--coccinelleforrust`, `try--miri`, `try--nanometers`, `try--privaxy`, `try--rapidraw`, `try--servo`, `try--uv`, `try--zed` | 2026-07/11 | CLI corpus attempts; revive via tier 6 |
+| `try--coccinelleforrust`, `try--rapidraw`, `try--servo`, `try--zed` | 2026-07/11 | CLI corpus attempts; revive via tier 6 |
 | `try--rusty-man` | 2026-11-06 | recent; likely mergeable |
 | `rustc-version-check` | 2026-11-04 | without a runner, reuse only host-rustc libraries; review for merge |
 | `buildctl` | 2026-07-12 | runner experiment (tier 8) |
