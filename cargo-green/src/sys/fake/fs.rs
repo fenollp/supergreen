@@ -311,11 +311,6 @@ impl Fs for FakeFs {
         Ok(())
     }
 
-    fn copy(&self, from: &Utf8Path, to: &Utf8Path) -> io::Result<()> {
-        let contents = self.read_to_string(from)?;
-        self.write(to, &contents)
-    }
-
     fn create_dir_all(&self, path: &Utf8Path) -> io::Result<()> {
         let mut inner = self.lock();
         if !inner.dirs.contains(path) {

@@ -1,13 +1,18 @@
-use std::collections::BTreeSet;
+use std::{
+    collections::{BTreeSet, HashMap},
+    sync::Arc,
+};
 
 use anyhow::{Result, anyhow, bail};
 use camino::{Utf8Path, Utf8PathBuf};
+use indexmap::IndexSet;
 use log::info;
 use serde::{Deserialize, Serialize};
 
 use crate::{
+    all_our_envs::CARGOGREEN_FINAL_PATH,
     green::Green,
-    md::{BuildContext, DIESES, Md},
+    md::{BuildContext, DIESES, Md, MdId, Mds},
     sys::fs,
 };
 
@@ -74,18 +79,98 @@ fn render_reproducer(contexts: &BTreeSet<BuildContext>, call: &str, envs: &str) 
     buf
 }
 
+/// Comments `mds` out, then the final stage: one that holds what every leaf built.
 #[must_use]
-fn render_trailing_stage(md: Option<&str>, final_stage: &str) -> String {
+fn render_trailing_stage(mds: &[String], installs: &[&Install]) -> String {
     let mut buf = String::new();
-    if let Some(md) = md {
+    for md in mds {
         buf.push('\n');
         for line in md.lines() {
             Md::comment_pretty(line, &mut buf);
         }
     }
-    buf.push('\n');
-    buf.push_str(final_stage);
+    buf.push_str("\nFROM scratch\n");
+    for Install { from, src, dst } in installs {
+        buf.push_str(&format!("COPY --link --from={from} {src} /{dst}\n"));
+    }
     buf
+}
+
+/// One call that builds every leaf: their flags, each once, stdin (`-`) last.
+#[must_use]
+fn merge_calls<'a>(calls: impl Iterator<Item = &'a str>) -> String {
+    let mut flags: IndexSet<&str> = calls.flat_map(str::split_whitespace).collect();
+    if flags.shift_remove("-") {
+        flags.insert("-");
+    }
+    flags.into_iter().collect::<Vec<_>>().join(" ")
+}
+
+/// A run of digits (as a number) or of anything else (case aside)
+#[derive(Debug, PartialEq, Eq, PartialOrd, Ord)]
+enum Chunk {
+    /// How many digits, leading zeros aside, then these digits: compares as numbers do
+    Number(usize, String),
+    Text(String),
+}
+
+/// Natural order, case aside: `bin2` before `bin10`, `Foo` next to `foo`. Then as is: for
+/// `Foo` and `foo` to come out in the same order each time.
+#[must_use]
+fn sort_key(name: &str) -> (Vec<Chunk>, &str) {
+    let mut chunks = vec![];
+    let mut rest = name;
+    while let Some(first) = rest.chars().next() {
+        let digits = first.is_ascii_digit();
+        let end = rest.find(|c: char| c.is_ascii_digit() != digits).unwrap_or(rest.len());
+        let (chunk, tail) = rest.split_at(end);
+        chunks.push(if digits {
+            let number = chunk.trim_start_matches('0');
+            Chunk::Number(number.len(), number.to_owned())
+        } else {
+            Chunk::Text(chunk.to_lowercase())
+        });
+        rest = tail;
+    }
+    (chunks, name)
+}
+
+/// What the final stage gets of a crate's build: a file (eg. a binary) out of a stage,
+/// installed as `dst`.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct Install {
+    pub(crate) from: String,
+    pub(crate) src: String,
+    pub(crate) dst: String,
+}
+
+/// What a `rustc` call that writes to the final path tells the plugin, for it to write the final
+/// path once `cargo` is done (see [`Green::write_final_path`]).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "kebab-case")]
+pub(crate) struct Part {
+    md: Md,
+    /// Where that Md is: its dependencies' are there too, or around (see [`crate::md::Mds`])
+    md_path: Utf8PathBuf,
+    /// The build call, with the host's workspace root hidden behind `$PWD`
+    call: String,
+    envs: String,
+    installs: Vec<Install>,
+}
+
+#[cfg(test)]
+thread_local! {
+    /// Stands in for the plugin, in tests that set it: what wrappers on this thread told it.
+    pub(crate) static TOLD: std::cell::RefCell<Option<Vec<Part>>> = const { std::cell::RefCell::new(None) };
+}
+
+/// What the plugin got told of the final path: its parts, and the Mds it read for wrappers.
+#[derive(Debug, Default)]
+pub(crate) struct Finals {
+    pub(crate) parts: Vec<Part>,
+    /// Most if not all of the parts' dependencies: the rest get read off disk
+    pub(crate) known: HashMap<MdId, Arc<Md>>,
 }
 
 impl Green {
@@ -94,75 +179,150 @@ impl Green {
         self.env(CARGO_PRIMARY_PACKAGE!()).map(|x| x == "1").unwrap_or_default()
     }
 
-    // NOTE: using $CARGO_PRIMARY_PACKAGE still makes >1 hits in rustc calls history: lib + bin, at least.
     #[must_use]
-    fn should_write_final_path(&self) -> Option<&Utf8Path> {
-        if let Some(path) = self.r#final.path.as_deref()
-            && (self.finalpathnonprimary() || self.is_primary())
-        {
-            return Some(path);
-        }
-        None
+    fn should_write_final_path(&self) -> bool {
+        self.r#final.path.is_some() && (self.finalpathnonprimary() || self.is_primary())
     }
 
-    pub(crate) fn maybe_write_final_path(
+    /// Tells the plugin what this crate brings to the final path, for it to write it once `cargo`
+    /// is done: then every binary (eg.) is in, whichever got built last.
+    pub(crate) fn tell_final_part(
         &self,
-        containerfile: &Utf8Path,
-        contexts: &BTreeSet<BuildContext>,
+        md: &Md,
+        md_path: &Utf8Path,
         call: &str,
         envs: &str,
-    ) -> Result<()> {
-        let Some(path) = self.should_write_final_path() else { return Ok(()) };
-
-        info!("reading (RO) containerfile {containerfile}");
-        if self.finalpathcomments() {
-            fs().copy(containerfile, path)?;
-            info!("writing (AW) final path {path}");
-        } else {
-            let whole = fs()
-                .read_to_string(containerfile)
-                .map_err(|e| anyhow!("Failed opening (RO) {containerfile}: {e}"))?;
-            info!("writing (TW) final path {path}");
-            fs().write(path, &strip_comments(&whole))?;
+        installs: Vec<Install>,
+    ) {
+        if !self.should_write_final_path() {
+            return;
         }
+        let part = self.final_part(md, md_path, call, envs, installs);
 
-        let call = call.replace(self.paths.wroot.as_str(), "$PWD");
-        fs().append(path, &render_reproducer(contexts, &call, envs))?;
-        Ok(())
+        #[cfg(test)]
+        let Some(part) = TOLD.with_borrow_mut(|told| match told {
+            Some(told) => {
+                told.push(part);
+                None
+            }
+            None => Some(part),
+        }) else {
+            return;
+        };
+
+        match self.paths.chitchat() {
+            Some(chitchat) => chitchat.final_part(part),
+            // The plugin has no socket: it said so, once
+            None if self.paths.chitchat_sock.is_none() => {}
+            None => self.warn(&format!(
+                "{CARGOGREEN_FINAL_PATH} will lack what {} builds: could not tell cargo green",
+                md.this(),
+            )),
+        }
     }
 
-    pub(crate) fn maybe_append_to_final_path(
+    #[must_use]
+    fn final_part(
         &self,
+        md: &Md,
         md_path: &Utf8Path,
-        final_stage: String,
-    ) -> Result<()> {
-        let Some(path) = self.should_write_final_path() else { return Ok(()) };
-        info!("appending (AW) to final path {path}");
+        call: &str,
+        envs: &str,
+        installs: Vec<Install>,
+    ) -> Part {
+        let call = call.replace(self.paths.wroot.as_str(), "$PWD");
+        let (md, md_path, envs) = (md.clone(), md_path.to_owned(), envs.to_owned());
+        Part { md, md_path, call, envs, installs }
+    }
 
-        let md = self
-            .finalpathcomments()
-            .then(|| {
-                fs().read_to_string(md_path)
-                    .map_err(|e| anyhow!("Failed opening (RO) {md_path}: {e}"))
-            })
-            .transpose()?;
+    /// Writes the final path out of the parts wrappers told: what builds every crate no other
+    /// one depends on (eg. each binary of a package, not its library), then a final stage
+    /// holding what they built. Leaves an existing final path as is when no crate got built.
+    ///
+    /// Leaves come in the natural order of their installs' names, case aside: whichever got
+    /// built last, a recipe comes out the same. Each leaf's dependencies are already sorted
+    /// (see [`Md::sort_deps`]): the stages of all are those of each in turn, each stage once.
+    pub(crate) fn write_final_path(&self, finals: Finals) -> Result<()> {
+        let Some(path) = self.r#final.path.as_deref() else { return Ok(()) };
+        let Finals { parts, known } = finals;
+        if parts.is_empty() {
+            return Ok(());
+        }
 
-        fs().append(path, &render_trailing_stage(md.as_deref(), &final_stage))?;
-        Ok(())
+        let depended_on: BTreeSet<_> = parts.iter().flat_map(|part| part.md.deps()).collect();
+        let mut leaves: Vec<_> =
+            parts.iter().filter(|part| !depended_on.contains(&part.md.this())).collect();
+        leaves.sort_by_cached_key(|part| {
+            let first = part.installs.iter().map(|Install { dst, .. }| sort_key(dst)).min();
+            (first.map(|(chunks, dst)| (chunks, dst.to_owned())), part.md.this())
+        });
+
+        let mut caches: HashMap<&Utf8Path, Mds> = HashMap::new(); // Leaves share most deps
+        let mut deps = Vec::with_capacity(leaves.len());
+        for part in &leaves {
+            let mut mds = Vec::with_capacity(part.md.deps().count());
+            for mdid in part.md.deps() {
+                let md = match known.get(&mdid) {
+                    Some(md) => md.clone(),
+                    None => {
+                        let dir = part.md_path.parent().expect("PROOF: an Md is in a directory");
+                        let cache =
+                            caches.entry(dir).or_insert_with(|| self.paths.new_mds_cache(dir));
+                        Arc::new(Md::clone(&*cache.load(mdid)?))
+                    }
+                };
+                mds.push(md);
+            }
+            deps.push(mds);
+        }
+
+        let leaves_deps = leaves.iter().zip(&deps).map(|(part, mds)| (&part.md, mds.as_slice()));
+        let containerfile = Md::containerfile_of(self, leaves_deps);
+        let recipe = self.recipe(containerfile.as_str(), &leaves)?;
+        info!("writing (Watomic) final path {path}");
+        fs().write_atomic(path, &recipe).map_err(|e| anyhow!("Failed writing {path}: {e}"))
+    }
+
+    /// The final path's contents: `containerfile` (which builds `leaves`), how to build it, then
+    /// a final stage with what they install, in the natural order of their names.
+    fn recipe(&self, containerfile: &str, leaves: &[&Part]) -> Result<String> {
+        let mut recipe = if self.finalpathcomments() {
+            containerfile.to_owned()
+        } else {
+            strip_comments(containerfile)
+        };
+
+        let contexts: BTreeSet<_> =
+            leaves.iter().flat_map(|part| part.md.contexts.iter().cloned()).collect();
+        let call = merge_calls(leaves.iter().map(|part| part.call.as_str()));
+        let envs = leaves.first().map(|part| part.envs.as_str()).unwrap_or_default(); // Same runner, same envs
+        recipe.push_str(&render_reproducer(&contexts, &call, envs));
+
+        let mds = if self.finalpathcomments() {
+            leaves.iter().map(|part| part.md.to_string_pretty()).collect::<Result<_>>()?
+        } else {
+            vec![]
+        };
+        let mut installs: Vec<_> = leaves.iter().flat_map(|part| &part.installs).collect();
+        installs.sort_by(|a, b| {
+            sort_key(&a.dst).cmp(&sort_key(&b.dst)).then_with(|| a.from.cmp(&b.from))
+        });
+        recipe.push_str(&render_trailing_stage(&mds, &installs));
+        Ok(recipe)
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use std::sync::Arc;
+    use std::{collections::HashMap, rc::Rc, sync::Arc};
 
     use snapbox::assert_data_eq;
 
-    use super::{Final, Green};
+    use super::{Final, Finals, Green, Install, Part, sort_key};
     use crate::{
         dirs::Paths,
-        md::BuildContext,
-        stage::Stage,
+        md::{BuildContext, Md, MdId},
+        stage::{Stage, bona_fide_bases::X86_64},
         sys::{Fs, Sys, fake::FakeFs},
     };
 
@@ -172,8 +332,7 @@ mod tests {
         };
     }
 
-    const CONTAINERFILE: &str = WROOT!("/target/debug/crate-0123456789abcdef.Dockerfile");
-    const MD: &str = WROOT!("/target/debug/0123456789abcdef.toml");
+    const DEBUG: &str = WROOT!("/target/debug");
     const FINAL: &str = WROOT!("/recipe.Dockerfile");
 
     fn green(experiments: &[&str]) -> Green {
@@ -184,25 +343,56 @@ mod tests {
                 .chain(experiments.iter().copied())
                 .map(ToOwned::to_owned)
                 .collect(),
-            paths: Paths { wroot: WROOT!("").into(), ..Default::default() },
+            paths: Paths {
+                wroot: WROOT!("").into(),
+                host_target_dir: Some(WROOT!("/target").into()),
+                ..Default::default()
+            },
             ..Default::default()
         }
     }
 
     fn with(green: Green, f: impl AsyncFnOnce(Green, Arc<FakeFs>) -> ()) {
-        /// A crate's Containerfile with [`crate::md::DIESES`]
-        const GENERATED: &str = "\
-FROM rust AS rust-7298ec5d11aecc1d
-##
-## this = \"0123456789abcdef\"
-##
-FROM rust-7298ec5d11aecc1d AS dep-N-crate
-RUN rustc --crate-name crate src/lib.rs
-";
         let fs = FakeFs::new();
-        fs.file(CONTAINERFILE, GENERATED);
         let _guard = Sys::install(Sys { fs: fs.clone(), ..Sys::fake() });
         tokio::runtime::Builder::new_current_thread().build().unwrap().block_on(f(green, fs));
+    }
+
+    /// Builds crate `name` (of Md `this`, depending on `deps`), as a `rustc` call does:
+    /// writes its Md, then gives what it would tell the plugin.
+    fn build(green: &Green, name: &str, this: u64, deps: &[Rc<Md>], call: &str) -> (Rc<Md>, Part) {
+        let mut md: Md = MdId::from(this).into();
+        md.push_block(&Stage::new(X86_64), &format!("FROM rust AS {X86_64}"));
+        md.push_block(
+            &Stage::new(&format!("dep-n-{name}")),
+            &format!("FROM {X86_64} AS dep-n-{name}\nRUN rustc --crate-name {name}"),
+        );
+        let _ = md.sort_deps(deps.to_vec()).unwrap();
+        if name == "local" {
+            md.contexts.insert(BuildContext { name: Stage::new("cwd"), uri: WROOT!("").into() });
+        }
+        let md_path = md.this().path(DEBUG.into());
+        md.write_to(&green.paths, &md_path).unwrap();
+
+        let installs = vec![Install {
+            from: format!("out-{this:016x}"),
+            src: format!("/deps/{name}"),
+            dst: name.to_owned(),
+        }];
+        let part = green.final_part(&md, &md_path, call, "FOO=1", installs);
+        (Rc::new(md), part)
+    }
+
+    /// Mds all read off disk
+    fn finals(parts: Vec<Part>) -> Finals {
+        Finals { parts, known: HashMap::new() }
+    }
+
+    #[test]
+    fn names_sort_naturally_case_aside() {
+        let mut names = ["bin10", "Bin2", "bin2", "bin1", "a", "B", "bin02x", "bin2x", "b"];
+        names.sort_by(|a, b| sort_key(a).cmp(&sort_key(b)));
+        assert_eq!(names, ["a", "B", "b", "bin1", "Bin2", "bin2", "bin02x", "bin2x", "bin10"]);
     }
 
     /// Checked early: its dir must exist, nothing left behind, an existing one untouched.
@@ -234,35 +424,52 @@ RUN rustc --crate-name crate src/lib.rs
 
     #[test]
     fn without_a_final_path_nothing_is_written() {
-        with(Green::default(), async |green, fs| {
-            green
-                .maybe_write_final_path(CONTAINERFILE.into(), &[].into(), "docker build .", "")
-                .unwrap();
-            green.maybe_append_to_final_path(MD.into(), "".into()).unwrap();
+        let green = Green { r#final: Final { path: None }, ..green(&[]) };
+        with(green, async |green, fs| {
+            let (_, part) = build(&green, "crate", 0x0101010101010101, &[], "docker build .");
+            green.write_final_path(finals(vec![part])).unwrap();
 
-            assert_eq!(fs.written(), [CONTAINERFILE]);
             assert_eq!(fs.read(FINAL), None);
+        });
+    }
+
+    /// A no-op build (every crate fresh) keeps the recipe of the one before.
+    #[test]
+    fn without_parts_the_final_path_is_kept() {
+        with(green(&[]), async |green, fs| {
+            fs.file(FINAL, "FROM before\n");
+            green.write_final_path(Finals::default()).unwrap();
+
+            assert_eq!(fs.read(FINAL).unwrap(), "FROM before\n");
         });
     }
 
     #[test]
     fn the_md_dump_is_dropped_unless_asked_for() {
         with(green(&[]), async |green, fs| {
-            green
-                .maybe_write_final_path(CONTAINERFILE.into(), &[].into(), "docker build .", "FOO=1")
-                .unwrap();
+            let (_, part) = build(&green, "crate", 0x0101010101010101, &[], "docker build .");
+            green.write_final_path(finals(vec![part])).unwrap();
 
-            assert_eq!(fs.written(), [FINAL, CONTAINERFILE]);
             assert_snapshots_eq!(
                 fs.read(FINAL).unwrap(),
                 snapbox::str![[r#"
-FROM rust AS rust-7298ec5d11aecc1d
-FROM rust-7298ec5d11aecc1d AS dep-N-crate
-RUN rustc --crate-name crate src/lib.rs
+# syntax=docker.io/docker/dockerfile:1
+# check=error=true
+# Generated by https://github.com/fenollp/supergreen v0.28.0
+
+ARG SOURCE_DATE_EPOCH=8
+ARG RUSTUP_DIST_SERVER=https://static.rust-lang.org
+FROM rust AS rust-548bc4362232b1e5
+
+FROM rust-548bc4362232b1e5 AS dep-n-crate
+RUN rustc --crate-name crate
 
 # Pipe this file to:
 # FOO=1 \
 #   docker build . <THIS_FILE
+
+FROM scratch
+COPY --link --from=out-0101010101010101 /deps/crate /crate
 
 "#]]
             );
@@ -272,26 +479,48 @@ RUN rustc --crate-name crate src/lib.rs
     #[test]
     fn finalpathcomments_keeps_the_md_dump() {
         with(green(&["finalpathcomments"]), async |green, fs| {
-            green
-                .maybe_write_final_path(CONTAINERFILE.into(), &[].into(), "docker build .", "FOO=1")
-                .unwrap();
+            let (_, part) = build(&green, "crate", 0x0101010101010101, &[], "docker build .");
+            green.write_final_path(finals(vec![part])).unwrap();
 
-            assert_eq!(fs.written(), [FINAL, CONTAINERFILE]);
             assert_snapshots_eq!(
                 fs.read(FINAL).unwrap(),
-                snapbox::str![[r#"
-FROM rust AS rust-7298ec5d11aecc1d
-##
-## this = "0123456789abcdef"
-##
-FROM rust-7298ec5d11aecc1d AS dep-N-crate
-RUN rustc --crate-name crate src/lib.rs
+                snapbox::str![[r##"
+# syntax=docker.io/docker/dockerfile:1
+# check=error=true
+# Generated by https://github.com/fenollp/supergreen v0.28.0
+
+ARG SOURCE_DATE_EPOCH=8
+ARG RUSTUP_DIST_SERVER=https://static.rust-lang.org
+FROM rust AS rust-548bc4362232b1e5
+
+FROM rust-548bc4362232b1e5 AS dep-n-crate
+RUN rustc --crate-name crate
 
 # Pipe this file to:
 # FOO=1 \
 #   docker build . <THIS_FILE
 
-"#]]
+## stamp = 2
+## this = "0101010101010101"
+##
+## [[stages]]
+##
+## [stages.Script]
+## stage = "rust-548bc4362232b1e5"
+## script = "FROM rust AS rust-548bc4362232b1e5"
+##
+## [[stages]]
+##
+## [stages.Script]
+## stage = "dep-n-crate"
+## script = """
+## FROM rust-548bc4362232b1e5 AS dep-n-crate
+## RUN rustc --crate-name crate"""
+
+FROM scratch
+COPY --link --from=out-0101010101010101 /deps/crate /crate
+
+"##]]
             );
         });
     }
@@ -299,12 +528,9 @@ RUN rustc --crate-name crate src/lib.rs
     #[test]
     fn local_build_contexts_make_the_recipe_unportable() {
         with(green(&[]), async |green, fs| {
-            let ctxs = [BuildContext { name: Stage::new("krtsrc"), uri: WROOT!("").into() }];
-            green
-                .maybe_write_final_path(CONTAINERFILE.into(), &ctxs.into(), "docker build .", "")
-                .unwrap();
+            let (_, part) = build(&green, "local", 0x0101010101010101, &[], "docker build .");
+            green.write_final_path(finals(vec![part])).unwrap();
 
-            assert_eq!(fs.written(), [FINAL, CONTAINERFILE]);
             assert_data_eq!(
                 fs.read(FINAL).unwrap(),
                 snapbox::str![[r#"
@@ -319,59 +545,80 @@ RUN rustc --crate-name crate src/lib.rs
     #[test]
     fn the_host_workspace_root_is_hidden_behind_pwd() {
         with(green(&[]), async |green, fs| {
-            let call = format!(
-                "docker build --output=. --build-context=cwd-0123456789abcdef={} -",
-                WROOT!("")
-            );
-            green.maybe_write_final_path(CONTAINERFILE.into(), &[].into(), &call, "").unwrap();
+            let call = format!("docker build --output=. --build-context=cwd={} -", WROOT!(""));
+            let (_, part) = build(&green, "crate", 0x0101010101010101, &[], &call);
+            green.write_final_path(finals(vec![part])).unwrap();
 
-            assert_eq!(fs.written(), [FINAL, CONTAINERFILE]);
             assert_data_eq!(
                 fs.read(FINAL).unwrap(),
                 snapbox::str![[r#"
 ...
-#   docker build --output=. --build-context=cwd-0123456789abcdef=$PWD - <THIS_FILE
-
+#   docker build --output=. --build-context=cwd=$PWD - <THIS_FILE
+...
 "#]]
             );
         });
     }
 
+    /// Every crate no other one depends on ends up in the final stage, whichever got built last:
+    /// here the binaries of a package, not its library. Their stages come each once, in the
+    /// order of their names (case aside), as do their installs. Their calls make one.
+    /// Mds the plugin read for wrappers are not read again.
     #[test]
-    fn the_final_stage_is_appended() {
-        with(green(&[]), async |green, fs| {
-            fs.file(MD, "this = \"0123456789abcdef\"\n");
-            green
-                .maybe_write_final_path(CONTAINERFILE.into(), &[].into(), "docker build .", "")
-                .unwrap();
-            green
-                .maybe_append_to_final_path(
-                    MD.into(),
-                    "\
-FROM scratch
-COPY --link --from=out-0123456789abcdef /out/crate /crate
-"
-                    .into(),
-                )
-                .unwrap();
+    fn the_final_stage_holds_every_leaf() {
+        let bins = [("zzz", 0x0202020202020202), ("Bbb", 0x0303030303030303), ("aaa", 0x0404)];
+        for (nth, bins) in [bins, [bins[2], bins[0], bins[1]]].into_iter().enumerate() {
+            with(green(&[]), async |green, fs| {
+                let (lib, lib_part) =
+                    build(&green, "lib", 0x0101010101010101, &[], "docker build -");
+                let mut finals = finals(vec![lib_part]);
+                for (name, this) in bins {
+                    let call = format!("docker build --tag=img:{name} -");
+                    let (_, part) = build(&green, name, this, std::slice::from_ref(&lib), &call);
+                    finals.parts.push(part);
+                }
+                if nth == 1 {
+                    fs.remove_file(&lib.this().path(DEBUG.into())).unwrap();
+                    let lib = Arc::new(Md::clone(&lib));
+                    finals.known = HashMap::from([(lib.this(), lib)]);
+                }
+                green.write_final_path(finals).unwrap();
 
-            assert_eq!(fs.written(), [FINAL, MD, CONTAINERFILE]);
-            assert_snapshots_eq!(
-                fs.read(FINAL).unwrap(),
-                snapbox::str![[r#"
-FROM rust AS rust-7298ec5d11aecc1d
-FROM rust-7298ec5d11aecc1d AS dep-N-crate
-RUN rustc --crate-name crate src/lib.rs
+                assert_snapshots_eq!(
+                    fs.read(FINAL).unwrap(),
+                    snapbox::str![[r#"
+# syntax=docker.io/docker/dockerfile:1
+# check=error=true
+# Generated by https://github.com/fenollp/supergreen v0.28.0
+
+ARG SOURCE_DATE_EPOCH=8
+ARG RUSTUP_DIST_SERVER=https://static.rust-lang.org
+FROM rust AS rust-548bc4362232b1e5
+
+FROM rust-548bc4362232b1e5 AS dep-n-lib
+RUN rustc --crate-name lib
+
+FROM rust-548bc4362232b1e5 AS dep-n-aaa
+RUN rustc --crate-name aaa
+
+FROM rust-548bc4362232b1e5 AS dep-n-Bbb
+RUN rustc --crate-name Bbb
+
+FROM rust-548bc4362232b1e5 AS dep-n-zzz
+RUN rustc --crate-name zzz
 
 # Pipe this file to:
-#  \
-#   docker build . <THIS_FILE
+# FOO=1 \
+#   docker build --tag=img:aaa --tag=img:Bbb --tag=img:zzz - <THIS_FILE
 
 FROM scratch
-COPY --link --from=out-0123456789abcdef /out/crate /crate
+COPY --link --from=out-0000000000000404 /deps/aaa /aaa
+COPY --link --from=out-0303030303030303 /deps/Bbb /Bbb
+COPY --link --from=out-0202020202020202 /deps/zzz /zzz
 
 "#]]
-            );
-        });
+                );
+            });
+        }
     }
 }

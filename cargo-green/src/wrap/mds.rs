@@ -9,6 +9,7 @@ use crate::{
     build::{Built, Effects, STDCOD, STDERR, STDOUT},
     dirs::Paths,
     dotd::is_dotd,
+    r#final::Install,
     green::Green,
     md::{Md, MdId},
     redact::{Redacted, Vars},
@@ -173,10 +174,6 @@ impl Md {
             }
         }
 
-        green
-            .maybe_write_final_path(containerfile_path, &self.contexts, &call, &envs)
-            .map_err(|e| anyhow!("Failed producing final path: {e}"))?;
-
         let mut md_ser = None;
         if !written.is_empty() || !stdout.is_empty() || !stderr.is_empty() || !rustc_envs.is_empty()
         {
@@ -235,23 +232,21 @@ impl Md {
         let base = green.paths.rewrite_target_dir(out_dir);
         let base = base.file_name().expect("PROOF: out_dir has a file name");
         let bin_name = green.env(CARGO_BIN_NAME!());
-        let final_stage = format!(
-            "FROM scratch\n{}\n",
-            self.writes
-                .iter()
-                .filter_map(|w| w.file_name().map(|f| (w, f)))
-                .filter(|(_, f)| !is_dotd(f))
-                .filter(|(_, f)| !f.ends_with(".dwp")) // TODO? should we be dropping this
-                .map(|(w, f)| (w, f.replace(&format!("-{}", self.this()), "")))
-                .map(|(w, f)| (w, installed_as(bin_name, f)))
-                .map(|(src, dst)| format!("COPY --link --from={stage} /{base}/{src} /{dst}"))
-                .collect::<Vec<_>>()
-                .join("\n")
-        );
+        let installs = self
+            .writes
+            .iter()
+            .filter_map(|w| w.file_name().map(|f| (w, f)))
+            .filter(|(_, f)| !is_dotd(f))
+            .filter(|(_, f)| !f.ends_with(".dwp")) // TODO? should we be dropping this
+            .map(|(w, f)| (w, f.replace(&format!("-{}", self.this()), "")))
+            .map(|(w, f)| Install {
+                from: stage.to_string(),
+                src: format!("/{base}/{w}"),
+                dst: installed_as(bin_name, f),
+            })
+            .collect();
 
-        green
-            .maybe_append_to_final_path(md_path, final_stage)
-            .map_err(|e| anyhow!("Failed finishing final path: {e}"))?;
+        green.tell_final_part(self, md_path, &call, &envs, installs);
 
         built
     }
@@ -339,7 +334,7 @@ mod do_build {
     use super::{Green, Md, Stage, previous_reran};
     use crate::{
         dirs::Paths,
-        r#final::Final,
+        r#final::{Final, Finals, TOLD},
         md::MdId,
         stage::bona_fide_bases::X86_64,
         sys::{
@@ -371,6 +366,7 @@ FROM rust-7298ec5d11aecc1d AS dep-n-mycrate-0.1.0
 
         let builds = FakeBuilds::with_written(files);
         let _guard = Sys::install(Sys { fs: fs.clone(), builds: builds.clone(), ..Sys::fake() });
+        TOLD.set(Some(vec![])); // Plays the plugin
 
         let green = Green {
             r#final: Final { path: Some(FINAL.into()) },
@@ -496,6 +492,8 @@ FROM rust-7298ec5d11aecc1d AS dep-n-mycrate-0.1.0
             .unwrap();
 
             assert_eq!(builds.built(), [CONTAINERFILE]);
+            let parts = TOLD.take().unwrap();
+            green.write_final_path(Finals { parts, ..Default::default() }).unwrap();
 
             let all_written = fs
                 .written()

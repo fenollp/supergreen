@@ -70,9 +70,6 @@ pub(crate) trait Fs: Send + Sync {
     /// Writes to a file in append mode
     fn append(&self, path: &Utf8Path, data: &str) -> io::Result<()>;
 
-    /// Copies the contents of one file to another
-    fn copy(&self, from: &Utf8Path, to: &Utf8Path) -> io::Result<()>;
-
     /// Equivalent to `mkdir -p`
     fn create_dir_all(&self, path: &Utf8Path) -> io::Result<()>;
 

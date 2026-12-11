@@ -144,30 +144,6 @@ esp. when building on remote machine(s)
 
 ---
 
--#((i+=1)); nvs[i]=kani-verifier@0.66.0;       oks[i]=ok; nvs_args[i]='--bin=cargo-kani --bin=kani'
-- ((i+=1)); nvs[i]=kani-verifier@0.66.0;       oks[i]=ok; nvs_args[i]='--bin=cargo-kani'
-
-non-determinism in generated Dockerfile
-```
-repro:
-    onn gre; while gs -s recipes/kani-verifier@0.66.0.Dockerfile | grep -E '^M '; do rmrf=1 CARGOGREEN_EXPERIMENT=repro ./hack/clis.sh kani ; sleep 1; done
-potentially:
-    2 possible bins (cargo-kani + kani) => both picked
-        *=> check final COPY (no mdid) is correct!
-        *=> check how to sort that (=> cinstall --bins a,b)
-        ==> final scratch stage MUST contain all --bins!
-```
-
-https://github.com/model-checking/kani/blob/727135d50cf1577612d3f8207c8e58fbc0d47693/Cargo.toml#L24-L30
-
-```
-error: unexpected value 'cargo-kani,kani' for '--bins' found; no more were expected
-Usage: cargo install --timings[=<FMTS>] --root <DIR> --locked --force --bins [CRATE[@<VER>]]...
-```
-=> attempt sort on finalpath generation
-
----
-
 https://github.com/moby/moby/issues/12843
 Global .dockerignore #12843
 
