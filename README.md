@@ -46,7 +46,7 @@
 ## Installation
 
 ```shell
-cargo install cargo-green
+cargo install --locked cargo-green
 cargo install --locked --force --git https://github.com/fenollp/supergreen.git cargo-green
 
 # Make sure $CARGO_HOME/bin is in your $PATH
@@ -136,6 +136,8 @@ Share your build cache with your team and CI, never feel cold starts!
 cache-images = [ "docker-image://my.org/team/my-project", "docker-image://ghcr.io/me/fork" ]
 cache-from-images = [ "docker-image://some.org/global/cache" ]
 ```
+
+For the best cache hits, pass `--locked` to `cargo green install` (before Rust 1.100): it then builds the dependencies of the crate's packaged `Cargo.lock`, the same ones everyone else builds. Without it, `cargo install` ignores that file and picks the latest versions anew, crates no cache holds yet.
 
 
 ## Working offline
