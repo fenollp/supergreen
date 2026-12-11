@@ -50,7 +50,6 @@ indexmap.workspace = true
 interprocess.workspace = true
 log.workspace = true
 nutype.workspace = true
-phf.workspace = true
 pico-args.workspace = true
 reqwest.workspace = true
 rustix.workspace = true
