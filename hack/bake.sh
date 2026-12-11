@@ -1,6 +1,9 @@
 #!/usr/bin/env -S bash -eu
 set -o pipefail
 
+repo_root=$(realpath "$(dirname "$(dirname "$0")")")
+source "$repo_root"/hack/ck.sh
+
 declare -A portables=()
 declare -A sizes=()
 files=(recipes/*.Dockerfile)
@@ -8,7 +11,8 @@ files=(recipes/*.Dockerfile)
 for file in "${!files[@]}"; do
     file=${files[$file]}
     [[ "$file" = 'recipes/buildxargs@1.4.0.Dockerfile' ]] && continue
-    portable=$(tail -n1 "$file" | cut -d/ -f4)
+    portable=$(recipe_bin "$file")
+    portable=${portable//./_} # Bake target names are [a-zA-Z0-9_-]+ (eg. pulldown-cmark.wasm)
     [[ "$portable" = '' ]] && continue # That recipe does not (yet) produce a binary
     portables["$portable"]=$(basename "$file")
     sizes["$portable"]=$(grep -cE '^FROM' "$file")

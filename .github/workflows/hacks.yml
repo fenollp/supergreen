@@ -16,6 +16,8 @@ jobs:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
     - run: ./hack/gen.sh
     - run: git --no-pager diff --exit-code
+    - name: docker-bake.json loads (eg. its target names have no dots)
+      run: docker buildx bake --print >/dev/null
     - name: Run shellcheck
       uses: ludeeus/action-shellcheck@2.0.0
       with:

@@ -15,6 +15,7 @@ set -o pipefail
 #   bin_envs()    env vars to set for that binary (KEY=VALUE lines)
 
 binaries_repo_root=$(realpath "$(dirname "$(dirname "${BASH_SOURCE[0]}")")")
+source "$binaries_repo_root"/hack/ck.sh
 
 # ok: builds | ko: doesn't build | [ok]D: ok|ko but old: shows too many cfg warnings | Ok: takes >=8min in CI
 declare -a nvs oks nvs_args toolchain
@@ -172,6 +173,7 @@ declare -a nvs oks nvs_args toolchain
 ((i+=1)); nvs[i]=crosvm@main;                  oks[i]=ok; nvs_args[i]='--git https://github.com/google/crosvm.git --rev=fd7b51fb924df7968e834051382076746cc5e03b crosvm' # Pinned 2026/12/03
 
 # Cross compilation
+((i+=1)); nvs[i]=pulldown-cmark@0.13.6;        oks[i]=ok; nvs_args[i]='--target=wasm32-wasip1' # Installs pulldown-cmark.wasm
  ((i+=1)); nvs[i]=marauder@master;             oks[i]=ok; nvs_args[i]='--git https://github.com/fenollp/reMarkable-tools.git --bin=whiteboard --tag=v0.6.0 --target=armv7-unknown-linux-musleabihf' # Pinned on 2026/07/09
 #((i+=1)); nvs[i]=marauder@master;             oks[i]=ok; nvs_args[i]='--git https://github.com/fenollp/reMarkable-tools.git --bin=whiteboard --rev=49f037f --target=armv7-unknown-linux-musleabihf' # Pinned on 2026/07/09 Uses buildscriptsources
 
@@ -195,13 +197,14 @@ slugify() {
   sed 's%@%_%g;s%+%_%g;s%\.%-%g;s%/%%g;s%:%%g' <<<"$name_at_version"
 }
 
-# Maps name@version to the name of the binary it produces (from docker-bake.json)
+# Maps name@version to the name of the binary it produces (from the recipes of docker-bake.json,
+# whose target names can't have the dots of eg. pulldown-cmark.wasm)
 declare -A binaries=()
 populate_binaries() {
   [[ $# -eq 0 ]]
-  while read -r dockerfile bin; do
-    binaries["${dockerfile%.Dockerfile}"]="$bin"
-  done < <(jq -r '.target | to_entries[] | "\( .value.dockerfile )"+" \( .key )"' "$binaries_repo_root"/docker-bake.json)
+  while read -r dockerfile; do
+    binaries["${dockerfile%.Dockerfile}"]=$(recipe_bin "$binaries_repo_root/recipes/$dockerfile")
+  done < <(jq -r '.target[].dockerfile' "$binaries_repo_root"/docker-bake.json)
 }
 
 # Whether CI runs this binary: only the ones that build (ok) and aren't too slow (Ok)
