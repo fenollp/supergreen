@@ -15,6 +15,15 @@ action__setup_rust_toolchain='actions-rust-lang/setup-rust-toolchain@a188e68d0fd
 action__upload_artifact='actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2'
 
 
+# Prints the name of the binary a recipe produces: where its last line, a COPY, writes to
+# (empty when that recipe does not (yet) produce a binary)
+recipe_bin() {
+    local recipe=$1; shift
+    [[ $# -eq 0 ]]
+    tail -n1 "$recipe" | cut -d/ -f4
+}
+
+
 # Our own `cargo-green` goes into a fresh directory per run, first on $PATH: never into ~/.cargo/bin,
 # and runs don't swap each other's binary, whatever branch they're from.
 

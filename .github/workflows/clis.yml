@@ -136,6 +136,7 @@ jobs:
         - {"nv":"jxl_cli@main","args":"--git https://github.com/libjxl/jxl-rs.git --rev=dcefbcf7021e79f3efabc5d91cbd26077e5ed02c jxl_cli","bin":"NOBINYET","sha1":"9466101eeb5dac2d7e3646006a4155cc78bf2450"}
         - {"nv":"tract@0.22.1","bin":"tract","sha1":"cf7b09523efb5423f2360bbf4f471d15a1e7c3b3"}
         - {"nv":"crosvm@main","args":"--git https://github.com/google/crosvm.git --rev=fd7b51fb924df7968e834051382076746cc5e03b crosvm","envs":{"CARGOGREEN_ADD_APT":"clang,g++,gcc,libcap-dev,libclang-dev,libdbus-1-dev,libdrm-dev,libepoxy-dev,libglib2.0-dev,libslirp-dev,libssl-dev,libva-dev,libwayland-dev,libxext-dev,make,meson,nasm,ninja-build,pkg-config,protobuf-compiler,python3,wayland-protocols"},"bin":"crosvm","sha1":"46b9c059e960088af46fc4249227c136e830334c"}
+        - {"nv":"pulldown-cmark@0.13.6","args":"--target=wasm32-wasip1","bin":"NOBINYET","sha1":"58f41ef7ce6223b985eaaaa07bcb434ed5831688"}
         - {"nv":"marauder@master","args":"--git https://github.com/fenollp/reMarkable-tools.git --bin=whiteboard --tag=v0.6.0 --target=armv7-unknown-linux-musleabihf","envs":{"CARGO_TARGET_ARMV7_UNKNOWN_LINUX_MUSLEABIHF_LINKER":"arm-linux-gnueabihf-gcc","CARGOGREEN_ADD_APT":"gcc-arm-linux-gnueabihf,libc6-dev-armhf-cross,protobuf-compiler(>=3.6)"},"bin":"whiteboard","sha1":"d8d88b920276924a3a82d587c9642881c5bb48ff"}
     env:
     # CARGOGREEN_CACHE_FROM_IMAGES: docker-image://localhost:12345/${{ github.repository }}
