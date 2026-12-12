@@ -79,7 +79,7 @@ Found by the corpus/property tests.
 - [ ] **TUI mode** — when stderr is a terminal, show ~10 log lines under cargo's normal progress (`wrap/rustc.rs:197`, `main.rs:218`; [prodash](https://docs.rs/prodash), [tracing-indicatif](https://crates.io/crates/tracing-indicatif)).
 - [ ] **Stats** — after stdio interleaving, mention machine CPU specs (skip on remotes?) and memory used (rustc? `cc`? measure the container process).
 - [ ] **Make `cargo green` show in `cargo --list`** (`main.rs:75`).
-- [ ] **`supergreen` CLI** — stats (hits/misses/size/age, runners, disk), cache prune (`--keep-less-than=1month|10GB`), inspect/clear/push cache, show builder logs and Jaeger trace, verbosity flags, split `supergreen.rs` into files and group `relative`/`cratesio`/`checkouts` under a folder.
+- [ ] **`supergreen` CLI** — stats (hits/misses/size/age, runners, disk), filters for `cargo green clean` (`--keep-less-than=1month|10GB`, also applied to tagged `$CARGOGREEN_CACHE_IMAGES`), inspect/clear/push cache, show builder logs and Jaeger trace, verbosity flags, split `supergreen.rs` into files and group `relative`/`cratesio`/`checkouts` under a folder.
 - [ ] **Config** — profiles / workspace config merging (`green.rs`), switch envs to TOML, `$CARGOGREEN_*` handling for `CARGO_BUILD_*` envs (`wrap/envs.rs`).
 - [ ] **Multiplatform** — `base_image.rs` multiplatformify via auto `ARG`s; include `--target` platform in cache image tags; containerd image store.
 

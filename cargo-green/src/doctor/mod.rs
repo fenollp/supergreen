@@ -59,6 +59,8 @@ mod tar_exporter_rewrites_produced_files_timestamps;
 mod tar_exporter_writes_deterministic_tarballs;
 mod workdir_timestamps_only_its_leaf_dir;
 
+pub(crate) use host::disk_usage;
+
 struct Check {
     /// Whether it's about the builder or its frontend
     builder: bool,

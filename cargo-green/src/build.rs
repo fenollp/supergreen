@@ -26,7 +26,7 @@ use tokio_stream::StreamExt;
 
 use crate::{
     PKG,
-    cache::result::{self, Blocking, MD_TOML, ResultWriter, Tee, unexpected_header_field},
+    cache::result::{self, Blocking, MD_TOML, ResultWriter, Seen, Tee, unexpected_header_field},
     cmd::Cmd,
     dirs::{Paths, virtual_wroot},
     dotd::{env_dep, is_dotd},
@@ -96,7 +96,7 @@ impl Paths {
 
         // NOTE: checks as it extracts: what comes out of a bad result gets replaced once it's built
         let untarred = self.untar_into(&mut tar, out_dir).await?;
-        untarred.ensure_sound()?;
+        untarred.seen.ensure_sound()?;
         // Unread: the end of the archive. Reaching it checks all of the tarball against its head
         let _ = copy(&mut tar, &mut sink()).await.map_err(|e| anyhow!("Bad result: {e}"))?;
         let Untarred { cod, out, err, written, .. } = untarred;
@@ -139,23 +139,9 @@ struct Untarred {
     cod: Option<i32>,
     out: String,
     err: String,
-    has_stdio: bool,
     written: Vec<Utf8PathBuf>,
     entries_end: u64,
-    last: Utf8PathBuf,
-}
-
-impl Untarred {
-    /// Anything may be found in results' dir: what every RUN writes, and our entry last
-    fn ensure_sound(&self) -> Result<()> {
-        if !self.has_stdio {
-            bail!("Missing stdio entries")
-        }
-        if self.last != MD_TOML {
-            bail!("Last entry isn't {MD_TOML}: {:?}", self.last)
-        }
-        Ok(())
-    }
+    seen: Seen,
 }
 
 async fn read_entry<R: AsyncRead + Unpin>(
@@ -753,8 +739,7 @@ impl Paths {
             let name = f.path().map_err(|e| anyhow!("Failed decoding TARed name: {e}"))?;
             let name: Utf8PathBuf = name.to_string_lossy().to_string().into();
             u.entries_end = result::entry_end(&mut f).await?;
-            u.last.clone_from(&name);
-            u.has_stdio |= matches!(name.as_str(), STDCOD | STDOUT | STDERR);
+            u.seen.entry(&name);
 
             let errf = |e| anyhow!("Corrupted result {name}: {e}");
             match name.as_str() {
