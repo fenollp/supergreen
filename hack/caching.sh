@@ -285,11 +285,16 @@ part_rustc() {
 	part_install --frozen --offline
 	diff -u "$base/recipe.Dockerfile" "$CARGOGREEN_FINAL_PATH" || true
 	echo 'Change rustc => changes base image (at least)'
-	cat <<'EOF' | diff -u - <(diff -u "$base/recipe.Dockerfile" "$CARGOGREEN_FINAL_PATH" | head -n10 | tail -n+7)
--FROM scratch AS rustup-1.85.1-x86_64-unknown-linux-gnu
-+FROM scratch AS rustup-1.85.0-x86_64-unknown-linux-gnu
- ADD --chmod=u+x --checksum=sha256:4acc9acc76d5079515b46346a485974457b5a79893cfb01112423c89aeb5aa10 \
-   https://static.rust-lang.org/rustup/archive/1.29.0/x86_64-unknown-linux-gnu/rustup-init /rustup-init
+	cat <<'EOF' | diff -u - <(diff -u "$base/recipe.Dockerfile" "$CARGOGREEN_FINAL_PATH" | head -n15 | tail -n+7)
+-FROM scratch AS rust-dist-d7572ac116341a44
++FROM scratch AS rust-dist-4eaeef31f0d73172
+ ARG RUSTUP_DIST_SERVER
+-ADD --link --unpack --checksum=sha256:7373132c13e394755d15f01bda4374af59b4daef01b12a83cb3df3f3be38e289 $RUSTUP_DIST_SERVER/dist/2025-03-18/cargo-1.85.1-x86_64-unknown-linux-gnu.tar.xz /
+-ADD --link --unpack --checksum=sha256:0aaeffba85359503f874315cd08e0ae8490275d14b41470d36d4fa57fd085916 $RUSTUP_DIST_SERVER/dist/2025-03-18/rust-std-1.85.1-x86_64-unknown-linux-gnu.tar.xz /
+-ADD --link --unpack --checksum=sha256:92a5c532b9e87912190128704e0d65825912e3b08a6ee9203c4068d6d1df62c4 $RUSTUP_DIST_SERVER/dist/2025-03-18/rustc-1.85.1-x86_64-unknown-linux-gnu.tar.xz /
++ADD --link --unpack --checksum=sha256:0aff33b57b0e0b102d762a2b53042846c1ca346cff4b7bd96b5c03c9e8e51d81 $RUSTUP_DIST_SERVER/dist/2025-02-20/cargo-1.85.0-x86_64-unknown-linux-gnu.tar.xz /
++ADD --link --unpack --checksum=sha256:285e105d25ebdf501341238d4c0594ecdda50ec9078f45095f793a736b1f1ac2 $RUSTUP_DIST_SERVER/dist/2025-02-20/rust-std-1.85.0-x86_64-unknown-linux-gnu.tar.xz /
++ADD --link --unpack --checksum=sha256:7436f13797475082cd87aa65547449e01659d6a810b4cd5f8aedc48bb9f89dfb $RUSTUP_DIST_SERVER/dist/2025-02-20/rustc-1.85.0-x86_64-unknown-linux-gnu.tar.xz /
 EOF
 	echo 'Change rustc => changes shas'
 	if ensure__results_same_shas >/dev/null; then echo 'Same shas with another rustc!'; exit 1; fi # `! cmd` never trips set -e
