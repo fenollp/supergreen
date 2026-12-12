@@ -68,7 +68,7 @@ pub(crate) fn pass_env(var: &str) -> (bool, bool, bool) {
         "HTTP_TIMEOUT",
         "HTTPS_PROXY",
         "https_proxy",
-        "OUT_DIR", // (Only set during compilation.)
+        OUT_DIR!(), // (Only set during compilation.)
         "QEMU_STRACE",
         "TERM", // Actually gets skipped later on
     ];
@@ -103,25 +103,25 @@ pub(crate) fn pass_env(var: &str) -> (bool, bool, bool) {
         "CARGO_LOG",                              // cargo-only
         "CARGO_MAKEFLAGS",                        // cargo's jobserver subprocesses TODO
         "CARGO_MESSAGE_FORMAT",                   // cargo-only
-        "CARGO_TARGET_DIR",                       // cargo-only
+        CARGO_TARGET_DIR!(),                      // cargo-only
         "LD_LIBRARY_PATH",                        // TODO: probably drop
         "RUSTC_WORKSPACE_WRAPPER",                // TODO? drop
-        "RUSTC_WRAPPER",                          // TODO? drop
+        RUSTC_WRAPPER!(),                         // TODO? drop
         "RUSTUP_HOME",                            // Set in base image
     ];
     let buildrs_only = [
         "DEBUG",
-        "HOST",
+        HOST!(),
         "NUM_JOBS",
         "OPT_LEVEL",
-        "OUT_DIR",
+        OUT_DIR!(),
         "PROFILE",
         "RUSTC", // Will be skipped as it's already set, along with $CARGO
         "RUSTC_LINKER",
         "RUSTC_WORKSPACE_WRAPPER",
-        "RUSTC_WRAPPER",
+        RUSTC_WRAPPER!(),
         "RUSTDOC",
-        "TARGET",
+        TARGET!(),
     ];
     (
         var.starts_with("CARGO_") || passthrough.contains(&var),
@@ -211,7 +211,7 @@ mod you_shall_maybe_pass {
     #[test]
     fn cargo_tells_the_crate_about_itself() {
         for var in
-            ["CARGO_PKG_NAME", "CARGO_PKG_VERSION", "CARGO_MANIFEST_DIR", "CARGO_FEATURE_STD"]
+            [CARGO_PKG_NAME!(), CARGO_PKG_VERSION!(), CARGO_MANIFEST_DIR!(), "CARGO_FEATURE_STD"]
         {
             assert_eq!(verdict(var), (true, true), "{var}");
         }
@@ -221,14 +221,14 @@ mod you_shall_maybe_pass {
     fn host_only_cargo_settings_stay_out() {
         for var in [
             "CARGO_HOME",
-            "CARGO_TARGET_DIR",
+            CARGO_TARGET_DIR!(),
             "CARGO_BUILD_JOBS",
             "CARGO_BUILD_TARGET",
             "CARGO_BUILD_TARGET_DIR",
-            "CARGO_BUILD_INCREMENTAL",
-            "CARGO_INCREMENTAL",
+            CARGO_BUILD_INCREMENTAL!(),
+            CARGO_INCREMENTAL!(),
             "CARGO_MAKEFLAGS",
-            "RUSTC_WRAPPER",
+            RUSTC_WRAPPER!(),
             "RUSTUP_HOME",
             "LD_LIBRARY_PATH",
         ] {
@@ -241,7 +241,7 @@ mod you_shall_maybe_pass {
         for var in [
             "CARGO_NET_OFFLINE",
             "CARGO_HTTP_TIMEOUT",
-            "CARGO_TERM_COLOR",
+            CARGO_TERM_COLOR!(),
             "CARGO_ALIAS_B",
             "CARGO_REGISTRY_TOKEN",
             "CARGO_REGISTRIES_MY_REGISTRY_TOKEN",
@@ -260,7 +260,7 @@ mod you_shall_maybe_pass {
 
     #[test]
     fn build_scripts_get_a_wider_set_than_crate_compilation_does() {
-        for var in ["TARGET", "HOST", "OPT_LEVEL", "PROFILE", "DEBUG", "DEP_OPENSSL_INCLUDE"] {
+        for var in [TARGET!(), HOST!(), "OPT_LEVEL", "PROFILE", "DEBUG", "DEP_OPENSSL_INCLUDE"] {
             assert_eq!(verdict(var), (false, true), "{var}");
         }
     }
@@ -312,7 +312,7 @@ mod you_shall_maybe_pass {
 
     #[test]
     fn unrelated_host_variables_are_ignored() {
-        for var in ["HOME", "PATH", "SHELL", "USER", "SSH_AUTH_SOCK", "AWS_SECRET_ACCESS_KEY"] {
+        for var in ["HOME", PATH!(), "SHELL", "USER", "SSH_AUTH_SOCK", "AWS_SECRET_ACCESS_KEY"] {
             assert_eq!(verdict(var), (false, false), "{var}");
         }
     }
