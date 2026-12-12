@@ -1,0 +1,32 @@
+name: Setup Rust toolchain
+description: >-
+  Installs a Rust toolchain (and caches cargo's files) with actions-rust-lang/setup-rust-toolchain.
+  The one place where that action is pinned: dependabot bumps it here (see `directories` in .github/dependabot.yml).
+
+inputs:
+  toolchain:
+    description: Rust toolchain to install and set as the default.
+    required: false
+    default: stable
+  cache:
+    description: Cache cargo's registry and target/.
+    required: false
+    default: 'true'
+  cache-all-crates:
+    description: Cache all crates, not only those depended on.
+    required: false
+    default: 'false'
+  cache-workspace-crates:
+    description: Also cache the workspace's crates.
+    required: false
+    default: 'false'
+
+runs:
+  using: composite
+  steps:
+  - uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
+    with:
+      toolchain: ${{ inputs.toolchain }}
+      cache: ${{ inputs.cache }}
+      cache-all-crates: ${{ inputs.cache-all-crates }}
+      cache-workspace-crates: ${{ inputs.cache-workspace-crates }}

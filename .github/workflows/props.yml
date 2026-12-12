@@ -18,9 +18,8 @@ jobs:
       props: ${{ steps.list.outputs.props }}
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-    - uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
+    - uses: ./.github/actions/rust-toolchain
       with:
-        toolchain: stable
         cache-all-crates: true
         cache-workspace-crates: true
     - uses: ./.github/actions/install-action
@@ -49,9 +48,8 @@ jobs:
         shell: bash -euo pipefail {0}
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-    - uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
+    - uses: ./.github/actions/rust-toolchain
       with:
-        toolchain: stable
         cache-all-crates: true
         cache-workspace-crates: true
     - uses: ./.github/actions/install-action

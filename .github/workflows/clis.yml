@@ -19,10 +19,7 @@ jobs:
       with:
         persist-credentials: false
 
-    - uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
-      with:
-        toolchain: stable
-        cache-on-failure: true
+    - uses: ./.github/actions/rust-toolchain
     - run: docker info
     - run: docker buildx version
     - run: docker buildx build --help
@@ -60,10 +57,9 @@ jobs:
         if-no-files-found: error
 
 # $(login_to_readonly_hub)
-#     - uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
+#     - uses: ./.github/actions/rust-toolchain
 #       with:
 #         toolchain: 1.94.0
-#         cache-on-failure: true
 #     - run: cargo green supergreen builder rm || true
 #     - run: sudo du -sh $(cargo green supergreen sync-data 2>/dev/null) || true
 #     - run: sudo cp -r $(cargo green supergreen sync-data 2>/dev/null) /home/runner/builder-cache || true

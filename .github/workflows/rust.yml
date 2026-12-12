@@ -10,12 +10,11 @@ jobs:
     name: tests
     runs-on: ubuntu-latest
     steps:
-    - uses: actions-rust-lang/setup-rust-toolchain@v2.0.1
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+    - uses: ./.github/actions/rust-toolchain
       with:
-        toolchain: stable
         cache-all-crates: true
         cache-workspace-crates: true
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
     - uses: ./.github/actions/install-action
       with:
         tool: nextest
@@ -44,26 +43,25 @@ jobs:
     name: fmt
     runs-on: ubuntu-latest
     steps:
-    - uses: actions-rust-lang/setup-rust-toolchain@v2.0.1
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+    - uses: ./.github/actions/rust-toolchain
       with:
         toolchain: nightly
         cache-all-crates: true
         cache-workspace-crates: true
     - run: rustup component add rustfmt
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
     - run: cargo fmt --check --all
 
   clippy:
     name: clippy
     runs-on: ubuntu-latest
     steps:
-    - uses: actions-rust-lang/setup-rust-toolchain@v2.0.1
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+    - uses: ./.github/actions/rust-toolchain
       with:
-        toolchain: stable
         cache-all-crates: true
         cache-workspace-crates: true
     - run: rustup component add clippy
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
     - name: Cache `cargo fetch`
       uses: actions/cache@v6.1.0
       with:
