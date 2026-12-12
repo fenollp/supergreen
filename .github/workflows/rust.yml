@@ -19,7 +19,7 @@ jobs:
       with:
         tool: nextest
     - name: Cache `cargo fetch`
-      uses: actions/cache@v6.1.0
+      uses: ./.github/actions/cache
       with:
         path: |
           ~/.cargo/registry/index/
@@ -29,7 +29,7 @@ jobs:
         restore-keys: cargo-deps-
     - run: cargo fetch
     - name: Cache `cargo test`
-      uses: actions/cache@v6.1.0
+      uses: ./.github/actions/cache
       with:
         path: target
         key: ${{ runner.os }}-cargo-test-${{ hashFiles('**/Cargo.lock') }}-and-${{ hashFiles('src/**') }}
@@ -63,7 +63,7 @@ jobs:
         cache-workspace-crates: true
     - run: rustup component add clippy
     - name: Cache `cargo fetch`
-      uses: actions/cache@v6.1.0
+      uses: ./.github/actions/cache
       with:
         path: |
           ~/.cargo/registry/index/
@@ -73,7 +73,7 @@ jobs:
         restore-keys: cargo-deps-
     - run: cargo fetch
     - name: Cache `cargo clippy`
-      uses: actions/cache@v6.1.0
+      uses: ./.github/actions/cache
       with:
         path: target
         key: ${{ runner.os }}-cargo-clippy-${{ hashFiles('**/Cargo.lock') }}-and-${{ hashFiles('src/**') }}

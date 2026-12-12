@@ -116,7 +116,7 @@ jobs:
     - run: cargo uninstall cargo-green || true
 
     - name: Cache `cargo fetch`
-      uses: actions/cache@v6.1.0
+      uses: ./.github/actions/cache
       with:
         path: |
           ~/.cargo/registry/index/
@@ -126,7 +126,7 @@ jobs:
         restore-keys: ${{ github.job }}-${{ runner.os }}-cargo-deps-
 
     - name: Cache `cargo install`
-      uses: actions/cache@v6.1.0
+      uses: ./.github/actions/cache
       with:
         path: ~/instmp
         key: ${{ runner.os }}-cargo-install-${{ hashFiles('**/Cargo.lock') }}
