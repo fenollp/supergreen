@@ -64,10 +64,7 @@ fn is_rustflags(var: &str) -> bool {
 pub(crate) fn pass_env(var: &str) -> (bool, bool, bool) {
     let passthrough = [
         "BROWSER",
-        "http_proxy",
         "HTTP_TIMEOUT",
-        "HTTPS_PROXY",
-        "https_proxy",
         OUT_DIR!(), // (Only set during compilation.)
         "QEMU_STRACE",
         "TERM", // Actually gets skipped later on
@@ -245,6 +242,13 @@ mod you_shall_maybe_pass {
             "CARGO_ALIAS_B",
             "CARGO_REGISTRY_TOKEN",
             "CARGO_REGISTRIES_MY_REGISTRY_TOKEN",
+            // RUNs with network access get these as build args: see crate::proxies
+            HTTP_PROXY!(),
+            HTTPS_PROXY!(),
+            NO_PROXY!(),
+            http_proxy!(),
+            https_proxy!(),
+            no_proxy!(),
         ] {
             assert_eq!(verdict(var), (false, false), "{var}");
         }

@@ -36,6 +36,7 @@ use crate::{
     green::Green,
     md::{BuildContext, DIESES, MdId},
     progress::{self, Progress},
+    proxies::{Proxies, any_run_has_network, is_proxy_build_arg},
     rechrome,
     retrier::Retrier,
     stage::Stage,
@@ -328,6 +329,17 @@ impl Green {
         }
     }
 
+    /// The proxy settings for `RUN`s of this Containerfile: none unless one has network access
+    fn run_proxies(&self, containerfile: &Utf8Path) -> Proxies {
+        let remote = || self.env.remote_daemon(self.runner).ok().flatten();
+        let has_network =
+            || fs().read_to_string(containerfile).is_ok_and(|script| any_run_has_network(&script));
+        if Proxies::from_env(&self.env).is_empty() || !has_network() {
+            return Proxies::default();
+        }
+        Proxies::for_daemon(&self.env, remote().as_ref())
+    }
+
     #[expect(clippy::too_many_arguments)]
     #[must_use]
     pub(crate) fn with_docker_args(
@@ -407,6 +419,10 @@ impl Green {
 
         //TODO? --annotation=(PLATFORM=)KEY=VALUE
 
+        for arg in self.run_proxies(containerfile).build_args() {
+            cmd.arg(arg);
+        }
+
         cmd.arg("--platform=local");
         cmd.arg("--pull=false");
         cmd.arg(format!("--target={target}"));
@@ -462,6 +478,7 @@ impl Green {
         let call = call
             .split_whitespace()
             .filter(|flag| !self.runner.buildnoop_flags().any(|prefix| flag.starts_with(prefix)))
+            .filter(|flag| !is_proxy_build_arg(flag))
             .filter(|flag| !flag.starts_with("--target="))
             .filter(|flag| *flag != "--platform=local")
             .filter(|flag| *flag != "--pull=false")
@@ -1543,6 +1560,8 @@ mod docker_args {
         dirs::{Dirs, Paths},
         green::Green,
         md::BuildContext,
+        redact::Vars,
+        runner::Runner,
         stage::Stage,
         sys::{Sys, fake::FakeFs},
     };
@@ -1574,6 +1593,32 @@ mod docker_args {
 
     fn images(names: &[&str]) -> Vec<crate::image_uri::ImageUri> {
         names.iter().map(|n| format!("docker-image://{n}").try_into().unwrap()).collect()
+    }
+
+    /// The password shows in none of what gets logged nor written
+    #[test]
+    fn with_proxies() {
+        let fs = FakeFs::new();
+        let _guard = Sys::install(Sys { fs: fs.clone(), ..Sys::fake() });
+        let env = [(https_proxy!(), "http://me:pw@p:3128"), (NO_PROXY!(), "a, .b")].into();
+        let mut green = Green { env, runner: Runner::Docker, ..Default::default() };
+        let shown = |green: &Green, script: &str| {
+            fs.file("/x.Dockerfile", script);
+            args(green, true, false).replace("\n  ", " ")
+        };
+
+        let closed = shown(&green, "FROM a\nRUN --network=none \\\n  true\n");
+        assert!(!closed.contains("--build-arg"), "{closed}");
+
+        let open = shown(&green, "FROM a\nRUN \\\n  true\n");
+        let (full, recipe) = open.split_once('\n').unwrap();
+        let proxies = "--build-arg=NO_PROXY=a,.b --build-arg=https_proxy=http://me:***@p:3128";
+        assert!(full.contains(proxies), "{full}");
+        assert!(!recipe.to_lowercase().contains("proxy"), "{recipe}");
+
+        green.env = Vars::from([(DOCKER_HOST!(), "ssh://me@h"), (https_proxy!(), "http://p:3128")]);
+        let far = shown(&green, "FROM a\nRUN \\\n  true\n");
+        assert!(!far.contains("--build-arg"), "{far}");
     }
 
     #[test]

@@ -8,7 +8,9 @@ use anyhow::{Result, anyhow};
 use log::info;
 use tokio::process::Command;
 
-use crate::{green::Green, redact::Redacted, remote::Pooled, runner::Runner};
+use crate::{
+    green::Green, proxies::redact_proxy_arg, redact::Redacted, remote::Pooled, runner::Runner,
+};
 
 impl Green {
     pub(crate) fn cmd(&self) -> Result<Cmd> {
@@ -42,7 +44,7 @@ impl Green {
                     continue;
                 }
             }
-            info!("passing through runner setting: ${var}={val:?}");
+            info!("passing through runner setting: ${:?}", Redacted(var, val));
             cmd.env(var, val);
         }
 
@@ -109,7 +111,7 @@ impl Cmd {
             command = this.get_program().to_string_lossy(),
             args = this
                 .get_args()
-                .map(|x| x.to_string_lossy().to_string())
+                .map(|x| redact_proxy_arg(&x.to_string_lossy()))
                 .collect::<Vec<_>>()
                 .join(" ")
         )

@@ -33,9 +33,11 @@ The [runner gets forwarded these environment variables](https://docs.docker.com/
 * `$DOCKER_TLS`
 * `$DOCKER_TLS_VERIFY`
 * `$EXPERIMENTAL_BUILDKIT_SOURCE_POLICY`
-* `$HTTP_PROXY`
-* `$HTTPS_PROXY`
-* `$NO_PROXY`
+* `$HTTP_PROXY`, `$HTTPS_PROXY` and `$NO_PROXY` (and `$http_proxy`, `$https_proxy` and `$no_proxy`)
+
+When builds run on the local daemon, these proxy settings also go to:
+* the builder `cargo green` manages, for what BuildKit downloads itself (eg. `ADD`ed URLs). Should they change, that builder gets re-created, keeping its cache.
+* the steps of a build, when some have [network access](#cargogreen_deps_network). Changing them doesn't miss the cache, and they don't get written to [`$CARGOGREEN_FINAL_PATH`](#cargogreen_final_path).
 
 When runner is set to `none` the above runner-specific environment variables are ineffective and they are ignored.
 Except for those picking where builds run, which then make for an error rather than a silently local build:
