@@ -11,6 +11,7 @@ use camino::Utf8Path;
 
 use self::{
     add_checksum_cache_key_ignores_its_url::{ADD_URLS, add_checksum_cache_key_ignores_its_url},
+    add_unpacks_results_whole::{ADD_RESULTS, add_unpacks_results_whole},
     cargo_home_is_followable::{CARGO_HOME_LINK, cargo_home_is_followable},
     context_files_mtimes_are_neither_cache_keys_nor_exported::{
         CONTEXT_MTIMES, context_files_mtimes_are_neither_cache_keys_nor_exported,
@@ -49,6 +50,7 @@ use crate::{
 };
 
 mod add_checksum_cache_key_ignores_its_url;
+mod add_unpacks_results_whole;
 mod buildkit;
 mod cargo_home_is_followable;
 mod context_files_mtimes_are_neither_cache_keys_nor_exported;
@@ -271,6 +273,7 @@ pub(crate) async fn main(mut green: Green, startup_error: Option<Error>) -> Resu
     tell!(&ADD_URLS, unless_skipped!(add_checksum_cache_key_ignores_its_url));
     tell!(&PROXY_ARGS, unless_skipped!(proxy_settings_are_not_cache_keys));
     tell!(&UNPACKED_MTIMES, unless_skipped!(unpacked_archives_keep_their_files_mtimes));
+    tell!(&ADD_RESULTS, unless_skipped!(add_unpacks_results_whole));
     tell!(&MOUNT_STUBS, if_bitrepro!(mount_stubs_leave_their_parent_dirs_as_the_run_did));
     tell!(&WORKDIR_LEAF, if_bitrepro!(workdir_timestamps_only_its_leaf_dir));
 
