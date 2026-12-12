@@ -5,7 +5,7 @@ use std::{
 
 use anyhow::{Result, anyhow, bail};
 use cargo_toml::Manifest;
-use tokio::process::Command;
+use tokio::{process::Command, runtime::Builder};
 
 use crate::{
     all_our_envs::{
@@ -152,7 +152,11 @@ Unset {RUSTC_WRAPPER}={wrapper:?} then run e.g. `cargo green build` (instead of 
 }
 
 fn block_on(f: impl Future<Output = Result<bool>>) -> Result<bool> {
-    tokio::runtime::Builder::new_multi_thread().enable_all().name(PKG).build()?.block_on(f)
+    let rt = Builder::new_multi_thread().enable_all().name(PKG).build()?;
+    let done = rt.block_on(f);
+    // Not waiting on what's left (eg. upkeep, stuck on some disk): it's all of no use by now
+    rt.shutdown_background();
+    done
 }
 
 async fn really_actual_main(arg0: String, mut args: env::Args, env: Vars) -> Result<bool> {
@@ -378,9 +382,11 @@ async fn really_actual_main(arg0: String, mut args: env::Args, env: Vars) -> Res
                 cmd.env(RUSTC_WRAPPER!(), arg0);
                 cmd.env(CARGOGREEN_PLUGINSETTINGS!(), serde_json::to_string(&green)?);
 
+                let upkeep = green.paths.dirs.as_ref().map(Dirs::upkeep);
                 let start = Instant::now();
                 let success = cmd.status().await?.success();
                 let wall_ms = stats::ms_since(start);
+                drop(upkeep); // Done or not
 
                 let report = match chitchat {
                     Some(chitchat) => chitchat.shutdown(wall_ms).await,

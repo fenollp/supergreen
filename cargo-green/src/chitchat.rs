@@ -248,6 +248,7 @@ impl Mind {
                 let mut reran = self.reran.lock().unwrap();
                 reran.0 += steps;
                 reran.1 += ms;
+                drop(reran);
                 Ok(None)
             }
         }

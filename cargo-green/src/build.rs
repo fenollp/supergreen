@@ -63,6 +63,7 @@ impl Paths {
             return Ok(false);
         }
         info!("reusing exported result {src}");
+        result::still_wanted(&src);
 
         let start = Instant::now();
         let stamp = fs().stamp(&src).ok();

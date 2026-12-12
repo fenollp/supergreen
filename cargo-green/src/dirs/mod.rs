@@ -18,6 +18,7 @@ mod paths;
 mod replacing;
 mod sentinel;
 mod target_dir;
+mod upkeep;
 mod wroot;
 
 pub(crate) use cargo_home::cargo_home;

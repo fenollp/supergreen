@@ -44,7 +44,9 @@ Results of local code (eg. workspace members or path dependencies) and of crates
 When runner is set to `none` the above runner-specific environment variables are ineffective and they are ignored.
 This includes those picking where builds run (eg. `$DOCKER_HOST` or `$BUILDX_BUILDER`): nothing gets built there.
 
-With runner `none`, `rustc` and build scripts run directly on the host, and the results cache is only read: what previous runs with a runner stored gets reused, nothing new is stored.
+With runner `none`, `rustc` and build scripts run directly on the host, and nothing new gets stored in the results cache: what previous runs with a runner stored gets reused.
+
+When a build takes over 5 seconds, a background thread looks at a few stored results: it removes bad ones, and those no build wanted for 30 days. Builds never wait on it.
 
 *Use by setting this environment variable (no `Cargo.toml` setting):*
 ```shell
