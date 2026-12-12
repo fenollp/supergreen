@@ -132,7 +132,7 @@ fn partial(val: &str) -> String {
 }
 
 /// `http://user:pass@proxy:3128` -> `http://user:***@proxy:3128`, `http://token@proxy` -> `http://***@proxy`
-fn hide_password(url: &str) -> String {
+pub(crate) fn hide_password(url: &str) -> String {
     let start = url.find("://").map_or(0, |i| i + "://".len());
     let authority_end = url[start..].find('/').map_or(url.len(), |i| start + i);
     let Some(at) = url[start..authority_end].rfind('@').map(|i| start + i) else {

@@ -35,6 +35,9 @@ The [runner gets forwarded these environment variables](https://docs.docker.com/
 * `$EXPERIMENTAL_BUILDKIT_SOURCE_POLICY`
 * `$HTTP_PROXY`, `$HTTPS_PROXY` and `$NO_PROXY` (and `$http_proxy`, `$https_proxy` and `$no_proxy`)
 
+When builds run on the local daemon, these proxy settings also go to:
+* the builder `cargo green` manages, for what BuildKit downloads itself (eg. `ADD`ed URLs). Should they change, that builder gets re-created, keeping its cache.
+
 When runner is set to `none` the above runner-specific environment variables are ineffective and they are ignored.
 Except for those picking where builds run, which then make for an error rather than a silently local build:
 `$BUILDKIT_HOST`, `$BUILDX_BUILDER`, `$CONTAINER_CONNECTION`, `$CONTAINER_HOST`, `$DOCKER_CONTEXT` and `$DOCKER_HOST`.
