@@ -3,7 +3,7 @@ set -o pipefail
 
 # The list of binaries (`cargo install`ed with cargo-green) and their parameters.
 #
-# Usage: source $0   #=> defines: nvs oks nvs_args toolchain, bin_envs() as_install() slugify() populate_binaries()
+# Usage: source $0   #=> defines: nvs oks nvs_args toolchain, bin_envs() as_install() slugify()
 # Usage:        $0 json   #=> JSON array of the binaries to run in CI (the matrix of .github/workflows/clis.yml)
 # Usage:        $0 list   #=> One name@version per line, for the binaries to run in CI
 #
@@ -200,16 +200,6 @@ slugify() {
   sed 's%@%_%g;s%+%_%g;s%\.%-%g;s%/%%g;s%:%%g' <<<"$name_at_version"
 }
 
-# Maps name@version to the name of the binary it produces (from the recipes of docker-bake.json,
-# whose target names can't have the dots of eg. pulldown-cmark.wasm)
-declare -A binaries=()
-populate_binaries() {
-  [[ $# -eq 0 ]]
-  while read -r dockerfile; do
-    binaries["${dockerfile%.Dockerfile}"]=$(recipe_bin "$binaries_repo_root/recipes/$dockerfile")
-  done < <(jq -r '.target[].dockerfile' "$binaries_repo_root"/docker-bake.json)
-}
-
 # Whether CI runs this binary: only the ones that build (ok), aren't too slow (Ok) nor redundant (0k)
 in_ci() {
   local i=$1; shift
@@ -255,7 +245,6 @@ bin_envs() {
 }
 
 binaries_json() {
-  populate_binaries
   for i in "${!nvs[@]}"; do
     in_ci "$i" || continue
     local nv=${nvs[$i]} cargo=cargo
@@ -266,13 +255,11 @@ binaries_json() {
       --arg nv "$nv" \
       --arg args "${nvs_args[$i]}" \
       --arg cargo "$cargo" \
-      --arg bin "${binaries[$nv]:-NOBINYET}" \
       --argjson envs "$envs" \
       '{nv: $nv}
         + (if $args != "" then {args: $args} else {} end)
         + (if $cargo != "cargo" then {cargo: $cargo} else {} end)
-        + (if $envs != {} then {envs: $envs} else {} end)
-        + {bin: $bin}')
+        + (if $envs != {} then {envs: $envs} else {} end)')
     # Identifies that object, eg. to key the cache of its crates sources
     jq -c --arg sha1 "$(jq -cS . <<<"$obj" | sha1sum | cut -d' ' -f1)" '. + {sha1: $sha1}' <<<"$obj"
   done | jq -s .

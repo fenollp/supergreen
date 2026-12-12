@@ -117,28 +117,28 @@ cat <<EOF
 EOF
 }
 
-check_bin_help_and_set_hash() {
+# $root/bin only holds what got installed (restore_bin moves cargo-green out of there): check all of it
+check_bins_help_and_set_hashes() {
     local root=$1; shift
-    local binname=$1; shift
     [[ $# -eq 0 ]]
 cat <<EOF
-    - name: Check that generated binary executes and set sha256
+    - name: Check that generated binaries execute and set their sha256
       run: |
-        ls -lha $root/bin/$binname
-        file $root/bin/$binname
-        $root/bin/$binname --help || true
-        echo "BINHASHED=\$(sha256sum $root/bin/$binname)" >>\$GITHUB_ENV
+        for bin in $root/bin/*; do
+          file "\$bin"
+          timeout 60 "\$bin" --help || true
+        done
+        sha256sum $root/bin/* | tee $root/bins.sha256
 EOF
 }
 
-check_bin_hash() {
+check_bins_hashes() {
     local root=$1; shift
-    local binname=$1; shift
     [[ $# -eq 0 ]]
 cat <<EOF
-    - name: Check that generated binary matches sha256
+    - name: Check that generated binaries match their sha256, none missing nor added
       run: |
-        [[ "\$BINHASHED" = "\$(sha256sum $root/bin/$binname)" ]]
+        sha256sum $root/bin/* | diff $root/bins.sha256 -
 EOF
 }
 
