@@ -217,7 +217,7 @@ jobs:
         mkdir -p /tmp/.local-registry-new
     - name: 🔵 Restore local private registry cache
       if: ${{ env.CARGOGREEN_CACHE_FROM_IMAGES != '' || env.CARGOGREEN_CACHE_TO_IMAGES != '' }}
-      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      uses: ./.github/actions/cache-restore
       with:
         path: /tmp/.local-registry
         # github.run_id: https://github.com/actions/toolkit/issues/658#issuecomment-2640690759
