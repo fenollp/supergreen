@@ -30,7 +30,7 @@ jobs:
     - run: rustup show
 
     - name: Cache `cargo fetch`
-      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      uses: ./.github/actions/cache
       with:
         path: |
           ~/.cargo/registry/index/
@@ -40,7 +40,7 @@ jobs:
         restore-keys: ${{ github.job }}-${{ runner.os }}-cargo-deps-
 
     - name: Cache `cargo install`
-      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      uses: ./.github/actions/cache
       with:
         path: ~/instmp
         key: ${{ runner.os }}-cargo-install-${{ hashFiles('**/Cargo.lock') }}
@@ -124,7 +124,7 @@ jobs:
         password: ${{ secrets.DOCKERHUB_TOKEN }}
 
     - name: Cache `cargo fetch`
-      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      uses: ./.github/actions/cache
       with:
         path: |
           ~/.cargo/registry/index/
@@ -247,7 +247,7 @@ jobs:
         password: ${{ secrets.DOCKERHUB_TOKEN }}
 
     - name: Cache `cargo fetch`
-      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      uses: ./.github/actions/cache
       with:
         path: |
           ~/.cargo/registry/index/
@@ -370,7 +370,7 @@ jobs:
         password: ${{ secrets.DOCKERHUB_TOKEN }}
 
     - name: Cache `cargo fetch`
-      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      uses: ./.github/actions/cache
       with:
         path: |
           ~/.cargo/registry/index/
@@ -483,7 +483,7 @@ jobs:
         password: ${{ secrets.DOCKERHUB_TOKEN }}
 
     - name: Cache `cargo fetch`
-      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      uses: ./.github/actions/cache
       with:
         path: |
           ~/.cargo/registry/index/
@@ -619,7 +619,7 @@ jobs:
         password: ${{ secrets.DOCKERHUB_TOKEN }}
 
     - name: Cache `cargo fetch`
-      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      uses: ./.github/actions/cache
       with:
         path: |
           ~/.cargo/registry/index/
@@ -693,7 +693,7 @@ jobs:
         password: ${{ secrets.DOCKERHUB_TOKEN }}
 
     - name: Cache `cargo fetch`
-      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      uses: ./.github/actions/cache
       with:
         path: |
           ~/.cargo/registry/index/
@@ -895,7 +895,7 @@ jobs:
         password: ${{ secrets.DOCKERHUB_TOKEN }}
 
     - name: Cache `cargo fetch`
-      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      uses: ./.github/actions/cache
       with:
         path: |
           ~/.cargo/registry/index/
@@ -1034,7 +1034,7 @@ jobs:
         password: ${{ secrets.DOCKERHUB_TOKEN }}
 
     - name: Cache `cargo fetch`
-      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      uses: ./.github/actions/cache
       with:
         path: |
           ~/.cargo/registry/index/
@@ -1173,7 +1173,7 @@ jobs:
         password: ${{ secrets.DOCKERHUB_TOKEN }}
 
     - name: Cache `cargo fetch`
-      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      uses: ./.github/actions/cache
       with:
         path: |
           ~/.cargo/registry/index/
@@ -1368,7 +1368,7 @@ jobs:
         password: ${{ secrets.DOCKERHUB_TOKEN }}
 
     - name: Cache `cargo fetch`
-      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      uses: ./.github/actions/cache
       with:
         path: |
           ~/.cargo/registry/index/
@@ -1563,7 +1563,7 @@ jobs:
         password: ${{ secrets.DOCKERHUB_TOKEN }}
 
     - name: Cache `cargo fetch`
-      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      uses: ./.github/actions/cache
       with:
         path: |
           ~/.cargo/registry/index/
@@ -1758,7 +1758,7 @@ jobs:
         password: ${{ secrets.DOCKERHUB_TOKEN }}
 
     - name: Cache `cargo fetch`
-      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      uses: ./.github/actions/cache
       with:
         path: |
           ~/.cargo/registry/index/
@@ -1953,7 +1953,7 @@ jobs:
         password: ${{ secrets.DOCKERHUB_TOKEN }}
 
     - name: Cache `cargo fetch`
-      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      uses: ./.github/actions/cache
       with:
         path: |
           ~/.cargo/registry/index/
@@ -2092,7 +2092,7 @@ jobs:
         password: ${{ secrets.DOCKERHUB_TOKEN }}
 
     - name: Cache `cargo fetch`
-      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      uses: ./.github/actions/cache
       with:
         path: |
           ~/.cargo/registry/index/

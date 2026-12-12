@@ -189,6 +189,9 @@ $bins
       CARGOGREEN_LOG_PATH: logs.txt
     needs: bin
     steps:
+    - uses: $action__checkout
+      with:
+        persist-credentials: false
     - name: Names
       # Same as as_install and slugify (hack/binaries.sh)
       run: |
@@ -199,7 +202,7 @@ $bins
         echo "INSTALL=\$install" >>"\$GITHUB_ENV"
         echo "CARGO_TARGET_DIR=/tmp/clis-\$slug" >>"\$GITHUB_ENV"
     - name: Cache the Rust toolchain
-      uses: $action__cache
+      uses: ./.github/actions/cache
       with:
         path: |
           ~/.rustup/toolchains/
@@ -214,13 +217,10 @@ $bins
 
 $(restore_bin)
 $(restore_builder_data)
-    - uses: $action__checkout
-      with:
-        persist-credentials: false
 $(login_to_readonly_hub)
 
     - name: Cache \`cargo fetch\` (per CLI)
-      uses: $action__cache
+      uses: ./.github/actions/cache
       with:
         path: |
           ~/.cargo/registry/index/
