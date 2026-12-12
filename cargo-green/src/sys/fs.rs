@@ -110,6 +110,9 @@ pub(crate) trait Fs: Send + Sync {
     /// See [`Stamp`]. Symlinks are not followed
     fn stamp(&self, path: &Utf8Path) -> io::Result<Stamp>;
 
+    /// Equivalent to `touch -c`, failing if the file does not exist
+    fn touch(&self, path: &Utf8Path) -> io::Result<()>;
+
     /// What's left to us on the filesystem `path` is on, in bytes
     fn free_space(&self, path: &Utf8Path) -> io::Result<u64>;
 

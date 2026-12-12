@@ -2,7 +2,7 @@ use std::{
     collections::{BTreeMap, BTreeSet},
     io::{self, Cursor, Seek, SeekFrom, Write},
     sync::{Arc, Mutex, MutexGuard},
-    time::SystemTime,
+    time::{Duration, SystemTime},
 };
 
 use camino::{Utf8Path, Utf8PathBuf};
@@ -163,6 +163,13 @@ impl FakeFs {
         let mut inner = self.lock();
         let path = inner.resolve(path.as_ref());
         let _ = inner.uids.insert(path, uid);
+    }
+
+    /// Makes `path` last modified that long ago.
+    pub(crate) fn age(&self, path: impl AsRef<Utf8Path>, age: Duration) {
+        let mut inner = self.lock();
+        let path = inner.resolve(path.as_ref());
+        inner.stamps.get_mut(&path).expect("a file").modified = SystemTime::now() - age;
     }
 
     /// Makes a socket of `path`.
@@ -459,6 +466,15 @@ impl Fs for FakeFs {
 
     fn stamp(&self, path: &Utf8Path) -> io::Result<Stamp> {
         self.lock().stamps.get(path).copied().ok_or_else(|| Self::missing(path))
+    }
+
+    fn touch(&self, path: &Utf8Path) -> io::Result<()> {
+        let mut inner = self.lock();
+        inner.writable(path)?;
+        let Some(stamp) = inner.stamps.get_mut(path) else { return Err(Self::missing(path)) };
+        stamp.modified = SystemTime::now();
+        drop(inner);
+        Ok(())
     }
 
     fn free_space(&self, path: &Utf8Path) -> io::Result<u64> {

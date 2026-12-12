@@ -7,7 +7,9 @@
 use std::{
     io::{self, Read, Seek, SeekFrom, Write},
     pin::Pin,
+    sync::atomic::{AtomicBool, Ordering},
     task::{Context, Poll, ready},
+    time::Duration,
 };
 
 use anyhow::{Result, anyhow, bail};
@@ -41,6 +43,14 @@ impl Dirs {
         self.stats.join(format!("{}.toml", target.bucketed()))
     }
 
+    /// The file [`Self::stats_from_stage`] gives, from the one [`Self::result_from_stage`] does
+    #[must_use]
+    pub(crate) fn stats_of_result(&self, result: &Utf8Path) -> Option<Utf8PathBuf> {
+        let bucketed =
+            result.strip_prefix(&self.results).ok()?.as_str().strip_suffix(".tar.zst")?;
+        Some(self.stats.join(format!("{bucketed}.toml")))
+    }
+
     /// Where to pipe the tarball to, unless the result is stored already
     pub(crate) fn new_result(&self, target: &Stage) -> Result<Option<Compressing>> {
         let dst = self.result_from_stage(target);
@@ -48,6 +58,7 @@ impl Dirs {
             // Reading all of it would take too long here. Its head tells what isn't a result, or
             // is one from another version: these would otherwise stay there, never reused.
             if !has_bad_head(&dst) {
+                still_wanted(&dst);
                 return Ok(None);
             }
             warn!("replacing unusable result {dst}");
@@ -350,10 +361,62 @@ pub(crate) async fn ensure_usable(mut zst: impl Reader + Unpin) -> Result<()> {
     Ok(())
 }
 
+/// How often a result gets touched, at most: builds come across hundreds.
+const TOUCHED_EVERY: Duration = Duration::from_secs(24 * 60 * 60);
+
+/// Keeps that result from being taken for an unused one (see [`Dirs::upkeep`]).
+pub(crate) fn still_wanted(src: &Utf8Path) {
+    let lately = |stamp: Stamp| stamp.modified.elapsed().is_ok_and(|ago| ago < TOUCHED_EVERY);
+    if !fs().stamp(src).is_ok_and(lately)
+        && let Err(e) = fs().touch(src)
+    {
+        debug!("could not touch {src}: {e}"); // Someone else's, or read-only
+    }
+}
+
 fn has_bad_head(src: &Utf8Path) -> bool {
+    let stop = AtomicBool::new(false);
     let Ok(zst) = fs().open(src) else { return false };
-    let mut zst = Watched { zst, gave_up: false };
+    let mut zst = Watched::new(zst, &stop);
     Head::read(&mut zst).is_err() && !zst.gave_up
+}
+
+/// What came out of checking a stored result
+#[derive(Debug)]
+pub(crate) enum Checked {
+    Usable,
+    /// Bad, and removed
+    Discarded,
+    /// Could not be read (or not to its end), or removed: that says nothing of it
+    Unknown,
+}
+
+/// Removes a result that wouldn't get reused (see [`ensure_usable`]), for a good one to take its
+/// place. Also returns how many bytes of it got read. Gives up once told to `stop`.
+pub(crate) async fn discard_if_bad(
+    fs: &dyn Fs,
+    src: &Utf8Path,
+    stop: &AtomicBool,
+) -> (Checked, u64) {
+    let (Ok(stamp), Ok(zst)) = (fs.stamp(src), fs.open(src)) else { return (Checked::Unknown, 0) };
+    let mut zst = Watched::new(zst, stop);
+    let usable = ensure_usable(&mut zst).await;
+    let Watched { gave_up, read, .. } = zst;
+    let checked = match usable {
+        Ok(()) => Checked::Usable,
+        Err(_) if gave_up => Checked::Unknown,
+        Err(e) => match remove_same(fs, src, stamp) {
+            Ok(()) => {
+                warn!("discarded bad result {src}: {e}");
+                Checked::Discarded
+            }
+            Err(failed) => {
+                warn!("could not discard bad result {src} ({e}): {failed}");
+                Checked::Unknown
+            }
+        },
+    };
+    (checked, read)
 }
 
 /// Removes that file unless it's another by now: some other build may have just replaced it.
@@ -365,21 +428,37 @@ pub(crate) fn remove_same(fs: &dyn Fs, path: &Utf8Path, stamp: Stamp) -> io::Res
     fs.remove_file(path)
 }
 
-/// Tells what's wrong with a file from what's wrong with reading it: a failing disk, say.
-struct Watched {
+/// Tells what's wrong with a file from what's wrong with reading it: a failing disk, say, or being
+/// told to stop.
+struct Watched<'a> {
     zst: Box<dyn Reader>,
+    stop: &'a AtomicBool,
+    read: u64,
     gave_up: bool,
 }
 
-impl Read for Watched {
+impl<'a> Watched<'a> {
+    fn new(zst: Box<dyn Reader>, stop: &'a AtomicBool) -> Self {
+        Self { zst, stop, read: 0, gave_up: false }
+    }
+}
+
+impl Read for Watched<'_> {
     fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
-        let read = self.zst.read(buf);
-        self.gave_up |= read.is_err();
+        let read = if self.stop.load(Ordering::Relaxed) {
+            Err(io::Error::other("told to stop"))
+        } else {
+            self.zst.read(buf)
+        };
+        match read {
+            Ok(n) => self.read += n as u64,
+            Err(_) => self.gave_up = true,
+        }
         read
     }
 }
 
-impl Seek for Watched {
+impl Seek for Watched<'_> {
     fn seek(&mut self, pos: SeekFrom) -> io::Result<u64> {
         self.zst.seek(pos)
     }
@@ -433,7 +512,10 @@ pub(crate) use are_ya_winning::stored_for_tests;
 
 #[cfg(test)]
 mod are_ya_winning {
-    use std::io::{Cursor, Read};
+    use std::{
+        io::{Cursor, Read},
+        sync::atomic::AtomicBool,
+    };
 
     use anyhow::{Result, anyhow};
     use async_tar::{Archive as TarArchive, Builder as TarBuilder, EntryType, Header};
@@ -443,8 +525,9 @@ mod are_ya_winning {
     use tokio_stream::StreamExt;
 
     use super::{
-        HELD_BACK, Head, MAX_HEADER_SIZE, MD_TOML, ResultWriter, Tee, assert_tarball_header,
-        decompress, ensure_usable, entry_end, header_for, remove_same, stream,
+        Checked, HELD_BACK, Head, MAX_HEADER_SIZE, MD_TOML, ResultWriter, TOUCHED_EVERY, Tee,
+        assert_tarball_header, decompress, discard_if_bad, ensure_usable, entry_end, header_for,
+        remove_same, stream,
     };
     use crate::{
         cache::compressing::{Compressing, LEVEL, compress, head, tests::Broken},
@@ -735,6 +818,7 @@ mod are_ya_winning {
         let _guard = Sys::install(Sys { fs: fakefs.clone(), ..Sys::fake() });
         let (dirs, target) = (Dirs::faked(), Stage::new("out-3333333333333333"));
         let dst = dirs.result_from_stage(&target);
+        assert_eq!(dirs.stats_of_result(&dst), Some(dirs.stats_from_stage(&target)));
 
         assert!(dirs.new_result(&target)?.is_some(), "none there");
         fakefs.file(&dst, "written by an earlier version");
@@ -742,8 +826,34 @@ mod are_ya_winning {
         assert!(!fakefs.exists(&dst));
 
         let _ = stored_for_tests(dst.as_str()).await?;
-        assert!(dirs.new_result(&target)?.is_none());
-        assert!(fakefs.exists(&dst));
+        for (age, touched) in [(TOUCHED_EVERY / 2, false), (TOUCHED_EVERY * 2, true)] {
+            fakefs.age(&dst, age);
+            let stamp = fakefs.stamp(&dst)?;
+            assert!(dirs.new_result(&target)?.is_none());
+            assert_eq!(fakefs.stamp(&dst)? != stamp, touched, "{age:?}");
+        }
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn only_bad_results_are_discarded() -> Result<()> {
+        let fs = FakeFs::new();
+        let _guard = Sys::install(Sys { fs: fs.clone(), ..Sys::fake() });
+        let src = Utf8Path::new("/results/out.tar.zst");
+        let (go, stop) = (AtomicBool::new(false), AtomicBool::new(true));
+
+        let good = stored_for_tests(src.as_str()).await?;
+        let (checked, read) = discard_if_bad(&*fs, src, &go).await;
+        assert!(matches!(checked, Checked::Usable) && read >= good.len() as u64);
+
+        let mut bad = good;
+        bad.truncate(bad.len() - 1);
+        fs.file(src, &bad);
+        assert!(matches!(discard_if_bad(&*fs, src, &stop).await, (Checked::Unknown, 0)));
+        assert!(fs.exists(src), "told to stop: it was not read");
+        assert!(matches!(discard_if_bad(&*fs, src, &go).await, (Checked::Discarded, _)));
+        assert!(!fs.exists(src));
+        assert!(matches!(discard_if_bad(&*fs, src, &go).await, (Checked::Unknown, 0)));
         Ok(())
     }
 

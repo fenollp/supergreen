@@ -2,6 +2,7 @@ use std::{
     fs, io,
     io::Write,
     os::unix::fs::{DirBuilderExt, FileTypeExt, MetadataExt, OpenOptionsExt},
+    time::SystemTime,
 };
 
 use atomic_write_file::AtomicWriteFile;
@@ -117,6 +118,10 @@ impl Fs for RealFs {
     fn stamp(&self, path: &Utf8Path) -> io::Result<Stamp> {
         let md = path.symlink_metadata()?;
         Ok(Stamp { modified: md.modified()?, file: (md.dev(), md.ino()) })
+    }
+
+    fn touch(&self, path: &Utf8Path) -> io::Result<()> {
+        fs::File::open(path)?.set_modified(SystemTime::now())
     }
 
     fn free_space(&self, path: &Utf8Path) -> io::Result<u64> {
