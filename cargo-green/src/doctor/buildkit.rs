@@ -56,6 +56,18 @@ pub(super) async fn build_tarball(
     contexts: &[(Stage, &Utf8Path)],
     no_cache: bool,
 ) -> Result<(Vec<u8>, Progress)> {
+    build_tarball_with(green, containerfile, target, contexts, no_cache, &[]).await
+}
+
+/// Same as [`build_tarball`], also passing these `--build-arg=VAR=VAL`s.
+pub(super) async fn build_tarball_with(
+    green: &mut Green,
+    containerfile: &str,
+    target: &Stage,
+    contexts: &[(Stage, &Utf8Path)],
+    no_cache: bool,
+    build_args: &[String],
+) -> Result<(Vec<u8>, Progress)> {
     green.experiment = if no_cache { vec!["repro".to_owned()] } else { vec![] };
     let contexts: BTreeSet<_> = contexts
         .iter()
@@ -64,6 +76,9 @@ pub(super) async fn build_tarball(
 
     let mut cmd = green.cmd()?;
     cmd.arg("build");
+    for arg in build_args {
+        cmd.arg(arg);
+    }
     let (_call, _envs) = green.with_docker_args(
         &mut cmd,
         "-".into(),
