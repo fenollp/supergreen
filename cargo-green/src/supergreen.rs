@@ -10,7 +10,7 @@ use tokio::io::BufReader;
 
 use crate::{
     PKG, REPO, VSN, all_our_envs::CARGOGREEN_RUNNER, doctor, green::Green, image_uri::ImageUri,
-    remote::RemoteDaemon, runner_limits::reserve_for, wrap::safeify,
+    proxies::redact_inspected, remote::RemoteDaemon, runner_limits::reserve_for, wrap::safeify,
 };
 
 macro_rules! description {
@@ -241,7 +241,7 @@ impl Green {
             bail!("BUG: failed to inspect builder: {stderr}")
         }
 
-        Ok(String::from_utf8_lossy(&stdout).into_owned())
+        Ok(redact_inspected(&String::from_utf8_lossy(&stdout)))
     }
 
     async fn rm_builder(&mut self, keep_state: bool) -> Result<()> {
@@ -257,7 +257,8 @@ impl Green {
     ) -> Result<()> {
         let Some(name) = self.builder.name.clone() else { return Ok(()) };
         let ours = self.managed(remote);
-        let prepared = self.prepare_builder(&name, &ours, reserve_for(self)).await?;
+        let proxies = self.builder_proxies(&ours, remote);
+        let prepared = self.prepare_builder(&name, &ours, proxies, reserve_for(self)).await?;
         self.remove_builder(&name, keep_state).await?;
         self.create_builder(prepared).await?;
         println!("{}", self.inspect_builder().await?);

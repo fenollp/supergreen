@@ -14,6 +14,8 @@ use crate::{
     buildkitd,
     green::Green,
     image_uri::{ImageUri, fetch_digest},
+    proxies::Proxies,
+    redact::Vars,
     remote::{Pooled, RemoteDaemon, TlsFiles, shadow_buildx_config},
     retrier::Retrier,
     runner_limits::{GcPolicy, keeping, reserving, total_du},
@@ -325,6 +327,14 @@ impl Green {
         remote.map(|d| d.managed(pooled)).unwrap_or_default()
     }
 
+    /// The proxy settings our builder runs with, for BuildKit's own downloads: see [`Proxies`]
+    pub(crate) fn builder_proxies(&self, ours: &Managed, remote: Option<&RemoteDaemon>) -> Proxies {
+        if ours.driver != Driver::DockerContainer {
+            return Proxies::default();
+        }
+        Proxies::for_daemon(&self.env, remote)
+    }
+
     /// Lets builders we do not manage use our connection pool, see [`shadow_buildx_config`].
     fn maybe_shadow_buildx_config(&mut self, remote: Option<&RemoteDaemon>) -> Result<()> {
         let Some(Pooled { ref addr, .. }) = self.pool else { return Ok(()) };
@@ -397,27 +407,29 @@ Try `docker buildx inspect --bootstrap {name}`
         let builder = find_builder(name, &builders);
         info!("found builder {builder:?}");
         let pooled = self.pool.as_ref().map(|Pooled { var, .. }| var.as_str());
-        let wanted =
-            Wanted { name, managed, ours: &ours, image: self.builder.image.as_ref(), reserve };
+        let proxies = self.builder_proxies(&ours, remote);
+        let image = self.builder.image.as_ref();
+        let wanted = Wanted { name, managed, ours: &ours, image, reserve, proxies };
         let reserved = builder.and_then(BuildxBuilder::gc_policy).map(|rule| rule.reserved_space);
         let keeping = keeping(reserve, reserved);
         let (chosen, advice) = wanted.setup(builder, pooled)?;
+        let Wanted { proxies, .. } = wanted;
         for msg in advice {
             eprintln!("{msg}");
         }
         match chosen {
             Setup::Use => {}
             Setup::Create => {
-                let prepared = self.prepare_builder(name, &ours, keeping).await?;
+                let prepared = self.prepare_builder(name, &ours, proxies, keeping).await?;
                 self.create_builder(prepared).await?;
             }
             Setup::Recreate => {
-                let prepared = self.prepare_builder(name, &ours, keeping).await?;
+                let prepared = self.prepare_builder(name, &ours, proxies, keeping).await?;
                 self.remove_builder(name, true).await?;
                 self.create_builder(prepared).await?;
             }
             Setup::Grow => {
-                let prepared = match self.prepare_builder(name, &ours, keeping).await {
+                let prepared = match self.prepare_builder(name, &ours, proxies, keeping).await {
                     Ok(prepared) => self.try_removing_builder(name, true).await.map(|()| prepared),
                     Err(e) => Err(e),
                 };
@@ -489,7 +501,8 @@ Try `docker buildx inspect --bootstrap {name}`
         if find_builder(&name, &self.list_builders().await?).is_some() {
             bail!("Builder {name:?} already exists")
         }
-        let prepared = self.prepare_builder(&name, &ours, reserve).await?;
+        let proxies = self.builder_proxies(&ours, remote);
+        let prepared = self.prepare_builder(&name, &ours, proxies, reserve).await?;
         self.create_builder(prepared).await
     }
 
@@ -499,6 +512,7 @@ Try `docker buildx inspect --bootstrap {name}`
         &self,
         name: &str,
         ours: &Managed,
+        proxies: Proxies,
         reserve: Option<u64>,
     ) -> Result<Prepared> {
         if let Some(args) = ours.remote_args(name) {
@@ -561,7 +575,7 @@ Try `docker buildx inspect --bootstrap {name}`
         };
 
         let host_network = hosts.iter().any(|domain| is_local(domain));
-        let args = container_args(name, cfg.as_deref(), host_network, &img);
+        let args = container_args(name, cfg.as_deref(), host_network, &img, &proxies);
         self.ensure_pulled(&img).await?;
         Ok(Prepared { args, cfg, img: Some(img) })
     }
@@ -690,6 +704,8 @@ struct Wanted<'a> {
     image: Option<&'a ImageUri>,
     /// What its cache is to reserve for this project, if more than by default
     reserve: Option<u64>,
+    /// What our builder's daemon is to run with, see [`Green::builder_proxies`]
+    proxies: Proxies,
 }
 
 impl Wanted<'_> {
@@ -700,7 +716,7 @@ impl Wanted<'_> {
         existing: Option<&BuildxBuilder>,
         pooled: Option<&str>,
     ) -> Result<(Setup, Vec<String>)> {
-        let Self { name, managed, ours, image, reserve } = *self;
+        let Self { name, managed, ours, image, reserve, ref proxies } = *self;
         let Some(existing) = existing else {
             if !managed {
                 bail!("{BUILDX_BUILDER}={name} does not exist")
@@ -730,6 +746,11 @@ impl Wanted<'_> {
                     "Existing {BUILDX_BUILDER}={name:?} does not match {CARGOGREEN_BUILDER_IMAGE}={img:?}"
                 )
             }
+            recreate = true;
+        }
+
+        // Its daemon only reads them when it starts: re-created, keeping its content
+        if managed && ours.driver == Driver::DockerContainer && existing.proxies() != *proxies {
             recreate = true;
         }
 
@@ -822,12 +843,15 @@ fn new_builder_names() {
 }
 
 /// `docker buildx create` arguments for a `docker-container` builder
+///
+/// Its daemon's environment gets the `proxies`.
 #[must_use]
 fn container_args(
     name: &str,
     cfg: Option<&Utf8Path>,
     host_network: bool,
     img: &ImageUri,
+    proxies: &Proxies,
 ) -> Vec<String> {
     let mut args = vec!["buildx".to_owned(), "create".to_owned(), "--bootstrap".to_owned()];
     args.extend(["--name".to_owned(), name.to_owned()]);
@@ -843,6 +867,7 @@ fn container_args(
             "--allow-insecure-entitlement=network.host".to_owned(),
         ]);
     }
+    args.extend(proxies.driver_opts());
     args.push(format!("--driver-opt=image={}", img.noscheme()));
     args
 }
@@ -918,10 +943,16 @@ mod setup {
     use url::Url;
 
     use super::{
-        BuilderNode, BuildxBuilder, Driver, DriverOpts, MANAGED, Managed, Setup, Wanted,
-        buildkitd_config, container_args, is_local, nameservers,
+        BuilderNode, BuildxBuilder, Driver, DriverOpts, MANAGED, Managed, Proxies, Setup, Wanted,
+        buildkitd_config, container_args, is_local, nameservers, parse_builders,
     };
-    use crate::{buildkitd, image_uri::ImageUri, remote::TlsFiles};
+    use crate::{
+        buildkitd,
+        green::Green,
+        image_uri::ImageUri,
+        redact::Vars,
+        remote::{Pooled, RemoteDaemon, TlsFiles},
+    };
 
     fn url(addr: &str) -> Url {
         Url::parse(addr).unwrap()
@@ -944,7 +975,8 @@ mod setup {
                 version: Some(version.to_owned()),
                 endpoint: Some(endpoint.to_owned()),
                 gc_policy: None,
-                driver_opts: image.map(|i| DriverOpts { image: Some(i.to_owned()) }),
+                driver_opts: image
+                    .map(|i| DriverOpts { image: Some(i.to_owned()), others: Vars::default() }),
             }],
         }
     }
@@ -963,7 +995,8 @@ mod setup {
         existing: Option<&BuildxBuilder>,
         pooled: Option<&str>,
     ) -> Result<(Setup, Vec<String>)> {
-        Wanted { name: "b", managed, ours, image, reserve: None }.setup(existing, pooled)
+        let proxies = Proxies::default();
+        Wanted { name: "b", managed, ours, image, reserve: None, proxies }.setup(existing, pooled)
     }
 
     #[test]
@@ -1077,7 +1110,7 @@ mod setup {
     fn container_args_minimal() {
         let image = img("docker-image://docker.io/moby/buildkit:latest");
         assert_eq!(
-            container_args("b", None, false, &image).join(" "),
+            container_args("b", None, false, &image, &Proxies::default()).join(" "),
             "buildx create --bootstrap --name b --driver docker-container \
              --driver-opt=image=docker.io/moby/buildkit:latest"
         );
@@ -1086,14 +1119,73 @@ mod setup {
     #[test]
     fn container_args_all() {
         let image = img("docker-image://docker.io/moby/buildkit:latest");
+        let env = Vars::from([
+            (HTTPS_PROXY!(), "http://p:3128"),
+            (NO_PROXY!(), "localhost,.corp"),
+            (http_proxy!(), ""),
+            ("PATH", "/bin"),
+        ]);
         assert_eq!(
-            container_args("b", Some("/tmp/x.toml".into()), true, &image).join(" "),
+            container_args("b", Some("/tmp/x.toml".into()), true, &image, &Proxies::from_env(&env))
+                .join(" "),
             "buildx create --bootstrap --name b --driver docker-container \
              --buildkitd-config /tmp/x.toml \
              --driver-opt=network=host \
              --buildkitd-flags --allow-insecure-entitlement=network.host \
+             --driver-opt=env.HTTPS_PROXY=http://p:3128 \
+             --driver-opt=\"env.NO_PROXY=localhost,.corp\" \
              --driver-opt=image=docker.io/moby/buildkit:latest"
         );
+    }
+
+    #[test_case::test_case("unix:///var/run/docker.sock", true; "default socket")]
+    #[test_case::test_case("unix:///run/user/1000/docker.sock", true; "rootless socket")]
+    #[test_case::test_case("ssh://me@h", false; "ssh")]
+    #[test_case::test_case("tcp://h:2376", false; "tcp")]
+    fn only_local_daemons_get_proxies(addr: &str, local: bool) {
+        let env = Vars::from([(DOCKER_HOST!(), addr), (HTTPS_PROXY!(), "http://p:3128")]);
+        let remote = RemoteDaemon::from_env(&env).unwrap();
+        let expected = if local { Proxies::from_env(&env) } else { Proxies::default() };
+        let mut green = Green { env, ..Default::default() };
+        let ours = green.managed(remote.as_ref());
+        assert_eq!(green.builder_proxies(&ours, remote.as_ref()), expected);
+
+        // Through our pool, whose socket is always a local one
+        let pool = Url::parse("unix:///run/user/1000/cargo-green/pool-x.sock").unwrap();
+        green.pool = Some(Pooled { var: DOCKER_HOST!().to_owned(), addr: pool });
+        let ours = green.managed(remote.as_ref());
+        assert_eq!(green.builder_proxies(&ours, remote.as_ref()), expected);
+    }
+
+    /// As `docker buildx ls --format=json` shows a builder created with proxy settings
+    #[test]
+    fn proxy_settings_changed() {
+        let json = r#"{"Driver":"docker-container","Name":"b","Nodes":[{"DriverOpts":{"env.NO_PROXY":"a,b","env.http_proxy":"http://me:hunter2@x:1","image":"moby/buildkit"},"Endpoint":"unix:///var/run/docker.sock","Version":"v99.0.0"}]}"#;
+        let bb = &parse_builders(json).unwrap()[0];
+        let same = Vars::from([(NO_PROXY!(), "a,b"), (http_proxy!(), "http://me:hunter2@x:1")]);
+        assert_eq!(bb.proxies(), Proxies::from_env(&same));
+        assert!(!format!("{bb:?} {:?}", bb.proxies()).contains("hunter2"));
+
+        let ours = Managed::default();
+        for (env, expected) in [
+            (same, Setup::Use),
+            (Vars::from([(NO_PROXY!(), "a,b")]), Setup::Recreate),
+            (Vars::from([]), Setup::Recreate),
+        ] {
+            let proxies = Proxies::from_env(&env);
+            let wanted = Wanted {
+                name: "b",
+                managed: true,
+                ours: &ours,
+                image: None,
+                reserve: None,
+                proxies,
+            };
+            assert_eq!(wanted.setup(Some(bb), None).unwrap().0, expected, "{env:?}");
+            // Not ours: left as is
+            let wanted = Wanted { managed: false, ..wanted };
+            assert_eq!(wanted.setup(Some(bb), None).unwrap().0, Setup::Use, "{env:?}");
+        }
     }
 
     #[test]
@@ -1175,6 +1267,7 @@ fn find_builders() {
                 gc_policy: None,
                 driver_opts: Some(DriverOpts {
                     image: Some("docker.io/moby/buildkit:buildx-stable-1".to_owned()),
+                    others: Vars::default(),
                 }),
             }],
         }
@@ -1220,6 +1313,9 @@ struct BuilderNode {
 struct DriverOpts {
     /// An ImageUri without `^docker-image://`
     image: Option<String>,
+    /// E.g. `env.HTTP_PROXY`
+    #[serde(flatten)]
+    others: Vars,
 }
 
 /// <https://docs.docker.com/build/builders/drivers/>
@@ -1240,9 +1336,16 @@ impl BuildxBuilder {
         rules.filter(|rule| rule.all).copied().max_by_key(|rule| rule.reserved_space)
     }
 
+    /// The proxy settings its daemon runs with (its first node's)
+    #[must_use]
+    fn proxies(&self) -> Proxies {
+        let opts = self.nodes.first().and_then(|node| node.driver_opts.as_ref());
+        opts.map(|opts| Proxies::from_driver_opts(&opts.others)).unwrap_or_default()
+    }
+
     fn uses_image(&self, img: &ImageUri) -> bool {
         self.nodes.iter().any(|BuilderNode { driver_opts, .. }| {
-            driver_opts.iter().any(|DriverOpts { image }| {
+            driver_opts.iter().any(|DriverOpts { image, .. }| {
                 if image.as_ref().is_some_and(|i| i.contains('@')) {
                     image.as_deref() == Some(img.noscheme())
                 } else {
@@ -1295,7 +1398,7 @@ struct InspectMount {
 
 #[cfg(test)]
 mod room_to_grow {
-    use super::{BuilderNode, BuildxBuilder, Driver, Managed, Setup, Wanted};
+    use super::{BuilderNode, BuildxBuilder, Driver, Managed, Proxies, Setup, Wanted};
     use crate::runner_limits::GcPolicy;
 
     const GB: u64 = 1_000_000_000;
@@ -1328,6 +1431,7 @@ mod room_to_grow {
             ours: &ours,
             image: None,
             reserve: reserve.map(|n| n * GB),
+            proxies: Proxies::default(),
         };
 
         let (setup, advice) = wanted.setup(Some(&existing), None).unwrap();
