@@ -9,7 +9,7 @@ use futures::future::BoxFuture;
 
 use crate::{
     ext::sha256_hex,
-    sys::{Allocated, AtomicWriter, Fs},
+    sys::{Allocated, AtomicWriter, Fs, Reader},
 };
 
 /// What a fake file takes on disk, rounded up to: a block
@@ -250,7 +250,7 @@ fn owners_and_sockets() {
 }
 
 impl Fs for FakeFs {
-    fn open(&self, path: &Utf8Path) -> io::Result<Box<dyn io::Read + Send>> {
+    fn open(&self, path: &Utf8Path) -> io::Result<Box<dyn Reader>> {
         Ok(Box::new(Cursor::new(self.bytes(path)?)))
     }
 

@@ -5,7 +5,7 @@
 //! archive. Their head says where that last one starts: an `md.toml` reads without the rest.
 
 use std::{
-    io::{self, Read, Write},
+    io::{self, Read, SeekFrom, Write},
     pin::Pin,
     task::{Context, Poll, ready},
 };
@@ -23,7 +23,7 @@ use crate::{
     dirs::Dirs,
     md::Md,
     stage::Stage,
-    sys::{TAR_BLOCK, TAR_MODE, fs},
+    sys::{Reader, TAR_BLOCK, TAR_MODE, fs},
 };
 
 /// Results' own entry, appended last.
@@ -260,7 +260,30 @@ pub(crate) fn stream(src: &Utf8Path) -> Result<(Head, impl AsyncRead + Unpin + S
     let mut zst = fs().open(src).map_err(|e| anyhow!("Failed reading tarball {src}: {e}"))?;
     let head = Head::read(&mut zst).map_err(|e| anyhow!("Failed reading {src}: {e}"))?;
     let tar = decompress(zst).map_err(|e| anyhow!("Failed decoding {src}: {e}"))?;
-    Ok((head.clone(), Blocking(head.checking(tar))))
+    let tar = Blocking(head.checking(tar));
+    Ok((head, tar))
+}
+
+/// Reads a result's [`MD_TOML`] alone, without decompressing the rest: from its own frame, checked
+/// against its own digest and size.
+fn md_of(head: &Head, zst: &mut impl Reader) -> Result<String> {
+    let _ = zst.seek(SeekFrom::Start(head.md_at))?;
+    let mut ours = vec![];
+    let _ = head
+        .checking_md(decompress(zst)?)
+        .read_to_end(&mut ours)
+        .map_err(|e| anyhow!("Bad {MD_TOML} frame: {e}"))?;
+    let Some((header, rest)) = ours.split_at_checked(TAR_BLOCK as usize) else {
+        bail!("Truncated {MD_TOML}")
+    };
+    let header = Header::from_byte_slice(header);
+    if header.path()?.to_str() != Some(MD_TOML) {
+        bail!("Last frame isn't {MD_TOML}'s")
+    }
+    let Some(md) = rest.get(..usize::try_from(header.entry_size()?)?) else {
+        bail!("Truncated {MD_TOML}")
+    };
+    Ok(str::from_utf8(md)?.to_owned())
 }
 
 /// Which entries were met in a tarball, to tell results from anything else found in their dir
@@ -289,8 +312,14 @@ impl Seen {
 }
 
 /// Fails on results that wouldn't get reused: reads all of one, extracting nothing.
-pub(crate) async fn ensure_usable(mut zst: impl Read + Unpin) -> Result<()> {
+/// Also when its [`MD_TOML`] doesn't read alone.
+pub(crate) async fn ensure_usable(mut zst: impl Reader + Unpin) -> Result<()> {
     let head = Head::read(&mut zst)?;
+    let start = zst.stream_position()?;
+    let alone = md_of(&head, &mut zst)?;
+    let _ = alone.parse::<Md>().map_err(|e| anyhow!("Unreadable {MD_TOML}: {}", e.message()))?;
+
+    let _ = zst.seek(SeekFrom::Start(start))?;
     let mut tar = Blocking(head.checking(decompress(zst)?));
     let (mut seen, mut md) = (Seen::default(), String::new());
     let mut entries = TarArchive::new(&mut tar).entries()?;
@@ -309,7 +338,9 @@ pub(crate) async fn ensure_usable(mut zst: impl Read + Unpin) -> Result<()> {
     seen.ensure_sound()?;
     // The end of the archive: reaching it checks all of the tarball against its head
     let _ = copy(&mut tar, &mut sink()).await?;
-    let _ = md.parse::<Md>().map_err(|e| anyhow!("Unreadable {MD_TOML}: {}", e.message()))?;
+    if md != alone {
+        bail!("{MD_TOML} isn't the same when read alone")
+    }
     Ok(())
 }
 
@@ -407,7 +438,8 @@ mod are_ya_winning {
     fn stored_as(tar: &[u8], at: usize) -> Vec<u8> {
         let entries = compress_to_vec(&tar[..at], LEVEL);
         let md_at = (head::LEN + entries.len()) as u64;
-        let mut zst = Head { md_at, ..Head::of(tar) }.frame();
+        let Head { md_sha256, md_size, .. } = Head::of(&tar[at..]);
+        let mut zst = Head { md_at, md_sha256, md_size, ..Head::of(tar) }.frame();
         zst.extend_from_slice(&entries);
         zst.extend_from_slice(&compress_to_vec(&tar[at..], LEVEL));
         zst
@@ -421,23 +453,31 @@ mod are_ya_winning {
     }
 
     #[tokio::test]
-    async fn usable_results_read_whole() -> Result<()> {
+    async fn usable_results_read_whole_and_their_md_alone() -> Result<()> {
         let _guard = Sys::install(Sys { fs: FakeFs::new(), ..Sys::fake() });
         let good = stored_for_tests("/results/out.tar.zst").await?;
         ensure_usable(Cursor::new(good.clone())).await?;
 
-        let exported = exported().await?;
+        let head = Head::read(&mut good.as_slice())?;
+        let with = |head: Head| {
+            let mut zst = head.frame();
+            zst.extend_from_slice(&good[head::LEN..]);
+            zst
+        };
         for (bad, why) in [
             (b"nonsense".to_vec(), "Bad head: none"),
-            (stored_as(&exported, exported.len() - MARKER), "Last entry isn't md.toml: "),
-            (good[..good.len() - 1].to_vec(), ""),
+            (with(Head { md_sha256: [0; 32], ..head.clone() }), "Bad md.toml frame: sha256:"),
+            (with(Head { md_size: head.md_size - 1, ..head.clone() }), "Bad md.toml frame: more"),
+            (with(Head { md_size: head.md_size + 1, ..head.clone() }), "Bad md.toml frame: "),
+            (with(Head { md_at: head::LEN as u64, ..head.clone() }), "Bad md.toml frame: more"),
+            (with(Head { sha256: [0; 32], ..head.clone() }), "not the sha256:0000"),
         ] {
             let e = ensure_usable(Cursor::new(bad)).await.expect_err(why).to_string();
             assert!(e.contains(why), "{why:?} not in {e:?}");
         }
 
-        // Wherever a byte goes bad. Few don't matter, such as the size of zstd's window: these
-        // decompress to the same.
+        // Wherever a byte goes bad, be it only in what's read alone. Few don't matter, such as the
+        // size of zstd's window: these decompress to the same.
         let unpacked = |zst: &[u8]| -> Result<Vec<u8>> {
             let mut tar = vec![];
             let _ = Read::read_to_end(&mut decompress(&zst[head::LEN..])?, &mut tar)?;

@@ -15,6 +15,11 @@ pub(crate) const TAR_MODE: u32 = 0o644;
 /// Tar archives are made of 512-byte blocks.
 pub(crate) const TAR_BLOCK: u64 = 512;
 
+/// A file opened for reading
+pub(crate) trait Reader: io::Read + io::Seek + Send {}
+
+impl<T: io::Read + io::Seek + Send> Reader for T {}
+
 /// What's being written through a temporary file: it appears, whole, once `commit`ted.
 /// Seeks: some files get written over where they start once all of them was.
 pub(crate) trait AtomicWriter: io::Write + io::Seek + Send {
@@ -37,7 +42,7 @@ pub(crate) struct Allocated {
 /// Returns `io::Result` so `Into` and `io::ErrorKind` gets done above.
 pub(crate) trait Fs: Send + Sync {
     /// Opens a file to read it as it goes
-    fn open(&self, path: &Utf8Path) -> io::Result<Box<dyn io::Read + Send>>;
+    fn open(&self, path: &Utf8Path) -> io::Result<Box<dyn Reader>>;
 
     /// Reads the entire contents of a file into a string
     fn read_to_string(&self, path: &Utf8Path) -> io::Result<String>;

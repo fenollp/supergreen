@@ -64,13 +64,15 @@ impl Compressing {
             // The tail gets a frame of its own: it then reads without the rest
             let md_at = zst.stream_position()?;
             let tail = tailed.blocking_recv().map_err(|_| io::Error::other("no tail"))?;
+            let (md_sha256, md_size) = (Sha256::digest(&tail).into(), tail.len() as u64);
             let Hashing { hasher, read, .. } = raw;
             let mut raw = Hashing { inner: tail.as_slice(), hasher, read };
             compress(&mut raw, &mut zst)?;
 
             let Hashing { hasher, read, .. } = raw;
             let _ = zst.seek(SeekFrom::Start(0))?;
-            let head = Head { sha256: hasher.finalize().into(), size: read, md_at };
+            let sha256 = hasher.finalize().into();
+            let head = Head { sha256, size: read, md_at, md_sha256, md_size };
             zst.write_all(&head.frame())?;
             Ok(zst)
         });

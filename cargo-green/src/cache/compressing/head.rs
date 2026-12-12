@@ -32,14 +32,20 @@ const CRITICAL: u8 = 0x80;
 /// sha256 digest of the tarball: 32 bytes
 const SHA256: u8 = 0x01;
 
-/// Size of the tarball, in bytes: `u64`
+/// Size of the tarball, uncompressed, in bytes: `u64`
 const SIZE: u8 = 0x02;
 
 /// Where, in the result file, the zstd frame holding `md.toml` starts: `u64`
 const MD_AT: u8 = 0x03;
 
+/// sha256 digest of what that frame decompresses to: 32 bytes
+const MD_SHA256: u8 = 0x04;
+
+/// Size of what that frame decompresses to, in bytes: `u64`
+const MD_SIZE: u8 = 0x05;
+
 /// The length of the frames written today. Fixed: it's written last, over room left first.
-pub(crate) const LEN: usize = 8 + GREEN.len() + (3 + 32) + (3 + 8) + (3 + 8);
+pub(crate) const LEN: usize = 8 + GREEN.len() + (3 + 32) + (3 + 8) + (3 + 8) + (3 + 32) + (3 + 8);
 
 /// Beyond which a frame isn't read: none of ours, and not worth the memory
 const MAX_PAYLOAD: u32 = 4 << 10;
@@ -48,17 +54,25 @@ const MAX_PAYLOAD: u32 = 4 << 10;
 /// outputs (the biggest yet seen: a 1.7GiB executable): this leaves room.
 const MAX_SIZE: u64 = 4 << 30;
 
+/// Biggest `md.toml` we support, decompressed: it's read in memory
+const MAX_MD_SIZE: u64 = 64 << 20;
+
 /// What a result decompresses to
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Head {
     /// sha256 digest of the tarball
     pub(crate) sha256: [u8; 32],
-    /// Bytes in the tarball
+    /// Bytes in the tarball, uncompressed
     pub(crate) size: u64,
     /// Where the last zstd frame starts, in bytes from the start of the result: it holds our
     /// entry, `md.toml`, and the end of the archive. So it reads on its own, without
     /// decompressing all that comes before it.
     pub(crate) md_at: u64,
+    /// sha256 digest of what that last frame decompresses to: what's read on its own gets checked
+    /// on its own. Also, vouching for a head (signing it, say) vouches for all of the result.
+    pub(crate) md_sha256: [u8; 32],
+    /// Bytes that last frame decompresses to
+    pub(crate) md_size: u64,
 }
 
 impl Head {
@@ -66,7 +80,9 @@ impl Head {
     #[cfg(test)]
     #[must_use]
     pub(crate) fn of(tar: &[u8]) -> Self {
-        Self { sha256: Sha256::digest(tar).into(), size: tar.len() as u64, md_at: LEN as u64 }
+        let md_sha256 = Sha256::digest(tar).into();
+        let md_size = tar.len() as u64;
+        Self { sha256: md_sha256, size: md_size, md_at: LEN as u64, md_sha256, md_size }
     }
 
     #[must_use]
@@ -76,6 +92,8 @@ impl Head {
             (SHA256, self.sha256.as_slice()),
             (SIZE, &self.size.to_le_bytes()),
             (MD_AT, &self.md_at.to_le_bytes()),
+            (MD_SHA256, &self.md_sha256),
+            (MD_SIZE, &self.md_size.to_le_bytes()),
         ] {
             payload.push(tag);
             let len = u16::try_from(value.len()).expect("PROOF: short values");
@@ -108,7 +126,8 @@ impl Head {
         let Some(mut fields) = payload.strip_prefix(GREEN) else {
             return Err("not ours".to_owned());
         };
-        let (mut sha256, mut size, mut md_at) = (None, None, None);
+        let (mut sha256, mut size) = (None, None);
+        let (mut md_at, mut md_sha256, mut md_size) = (None, None, None);
         while !fields.is_empty() {
             let [tag, l0, l1, rest @ ..] = fields else { return Err("truncated field".to_owned()) };
             let len = u16::from_le_bytes([*l0, *l1]) as usize;
@@ -130,30 +149,55 @@ impl Head {
                 MD_AT if md_at.is_none() => {
                     md_at = Some(u64::from_le_bytes(value.try_into().map_err(|_| "bad md_at")?));
                 }
-                SHA256 | SIZE | MD_AT => return Err(format!("field {tag:#04x} twice")),
+                MD_SHA256 if md_sha256.is_none() => {
+                    md_sha256 = Some(value.try_into().map_err(|_| "bad md_sha256")?);
+                }
+                MD_SIZE if md_size.is_none() => {
+                    let n = u64::from_le_bytes(value.try_into().map_err(|_| "bad md_size")?);
+                    if n > MAX_MD_SIZE {
+                        return Err(format!(
+                            "{n} bytes is more than md.toml may be ({MAX_MD_SIZE})"
+                        ));
+                    }
+                    md_size = Some(n);
+                }
+                SHA256 | SIZE | MD_AT | MD_SHA256 | MD_SIZE => {
+                    return Err(format!("field {tag:#04x} twice"));
+                }
                 tag if tag & CRITICAL != 0 => {
                     return Err(format!("unknown critical field {tag:#04x}"));
                 }
                 _ => {}
             }
         }
-        match (sha256, size, md_at) {
-            (Some(sha256), Some(size), Some(md_at)) => Ok(Self { sha256, size, md_at }),
-            _ => Err("missing fields".to_owned()),
-        }
+        let (Some(sha256), Some(size), Some(md_at), Some(md_sha256), Some(md_size)) =
+            (sha256, size, md_at, md_sha256, md_size)
+        else {
+            return Err("missing fields".to_owned());
+        };
+        Ok(Self { sha256, size, md_at, md_sha256, md_size })
     }
 
     /// Fails reading past [`Self::size`] bytes, and at their end unless they are as announced.
     #[must_use]
-    pub(crate) fn checking<R: Read>(self, tar: R) -> Checked<R> {
-        Checked { inner: tar, head: self, hasher: Sha256::new(), read: 0 }
+    pub(crate) fn checking<R: Read>(&self, tar: R) -> Checked<R> {
+        let Self { sha256, size, .. } = *self;
+        Checked { inner: tar, sha256, size, hasher: Sha256::new(), read: 0 }
+    }
+
+    /// Same for the last frame alone: see [`Self::md_at`]
+    #[must_use]
+    pub(crate) fn checking_md<R: Read>(&self, tar: R) -> Checked<R> {
+        let Self { md_sha256: sha256, md_size: size, .. } = *self;
+        Checked { inner: tar, sha256, size, hasher: Sha256::new(), read: 0 }
     }
 }
 
-/// A tarball as it decompresses, held to its [`Head`]
+/// A tarball, or the end of one, as it decompresses: held to what its [`Head`] announced
 pub(crate) struct Checked<R> {
     inner: R,
-    head: Head,
+    sha256: [u8; 32],
+    size: u64,
     hasher: Sha256,
     read: u64,
 }
@@ -162,7 +206,7 @@ impl<R: Read> Read for Checked<R> {
     fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
         let n = self.inner.read(buf)?;
         self.read += n as u64;
-        let Head { sha256, size, .. } = self.head;
+        let Self { sha256, size, .. } = *self;
         let bad = |e: String| Err(io::Error::new(io::ErrorKind::InvalidData, e));
         if self.read > size {
             return bad(format!("more than the {size} bytes announced"));
@@ -191,11 +235,11 @@ mod tests {
 
     use ruzstd::{decoding::StreamingDecoder, encoding::compress_to_vec};
 
-    use super::{CRITICAL, GREEN, Head, LEN, MAX_PAYLOAD, MAX_SIZE, SKIPPABLE};
+    use super::{CRITICAL, GREEN, Head, LEN, MAX_MD_SIZE, MAX_PAYLOAD, MAX_SIZE, SKIPPABLE};
     use crate::cache::compressing::LEVEL;
 
     fn head() -> Head {
-        Head { sha256: [0xab; 32], size: 3, md_at: 1_234 }
+        Head { sha256: [0xab; 32], size: 3, md_at: 1_234, md_sha256: [0xcd; 32], md_size: 2 }
     }
 
     fn frame_of(payload: &[u8]) -> Vec<u8> {
@@ -213,12 +257,15 @@ mod tests {
     fn layout() {
         let frame = head().frame();
         assert_eq!(frame.len(), LEN);
-        let mut expected = vec![0x50, 0x2a, 0x4d, 0x18, 62, 0, 0, 0];
+        let mut expected = vec![0x50, 0x2a, 0x4d, 0x18, 108, 0, 0, 0];
         expected.extend_from_slice(b"green");
         expected.extend_from_slice(&[0x01, 32, 0]);
         expected.extend_from_slice(&[0xab; 32]);
         expected.extend_from_slice(&[0x02, 8, 0, 3, 0, 0, 0, 0, 0, 0, 0]);
         expected.extend_from_slice(&[0x03, 8, 0, 0xd2, 0x04, 0, 0, 0, 0, 0, 0]);
+        expected.extend_from_slice(&[0x04, 32, 0]);
+        expected.extend_from_slice(&[0xcd; 32]);
+        expected.extend_from_slice(&[0x05, 8, 0, 2, 0, 0, 0, 0, 0, 0, 0]);
         assert_eq!(frame, expected);
     }
 
@@ -267,21 +314,29 @@ mod tests {
     #[test]
     fn refuses_bad_ones() {
         let frame = head().frame();
+        let (size, md_at) = (8 + GREEN.len() + 35, LEN - 11 - 35 - 11);
+        let (md_sha256, md_size) = (LEN - 11 - 35, LEN - 11);
         for payload in [
-            &frame[8..frame.len() - 1],  // Truncated
-            &frame[8..frame.len() - 11], // No md_at
-            &frame[8..frame.len() - 22], // No size either
-            GREEN,                       // Nothing
+            &frame[8..LEN - 1],   // Truncated
+            &frame[8..md_size],   // No md_size
+            &frame[8..md_sha256], // No md_sha256 either
+            &frame[8..md_at],     // No md_at either
+            &frame[8..size],      // No size either
+            GREEN,                // Nothing
         ] {
             assert!(read(&frame_of(payload)).is_err(), "{payload:?}");
         }
         let mut twice = frame[8..].to_vec();
-        twice.extend_from_slice(&frame[frame.len() - 22..frame.len() - 11]);
+        twice.extend_from_slice(&frame[size..md_at]);
         assert!(read(&frame_of(&twice)).is_err());
 
         let e = read(&Head { size: MAX_SIZE + 1, ..head() }.frame()).unwrap_err();
         assert!(e.to_string().contains("more than results may be"), "{e}");
         assert!(read(&Head { size: MAX_SIZE, ..head() }.frame()).is_ok());
+
+        let e = read(&Head { md_size: MAX_MD_SIZE + 1, ..head() }.frame()).unwrap_err();
+        assert!(e.to_string().contains("more than md.toml may be"), "{e}");
+        assert!(read(&Head { md_size: MAX_MD_SIZE, ..head() }.frame()).is_ok());
     }
 
     #[test]
@@ -289,7 +344,7 @@ mod tests {
         let tar = b"abc";
         let head = Head::of(tar);
         let mut out = vec![];
-        head.clone().checking(tar.as_slice()).read_to_end(&mut out).unwrap();
+        head.checking(tar.as_slice()).read_to_end(&mut out).unwrap();
         assert_eq!(out, tar);
 
         for (tar, why) in [
@@ -297,7 +352,7 @@ mod tests {
             (b"ab", "2 bytes, not the 3 announced"),
             (b"abd", "not the sha256:"),
         ] {
-            let e = head.clone().checking(tar).read_to_end(&mut vec![]).unwrap_err();
+            let e = head.checking(tar).read_to_end(&mut vec![]).unwrap_err();
             assert!(e.to_string().contains(why), "{e}");
         }
     }
