@@ -307,6 +307,17 @@ impl FromStr for Driver {
     }
 }
 
+/// A builder ready to be created, see [`Green::prepare_builder`]
+#[must_use]
+pub(crate) struct Prepared {
+    /// `docker buildx create`'s
+    args: Vec<String>,
+    /// Its BuildKit daemon's config, only read when creating it
+    cfg: Option<Utf8PathBuf>,
+    /// What its daemon runs, unless that's not up to us
+    img: Option<ImageUri>,
+}
+
 impl Green {
     /// The builder we manage, given where builds go
     pub(crate) fn managed(&self, remote: Option<&RemoteDaemon>) -> Managed {
@@ -396,16 +407,26 @@ Try `docker buildx inspect --bootstrap {name}`
         }
         match chosen {
             Setup::Use => {}
-            Setup::Create => self.create_builder(name, &ours, keeping).await?,
-            Setup::Recreate => {
-                self.remove_builder(name, true).await?;
-                self.create_builder(name, &ours, keeping).await?;
+            Setup::Create => {
+                let prepared = self.prepare_builder(name, &ours, keeping).await?;
+                self.create_builder(prepared).await?;
             }
-            Setup::Grow => match self.try_removing_builder(name, true).await {
-                Ok(()) => self.create_builder(name, &ours, keeping).await?,
-                // Not worth losing the cache over
-                Err(e) => warn!("not growing builder {name:?}: {e}"),
-            },
+            Setup::Recreate => {
+                let prepared = self.prepare_builder(name, &ours, keeping).await?;
+                self.remove_builder(name, true).await?;
+                self.create_builder(prepared).await?;
+            }
+            Setup::Grow => {
+                let prepared = match self.prepare_builder(name, &ours, keeping).await {
+                    Ok(prepared) => self.try_removing_builder(name, true).await.map(|()| prepared),
+                    Err(e) => Err(e),
+                };
+                match prepared {
+                    Ok(prepared) => self.create_builder(prepared).await?,
+                    // Not worth losing the cache over
+                    Err(e) => warn!("not growing builder {name:?}: {e}"),
+                }
+            }
         }
 
         if self.builder.image.is_none() {
@@ -468,20 +489,23 @@ Try `docker buildx inspect --bootstrap {name}`
         if find_builder(&name, &self.list_builders().await?).is_some() {
             bail!("Builder {name:?} already exists")
         }
-        self.create_builder(&name, &ours, reserve).await
+        let prepared = self.prepare_builder(&name, &ours, reserve).await?;
+        self.create_builder(prepared).await
     }
 
-    pub(crate) async fn create_builder(
-        &mut self,
+    /// All that creating a builder needs (notably from the network). To call before removing the
+    /// builder it replaces: should this fail, that one's still there.
+    pub(crate) async fn prepare_builder(
+        &self,
         name: &str,
         ours: &Managed,
         reserve: Option<u64>,
-    ) -> Result<()> {
+    ) -> Result<Prepared> {
         if let Some(args) = ours.remote_args(name) {
             if let Some(ref img) = self.builder.image {
                 bail!("{CARGOGREEN_BUILDER_IMAGE}={img:?} cannot apply to {BUILDKIT_HOST}'s daemon")
             }
-            return self.create_builder_with(args).await;
+            return Ok(Prepared { args, cfg: None, img: None });
         }
 
         // An IndexSet, not a BTreeSet: inherited ordering
@@ -537,7 +561,31 @@ Try `docker buildx inspect --bootstrap {name}`
         };
 
         let host_network = hosts.iter().any(|domain| is_local(domain));
-        self.create_builder_with(container_args(name, cfg.as_deref(), host_network, &img)).await?;
+        let args = container_args(name, cfg.as_deref(), host_network, &img);
+        self.ensure_pulled(&img).await?;
+        Ok(Prepared { args, cfg, img: Some(img) })
+    }
+
+    /// Creating a builder pulls its image, or uses the one we have should that fail
+    async fn ensure_pulled(&self, img: &ImageUri) -> Result<()> {
+        let img = img.noscheme();
+        let mut cmd = self.cmd()?;
+        cmd.args(["image", "inspect", img]);
+        if cmd.exec().await?.0 {
+            return Ok(());
+        }
+        let mut cmd = self.cmd()?;
+        cmd.args(["pull", img]);
+        let (succeeded, _, stderr) = cmd.exec().await?;
+        if !succeeded {
+            bail!("Failed pulling builder image {img}: {}", String::from_utf8_lossy(&stderr))
+        }
+        Ok(())
+    }
+
+    pub(crate) async fn create_builder(&mut self, prepared: Prepared) -> Result<()> {
+        let Prepared { args, cfg, img } = prepared;
+        self.create_builder_with(args).await?;
 
         if let Some(cfg) = cfg {
             let _ = fs()
@@ -545,7 +593,9 @@ Try `docker buildx inspect --bootstrap {name}`
                 .map_err(|e| anyhow!("Failed cleaning up buildkitd config: {e}"));
         }
 
-        self.builder.image = Some(img);
+        if img.is_some() {
+            self.builder.image = img;
+        }
         Ok(())
     }
 
