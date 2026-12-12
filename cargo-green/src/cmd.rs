@@ -42,7 +42,7 @@ impl Green {
                     continue;
                 }
             }
-            info!("passing through runner setting: ${var}={val:?}");
+            info!("passing through runner setting: ${:?}", Redacted(var, val));
             cmd.env(var, val);
         }
 
