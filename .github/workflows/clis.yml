@@ -127,6 +127,7 @@ jobs:
         - {"nv":"qair@main","args":"--git https://codeberg.org/willempx/qair.git --tag=0.7.0","cargo":"cargo +1.78.0","bin":"qair","sha1":"793ce894437ffd56570abda5bfda0bd07267716e"}
         - {"nv":"cargo-osdk@main","args":"--git=https://github.com/asterinas/asterinas --tag=v0.16.1","bin":"cargo-osdk","sha1":"50f5f457249793006f4aeabbabdbe9a2d3ce4bad"}
         - {"nv":"fargo@main","args":"--git https://fuchsia.googlesource.com/fargo --rev=a7d967b","cargo":"cargo +1.78.0","bin":"fargo","sha1":"c41ccb45b3de760dfd651c5954574f672a33ff29"}
+        - {"nv":"fd-find@7.4.0","cargo":"cargo +1.73.0","envs":{"CARGOGREEN_ADD_APT":"make"},"bin":"NOBINYET","sha1":"b64d30c84f74957a743f5d39c63cbe8e3d98cbad"}
         - {"nv":"harper-ls@master","args":"--git https://github.com/Automattic/harper.git --tag=v1.1.0","bin":"harper-ls","sha1":"86e98ed095a3c291acf99d34d4968d8c1f0c1372"}
         - {"nv":"gst-plugin-webrtc-signalling@main","args":"--git https://gitlab.freedesktop.org/gstreamer/gst-plugins-rs --tag=gstreamer-1.29.1","bin":"gst-webrtc-signalling-server","sha1":"5c836a0622c6fc8479005e9df60fbdb8540f5651"}
         - {"nv":"cargo-c@0.10.18+cargo-0.92.0","args":"--bin=cargo-cbuild","envs":{"CARGOGREEN_ADD_APT":"libcurl4-openssl-dev,libssl-dev(=3.5.10-1~deb13u1),pkg-config"},"bin":"cargo-cbuild","sha1":"48ce1e506734515963627cc5874ec0588ae136cd"}

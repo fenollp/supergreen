@@ -149,6 +149,9 @@ declare -a nvs oks nvs_args toolchain
 
 ((i+=1)); nvs[i]=fargo@main;                  oks[i]=ok; nvs_args[i]='--git https://fuchsia.googlesource.com/fargo --rev=a7d967b'; toolchain[i]='1.78.0' # Pinned 2025/12/04
 
+# Keeps README's minimum rust version true
+((i+=1)); nvs[i]=fd-find@7.4.0;               oks[i]=ok; nvs_args[i]=''; toolchain[i]='1.73.0' # Later than 7.3.0: that one was published without a Cargo.lock
+
 ((i+=1)); nvs[i]=harper-ls@master;            oks[i]=ok; nvs_args[i]='--git https://github.com/Automattic/harper.git --tag=v1.1.0' # Pinned 2025/12/04
 
 #zstd
@@ -233,6 +236,7 @@ bin_envs() {
     crater@*) envvars+=(CARGOGREEN_ADD_APT='build-essential,ca-certificates,cmake,curl,git,libsqlite3-dev,libssh2-1-dev,libssl-dev,pkg-config,zlib1g-dev') ;; # From https://github.com/rust-lang/crater/blob/102a0c7b0e4298e7f21c8e177120b6e143409d63/Dockerfile#L11-L18
     crosvm@*) envvars+=(CARGOGREEN_ADD_APT='clang,g++,gcc,libcap-dev,libclang-dev,libdbus-1-dev,libdrm-dev,libepoxy-dev,libglib2.0-dev,libslirp-dev,libssl-dev,libva-dev,libwayland-dev,libxext-dev,make,meson,nasm,ninja-build,pkg-config,protobuf-compiler,python3,wayland-protocols') ;; # From https://github.com/google/crosvm/blob/fd7b51fb924df7968e834051382076746cc5e03b/tools/deps/install-x86_64-debs
     diesel_cli@*) envvars+=(CARGOGREEN_ADD_APT='libpq-dev') ;;
+    fd-find@*) envvars+=(CARGOGREEN_ADD_APT='make') ;;
     marauder@*) envvars+=(CARGO_TARGET_ARMV7_UNKNOWN_LINUX_MUSLEABIHF_LINKER='arm-linux-gnueabihf-gcc'); envvars+=(CARGOGREEN_ADD_APT='gcc-arm-linux-gnueabihf,libc6-dev-armhf-cross,protobuf-compiler(>=3.6)') ;; # ; envvars+=(CARGOGREEN_EXPERIMENT='buildscriptsources') ;;
     miri@*) envvars+=(CARGOGREEN_COMPONENTS='llvm-tools-preview,rust-src,rustc-dev'); envvars+=(CARGOGREEN_ADD_APT='build-essential') ;;
     mussh@*) envvars+=(CARGOGREEN_ADD_APT='libsqlite3-dev,libssl-dev(=3.5.10-1~deb13u1),pkg-config,zlib1g-dev') ;;
