@@ -352,7 +352,8 @@ mod are_ya_winning {
     fn stored_as(tar: &[u8], at: usize) -> Vec<u8> {
         let entries = compress_to_vec(&tar[..at], LEVEL);
         let md_at = (head::LEN + entries.len()) as u64;
-        let mut zst = Head { md_at, ..Head::of(tar) }.frame();
+        let md_sha256 = Head::of(&tar[at..]).sha256;
+        let mut zst = Head { md_at, md_sha256, ..Head::of(tar) }.frame();
         zst.extend_from_slice(&entries);
         zst.extend_from_slice(&compress_to_vec(&tar[at..], LEVEL));
         zst

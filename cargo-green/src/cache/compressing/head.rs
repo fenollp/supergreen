@@ -38,8 +38,11 @@ const SIZE: u8 = 0x02;
 /// Where, in the result file, the zstd frame holding `md.toml` starts: `u64`
 const MD_AT: u8 = 0x03;
 
+/// sha256 digest of what that frame decompresses to: 32 bytes
+const MD_SHA256: u8 = 0x04;
+
 /// The length of the frames written today. Fixed: it's written last, over room left first.
-pub(crate) const LEN: usize = 8 + GREEN.len() + (3 + 32) + (3 + 8) + (3 + 8);
+pub(crate) const LEN: usize = 8 + GREEN.len() + (3 + 32) + (3 + 8) + (3 + 8) + (3 + 32);
 
 /// Beyond which a frame isn't read: none of ours, and not worth the memory
 const MAX_PAYLOAD: u32 = 4 << 10;
@@ -59,6 +62,9 @@ pub(crate) struct Head {
     /// entry, `md.toml`, and the end of the archive. So it reads on its own, without
     /// decompressing all that comes before it.
     pub(crate) md_at: u64,
+    /// sha256 digest of what that last frame decompresses to: what's read on its own gets checked
+    /// on its own. Also, vouching for a head (signing it, say) vouches for all of the result.
+    pub(crate) md_sha256: [u8; 32],
 }
 
 impl Head {
@@ -66,7 +72,8 @@ impl Head {
     #[cfg(test)]
     #[must_use]
     pub(crate) fn of(tar: &[u8]) -> Self {
-        Self { sha256: Sha256::digest(tar).into(), size: tar.len() as u64, md_at: LEN as u64 }
+        let sha256 = Sha256::digest(tar).into();
+        Self { sha256, size: tar.len() as u64, md_at: LEN as u64, md_sha256: sha256 }
     }
 
     #[must_use]
@@ -76,6 +83,7 @@ impl Head {
             (SHA256, self.sha256.as_slice()),
             (SIZE, &self.size.to_le_bytes()),
             (MD_AT, &self.md_at.to_le_bytes()),
+            (MD_SHA256, &self.md_sha256),
         ] {
             payload.push(tag);
             let len = u16::try_from(value.len()).expect("PROOF: short values");
@@ -108,7 +116,7 @@ impl Head {
         let Some(mut fields) = payload.strip_prefix(GREEN) else {
             return Err("not ours".to_owned());
         };
-        let (mut sha256, mut size, mut md_at) = (None, None, None);
+        let (mut sha256, mut size, mut md_at, mut md_sha256) = (None, None, None, None);
         while !fields.is_empty() {
             let [tag, l0, l1, rest @ ..] = fields else { return Err("truncated field".to_owned()) };
             let len = u16::from_le_bytes([*l0, *l1]) as usize;
@@ -130,17 +138,22 @@ impl Head {
                 MD_AT if md_at.is_none() => {
                     md_at = Some(u64::from_le_bytes(value.try_into().map_err(|_| "bad md_at")?));
                 }
-                SHA256 | SIZE | MD_AT => return Err(format!("field {tag:#04x} twice")),
+                MD_SHA256 if md_sha256.is_none() => {
+                    md_sha256 = Some(value.try_into().map_err(|_| "bad md_sha256")?);
+                }
+                SHA256 | SIZE | MD_AT | MD_SHA256 => return Err(format!("field {tag:#04x} twice")),
                 tag if tag & CRITICAL != 0 => {
                     return Err(format!("unknown critical field {tag:#04x}"));
                 }
                 _ => {}
             }
         }
-        match (sha256, size, md_at) {
-            (Some(sha256), Some(size), Some(md_at)) => Ok(Self { sha256, size, md_at }),
-            _ => Err("missing fields".to_owned()),
-        }
+        let (Some(sha256), Some(size), Some(md_at), Some(md_sha256)) =
+            (sha256, size, md_at, md_sha256)
+        else {
+            return Err("missing fields".to_owned());
+        };
+        Ok(Self { sha256, size, md_at, md_sha256 })
     }
 
     /// Fails reading past [`Self::size`] bytes, and at their end unless they are as announced.
@@ -195,7 +208,7 @@ mod tests {
     use crate::cache::compressing::LEVEL;
 
     fn head() -> Head {
-        Head { sha256: [0xab; 32], size: 3, md_at: 1_234 }
+        Head { sha256: [0xab; 32], size: 3, md_at: 1_234, md_sha256: [0xcd; 32] }
     }
 
     fn frame_of(payload: &[u8]) -> Vec<u8> {
@@ -213,12 +226,14 @@ mod tests {
     fn layout() {
         let frame = head().frame();
         assert_eq!(frame.len(), LEN);
-        let mut expected = vec![0x50, 0x2a, 0x4d, 0x18, 62, 0, 0, 0];
+        let mut expected = vec![0x50, 0x2a, 0x4d, 0x18, 97, 0, 0, 0];
         expected.extend_from_slice(b"green");
         expected.extend_from_slice(&[0x01, 32, 0]);
         expected.extend_from_slice(&[0xab; 32]);
         expected.extend_from_slice(&[0x02, 8, 0, 3, 0, 0, 0, 0, 0, 0, 0]);
         expected.extend_from_slice(&[0x03, 8, 0, 0xd2, 0x04, 0, 0, 0, 0, 0, 0]);
+        expected.extend_from_slice(&[0x04, 32, 0]);
+        expected.extend_from_slice(&[0xcd; 32]);
         assert_eq!(frame, expected);
     }
 
@@ -267,16 +282,18 @@ mod tests {
     #[test]
     fn refuses_bad_ones() {
         let frame = head().frame();
+        let (size, md_at, md_sha256) = (8 + GREEN.len() + 35, LEN - 35 - 11, LEN - 35);
         for payload in [
-            &frame[8..frame.len() - 1],  // Truncated
-            &frame[8..frame.len() - 11], // No md_at
-            &frame[8..frame.len() - 22], // No size either
-            GREEN,                       // Nothing
+            &frame[8..LEN - 1],   // Truncated
+            &frame[8..md_sha256], // No md_sha256
+            &frame[8..md_at],     // No md_at either
+            &frame[8..size],      // No size either
+            GREEN,                // Nothing
         ] {
             assert!(read(&frame_of(payload)).is_err(), "{payload:?}");
         }
         let mut twice = frame[8..].to_vec();
-        twice.extend_from_slice(&frame[frame.len() - 22..frame.len() - 11]);
+        twice.extend_from_slice(&frame[size..md_at]);
         assert!(read(&frame_of(&twice)).is_err());
 
         let e = read(&Head { size: MAX_SIZE + 1, ..head() }.frame()).unwrap_err();
