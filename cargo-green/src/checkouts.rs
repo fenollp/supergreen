@@ -74,7 +74,9 @@ pub(crate) async fn as_stage(paths: &Paths, pkg_manifest_dir: &Utf8Path) -> Resu
     // tag, FETCH_HEAD names the tag object, not the commit it points to. Instead, read the commit
     // from the checkout itself (its .git/HEAD), only falling back to FETCH_HEAD's when we can't.
     let commit = checked_out(&workdir);
-    let commit = commit.as_deref().unwrap_or(fetched);
+    let Some(commit) = commit.as_deref().or(fetched) else {
+        bail!("Failed finding which commit {workdir} is at")
+    };
 
     // Named after the repository's dir, not the crate's: members of a repository share its checkout
     let dir = workdir.parent().unwrap().file_name().unwrap();
@@ -146,16 +148,27 @@ fn checked_out(workdir: &Utf8Path) -> Option<String> {
     is_hash.then(|| head.to_owned())
 }
 
-fn commit_and_repo(head: &str) -> Result<(&str, &str)> {
-    let head = head.lines().last().unwrap();
-    let Some((commit, repo)) = head.split_once("\t\t").map(|(commit, rhs)| {
-        let repo = head.split_once("' of ").map(|(_, repo)| repo).unwrap_or(rhs);
-
-        (commit, repo)
-    }) else {
+/// What a `FETCH_HEAD` says of the last fetch: the repository and, if it was for one, the commit.
+///
+/// Old cargos (eg. 1.33) fetch all branches and tags: each gets its line, none tells which is used.
+fn commit_and_repo(head: &str) -> Result<(Option<&str>, &str)> {
+    let head = head.lines().last().unwrap_or_default();
+    let mut fields = head.splitn(3, '\t');
+    let (Some(commit), Some(merge), Some(rhs)) = (fields.next(), fields.next(), fields.next())
+    else {
         bail!("BUG: unexpected repository head contents: {head:?}")
     };
-    Ok((commit, repo))
+    let repo = rhs.split_once("' of ").map_or(rhs, |(_, repo)| repo);
+    Ok((merge.is_empty().then_some(commit), repo))
+}
+
+#[test]
+fn try_commit_and_repo_of_old_cargos() {
+    let head = "\
+6b5fe1c6344e9e2dc979ab3ce797e755c63a5159\tnot-for-merge\ttag 'v8.7.1' of https://github.com/sharkdp/fd.git
+d9c4e6239fc1807bce1bb6aca4426f3880230a84\tnot-for-merge\ttag 'v9.0.0' of https://github.com/sharkdp/fd.git";
+    assert_eq!(commit_and_repo(head).unwrap(), (None, "https://github.com/sharkdp/fd.git"));
+    assert!(commit_and_repo("").is_err());
 }
 
 #[test]
@@ -191,7 +204,7 @@ a89c01034a6c17db095c806132ca828bbf1e8830		https://github.com/fenollp/reMarkable-
         assert_eq!(
             res,
             (
-                "a89c01034a6c17db095c806132ca828bbf1e8830",
+                Some("a89c01034a6c17db095c806132ca828bbf1e8830"),
                 "https://github.com/fenollp/reMarkable-tools.git"
             )
         );
@@ -390,7 +403,7 @@ mod fetch_head_for_all {
             if trailing_newline {
                 head.push('\n');
             }
-            prop_assert_eq!(commit_and_repo(head.trim()).unwrap(), (commit.as_str(), url.as_str()));
+            prop_assert_eq!(commit_and_repo(head.trim()).unwrap(), (Some(commit.as_str()), url.as_str()));
         }
     }
 }
