@@ -7,7 +7,6 @@ nightly=nightly-2026-04-09
 
 
 action__checkout='actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1'
-action__download_artifact='actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2'
 action__upload_artifact='actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2'
 
 
@@ -53,7 +52,7 @@ restore_bin() {
     [[ $# -eq 0 ]]
     cat <<EOF
     - name: Retrieve saved bin
-      uses: $action__download_artifact
+      uses: ./.github/actions/download-artifact
       with:
         name: cargo-green
         # Not the workspace: once checked out, ./cargo-green is the crate's directory
@@ -288,7 +287,7 @@ restore_builder_data() {
     cat <<EOF
   # - if: \${{ false }} # TODO: just-sync'd builder cache ends up >500MB (above artifacts free tier)
   #   name: Retrieve saved builder data
-  #   uses: $action__download_artifact
+  #   uses: ./.github/actions/download-artifact
   #   with:
   #     name: builder-data
   #     path: /home/runner/builder-cache
