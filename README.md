@@ -273,9 +273,7 @@ The [runner gets forwarded these environment variables](https://docs.docker.com/
 * `$DOCKER_TLS`
 * `$DOCKER_TLS_VERIFY`
 * `$EXPERIMENTAL_BUILDKIT_SOURCE_POLICY`
-* `$HTTP_PROXY`
-* `$HTTPS_PROXY`
-* `$NO_PROXY`
+* `$HTTP_PROXY`, `$HTTPS_PROXY` and `$NO_PROXY` (and `$http_proxy`, `$https_proxy` and `$no_proxy`)
 
 When runner is set to `none` the above runner-specific environment variables are ineffective and they are ignored.
 Except for those picking where builds run, which then make for an error rather than a silently local build:

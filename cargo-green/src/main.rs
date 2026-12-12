@@ -58,6 +58,7 @@ mod logging;
 mod md;
 mod on_path;
 mod progress;
+mod proxies;
 mod rechrome;
 mod redact;
 mod relative;
