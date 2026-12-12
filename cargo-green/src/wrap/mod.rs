@@ -40,10 +40,12 @@ pub(crate) async fn rustc(
     let is_rustc = |bin: &str| bin.ends_with("rustc");
 
     match argz.as_slice() {
-        [rustc, "--crate-name", ..] if is_rustc(rustc) => {
+        [rustc, args @ ..] if is_rustc(rustc) && compiles(args) => {
             wrap_rustc(green, argv(1), &pwd, call_rustc(rustc, argv(1))).await
         }
-        [driver, rustc, "-" | "--crate-name", ..] if is_rustc(rustc) => {
+        [driver, rustc, arg, ..]
+            if is_rustc(rustc) && (*arg == "-" || is_edition(arg) || compiles(&[arg])) =>
+        {
             // TODO: wrap driver? + rustc
             // driver: e.g. $RUSTUP_HOME/toolchains/stable-x86_64-unknown-linux-gnu/bin/clippy-driver
             // cf. https://github.com/rust-lang/rust-clippy/tree/da27c979e29e78362b7a2a91ebcf605cb01da94c#using-clippy-driver
@@ -56,6 +58,29 @@ pub(crate) async fn rustc(
             vars = green.env,
         ),
     }
+}
+
+#[must_use]
+fn is_edition(arg: &str) -> bool {
+    arg.starts_with("--edition=")
+}
+
+/// Whether cargo's call to rustc, given its first arguments, is about compiling a crate
+#[must_use]
+fn compiles(args: &[&str]) -> bool {
+    match args {
+        ["--crate-name", ..] => true,
+        [edition, "--crate-name", ..] => is_edition(edition), // Old cargos (eg. 1.33)
+        _ => false,
+    }
+}
+
+#[test]
+fn what_compiles() {
+    assert!(compiles(&["--crate-name", "fd"]));
+    assert!(compiles(&["--edition=2018", "--crate-name"]));
+    assert!(!compiles(&["-", "--crate-name"]));
+    assert!(!compiles(&["-vV"]));
 }
 
 #[test]
@@ -113,7 +138,7 @@ async fn call_rustc(rustc: &str, args: Vec<String>) -> Result<()> {
 }
 
 pub(crate) struct CrateData {
-    /// Unset when executing buildrs (always set when building)
+    /// Unset when executing buildrs, and when building with old cargos (eg. 1.33)
     crate_name: Option<String>,
     pkg_name: String,
     pub(crate) pkg_version: String,

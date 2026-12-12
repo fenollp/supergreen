@@ -74,6 +74,8 @@ pub(crate) struct Krate<'a> {
     pub(crate) externs: Vec<String>,
     pub(crate) args: String,
     pub(crate) vars: &'a [(&'a str, &'a str)],
+    /// Variables that this cargo doesn't set
+    pub(crate) unset: &'a [&'a str],
     /// What rustc reports, eg. diagnostics.
     pub(crate) stderr: &'a [&'a str],
 }
@@ -344,6 +346,7 @@ impl Tree {
             ("CARGO_PKG_VERSION", version),
         ];
         vars.extend(k.vars);
+        vars.retain(|(var, _)| !k.unset.contains(var));
         let green = self.green(&vars);
         let args = args.split_whitespace().map(ToOwned::to_owned).collect();
         let stderr = k.stderr.join("\n");
