@@ -236,7 +236,7 @@ $(login_to_readonly_hub)
         mkdir -p $registry_new
     - name: 🔵 Restore local private registry cache
       if: \${{ env.CARGOGREEN_CACHE_FROM_IMAGES != '' || env.CARGOGREEN_CACHE_TO_IMAGES != '' }}
-      uses: $action__cache_restore
+      uses: ./.github/actions/cache-restore
       with:
         path: $registry
         # github.run_id: https://github.com/actions/toolkit/issues/658#issuecomment-2640690759
