@@ -7,6 +7,101 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.29.0](https://github.com/fenollp/supergreen/compare/v0.28.0...v0.29.0) - 2026-12-12
+
+### Added
+
+- *(doctor)* check that an ADD --checksum's cache key ignores its URL, so fetching from a mirror keeps cache hits
+- *(stats)* count crates compiled on the host, with no runner, in the report
+- *(install)* let $CARGOGREEN_DEPS_NETWORK grant network with cargo green install, warning it can't be checked
+- warn when $CARGO_INCREMENTAL=0 overrides an explicit ask for incremental compilation, when building code one may be editing
+- *(base)* install OS packages before rustup-init, so toolchains share that layer
+- *(fetch)* prebuild git dependencies too
+- prebuild the base of each --target, from cargo green fetch and before building
+- *(wrap)* build for the target on a base with its std, and for the host on one without
+- add experiment rerunswarn, to only warn when previous stages' steps ran again
+- start results with their tarball's digest and size, checked when extracting, as is disk space
+- fail saying so when the Containerfile is too big for BuildKit, and drop CI's log checks for that
+- size managed builders' cache after the lockfile, and warn when about to be cleaned
+- *(doctor)* check $PATH, which now only builds fail on
+- show errors the way cargo shows its own, with Green.error
+- *(fetch)* check dependency settings once fetched
+- *(cache)* export registry caches as OCI image manifests
+- write dependency settings as name@version or name:requirement, in TOML keys too
+- [**breaking**] drop supergreen sync, rename sync data to sync-data
+- fail when $PATH leads to another cargo-green
+- fail early when dependency settings match no package of Cargo.lock
+- support granting network access to select dependencies
+- run rustc and build scripts without network
+- make it a BUG when too much follows a result tarball's entries
+- compress results as they arrive, without spooling them to disk
+- cargo green update: twice if it moved flaky dependencies
+- `cargo-green --version` exits 0
+
+### Fixed
+
+- *(builder)* fetch all that re-creating the builder needs before removing it, so failing to (eg. offline) leaves it be
+- *(final)* name installed binaries after their target, as cargo does (eg. jxl_cli), not their crate name dashed
+- *(buildrs)* never let cargo watch files only the image has (e.g. /usr/share/wayland-protocols/...), as it would rerun that build script every time
+- mount with src= everywhere, not source=: shorter Containerfiles
+- *(rustc)* mount externs relative to WORKDIR (with src=) for shorter Containerfiles
+- *(checkouts)* find git dependencies' repository from their checkout's root, as a crate may be in a submodule
+- *(deps)* switch rustls crypto provider from ring to aws-lc-rs
+- *(build_script)* tell build scripts by their build_script_ prefix, as cargo names them after their file
+- *(buildrs)* bubble up actual build script error
+- set CARGO_INCREMENTAL=0 unless the incremental experiment is on
+- *(wrap)* never pass $CARGO_INCREMENTAL, as cargo already turns it into rustc's -C incremental
+- *(checkouts)* name checkout stages after their repository, for its members to share one
+- *(prebuild)* fetch crates ahead of time when there are 127 or fewer of them
+- *(checkouts)* add git dependencies at the commit checked out, not at what FETCH_HEAD last said
+- only read settings off --manifest-path or the workspace root, not off a dir named like --package
+- map the workspace root to /work, not the dir cargo was run from
+- tag the target dirs we create, as cargo would
+- never send the target dir as part of a crate's sources
+- only say a build was retried when it was, and how many times
+- retry the transient runner failures in a missed case
+- read the runner's error only once its build's tasks are done
+- *(lockfile)* fall back on the workspace's lockfile, not a member's
+- *(results)* reuse results of silent runs
+- *(cratesio)* unpack crates as 0:0, as cargo does, so rootless runners can
+
+### Other
+
+- *(envs)* name env vars by their macros
+- *(README)* install with --locked, suggesting it for the best cache hits
+- *(doctor)* move ContextDir to build_context.rs
+- *(base)* pick how the toolchain gets installed apart from the base's block
+- *(stats)* one file per struct, under stats/
+- *(README)* add a Security section
+- *(README)* add a Working offline section
+- *(base_image)* Green.base also holds the toolchain and the Rust base made of it
+- *(fake)* FakeFs::file takes bytes, so tests write results through it
+- drop what's left of base-image-inline
+- *(stage)* name stages through Stage methods only, try_new being private and Stage::new for tests
+- *(base_image)* Green::rust_base_spec, with a baseline() of packages for every base
+- *(tree)* plain fields for the build script name and checkouts, mutated through &mut Tree
+- *(md)* Rust bases as Md stages, appended the way other stages get appended
+- *(progress)* one match arm per base stage name
+- use the names of actual Rust bases
+- pass the Rust base stage as Green.rust_base, named rust-<hash> of its text
+- *(deps)* unmatched settings are told whether set in TOML or env
+- *(main)* back to one match arm per subcommand, update checking dependency settings too
+- *(main)* resolve the workspace and read its manifest and lockfile in one place
+- *(README)* give crate version expressions their own section
+- *(lockfile)* a CargoLock type, and finding the workspace in its own module
+- rename Paths.cwd to Paths.wroot, what it has become
+- gather dependency settings under deps/, ready for more of them
+- *(lockfile)* gather tests in their module
+- *(main)* check $PATH and install settings before handling update
+- find RUN instructions whatever their flags
+- hash with sha2 alone, dropping sha256
+- *(lockfile)* drop needless async
+- *(set-envs)* listed variables reach every crate, even when set but empty
+- how set_envs empty values round trip, and what invalidates results on generated crate graphs
+- use wildcard imports for proptest's prelude
+- *(deps)* Bump proptest from 1.11.0 to 1.12.0
+- pin the rustup toolchain to a release: stable to x.y.z, beta and nightly to a date
+
 ## [0.28.0](https://github.com/fenollp/supergreen/compare/v0.27.0...v0.28.0) - 2026-11-19
 
 ### Added
