@@ -256,8 +256,10 @@ impl Green {
         remote: Option<&RemoteDaemon>,
     ) -> Result<()> {
         let Some(name) = self.builder.name.clone() else { return Ok(()) };
+        let ours = self.managed(remote);
+        let prepared = self.prepare_builder(&name, &ours, reserve_for(self)).await?;
         self.remove_builder(&name, keep_state).await?;
-        self.create_builder(&name, &self.managed(remote), reserve_for(self)).await?;
+        self.create_builder(prepared).await?;
         println!("{}", self.inspect_builder().await?);
         Ok(())
     }
