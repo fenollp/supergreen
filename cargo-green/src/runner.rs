@@ -4,7 +4,7 @@ use anyhow::{Result, anyhow, bail};
 use camino::Utf8PathBuf;
 use serde::{Deserialize, Serialize};
 
-use crate::redact::Vars;
+use crate::{proxies::PROXY_VARS, redact::Vars};
 
 pub(crate) const RUNNERS: &[Runner] = &[Runner::Docker, Runner::Podman, Runner::None];
 
@@ -80,7 +80,7 @@ impl Runner {
     ///   * `HTTP_PROXY`
     ///   * `HTTPS_PROXY`
     ///   * `NO_COLOR`
-    ///   * `NO_PROXY`
+    ///   * `NO_PROXY` (and all three in lowercase)
     /// * <https://docs.docker.com/build/building/variables/#build-tool-configuration-variables>
     ///   * `BUILDKIT_*`
     ///   * `BUILDX_*`
@@ -93,13 +93,11 @@ impl Runner {
     #[must_use]
     pub(crate) fn is_env(var: &str) -> bool {
         [
-            HTTP_PROXY!(),  //TODO: hinders reproducibility
-            HTTPS_PROXY!(), //TODO: hinders reproducibility
-            NO_PROXY!(),    //TODO: hinders reproducibility
-            PATH!(),        // Required at least on macOS
+            PATH!(), // Required at least on macOS
             NO_COLOR!(),
         ]
         .contains(&var)
+            || PROXY_VARS.contains(&var)
             || ["BUILDKIT_", "BUILDX_", "DOCKER_", "EXPERIMENTAL_BUILDKIT_"]
                 .iter()
                 .any(|prefix| var.starts_with(prefix))
@@ -112,6 +110,7 @@ impl Runner {
             OsStr::new(NO_COLOR!()),
             OsStr::new(PATH!()),
         ];
+        noops.extend(PROXY_VARS.iter().map(OsStr::new)); // How downloads get here, not what they are
         if *self == Self::Docker {
             noops.extend_from_slice(&[
                 OsStr::new("BUILDKIT_COLORS"),
