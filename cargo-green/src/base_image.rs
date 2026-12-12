@@ -8,21 +8,21 @@ use anyhow::{Result, bail};
 use camino::Utf8Path;
 use serde::{Deserialize, Serialize};
 use siphasher::sip::SipHasher13;
+use url::Url;
 
 use crate::{
-    REPO,
-    add::{Add, timestamp_what_run_changed},
+    add::Add,
     dirs::{Paths, replace_tokens},
     doctor::SETUP,
     green::Green,
     image_uri::ImageUri,
-    rustup::{CHECKSUMS, Pinned, VERSION},
+    rustup::{Dist, Pinned, dist_block, install_block},
     stage::{Script, Stage},
     sys::fs,
 };
 
 pub(crate) const CARGO_HOME: &str = "/usr/local/cargo";
-const RUSTUP_HOME: &str = "/usr/local/rustup";
+pub(crate) const RUSTUP_HOME: &str = "/usr/local/rustup";
 
 /// Default base image: `docker-image://docker.io/library/debian:trixie-slim`
 pub(crate) static BASE_IMAGE: LazyLock<ImageUri> =
@@ -48,6 +48,23 @@ pub(crate) struct BaseImage {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) toolchain: Option<Pinned>,
 
+    /// The toolchain's archives, pinned: bases need them
+    ///
+    /// Cannot be set through environment variables nor TOML
+    #[doc(hidden)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) dist: Option<Dist>,
+
+    /// Where the toolchain's archives get fetched from, unless [`crate::rustup::DIST_SERVER`]:
+    /// the user's `$RUSTUP_DIST_SERVER` (e.g. a mirror), handed to builds as a `--build-arg` (see
+    /// [`crate::rustup::dist_block`]). Not passed on to builds' environments.
+    ///
+    /// Cannot be set through environment variables nor TOML
+    #[doc(hidden)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(rename = "dist-server")]
+    pub(crate) dist_server: Option<Url>,
+
     /// The base stage builds start from, computed from the above and friends
     ///
     /// Cannot be set through environment variables nor TOML
@@ -59,7 +76,13 @@ pub(crate) struct BaseImage {
 
 impl Default for BaseImage {
     fn default() -> Self {
-        Self { image: BASE_IMAGE.clone(), toolchain: None, rust: None }
+        Self {
+            image: BASE_IMAGE.clone(),
+            toolchain: None,
+            dist: None,
+            dist_server: None,
+            rust: None,
+        }
     }
 }
 
@@ -67,12 +90,13 @@ impl Default for BaseImage {
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct RustBase {
-    /// A base is always 3 [`Script`]s, in this (Containerfile) order:
-    /// * `rustup-<toolchain>`: `FROM scratch` plus the `ADD` of `rustup-init`
+    /// A base is 3 [`Script`]s, in this (Containerfile) order:
+    /// * `rust-dist-<hex>`: `FROM scratch` plus the `ADD`s of the toolchain's archives (see
+    ///   [`Dist`])
     /// * `xx`: `FROM` the xx image
-    /// * `rust-<hex>`: the base itself, mounting from both
+    /// * `rust-<hex>`: the base itself, copying or mounting from both
     ///
-    /// The first two are shared by bases alike.
+    /// All bases share `xx`, and those needing the same archives share their `rust-dist-<hex>`.
     pub(crate) stages: Vec<Script>,
 }
 
@@ -100,6 +124,7 @@ pub(crate) struct RustBaseSpec {
     target: Option<String>,
     add: Add,
     bitrepro: bool,
+    dist: Option<Dist>,
 }
 
 /// The OS packages every Rust base installs
@@ -119,7 +144,7 @@ impl Green {
     }
 
     /// What the Rust base is made of, when building for `target`
-    fn rust_base_spec(&self, target: Option<&str>) -> RustBaseSpec {
+    pub(crate) fn rust_base_spec(&self, target: Option<&str>) -> RustBaseSpec {
         let Pinned { name, host } = self.base.toolchain.as_ref().expect("BUG: no toolchain");
         RustBaseSpec {
             toolchain: name.clone(),
@@ -129,6 +154,7 @@ impl Green {
             target: target.map(ToOwned::to_owned),
             add: baseline().union(&self.add),
             bitrepro: self.bitrepro(),
+            dist: self.base.dist.clone(),
         }
     }
 }
@@ -159,18 +185,22 @@ impl RustBaseSpec {
     /// * <https://rust-lang.github.io/rustup/environment-variables.html>
     /// * <https://rust-lang.github.io/rustup/concepts/toolchains.html#toolchain-specification>
     pub(crate) fn make_block(&self) -> Result<RustBase> {
-        let Self { toolchain, host, image, components, target, add, bitrepro } = self;
+        let Self { toolchain, host, components, target, bitrepro, dist, .. } = self;
+        let Some(dist) = dist else { bail!("BUG: toolchain {toolchain}'s archives aren't pinned") };
+        let (needs, tarballs) = dist_block(dist, host, components, target.as_deref())?;
+        let install = install_block(&needs.stage, &tarballs, &self.toolchain_dir(), *bitrepro);
+        Ok(self.block(needs, &install))
+    }
+
+    /// Where the toolchain gets installed
+    fn toolchain_dir(&self) -> String {
+        format!("{RUSTUP_HOME}/toolchains/{}", self.toolchain)
+    }
+
+    /// The base, installing the toolchain with `install`, which needs the stage `needs`
+    pub(crate) fn block(&self, needs: Script, install: &str) -> RustBase {
+        let Self { toolchain, image, add, bitrepro, .. } = self;
         // TODO: multiplatformify (using auto ARG.s?)
-
-        let Some(checksum) = CHECKSUMS.get(host) else {
-            bail!("Unhandled rustup host {host:?} please report to {REPO}")
-        };
-
-        let components = if !components.is_empty() {
-            format!(" --component {}", components.join(","))
-        } else {
-            "".to_owned()
-        };
 
         // https://scribe.rip/com/better-programming/cross-compiling-rust-from-mac-to-linux-7fad5a454ab1
         // https://github.com/rust-cross/cargo-zigbuild/blob/f36f2f23c169937b680a963595e5002cf79f1cc8/src/zig.rs#L879
@@ -178,18 +208,13 @@ impl RustBaseSpec {
         // https://github.com/cross-rs/cross/blob/v0.2.5/docker/Dockerfile.armv7-unknown-linux-musleabihf
         // https://github.com/cross-rs/cross/wiki/Contributing#how-cross-works
 
-        let target = target.as_ref().map(|t| format!(" --target {t}")).unwrap_or_default();
-
         // Rewrite host cargo/rustc so the base_image ones can be used
         // Also, propagate RUSTUP_TOOLCHAIN so Rustup skips looking for rust-toolchain.toml
         //   If you are trying to install a package that requires a specific nightly feature or a very new stable version,
         //   you must ensure your active toolchain meets those requirements before running the install command.
         //   Cargo won't auto-switch for you based on the dependency tree.
 
-        let toolchain_dir = format!("{RUSTUP_HOME}/toolchains/{toolchain}");
-        let (install, needs) =
-            rustup_init(toolchain, host, checksum, &format!("{target}{components}"), *bitrepro)?;
-        let path = format!("{CARGO_HOME}/bin:$PATH");
+        let toolchain_dir = self.toolchain_dir();
         let base_block = |stage: &str| {
             format!(
                 r#"
@@ -200,7 +225,7 @@ SHELL {shell:?}
     RUSTUP_TOOLCHAIN={toolchain} \
                CARGO={toolchain_dir}/bin/cargo \
                RUSTC={toolchain_dir}/bin/rustc \
-                PATH={path}
+                PATH={CARGO_HOME}/bin:$PATH
 {install}
 "#,
                 packages = add.as_block(image, *bitrepro),
@@ -211,7 +236,6 @@ SHELL {shell:?}
             .trim()
             .to_owned()
         };
-        // NOTE: rustup-init requires network TODO: turn rustup-init calls into ADDs
 
         // have buildkit call rustc with `--target $(adapted $TARGETPLATFORM)`, if not given `--target`
         // `adapted` translates buildkit platform format to rustc's
@@ -241,49 +265,7 @@ SHELL {shell:?}
         let stage = name_base(&stages, &base_block(UNNAMED));
         let script = base_block(&stage);
         stages.push(Script { stage, script });
-        Ok(RustBase { stages })
-    }
-}
-
-/// Installs the toolchain online, with `rustup-init`: its `RUN`, and the stage `ADD`ing it.
-fn rustup_init(
-    toolchain: &str,
-    host: &str,
-    checksum: &str,
-    args: &str,
-    bitrepro: bool,
-) -> Result<(String, Script)> {
-    let rustup = Stage::rustup(toolchain)?;
-    let install = format!(
-        r#"
-RUN \
-  --mount=from={rustup},src=/rustup-init,dst=/rustup-init \
-  <<'EOR'
-/rustup-init --verbose -y --no-modify-path --profile minimal --default-toolchain {toolchain} --default-host {host}{args}
-chmod -R a+w $RUSTUP_HOME $CARGO_HOME
-{sorted_components}{timestamp}EOR
-"#,
-        sorted_components = sort_components(bitrepro),
-        timestamp = timestamp_what_run_changed(bitrepro),
-    );
-    let script = format!(
-        r#"
-FROM scratch AS {rustup}
-ADD --chmod=u+x --checksum=sha256:{checksum} \
-  https://static.rust-lang.org/rustup/archive/{VERSION}/{host}/rustup-init /rustup-init
-"#
-    );
-    Ok((install, Script { stage: rustup, script: script.trim().to_owned() }))
-}
-
-/// `rustup` installs components concurrently, listing them in download-order.
-///
-/// See (closed) [fix(dist): write lib/rustlib/components in sorted order](https://github.com/rust-lang/rustup/pull/5199)
-fn sort_components(bitrepro: bool) -> &'static str {
-    if bitrepro {
-        "for f in $RUSTUP_HOME/toolchains/*/lib/rustlib/components; do sort -o \"$f\" \"$f\"; done\n"
-    } else {
-        ""
+        RustBase { stages }
     }
 }
 
@@ -397,7 +379,12 @@ mod duplo {
     ) -> RustBase {
         let toolchain = Some(Pinned::parse(STABLE).unwrap());
         let green = Green {
-            base: BaseImage { image, toolchain, ..Default::default() },
+            base: BaseImage {
+                image,
+                toolchain,
+                dist: Some(crate::rustup::faked()),
+                ..Default::default()
+            },
             components: components.iter().map(ToString::to_string).collect(),
             add,
             experiment: if bitrepro { vec!["bitrepro".to_owned()] } else { vec![] },
@@ -407,42 +394,94 @@ mod duplo {
     }
 
     #[test]
-    fn the_default_toolchain_stage() {
+    fn pinned_archives_install_without_rustup() {
+        let green = Green {
+            base: BaseImage {
+                toolchain: Some(Pinned::parse(STABLE).unwrap()),
+                dist: Some(crate::rustup::dist(&["clippy", "rust-src"])),
+                ..Default::default()
+            },
+            components: vec!["clippy".to_owned(), "rust-src".to_owned()],
+            ..Default::default()
+        };
+        let base = green.make_rust_base(None).unwrap();
+        assert_eq!(base.stages[0].stage.to_string(), "rust-dist-6c15653a50c5108c");
         assert_snapshots_eq!(
-            block(&[], None, Add::default()).script(),
+            base.script(),
             snapbox::str![[r#"
+FROM scratch AS rust-dist-6c15653a50c5108c
+ARG RUSTUP_DIST_SERVER
+ADD --link --unpack --checksum=sha256:8e17624f3de39e079845bfb25ed15a042f4b50ceca78e37c56c4b9b15949b9f7 $RUSTUP_DIST_SERVER/dist/2026-03-05/cargo-1.94.0-x86_64-unknown-linux-gnu.tar.xz /
+ADD --link --unpack --checksum=sha256:1111111111111111111111111111111111111111111111111111111111111111 $RUSTUP_DIST_SERVER/dist/2026-03-05/clippy-1.94.0-x86_64-unknown-linux-gnu.tar.xz /
+ADD --link --unpack --checksum=sha256:4444444444444444444444444444444444444444444444444444444444444444 $RUSTUP_DIST_SERVER/dist/2026-03-05/rust-src-1.94.0.tar.xz /
+ADD --link --unpack --checksum=sha256:dd33653107c36e040082050d9e547e64dac5b456ba74069430d838c00c189a05 $RUSTUP_DIST_SERVER/dist/2026-03-05/rust-std-1.94.0-x86_64-unknown-linux-gnu.tar.xz /
 ...
-  https://static.rust-lang.org/rustup/archive/1.29.0/x86_64-unknown-linux-gnu/rustup-init /rustup-init
-...
-SHELL ["/bin/sh", "-eux", "-c"]
-ARG TARGETPLATFORM
-RUN \
-  --mount=from=xx,src=/usr/bin/xx-apk,dst=/usr/bin/xx-apk \
-  --mount=from=xx,src=/usr/bin/xx-apt,dst=/usr/bin/xx-apt-get \
-  --mount=from=xx,src=/usr/bin/xx-cc,dst=/usr/bin/xx-c++ \
-  --mount=from=xx,src=/usr/bin/xx-cargo,dst=/usr/bin/xx-cargo \
-  --mount=from=xx,src=/usr/bin/xx-cc,dst=/usr/bin/xx-cc \
-  --mount=from=xx,src=/usr/bin/xx-cc,dst=/usr/bin/xx-clang \
-  --mount=from=xx,src=/usr/bin/xx-cc,dst=/usr/bin/xx-clang++ \
-  --mount=from=xx,src=/usr/bin/xx-go,dst=/usr/bin/xx-go \
-  --mount=from=xx,src=/usr/bin/xx-info,dst=/usr/bin/xx-info \
-  --mount=from=xx,src=/usr/bin/xx-ld-shas,dst=/usr/bin/xx-ld-shas \
-  --mount=from=xx,src=/usr/bin/xx-verify,dst=/usr/bin/xx-verify \
-  --mount=from=xx,src=/usr/bin/xx-windres,dst=/usr/bin/xx-windres \
-  <<'EOR'
-xx-apt-get update && DEBIAN_FRONTEND=noninteractive xx-apt-get satisfy --no-install-recommends -y ca-certificates gcc libc6-dev
-EOR
 ENV       CARGO_HOME=/usr/local/cargo \
          RUSTUP_HOME=/usr/local/rustup \
     RUSTUP_TOOLCHAIN=1.94.0-x86_64-unknown-linux-gnu \
                CARGO=/usr/local/rustup/toolchains/1.94.0-x86_64-unknown-linux-gnu/bin/cargo \
                RUSTC=/usr/local/rustup/toolchains/1.94.0-x86_64-unknown-linux-gnu/bin/rustc \
                 PATH=/usr/local/cargo/bin:$PATH
-RUN \
-  --mount=from=rustup-1.94.0-x86_64-unknown-linux-gnu,src=/rustup-init,dst=/rustup-init \
-  <<'EOR'
-/rustup-init --verbose -y --no-modify-path --profile minimal --default-toolchain 1.94.0-x86_64-unknown-linux-gnu --default-host x86_64-unknown-linux-gnu
-chmod -R a+w $RUSTUP_HOME $CARGO_HOME
+COPY --link --from=rust-dist-6c15653a50c5108c --chmod=a+w --exclude=manifest.in /cargo-1.94.0-x86_64-unknown-linux-gnu/cargo* /usr/local/rustup/toolchains/1.94.0-x86_64-unknown-linux-gnu/
+COPY --link --from=rust-dist-6c15653a50c5108c --chmod=a+w /cargo-1.94.0-x86_64-unknown-linux-gnu/cargo*/manifest.in /usr/local/rustup/toolchains/1.94.0-x86_64-unknown-linux-gnu/lib/rustlib/manifest-cargo-x86_64-unknown-linux-gnu
+COPY --link --from=rust-dist-6c15653a50c5108c --chmod=a+w --exclude=manifest.in /clippy-1.94.0-x86_64-unknown-linux-gnu/clippy-preview* /usr/local/rustup/toolchains/1.94.0-x86_64-unknown-linux-gnu/
+COPY --link --from=rust-dist-6c15653a50c5108c --chmod=a+w /clippy-1.94.0-x86_64-unknown-linux-gnu/clippy-preview*/manifest.in /usr/local/rustup/toolchains/1.94.0-x86_64-unknown-linux-gnu/lib/rustlib/manifest-clippy-preview-x86_64-unknown-linux-gnu
+COPY --link --from=rust-dist-6c15653a50c5108c --chmod=a+w --exclude=manifest.in /rust-src-1.94.0/rust-src* /usr/local/rustup/toolchains/1.94.0-x86_64-unknown-linux-gnu/
+COPY --link --from=rust-dist-6c15653a50c5108c --chmod=a+w /rust-src-1.94.0/rust-src*/manifest.in /usr/local/rustup/toolchains/1.94.0-x86_64-unknown-linux-gnu/lib/rustlib/manifest-rust-src
+COPY --link --from=rust-dist-6c15653a50c5108c --chmod=a+w --exclude=manifest.in /rust-std-1.94.0-x86_64-unknown-linux-gnu/rust-std* /usr/local/rustup/toolchains/1.94.0-x86_64-unknown-linux-gnu/
+COPY --link --from=rust-dist-6c15653a50c5108c --chmod=a+w /rust-std-1.94.0-x86_64-unknown-linux-gnu/rust-std*/manifest.in /usr/local/rustup/toolchains/1.94.0-x86_64-unknown-linux-gnu/lib/rustlib/manifest-rust-std-x86_64-unknown-linux-gnu
+COPY --link --from=rust-dist-6c15653a50c5108c --chmod=a+w --exclude=manifest.in /rustc-1.94.0-x86_64-unknown-linux-gnu/rustc* /usr/local/rustup/toolchains/1.94.0-x86_64-unknown-linux-gnu/
+COPY --link --from=rust-dist-6c15653a50c5108c --chmod=a+w /rustc-1.94.0-x86_64-unknown-linux-gnu/rustc*/manifest.in /usr/local/rustup/toolchains/1.94.0-x86_64-unknown-linux-gnu/lib/rustlib/manifest-rustc-x86_64-unknown-linux-gnu
+RUN --network=none <<'EOR'
+cd /usr/local/rustup/toolchains/1.94.0-x86_64-unknown-linux-gnu/lib/rustlib
+printf '%s\n' \
+  cargo-x86_64-unknown-linux-gnu \
+  clippy-preview-x86_64-unknown-linux-gnu \
+  rust-src \
+  rust-std-x86_64-unknown-linux-gnu \
+  rustc-x86_64-unknown-linux-gnu >components
+printf 3 >rust-installer-version
+cat >multirust-config.toml <<'EOF'
+config_version = "1"
+
+[[components]]
+pkg = "cargo"
+target = "x86_64-unknown-linux-gnu"
+is_extension = false
+
+[[components]]
+pkg = "clippy-preview"
+target = "x86_64-unknown-linux-gnu"
+is_extension = false
+
+[[components]]
+pkg = "rust-src"
+target = "*"
+is_extension = false
+
+[[components]]
+pkg = "rust-std"
+target = "x86_64-unknown-linux-gnu"
+is_extension = false
+
+[[components]]
+pkg = "rustc"
+target = "x86_64-unknown-linux-gnu"
+is_extension = false
+EOF
+chmod a+w components rust-installer-version multirust-config.toml
+cd ../..
+dirs=$(sed -n 's|^dir:||p' lib/rustlib/manifest-*)
+find . -mindepth 1 -type d -empty | while IFS= read -r d; do
+  d=${d#./}
+  for dir in $dirs; do case "$d/" in "$dir"/*) continue 2;; esac; done
+  rmdir -p --ignore-fail-on-non-empty "$d"
+done
+mkdir -p $CARGO_HOME/bin
+ln -s /usr/local/rustup/toolchains/1.94.0-x86_64-unknown-linux-gnu/bin/* $CARGO_HOME/bin/
+chmod a+w $RUSTUP_HOME $RUSTUP_HOME/toolchains . $CARGO_HOME $CARGO_HOME/bin
+find $RUSTUP_HOME $CARGO_HOME -newer bin/cargo -exec touch --no-dereference -r bin/cargo {} +
+touch -r bin/cargo ${RUSTUP_HOME%/*} ${CARGO_HOME%/*}
 EOR
 
 "#]]
@@ -453,10 +492,14 @@ EOR
     fn components_and_a_cross_target() {
         let target = "armv7-unknown-linux-musleabihf";
         let block = block(&["clippy", "rustfmt"], Some(target), Add::default()).script();
-        let patt = format!(
-            " --default-host x86_64-unknown-linux-gnu --target {target} --component clippy,rustfmt\n"
-        );
-        assert!(block.contains(&patt), "no {patt} in {block}");
+        for archive in [
+            "clippy-1.94.0-x86_64-unknown-linux-gnu",
+            "rustfmt-1.94.0-x86_64-unknown-linux-gnu",
+            &format!("rust-std-1.94.0-{target}"),
+        ] {
+            let patt = format!("/dist/2026-03-05/{archive}.tar.xz /\n");
+            assert!(block.contains(&patt), "no {patt} in {block}");
+        }
     }
 
     #[test]
@@ -481,8 +524,10 @@ EOR
         let names =
             |base: &RustBase| base.stages.iter().map(|s| s.stage.to_string()).collect::<Vec<_>>();
         let (host_names, arm_names) = (names(&host), names(&arm));
-        assert_eq!(host_names[..2], ["rustup-1.94.0-x86_64-unknown-linux-gnu", "xx"]);
-        assert_eq!(host.stages[..2], arm.stages[..2]);
+        assert!(host_names[0].starts_with("rust-dist-"), "{host_names:?}");
+        assert_eq!(host_names[1], "xx");
+        assert_eq!(host.stages[1], arm.stages[1]);
+        assert_ne!(host_names[0], arm_names[0], "arm needs its std's archive too");
         assert_ne!(host_names[2], arm_names[2]);
     }
 
@@ -542,8 +587,13 @@ mod a_rewrite_and_a_block_walk_into_a_bar {
     fn base_make_block(toolchain: &str) {
         let base_image = BASE_IMAGE_LOCKED.clone();
         let toolchain = Pinned::parse(toolchain).unwrap();
-        let base =
-            BaseImage { image: base_image.clone(), toolchain: Some(toolchain.clone()), rust: None };
+        let base = BaseImage {
+            image: base_image.clone(),
+            toolchain: Some(toolchain.clone()),
+            dist: Some(crate::rustup::faked()),
+            dist_server: None,
+            rust: None,
+        };
         let green = Green { base, ..Default::default() };
         let res = green.make_rust_base(None).unwrap();
         let script = res.script();
@@ -565,17 +615,22 @@ mod same_ingredients_same_name {
 
     /// The values these assert on change whenever the way bases get named does: be it the hash
     /// function, how `std` feeds it, or the text of every base.
-    #[test_case(&[], None, &[], false => "rust-7298ec5d11aecc1d"; "bare")]
-    #[test_case(&["clippy"], None, &[], false => "rust-fcc85fb4ca4163f3"; "a component")]
-    #[test_case(&[], Some(ARM), &[], false => "rust-3b018d7bcb5836b1"; "a target")]
-    #[test_case(&[], None, &["libssl-dev"], false => "rust-4a1c75289e6a6d8a"; "a package")]
-    #[test_case(&[], None, &[], true => "rust-6b3b18d0ee24e030"; "bitrepro")]
+    #[test_case(&[], None, &[], false => "rust-548bc4362232b1e5"; "bare")]
+    #[test_case(&["clippy"], None, &[], false => "rust-34fe28c85681d79d"; "a component")]
+    #[test_case(&[], Some(ARM), &[], false => "rust-68d6ab7352ad34ca"; "a target")]
+    #[test_case(&[], None, &["libssl-dev"], false => "rust-2522879580966685"; "a package")]
+    #[test_case(&[], None, &[], true => "rust-7cd5e5da18d57478"; "bitrepro")]
     fn stage(components: &[&str], target: Option<&str>, apt: &[&str], bitrepro: bool) -> String {
         let owned = |xs: &[&str]| xs.iter().map(ToString::to_string).collect::<Vec<_>>();
         let toolchain = Some(Pinned::parse("1.99.0-x86_64-unknown-linux-gnu").unwrap());
         let image = ImageUri::std("debian:trixie-slim");
         let green = Green {
-            base: BaseImage { image, toolchain, ..Default::default() },
+            base: BaseImage {
+                image,
+                toolchain,
+                dist: Some(crate::rustup::faked()),
+                ..Default::default()
+            },
             components: owned(components),
             add: Add { apt: owned(apt), apk: vec![] },
             experiment: if bitrepro { vec!["bitrepro".to_owned()] } else { vec![] },
@@ -595,8 +650,10 @@ mod reaches_wrappers {
     #[test]
     fn with_its_computed_fields() -> Result<()> {
         let toolchain = Some(Pinned::parse("1.99.0-x86_64-unknown-linux-gnu")?);
-        let mut green =
-            Green { base: BaseImage { toolchain, ..Default::default() }, ..Default::default() };
+        let mut green = Green {
+            base: BaseImage { toolchain, dist: Some(crate::rustup::faked()), ..Default::default() },
+            ..Default::default()
+        };
         green.base.rust = Some(green.make_rust_base(None)?);
         let read: Green = serde_json::from_str(&serde_json::to_string(&green)?)?;
         assert_eq!(read.base, green.base);

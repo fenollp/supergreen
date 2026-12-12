@@ -9,6 +9,7 @@
                , "rg"
                , "get"
                , "gifski"
+               , "fd"
                , "cargo-fuzz"
                , "cargo-llvm-cov"
                , "cargo-rail"
@@ -99,6 +100,11 @@
   , "gifski": {
       "context": "recipes",
       "dockerfile": "gifski@1.34.0.Dockerfile",
+      "output": ["."]
+    }
+  , "fd": {
+      "context": "recipes",
+      "dockerfile": "fd-find@7.4.0.Dockerfile",
       "output": ["."]
     }
   , "cargo-fuzz": {

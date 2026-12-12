@@ -1,12 +1,12 @@
 use std::{collections::BTreeSet, mem};
 
 use anyhow::{Error, Result, anyhow, bail};
-use camino::Utf8PathBuf;
+use camino::{Utf8Path, Utf8PathBuf};
 use cargo_toml::Manifest;
 use log::{debug, info, warn};
 
 use crate::{
-    PKG, VSN,
+    PKG, REPO, VSN,
     all_our_envs::{
         CARGOGREEN_BUILDER_IMAGE, CARGOGREEN_EXPERIMENT, CARGOGREEN_FINAL_PATH,
         CARGOGREEN_SYNTAX_IMAGE, find_unknowns,
@@ -34,6 +34,7 @@ use crate::{
 
 pub(crate) struct Startup<'a> {
     pub(crate) toolchain: Pinned,
+    pub(crate) rustup_home: Utf8PathBuf,
     pub(crate) manifest: &'a Manifest,
     pub(crate) wroot: Utf8PathBuf,
     pub(crate) env: Vars,
@@ -43,7 +44,7 @@ pub(crate) struct Startup<'a> {
 }
 
 pub(crate) async fn main(
-    Startup { toolchain, manifest, wroot, env, verbose, runner, dirs }: Startup<'_>,
+    Startup { toolchain, rustup_home, manifest, wroot, env, verbose, runner, dirs }: Startup<'_>,
     remote: Option<&RemoteDaemon>,
 ) -> Result<(Green, Option<Error>)> {
     let mut green = Green::new_from_env_then_manifest(env, manifest)?;
@@ -82,7 +83,7 @@ pub(crate) async fn main(
         ));
     }
 
-    match init(&mut green, &toolchain, remote).await {
+    match init(&mut green, &toolchain, &rustup_home, remote).await {
         Err(e) if supergreen::doctoring() => Ok((green, Some(e))),
         res => res.map(|()| (green, None)),
     }
@@ -90,7 +91,12 @@ pub(crate) async fn main(
 
 /// Finish bootstrapping
 /// We stopped short earlier so `doctor` can report /all while staying read-only/
-async fn init(green: &mut Green, toolchain: &Pinned, remote: Option<&RemoteDaemon>) -> Result<()> {
+async fn init(
+    green: &mut Green,
+    toolchain @ Pinned { name, .. }: &Pinned,
+    rustup_home: &Utf8Path,
+    remote: Option<&RemoteDaemon>,
+) -> Result<()> {
     if let Some(builder_image) = green.env(CARGOGREEN_BUILDER_IMAGE!()) {
         let img = builder_image
             .try_into()
@@ -127,7 +133,11 @@ async fn init(green: &mut Green, toolchain: &Pinned, remote: Option<&RemoteDaemo
         green.base.image = fetch_digest(&green.runner, &base).await?;
     }
 
-    green.base.toolchain = Some(toolchain.clone());
+    green.base.toolchain = Some(toolchain.to_owned());
+    green.base.dist_server = green.dist_server_mirror()?;
+    green.base.dist = Some(toolchain.dist(&green.components, rustup_home).map_err(|e| {
+        anyhow!("Failed finding toolchain {name}'s archives, please report to {REPO}: {e}")
+    })?);
     green.base.rust = Some(green.make_rust_base(None)?);
 
     let unknowns = find_unknowns(&green.env);
@@ -323,7 +333,8 @@ COPY --link --from=prebuild-0 / /prebuild-0
     #[tokio::test]
     async fn builds_the_base_of_each_target_once() -> Result<()> {
         let toolchain = Some(Pinned::parse(&format!("1.99.0-{HOST}"))?);
-        let base = BaseImage { toolchain, ..Default::default() };
+        let base =
+            BaseImage { toolchain, dist: Some(crate::rustup::faked()), ..Default::default() };
         let mut green = Green { runner: Runner::None, base, ..Default::default() };
         green.base.rust = Some(green.make_rust_base(None)?);
         let fs = FakeFs::new();
@@ -343,7 +354,7 @@ COPY --link --from=prebuild-0 / /prebuild-0
             let copy = format!("COPY --link --from={stg} / /{stg}\n");
             assert_eq!(containerfile.matches(&copy).count(), 1, "{containerfile}");
         }
-        assert_eq!(containerfile.matches("COPY --link --from=rust-").count(), 3, "{containerfile}");
+        assert_eq!(containerfile.matches(" / /rust-").count(), 3, "{containerfile}");
         Ok(())
     }
 }

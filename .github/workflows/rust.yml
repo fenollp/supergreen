@@ -39,6 +39,8 @@ jobs:
           ${{ runner.os }}-cargo-test-
     - run: cargo nextest run --all-targets --all-features --locked --frozen --offline
     - run: cargo nextest run --all-targets --all-features --locked --frozen --offline --release
+    - name: Slow tests (see .config/nextest.toml)
+      run: cargo nextest run --all-targets --all-features --locked --frozen --offline --ignore-default-filter -E 'test(/::slow::/)'
 
   fmt:
     name: fmt

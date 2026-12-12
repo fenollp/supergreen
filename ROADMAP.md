@@ -9,7 +9,6 @@ Everything from tier 5 on is post-v1.
 The same crate, built twice on different machines or days, must hit the same cache entry.
 
 - [ ] **Finer results key** — key results by recipe, not just by mdid; never store results of builds reading host sources; stats say why a result missed. Branch `bettertests--finerkey`.
-- [ ] **Drop the rustup script** — fetch and use `rustup-init` with `ADD` + `WORKDIR` instead of running it with network. Aim for the same file tree and permissions as `/rustup-init --verbose -y --no-modify-path --profile minimal --default-toolchain <v>-<host> --default-host <host>`. Branch `rustitup` (WIP). See [toolchains](https://rust-lang.github.io/rustup/concepts/toolchains.html).
 - [ ] **Toolchain for BuildKit's build platform** — install for the builder's platform, not the client's. Branch `rustup-buildplatform`.
 - [ ] **Filter `--cap-lints` at the wrapper** — cargo passes `--cap-lints allow` to dependencies, so lint-only flag changes bust keys. Branch `novv`.
   Design: invoke `rustc` with `--cap-lints warn --error-format=json` (`allow` drops lints before output), then re-classify by `code.code` and `level`: pass errors through, custom-deny warnings exit non-zero, custom-warn pretty-prints, custom-allow discards. `--force-warn <lint>` bypasses the ceiling for one lint. Also see [cargo support for denying warnings](https://blog.rust-lang.org/2026/07/09/Rust-1.97.0/#cargo-support-for-denying-warnings) (1.97).
@@ -85,7 +84,7 @@ Found by the corpus/property tests.
 
 ## 8. Hermeticity and long tail (post-v1)
 
-- [ ] Remove network needs: `rustup-init` and package installs via `ADD`s (`Network::None`).
+- [ ] Remove network needs: package installs via `ADD`s (`Network::None`).
 - [ ] Private deps via `--secret` mounts; non-crates.io registries and proxies (`wrap/rustc.rs:99`).
 - [ ] Proxy env vars hinder reproducibility (`runner.rs`).
 - [ ] Jobserver interaction, especially for remote builders.

@@ -14,11 +14,11 @@ pub(crate) mod bona_fide_bases {
     use crate::{base_image::BaseImage, green::Green, rustup::Pinned};
 
     /// On and for `x86_64-unknown-linux-gnu`
-    pub(crate) const X86_64: &str = "rust-7298ec5d11aecc1d";
+    pub(crate) const X86_64: &str = "rust-548bc4362232b1e5";
     /// On and for `aarch64-unknown-linux-gnu`
-    const AARCH64: &str = "rust-d2e228ea4845aa9b";
+    const AARCH64: &str = "rust-2671a1a626ed29c3";
     /// On `x86_64-unknown-linux-gnu` for `armv7-unknown-linux-musleabihf`
-    const ARMV7_MUSL: &str = "rust-05f193fcf2eac0b0";
+    const ARMV7_MUSL: &str = "rust-8dce31d404d18ac5";
 
     #[test_case("x86_64", None => X86_64; "x86_64")]
     #[test_case("aarch64", None => AARCH64; "aarch64")]
@@ -26,8 +26,10 @@ pub(crate) mod bona_fide_bases {
     fn are_the_real_ones(arch: &str, target: Option<&str>) -> String {
         let toolchain = format!("1.99.0-{arch}-unknown-linux-gnu");
         let toolchain = Some(Pinned::parse(&toolchain).unwrap());
-        let green =
-            Green { base: BaseImage { toolchain, ..Default::default() }, ..Default::default() };
+        let green = Green {
+            base: BaseImage { toolchain, dist: Some(crate::rustup::faked()), ..Default::default() },
+            ..Default::default()
+        };
         green.make_rust_base(target).unwrap().stage().to_string()
     }
 }
@@ -64,9 +66,10 @@ impl Stage {
         Self::named(format!("cwd-{metadata}")).expect("PROOF: hex is valid")
     }
 
-    /// Where `rustup-init` of `toolchain` gets downloaded
-    pub(crate) fn rustup(toolchain: &str) -> Result<Self> {
-        Self::named(format!("rustup-{toolchain}"))
+    /// A toolchain's unpacked archives, named after a `hash` of them
+    #[must_use]
+    pub(crate) fn rust_dist(hash: u64) -> Self {
+        Self::named(format!("rust-dist-{hash:016x}")).expect("PROOF: hex is valid")
     }
 
     /// A Rust base stage, named after a `hash` of it
