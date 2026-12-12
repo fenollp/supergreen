@@ -14,7 +14,7 @@ use tokio::{fs::File, io::AsyncReadExt};
 use crate::{
     cache::compressing::HELD_BACK,
     ext::hex,
-    sys::{Allocated, AtomicWriter, Fs, Reader, fs::TAR_BLOCK},
+    sys::{Allocated, AtomicWriter, Fs, Reader, Stamp, fs::TAR_BLOCK},
 };
 
 pub(crate) struct RealFs;
@@ -112,6 +112,11 @@ impl Fs for RealFs {
             is_dir: md.is_dir(),
             hard_linked: (md.nlink() > 1 && !md.is_dir()).then(|| (md.dev(), md.ino())),
         })
+    }
+
+    fn stamp(&self, path: &Utf8Path) -> io::Result<Stamp> {
+        let md = path.symlink_metadata()?;
+        Ok(Stamp { modified: md.modified()?, file: (md.dev(), md.ino()) })
     }
 
     fn free_space(&self, path: &Utf8Path) -> io::Result<u64> {
