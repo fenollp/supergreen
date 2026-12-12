@@ -7,6 +7,7 @@
                , "CreuSAT"
                , "vixargs"
                , "rg"
+               , "fd"
                , "get"
                , "gifski"
                , "cargo-fuzz"
@@ -89,6 +90,11 @@
   , "rg": {
       "context": "recipes",
       "dockerfile": "ripgrep@15.1.0.Dockerfile",
+      "output": ["."]
+    }
+  , "fd": {
+      "context": "recipes",
+      "dockerfile": "fd-find@main.Dockerfile",
       "output": ["."]
     }
   , "get": {
