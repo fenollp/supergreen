@@ -299,7 +299,7 @@ $(unset_action_envs)
 $(postconds _)
 $(cache_usage)
 $(disk_usage)
-$(check_bin_help_and_set_hash "$root" '${{ matrix.bin.bin }}')
+$(check_bins_help_and_set_hashes "$root")
 
     - name: 🔵 Ensure running the same command twice without modifications...
       run: |
@@ -309,7 +309,7 @@ $(unset_action_envs)
           $cargo_x green -vv install --locked --force --root=$root $install_x $args_x |& tee _
 $(postcond_fresh _)
 $(postconds _)
-$(check_bin_hash "$root" '${{ matrix.bin.bin }}')
+$(check_bins_hashes "$root")
 
     - name: 🔵 Try CARGOGREEN_RUNNER=none with the same command twice without modifications...
       run: |
@@ -319,7 +319,7 @@ $(unset_action_envs)
           $cargo_x green -vv install --locked --force --root=$root $install_x $args_x |& tee _
 $(postcond_fresh _)
 $(postconds _)
-$(check_bin_hash "$root" '${{ matrix.bin.bin }}')
+$(check_bins_hashes "$root")
 
     - run: rm -rf $root/bin/* \$CARGO_TARGET_DIR/* >/dev/null
     - name: 🔵 Reuse locally cached results...
@@ -333,7 +333,7 @@ $(unset_action_envs)
         grep Finished ./_ || exit 1
         grep Finished ./_ | grep -E ....s || exit 1
 $(postconds _)
-$(check_bin_hash "$root" '${{ matrix.bin.bin }}')
+$(check_bins_hashes "$root")
 
     - name: 🔵 Compare old/new local private registry image digests
       if: \${{ always() && env.CARGOGREEN_CACHE_FROM_IMAGES != '' && env.CARGOGREEN_CACHE_TO_IMAGES != '' }}
@@ -366,7 +366,6 @@ EOF
 #   debug webui at https://github.com/fenollp/supergreen/actions/workflows/clis.yml
 if [[ $# = 0 ]]; then
   workflow >"$repo_root"/.github/workflows/clis.yml
-  populate_binaries
   slows=() ; redundant=() ; actual=0
   for i in "${!nvs[@]}"; do
     if in_ci "$i"; then ((actual+=1)); continue; fi
