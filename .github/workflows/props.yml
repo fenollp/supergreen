@@ -74,7 +74,7 @@ jobs:
       id: name
       if: steps.run.outputs.crashed == '1'
       run: echo "name=crasher-$(tr -c 'A-Za-z0-9_.-\n' '-' <<<'${{ matrix.test }}')" >>"$GITHUB_OUTPUT"
-    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+    - uses: ./.github/actions/upload-artifact
       if: steps.run.outputs.crashed == '1'
       with:
         name: ${{ steps.name.outputs.name }}

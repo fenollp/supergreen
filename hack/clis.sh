@@ -291,12 +291,11 @@ $(unset_action_envs)
         env "\${envs[@]}" \\
           $cargo_x green -vv install --jobs=1 --locked --force --root=$root $install_x $args_x |& tee _ && printf '' >_
     - if: \${{ always() && matrix.toolchain != '$stable' }}
-      uses: $action__upload_artifact
+      uses: ./.github/actions/upload-artifact
       name: Upload recipe
       with:
         name: \${{ matrix.bin.nv }}.Dockerfile
         path: \${{ env.CARGOGREEN_FINAL_PATH }}
-        if-no-files-found: error
 $(postconds _)
 $(cache_usage)
 $(disk_usage)
