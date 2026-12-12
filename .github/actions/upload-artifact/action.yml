@@ -1,0 +1,21 @@
+name: Upload artifact
+description: >-
+  Uploads files as an artifact with actions/upload-artifact, failing when there are none.
+  The one place where that action is pinned: dependabot bumps it here (see `directories` in .github/dependabot.yml).
+
+inputs:
+  name:
+    description: Name of the artifact.
+    required: true
+  path:
+    description: Files, directories and wildcard patterns to upload, one per line.
+    required: true
+
+runs:
+  using: composite
+  steps:
+  - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+    with:
+      name: ${{ inputs.name }}
+      path: ${{ inputs.path }}
+      if-no-files-found: error

@@ -51,11 +51,10 @@ jobs:
       run: |
         CARGO_TARGET_DIR=~/instmp cargo install --locked --force --path=./cargo-green
 
-    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+    - uses: ./.github/actions/upload-artifact
       with:
         name: cargo-green
         path: /home/runner/.cargo/bin/cargo-green
-        if-no-files-found: error
 
 # $(login_to_readonly_hub)
 #     - uses: ./.github/actions/rust-toolchain
@@ -67,11 +66,10 @@ jobs:
 #     - run: sudo chown -R $(id -u):$(id -g) /home/runner/builder-cache
 #     - run: du -sh /home/runner/builder-cache || true
 #     - run: ls -lha /home/runner/builder-cache/ || true
-#     - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+#     - uses: ./.github/actions/upload-artifact
 #       with:
 #         name: builder-data
 #         path: /home/runner/builder-cache
-#         if-no-files-found: error
 
 
   naked:

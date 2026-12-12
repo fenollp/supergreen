@@ -7,7 +7,6 @@ nightly=nightly-2026-04-09
 
 
 action__checkout='actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1'
-action__upload_artifact='actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2'
 
 
 # Prints the name of the binary a recipe produces: where its last line, a COPY, writes to
@@ -257,11 +256,10 @@ $(cache_cargo_fetch)
       run: |
         CARGO_TARGET_DIR=~/instmp cargo install --locked --force --path=./cargo-green
 
-    - uses: $action__upload_artifact
+    - uses: ./.github/actions/upload-artifact
       with:
         name: cargo-green
         path: /home/runner/.cargo/bin/cargo-green
-        if-no-files-found: error
 
 # \$(login_to_readonly_hub)
 #     - uses: ./.github/actions/rust-toolchain
@@ -273,11 +271,10 @@ $(cache_cargo_fetch)
 #     - run: sudo chown -R \$(id -u):\$(id -g) /home/runner/builder-cache
 #     - run: du -sh /home/runner/builder-cache || true
 #     - run: ls -lha /home/runner/builder-cache/ || true
-#     - uses: $action__upload_artifact
+#     - uses: ./.github/actions/upload-artifact
 #       with:
 #         name: builder-data
 #         path: /home/runner/builder-cache
-#         if-no-files-found: error
 EOF
 }
 
