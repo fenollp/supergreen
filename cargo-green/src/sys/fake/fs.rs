@@ -2,6 +2,7 @@ use std::{
     collections::{BTreeMap, BTreeSet},
     io::{self, Cursor, Seek, SeekFrom, Write},
     sync::{Arc, Mutex, MutexGuard},
+    time::SystemTime,
 };
 
 use camino::{Utf8Path, Utf8PathBuf};
@@ -9,7 +10,7 @@ use futures::future::BoxFuture;
 
 use crate::{
     ext::sha256_hex,
-    sys::{Allocated, AtomicWriter, Fs, Reader},
+    sys::{Allocated, AtomicWriter, Fs, Reader, Stamp},
 };
 
 /// What a fake file takes on disk, rounded up to: a block
@@ -64,6 +65,7 @@ struct Inner {
     uids: BTreeMap<Utf8PathBuf, u32>,      // Set explicitly, else `OWNER`
     sockets: BTreeSet<Utf8PathBuf>,        // Also in `files`, so they get listed
     inodes: BTreeMap<Utf8PathBuf, u64>,    // Hard links: names of a same file share an inode
+    stamps: BTreeMap<Utf8PathBuf, Stamp>,  // Of files: a new one each time one is written
     free: Option<u64>,                     // Space left on any disk, else plenty
 }
 
@@ -89,6 +91,9 @@ impl Inner {
     fn insert_file(&mut self, path: &Utf8Path, contents: &[u8]) {
         self.insert_dirs(path.parent().unwrap_or(path));
         let _ = self.files.insert(path.to_owned(), contents.to_owned());
+        let next = self.stamps.values().map(|stamp| stamp.file.1).max().map_or(1, |max| max + 1);
+        let stamp = Stamp { modified: SystemTime::now(), file: (0, next) };
+        let _ = self.stamps.insert(path.to_owned(), stamp);
         // Every name of a hard-linked file shows the new contents
         if let Some(inode) = self.inodes.get(path).copied() {
             let names: Vec<_> =
@@ -435,6 +440,7 @@ impl Fs for FakeFs {
         }
         let _ = inner.inodes.remove(path);
         let _ = inner.sockets.remove(path);
+        let _ = inner.stamps.remove(path);
         drop(inner);
         Ok(())
     }
@@ -449,6 +455,10 @@ impl Fs for FakeFs {
         inner.dirs.retain(|p| !p.starts_with(path));
         drop(inner);
         Ok(())
+    }
+
+    fn stamp(&self, path: &Utf8Path) -> io::Result<Stamp> {
+        self.lock().stamps.get(path).copied().ok_or_else(|| Self::missing(path))
     }
 
     fn free_space(&self, path: &Utf8Path) -> io::Result<u64> {

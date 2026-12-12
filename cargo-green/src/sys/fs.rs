@@ -1,4 +1,4 @@
-use std::io;
+use std::{io, time::SystemTime};
 
 use camino::{Utf8Path, Utf8PathBuf};
 use futures::future::BoxFuture;
@@ -35,6 +35,14 @@ pub(crate) struct Allocated {
     pub(crate) is_dir: bool,
     /// Which file this is, when it has several names: (device, inode)
     pub(crate) hard_linked: Option<(u64, u64)>,
+}
+
+/// Which file a path leads to, and since when: these differ once it was replaced, or touched.
+#[derive(Debug, Copy, Clone, Eq, PartialEq)]
+pub(crate) struct Stamp {
+    pub(crate) modified: SystemTime,
+    /// (device, inode)
+    pub(crate) file: (u64, u64),
 }
 
 /// Filesystem operations.
@@ -98,6 +106,9 @@ pub(crate) trait Fs: Send + Sync {
 
     /// What a file, dir or symlink (not followed) takes on disk
     fn allocated(&self, path: &Utf8Path) -> io::Result<Allocated>;
+
+    /// See [`Stamp`]. Symlinks are not followed
+    fn stamp(&self, path: &Utf8Path) -> io::Result<Stamp>;
 
     /// What's left to us on the filesystem `path` is on, in bytes
     fn free_space(&self, path: &Utf8Path) -> io::Result<u64>;

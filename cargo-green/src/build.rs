@@ -53,6 +53,7 @@ impl Paths {
     ///
     /// Results' dir may hold anything (others than us can write there): a bad result isn't worth
     /// stopping compilation for, whatever comes next builds it. A disk too full to extract it is.
+    /// It gets removed whatever the failure: the next build with a runner stores it again.
     pub(crate) async fn reuse_out(&self, mdid: MdId, out_dir: &Utf8Path) -> Result<bool> {
         let target = Stage::output(mdid);
         debug!("trying to reuse exported result for {target}");
@@ -64,17 +65,22 @@ impl Paths {
         info!("reusing exported result {src}");
 
         let start = Instant::now();
+        let stamp = fs().stamp(&src).ok();
+        let discard = |why: &Error| {
+            warn!("discarding result {src}: {why}");
+            let Some(stamp) = stamp else { return };
+            let Err(e) = result::remove_same(&*fs(), &src, stamp) else { return };
+            warn!("could not discard {src}: {e}");
+        };
         let reused = match result::stream(&src) {
+            Err(e) => Err(e),
             Ok((head, tar)) => {
-                room_for(&src, head.size, out_dir)?;
+                room_for(&src, head.size, out_dir).inspect_err(discard)?;
                 self.extract_result(tar, &src, out_dir).await
             }
-            Err(e) => Err(e),
-        };
-        let reused = reused.unwrap_or_else(|e| {
-            warn!("ignoring unusable result {src}: {e}");
-            false
-        });
+        }
+        .inspect_err(discard)
+        .unwrap_or(false);
 
         if reused && let Some(chitchat) = self.chitchat() {
             let replay = ReplayStats {
@@ -1340,12 +1346,12 @@ mod s_un_tarring {
         build::{STDCOD, STDERR, STDOUT, Untarred},
         cache::{
             compressing::head::Head,
-            result::{self, MD_TOML, header_for},
+            result::{self, MD_TOML, header_for, stored_for_tests},
         },
         dirs::{Dirs, Paths},
         md::MdId,
         stage::Stage,
-        sys::{Sys, TAR_BLOCK, fake::FakeFs},
+        sys::{Fs, Sys, TAR_BLOCK, fake::FakeFs},
     };
 
     #[tokio::test]
@@ -1362,7 +1368,13 @@ mod s_un_tarring {
 
         fs.file(&src, "nonsense");
         assert!(!paths.reuse_out(mdid, out_dir).await?, "not a result");
-        assert_eq!(fs.written(), [src], "nothing extracted, bad result left there");
+        assert_eq!(fs.written(), [] as [Utf8PathBuf; 0], "nothing extracted, bad result removed");
+
+        // Can't write what it holds
+        let _ = stored_for_tests(src.as_str()).await?;
+        fs.readonly("/ro");
+        assert!(!paths.reuse_out(mdid, "/ro".into()).await?);
+        assert!(!fs.exists(&src));
         Ok(())
     }
 
@@ -1384,13 +1396,15 @@ mod s_un_tarring {
         let tar = tarball(&[("1", ""), ("2", ""), (MD_TOML, "stamp = 3")]).await?;
         let mut zst = Head::of(&tar).frame();
         zst.extend_from_slice(&compress_to_vec(tar.as_slice(), CompressionLevel::Fastest));
-        fakefs.file(&src, zst);
+        fakefs.file(&src, &zst);
 
         fakefs.free_space_left(tar.len() as u64 - 1);
         let e = paths.reuse_out(mdid, out_dir).await.unwrap_err().to_string();
         assert!(e.starts_with("Not enough disk space for /target/debug/deps: "), "{e}");
         assert!(e.ends_with(" needed to extract /results/33/out-3333333333333333.tar.zst"), "{e}");
+        assert!(!fakefs.exists(&src));
 
+        fakefs.file(&src, &zst);
         fakefs.free_space_left(tar.len() as u64);
         assert!(paths.reuse_out(mdid, out_dir).await?);
         Ok(())

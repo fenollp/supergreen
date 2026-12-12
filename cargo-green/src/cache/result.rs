@@ -5,7 +5,7 @@
 //! archive. Their head says where that last one starts: an `md.toml` reads without the rest.
 
 use std::{
-    io::{self, Read, SeekFrom, Write},
+    io::{self, Read, Seek, SeekFrom, Write},
     pin::Pin,
     task::{Context, Poll, ready},
 };
@@ -13,7 +13,7 @@ use std::{
 use anyhow::{Result, anyhow, bail};
 use async_tar::{Archive as TarArchive, Entry as TarEntry, EntryType, Header};
 use camino::{Utf8Path, Utf8PathBuf};
-use log::{debug, info};
+use log::{debug, info, warn};
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, ReadBuf, copy, sink};
 use tokio_stream::StreamExt;
 
@@ -23,7 +23,7 @@ use crate::{
     dirs::Dirs,
     md::Md,
     stage::Stage,
-    sys::{Reader, TAR_BLOCK, TAR_MODE, fs},
+    sys::{Fs, Reader, Stamp, TAR_BLOCK, TAR_MODE, fs},
 };
 
 /// Results' own entry, appended last.
@@ -45,7 +45,13 @@ impl Dirs {
     pub(crate) fn new_result(&self, target: &Stage) -> Result<Option<Compressing>> {
         let dst = self.result_from_stage(target);
         if fs().exists(&dst) {
-            return Ok(None);
+            // Reading all of it would take too long here. Its head tells what isn't a result, or
+            // is one from another version: these would otherwise stay there, never reused.
+            if !has_bad_head(&dst) {
+                return Ok(None);
+            }
+            warn!("replacing unusable result {dst}");
+            fs().remove_file(&dst).map_err(|e| anyhow!("Failed removing {dst}: {e}"))?;
         }
         // NOTE: TOCTOU on dst is okay as long as writing it is atomic
         if let Some(bucket) = dst.parent() {
@@ -344,6 +350,41 @@ pub(crate) async fn ensure_usable(mut zst: impl Reader + Unpin) -> Result<()> {
     Ok(())
 }
 
+fn has_bad_head(src: &Utf8Path) -> bool {
+    let Ok(zst) = fs().open(src) else { return false };
+    let mut zst = Watched { zst, gave_up: false };
+    Head::read(&mut zst).is_err() && !zst.gave_up
+}
+
+/// Removes that file unless it's another by now: some other build may have just replaced it.
+/// Still racy, though barely: losing a good result only costs building it again.
+pub(crate) fn remove_same(fs: &dyn Fs, path: &Utf8Path, stamp: Stamp) -> io::Result<()> {
+    if fs.stamp(path)? != stamp {
+        return Err(io::Error::other("changed in the meantime"));
+    }
+    fs.remove_file(path)
+}
+
+/// Tells what's wrong with a file from what's wrong with reading it: a failing disk, say.
+struct Watched {
+    zst: Box<dyn Reader>,
+    gave_up: bool,
+}
+
+impl Read for Watched {
+    fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+        let read = self.zst.read(buf);
+        self.gave_up |= read.is_err();
+        read
+    }
+}
+
+impl Seek for Watched {
+    fn seek(&mut self, pos: SeekFrom) -> io::Result<u64> {
+        self.zst.seek(pos)
+    }
+}
+
 pub(crate) fn header_for(fname: &str, len: usize) -> Result<Header> {
     let mut header = Header::new_gnu();
     header.set_path(fname).map_err(|e| anyhow!("Failed setting {fname} path: {e}"))?;
@@ -403,14 +444,14 @@ mod are_ya_winning {
 
     use super::{
         HELD_BACK, Head, MAX_HEADER_SIZE, MD_TOML, ResultWriter, Tee, assert_tarball_header,
-        decompress, ensure_usable, entry_end, header_for, stream,
+        decompress, ensure_usable, entry_end, header_for, remove_same, stream,
     };
     use crate::{
         cache::compressing::{Compressing, LEVEL, compress, head, tests::Broken},
         dirs::Dirs,
         md::{Md, MdId},
         stage::Stage,
-        sys::{Sys, TAR_BLOCK, fake::FakeFs, fs},
+        sys::{Fs, Sys, TAR_BLOCK, fake::FakeFs, fs},
     };
 
     const MARKER: usize = 2 * TAR_BLOCK as usize;
@@ -685,6 +726,38 @@ mod are_ya_winning {
         let result = tee.into_result(end)?.expect("compressing");
         let e = result.finalize("stamp = 3").await.unwrap_err().to_string();
         assert!(e.contains("Failed compressing"), "{e}");
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn only_results_of_ours_are_not_stored_again() -> Result<()> {
+        let fakefs = FakeFs::new();
+        let _guard = Sys::install(Sys { fs: fakefs.clone(), ..Sys::fake() });
+        let (dirs, target) = (Dirs::faked(), Stage::new("out-3333333333333333"));
+        let dst = dirs.result_from_stage(&target);
+
+        assert!(dirs.new_result(&target)?.is_some(), "none there");
+        fakefs.file(&dst, "written by an earlier version");
+        assert!(dirs.new_result(&target)?.is_some(), "would never get reused");
+        assert!(!fakefs.exists(&dst));
+
+        let _ = stored_for_tests(dst.as_str()).await?;
+        assert!(dirs.new_result(&target)?.is_none());
+        assert!(fakefs.exists(&dst));
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn only_the_file_looked_at_is_removed() -> Result<()> {
+        let fs = FakeFs::new();
+        let src = Utf8Path::new("/results/out.tar.zst");
+        fs.file(src, "bad");
+        let stamp = fs.stamp(src)?;
+        fs.file(src, "good");
+        assert!(remove_same(&*fs, src, stamp).is_err());
+        assert!(fs.exists(src));
+        remove_same(&*fs, src, fs.stamp(src)?)?;
+        assert!(!fs.exists(src));
         Ok(())
     }
 
