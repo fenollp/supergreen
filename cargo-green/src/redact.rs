@@ -157,11 +157,11 @@ fn redacting() {
     assert_eq!(redact("CARGOGREEN_LOG", "debug"), "debug");
     assert_eq!(redact("OUT_DIR", "/target/out"), "/target/out");
 
-    assert_eq!(redact("HTTPS_PROXY", "http://me:hunter2@proxy:3128"), "http://me:***@proxy:3128");
-    assert_eq!(redact("http_proxy", "me:hunter2@proxy:3128/x@y"), "me:***@proxy:3128/x@y");
-    assert_eq!(redact("HTTP_PROXY", "http://token@proxy"), "http://***@proxy");
-    assert_eq!(redact("NO_PROXY", "localhost,.corp"), "localhost,.corp");
-    assert_eq!(redact("https_proxy", "http://proxy:3128"), "http://proxy:3128");
+    assert_eq!(redact(HTTPS_PROXY!(), "http://me:hunter2@proxy:3128"), "http://me:***@proxy:3128");
+    assert_eq!(redact(http_proxy!(), "me:hunter2@proxy:3128/x@y"), "me:***@proxy:3128/x@y");
+    assert_eq!(redact(HTTP_PROXY!(), "http://token@proxy"), "http://***@proxy");
+    assert_eq!(redact(NO_PROXY!(), "localhost,.corp"), "localhost,.corp");
+    assert_eq!(redact(https_proxy!(), "http://proxy:3128"), "http://proxy:3128");
 
     assert_eq!(format!("{:?}", Redacted("GH_TOKEN", "0123456789")), "GH_TOKEN=01234***");
 }

@@ -23,19 +23,19 @@ macro_rules! envname {
             };
         }
         // Same literal, $-prefixed
-        #[allow(unused)]
+        #[allow(non_upper_case_globals, unused)]
         pub(crate) const $name: &str = concat!("$", $name!());
     };
 }
 
-// Keep these sorted, with `_` before letters
+// Keep these sorted case-insensitively, with `_` before letters
 envname!(BUILDKIT_HOST);
 envname!(BUILDX_BUILDER); // buildx'
 envname!(BUILDX_CONFIG); // buildx setting we read/write
 envname!(CARGO); // rustup setting we read
 envname!(CARGO_BIN_NAME); // cargo setting we read
-envname!(CARGO_CRATE_NAME); // cargo setting we read
 envname!(CARGO_BUILD_INCREMENTAL); // cargo setting we read
+envname!(CARGO_CRATE_NAME); // cargo setting we read
 envname!(CARGO_ENCODED_RUSTFLAGS); // cargo setting we read/write/canonicalize
 envname!(CARGO_INCREMENTAL); // cargo setting we read/write
 envname!(CARGO_MANIFEST_DIR); // cargo setting we read
@@ -77,7 +77,13 @@ envname!(DOCKER_HOST);
 envname!(DOCKER_TLS); // docker setting we read
 envname!(DOCKER_TLS_VERIFY); // docker setting we read
 envname!(HOST); // cargo setting we read (build scripts)
+envname!(HTTP_PROXY);
+envname!(http_proxy); // As HTTP_PROXY: curl and Go also read these
+envname!(HTTPS_PROXY);
+envname!(https_proxy);
 envname!(NO_COLOR); // https://no-color.org setting we read
+envname!(NO_PROXY);
+envname!(no_proxy);
 envname!(OUT_DIR); // cargo setting we read
 envname!(PATH);
 envname!(RUSTC_WRAPPER); // cargo setting we read/write
