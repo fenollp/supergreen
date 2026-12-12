@@ -1,4 +1,7 @@
-use std::collections::{BTreeMap, BTreeSet};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    process::Stdio,
+};
 
 use anyhow::{Result, anyhow, bail, ensure};
 use async_tar::Archive as TarArchive;
@@ -7,7 +10,7 @@ use tokio::io::{AsyncWriteExt, BufReader};
 use tokio_stream::StreamExt;
 
 use crate::{
-    cache::result::unexpected_header_field, containerfile::Containerfile, green::Green,
+    cache::result::unexpected_header_field, cmd::Cmd, containerfile::Containerfile, green::Green,
     md::BuildContext, stage::Stage,
 };
 
@@ -73,17 +76,37 @@ pub(super) async fn build_tarball(
         None,
         false,
     );
+    let (tarball, stderr) = run(cmd, containerfile).await?;
+    Ok((tarball, Progress::of(&stderr)))
+}
+
+/// Same as [`build_tarball`], with `dir` as the filesystem context: only there do ADDs find local
+/// files. Ours have none.
+pub(super) async fn build_in(
+    green: &Green,
+    containerfile: &str,
+    target: &Stage,
+    dir: &Utf8Path,
+) -> Result<Vec<u8>> {
+    let mut cmd = green.cmd()?;
+    cmd.args(["build", "--platform=local", "--pull=false", "--output=type=tar"]);
+    cmd.arg(format!("--target={target}")).arg("--file=-").arg(dir);
+    cmd.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
+    Ok(run(cmd, containerfile).await?.0)
+}
+
+/// What that build wrote: the tarball, and its log
+async fn run(mut cmd: Cmd, containerfile: &str) -> Result<(Vec<u8>, String)> {
     let mut child = cmd.spawn()?;
     let mut stdin = child.stdin.take().expect("piped");
     stdin.write_all(containerfile.as_bytes()).await?;
     drop(stdin);
     let out = child.wait_with_output().await?;
-    let stderr = String::from_utf8_lossy(&out.stderr);
+    let stderr = String::from_utf8_lossy(&out.stderr).into_owned();
     if !out.status.success() {
-        return Err(anyhow!("Build failed: {stderr}"));
+        bail!("Build failed: {stderr}")
     }
-
-    Ok((out.stdout, Progress::of(&stderr)))
+    Ok((out.stdout, stderr))
 }
 
 /// Reads an exported tarball, checking each entry's header as results' if `rewritten`.
