@@ -32,7 +32,13 @@ pub(crate) async fn wrap_rustc(
 
     let CrateData { crate_name, pkg_name, pkg_version, pkg_manifest_dir } = green.cargo_env();
 
-    let buildrs = crate_name.as_deref().map(is_buildrs_executable).unwrap_or_default();
+    let crate_name = crate_name.or_else(|| {
+        args.iter().find_map(|arg| match arg {
+            Arg::Pair(flag, name) if flag == "--crate-name" => Some(name.clone()),
+            _ => None,
+        })
+    });
+    let buildrs = crate_name.as_deref().is_some_and(is_buildrs_executable);
     let kind = if buildrs { 'X' } else { 'N' }; // building buildrs eXe or Normal
     let full_pkg_id = format!("{kind} {pkg_name} {pkg_version} {mdid}");
 

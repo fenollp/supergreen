@@ -390,6 +390,21 @@ fn snapbox_users_find_their_sources() {
     assert!(!snapbox_user(false).contains("CARGO_RUSTC_CURRENT_DIR"));
 }
 
+/// Old cargos (eg. 1.33) don't say: this one must get wrapped too, or else it'd run on the host
+#[test]
+fn a_build_script_without_cargo_crate_name() {
+    let build = Krate {
+        pkg: "num-traits",
+        version: "0.2.14",
+        mdid: BUILT,
+        unset: &["CARGO_CRATE_NAME"],
+        ..Default::default()
+    };
+    let built = Tree::new().buildrs(build);
+    let stage = stage(&built, "dep-x-num-traits");
+    assert!(stage.contains(&format!("/_build_script_build-{BUILT}\n")), "{stage}");
+}
+
 /// A dependency's Md gone missing, or written by another version: the target dir needs
 /// a clean slate, which the error says.
 #[test]
