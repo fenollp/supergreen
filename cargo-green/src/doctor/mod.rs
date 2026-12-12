@@ -24,6 +24,7 @@ use self::{
     mount_stubs_leave_their_parent_dirs_as_the_run_did::{
         MOUNT_STUBS, mount_stubs_leave_their_parent_dirs_as_the_run_did,
     },
+    proxy_settings_are_not_cache_keys::{PROXY_ARGS, proxy_settings_are_not_cache_keys},
     tar_exporter_rewrites_produced_files_timestamps::{
         TAR_EXPORTER_REWRITES, tar_exporter_rewrites_produced_files_timestamps,
     },
@@ -53,6 +54,7 @@ mod cratesio_sources_have_their_crates;
 mod dir_is_usable;
 mod host;
 mod mount_stubs_leave_their_parent_dirs_as_the_run_did;
+mod proxy_settings_are_not_cache_keys;
 mod tar_exporter_rewrites_produced_files_timestamps;
 mod tar_exporter_writes_deterministic_tarballs;
 mod workdir_timestamps_only_its_leaf_dir;
@@ -261,6 +263,7 @@ pub(crate) async fn main(mut green: Green, startup_error: Option<Error>) -> Resu
     tell!(&COPY_REUSE, unless_skipped!(copy_reuses_its_cached_output_whatever_its_sources_mtimes));
     tell!(&DETERMINISTIC_TARBALLS, unless_skipped!(tar_exporter_writes_deterministic_tarballs));
     tell!(&ADD_URLS, unless_skipped!(add_checksum_cache_key_ignores_its_url));
+    tell!(&PROXY_ARGS, unless_skipped!(proxy_settings_are_not_cache_keys));
     tell!(&MOUNT_STUBS, if_bitrepro!(mount_stubs_leave_their_parent_dirs_as_the_run_did));
     tell!(&WORKDIR_LEAF, if_bitrepro!(workdir_timestamps_only_its_leaf_dir));
 
