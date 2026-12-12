@@ -7,7 +7,8 @@ inputs:
   toolchain:
     description: Rust toolchain to install and set as the default.
     required: false
-    default: stable
+    # TODO: stable once supporting 1.100 https://doc.rust-lang.org/nightly/cargo/reference/build-cache.html
+    default: 1.99.1
   cache:
     description: Cache cargo's registry and target/.
     required: false

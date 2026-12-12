@@ -9,15 +9,16 @@ source "$repo_root"/hack/ck.sh
 
 
 postbin_steps() {
-    local toolchain=${1:-$latest}; shift
+    local toolchain=${1:-}; shift $(( $# > 0 ))
     [[ $# -eq 0 ]]
+    # Nothing given: the action's own default (an empty input would not be it)
+    [[ "$toolchain" = '' ]] || toolchain=$'\n'"        toolchain: $toolchain"
     cat <<EOF
     - uses: $action__checkout
       with:
         persist-credentials: false
     - uses: ./.github/actions/rust-toolchain
-      with:
-        toolchain: $toolchain
+      with:$toolchain
         cache: false  # cargo-green is what caches target/
 $(restore_bin)
 $(restore_builder_data)

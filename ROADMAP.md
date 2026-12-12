@@ -24,7 +24,7 @@ The same crate, built twice on different machines or days, must hit the same cac
 ## 2. Rust 1.100 compatibility
 
 - [ ] **Support cargo/rustc 1.100** — new [build-dir layout](https://doc.rust-lang.org/nightly/cargo/reference/build-cache.html) (also see the [call for testing](https://blog.rust-lang.org/2026/03/13/call-for-testing-build-dir-layout-v2/)); `md/md_id.rs` TODO. Read the [1.100 release notes](https://blog.rust-lang.org/2026/11/12/Rust-1.100.0/) and [cargo 1.100 changelog](https://doc.rust-lang.org/nightly/cargo/CHANGELOG.html#cargo-1100-2026-11-12).
-- [ ] **Unpin CI from 1.99.1** — `hack/ck.sh` `latest=1.99.1 # FIXME: set back to 'stable'`; also bump `stable=` as official images land (TODO: fall back to rustup when the image isn't there yet).
+- [ ] **Unpin CI from 1.99.1** — `.github/actions/rust-toolchain/action.yml` `default: 1.99.1 # TODO: stable`; also bump `hack/ck.sh` `stable=` as official images land (TODO: fall back to rustup when the image isn't there yet).
 - [ ] **CI against beta** — catch the next break before release.
 - [ ] **Persistent incrementality** — read [rust-glancer's write-up](https://rust-glancer.github.io/blog/persistent-incrementality-in-rust/) for what it means for `incremental` in containers (see also `-Zhint-mostly-unused`: how to cache with it).
 
