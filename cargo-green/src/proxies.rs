@@ -1,5 +1,12 @@
-//! Proxy settings, handed to the daemon of the builder we manage for what BuildKit itself downloads
-//! (`ADD`s, `FROM`s): it only reads its own environment, see [`Proxies::driver_opts`].
+//! Proxy settings: who gets them, and how. Never through a Containerfile: that'd show passwords, and
+//! miss the cache whenever they change.
+//!
+//! * The daemon of the builder we manage, for what BuildKit itself downloads (`ADD`s, `FROM`s):
+//!   it only reads its own environment, see [`Proxies::driver_opts`].
+//! * `RUN`s with network access. These don't see the daemon's environment, but BuildKit hands them
+//!   the build args by these names, with no need for an `ARG`, and leaves them out of cache keys.
+//!   See [`Proxies::build_args`] and
+//!   <https://docs.docker.com/reference/dockerfile/#predefined-args>.
 
 use crate::{
     redact::{Vars, hide_password},
@@ -12,6 +19,8 @@ pub(crate) const PROXY_VARS: &[&str] =
 
 /// How a `docker-container` builder's `--driver-opt`s name its daemon's environment variables
 const ENV: &str = "env.";
+
+const BUILD_ARG: &str = "--build-arg=";
 
 /// Proxy settings: variable => value
 #[derive(Debug, Default, PartialEq, Eq)]
@@ -61,15 +70,53 @@ impl Proxies {
             }
         })
     }
+
+    /// `docker buildx build` arguments setting these in `RUN`s' environment.
+    /// No whitespace: not in URLs, and only around `NO_PROXY`'s commas, where it means nothing.
+    pub(crate) fn build_args(&self) -> impl Iterator<Item = String> {
+        self.0.iter().map(|(var, val)| {
+            format!("{BUILD_ARG}{var}={}", val.split_whitespace().collect::<String>())
+        })
+    }
+
+    #[must_use]
+    pub(crate) fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
 }
 
-/// A command's argument, with the password of any [`Proxies::driver_opts`] kept out
+/// Whether a build's argument is one of [`Proxies::build_args`]
+#[must_use]
+pub(crate) fn is_proxy_build_arg(arg: &str) -> bool {
+    let var = arg.strip_prefix(BUILD_ARG).and_then(|arg| arg.split_once('='));
+    var.is_some_and(|(var, _)| PROXY_VARS.contains(&var))
+}
+
+/// Whether some `RUN` of this Containerfile has network access
+#[must_use]
+pub(crate) fn any_run_has_network(containerfile: &str) -> bool {
+    containerfile
+        .lines()
+        .filter_map(|line| line.strip_prefix("RUN "))
+        .any(|run| !run.starts_with("--network=none "))
+}
+
+#[test]
+fn runs_with_network() {
+    assert!(any_run_has_network("FROM a\nRUN \\\n  --mount=x \\\n  curl"));
+    assert!(any_run_has_network("RUN --network=none \\\n  x\nFROM b\nRUN apt-get"));
+    assert!(!any_run_has_network("FROM a\nRUN --network=none \\\n  x\nADD https://b /"));
+}
+
+/// A command's argument, with the password of any [`Proxies::driver_opts`] or
+/// [`Proxies::build_args`] kept out
 #[must_use]
 pub(crate) fn redact_proxy_arg(arg: &str) -> String {
     let proxy = || {
-        let (start, opt) = arg.split_once(ENV)?;
+        let prefix = if arg.starts_with(BUILD_ARG) { BUILD_ARG } else { ENV };
+        let (start, opt) = arg.split_once(prefix)?;
         let (var, val) = opt.split_once('=').filter(|(var, _)| PROXY_VARS.contains(var))?;
-        Some(format!("{start}{ENV}{var}={}", hide_password(val)))
+        Some(format!("{start}{prefix}{var}={}", hide_password(val)))
     };
     proxy().unwrap_or_else(|| arg.to_owned())
 }
@@ -102,6 +149,8 @@ fn redacting_proxy_args() {
             "--driver-opt=\"env.http_proxy=http://me:***@p:3128\"",
         ),
         ("--driver-opt=\"env.NO_PROXY=a,b\"", "--driver-opt=\"env.NO_PROXY=a,b\""),
+        ("--build-arg=https_proxy=http://me:pw@p", "--build-arg=https_proxy=http://me:***@p"),
+        ("--build-arg=URL=http://me:pw@p", "--build-arg=URL=http://me:pw@p"),
         ("--driver-opt=image=moby/buildkit", "--driver-opt=image=moby/buildkit"),
     ] {
         assert_eq!(redact_proxy_arg(arg), shown);

@@ -87,7 +87,7 @@ Found by the corpus/property tests.
 
 - [ ] Remove network needs: `rustup-init` and package installs via `ADD`s (`Network::None`).
 - [ ] Private deps via `--secret` mounts; non-crates.io registries and proxies (`wrap/rustc.rs:99`).
-- [ ] Proxy env vars hinder reproducibility (`runner.rs`).
+- [ ] Proxies on `localhost` (eg. `HTTPS_PROXY=http://localhost:3128`): the builder and its steps run in containers, where that's another host.
 - [ ] Jobserver interaction, especially for remote builders.
 - [ ] `buildctl` runner (branch `buildctl`) / dropping the Docker CLI requirement (`build.rs:388`).
 - [ ] Podman over `$CONTAINER_HOST`; remote `DOCKER_HOST=ssh://…` hardening.
