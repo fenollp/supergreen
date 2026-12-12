@@ -78,9 +78,7 @@ jobs:
       with:
         username: ${{ vars.DOCKERHUB_USERNAME }}
         password: ${{ secrets.DOCKERHUB_TOKEN }}
-    - uses: actions-rust-lang/setup-rust-toolchain@v2.0.1
-      with:
-        toolchain: stable
+    - uses: ./.github/actions/rust-toolchain
     - run: cargo install --locked --force --path cargo-green/
     - name: Setup
       run: |
@@ -108,10 +106,8 @@ jobs:
     - run: docker buildx build --help
     - run: podman version || true
     - run: docker buildx prune --all --force
-    - uses: actions-rust-lang/setup-rust-toolchain@v2.0.1
+    - uses: ./.github/actions/rust-toolchain
       with:
-        toolchain: stable
-        rustflags: ''
         cache-all-crates: true
         cache-workspace-crates: true
     - run: which cargo && cargo -Vv

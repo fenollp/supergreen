@@ -12,16 +12,15 @@ postbin_steps() {
     local toolchain=${1:-$latest}; shift
     [[ $# -eq 0 ]]
     cat <<EOF
-    - uses: $action__setup_rust_toolchain
-      with:
-        toolchain: $toolchain
-        rustflags: ''
-        cache: false  # cargo-green is what caches target/
-$(restore_bin)
-$(restore_builder_data)
     - uses: $action__checkout
       with:
         persist-credentials: false
+    - uses: ./.github/actions/rust-toolchain
+      with:
+        toolchain: $toolchain
+        cache: false  # cargo-green is what caches target/
+$(restore_bin)
+$(restore_builder_data)
 $(login_to_readonly_hub)
 
 $(cache_cargo_fetch)
@@ -174,7 +173,7 @@ $(jobdef 'audits-fix')
       with:
         ref: main
         persist-credentials: false
-    - uses: $action__setup_rust_toolchain
+    - uses: ./.github/actions/rust-toolchain
     - name: Install cargo-audit with \`fix\` (prebuilt binaries lack this feature)
       run: cargo install --locked --features=fix cargo-audit
     - name: Fix vulnerable dependencies
