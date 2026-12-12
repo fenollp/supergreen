@@ -149,6 +149,9 @@ declare -a nvs oks nvs_args toolchain
 
 ((i+=1)); nvs[i]=fargo@main;                  oks[i]=ok; nvs_args[i]='--git https://fuchsia.googlesource.com/fargo --rev=a7d967b'; toolchain[i]='1.78.0' # Pinned 2025/12/04
 
+# Keeps README's minimum rust version true
+((i+=1)); nvs[i]=fd-find@main;                oks[i]=ok; nvs_args[i]='--git https://github.com/sharkdp/fd.git --tag=v7.3.0'; toolchain[i]='1.33.0' # Not from crates.io: this cargo then ignores Cargo.lock. Pinned 2026/12/12
+
 ((i+=1)); nvs[i]=harper-ls@master;            oks[i]=ok; nvs_args[i]='--git https://github.com/Automattic/harper.git --tag=v1.1.0' # Pinned 2025/12/04
 
 #zstd

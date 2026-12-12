@@ -59,7 +59,7 @@ Minimum requirements:
 * `Ubuntu 22.04`
 * `buildkit 0.12.0`
 * `github.com/docker/buildx v0.11.2`
-* `rust 1.73`
+* `rust 1.33`
 
 ## Usage
 
