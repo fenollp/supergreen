@@ -93,10 +93,10 @@ impl Runner {
     #[must_use]
     pub(crate) fn is_env(var: &str) -> bool {
         [
-            "HTTP_PROXY",  //TODO: hinders reproducibility
-            "HTTPS_PROXY", //TODO: hinders reproducibility
-            "NO_PROXY",    //TODO: hinders reproducibility
-            PATH!(),       // Required at least on macOS
+            HTTP_PROXY!(),  //TODO: hinders reproducibility
+            HTTPS_PROXY!(), //TODO: hinders reproducibility
+            NO_PROXY!(),    //TODO: hinders reproducibility
+            PATH!(),        // Required at least on macOS
             NO_COLOR!(),
         ]
         .contains(&var)
