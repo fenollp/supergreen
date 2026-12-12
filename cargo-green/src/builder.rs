@@ -657,6 +657,12 @@ Try `docker buildx inspect --bootstrap {name}`
         Ok(())
     }
 
+    /// Names of all the builders we manage, whichever daemon they are for
+    pub(crate) async fn our_builders(&self) -> Result<Vec<String>> {
+        let names = self.list_builders().await?.into_iter().map(|builder| builder.name);
+        Ok(names.filter(|name| name.starts_with(MANAGED)).collect())
+    }
+
     async fn list_builders(&self) -> Result<Vec<BuildxBuilder>> {
         assert!(!self.runner.is_none(), "list_builders() called with Runner::None");
         let mut cmd = self.cmd()?;

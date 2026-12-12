@@ -9,7 +9,7 @@ use futures::future::BoxFuture;
 
 use crate::{
     ext::sha256_hex,
-    sys::{Allocated, AtomicWriter, Fs},
+    sys::{Allocated, AtomicWriter, Fs, Reader},
 };
 
 /// What a fake file takes on disk, rounded up to: a block
@@ -250,7 +250,7 @@ fn owners_and_sockets() {
 }
 
 impl Fs for FakeFs {
-    fn open(&self, path: &Utf8Path) -> io::Result<Box<dyn io::Read + Send>> {
+    fn open(&self, path: &Utf8Path) -> io::Result<Box<dyn Reader>> {
         Ok(Box::new(Cursor::new(self.bytes(path)?)))
     }
 
@@ -430,9 +430,23 @@ impl Fs for FakeFs {
 
     fn remove_file(&self, path: &Utf8Path) -> io::Result<()> {
         let mut inner = self.lock();
-        let Some(_) = inner.files.remove(path) else { return Err(Self::missing(path)) };
+        if inner.files.remove(path).is_none() && inner.symlinks.remove(path).is_none() {
+            return Err(Self::missing(path));
+        }
         let _ = inner.inodes.remove(path);
         let _ = inner.sockets.remove(path);
+        drop(inner);
+        Ok(())
+    }
+
+    fn remove_dir_all(&self, path: &Utf8Path) -> io::Result<()> {
+        let mut inner = self.lock();
+        let true = inner.dirs.contains(path) else { return Err(Self::missing(path)) };
+        inner.files.retain(|p, _| !p.starts_with(path));
+        inner.symlinks.retain(|p, _| !p.starts_with(path));
+        inner.inodes.retain(|p, _| !p.starts_with(path));
+        inner.sockets.retain(|p| !p.starts_with(path));
+        inner.dirs.retain(|p| !p.starts_with(path));
         drop(inner);
         Ok(())
     }

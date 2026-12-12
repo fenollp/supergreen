@@ -332,6 +332,13 @@ async fn chat(conn: AsyncStream, mind: Arc<Mind>) {
     }
 }
 
+/// Whether a build is going, with its plugin listening there: crashed ones leave their socket.
+#[must_use]
+pub(crate) fn is_live(sock: &Utf8Path) -> bool {
+    sock.file_name().is_some_and(|name| name.starts_with("chitchat-"))
+        && Client::connect(sock.as_str()).is_some()
+}
+
 /// The plugin answers asks, never anything else: this returns once it hangs up.
 async fn until_hung_up(mut conn: AsyncStream) {
     let _ = conn.read(&mut [0]).await;

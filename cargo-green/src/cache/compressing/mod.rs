@@ -2,17 +2,23 @@
 
 use std::{
     future::poll_fn,
-    io::{self, Cursor, Read, Seek, SeekFrom, Write},
+    io::{self, BufRead, BufReader, Cursor, Read, Seek, SeekFrom, Write},
     mem,
     task::{Context, Poll, ready},
 };
 
 use anyhow::{Result, anyhow};
 use camino::{Utf8Path, Utf8PathBuf};
-use ruzstd::encoding::{self, CompressionLevel};
+use ruzstd::{
+    decoding::{FrameDecoder, StreamingDecoder},
+    encoding::{self, CompressionLevel},
+};
 use sha2::{Digest, Sha256};
 use tokio::{
-    sync::mpsc::{Receiver, channel},
+    sync::{
+        mpsc::{Receiver, channel},
+        oneshot,
+    },
     task::{JoinHandle, spawn_blocking},
 };
 use tokio_util::sync::PollSender;
@@ -33,6 +39,8 @@ pub(crate) const HELD_BACK: usize = 64 << 10;
 pub(crate) struct Compressing {
     dst: Utf8PathBuf,
     chunks: PollSender<Vec<u8>>,
+    /// What [`Self::finish`] ends with, compressed in a frame of its own
+    tail: oneshot::Sender<Vec<u8>>,
     task: JoinHandle<io::Result<Box<dyn AtomicWriter>>>,
     held: Vec<u8>,
     sent: u64,
@@ -46,17 +54,28 @@ impl Compressing {
     pub(crate) fn start(dst: Utf8PathBuf, mut zst: Box<dyn AtomicWriter>) -> Self {
         // Bounded: a slow compression slows reading down, instead of filling memory
         let (chunks, received) = channel(16);
+        let (tail, tailed) = oneshot::channel::<Vec<u8>>();
         let task = spawn_blocking(move || {
             // Room for what's only known once all was compressed
             zst.write_all(&[0; head::LEN])?;
             let mut raw = Hashing::new(Chunks { received, chunk: Cursor::default() });
             compress(&mut raw, &mut zst)?;
+
+            // The tail gets a frame of its own: it then reads without the rest
+            let md_at = zst.stream_position()?;
+            let tail = tailed.blocking_recv().map_err(|_| io::Error::other("no tail"))?;
+            let md_sha256 = Sha256::digest(&tail).into();
+            let Hashing { hasher, read, .. } = raw;
+            let mut raw = Hashing { inner: tail.as_slice(), hasher, read };
+            compress(&mut raw, &mut zst)?;
+
             let Hashing { hasher, read, .. } = raw;
             let _ = zst.seek(SeekFrom::Start(0))?;
-            zst.write_all(&Head { sha256: hasher.finalize().into(), size: read }.frame())?;
+            let head = Head { sha256: hasher.finalize().into(), size: read, md_at, md_sha256 };
+            zst.write_all(&head.frame())?;
             Ok(zst)
         });
-        Self { dst, chunks: PollSender::new(chunks), task, held: vec![], sent: 0 }
+        Self { dst, chunks: PollSender::new(chunks), tail, task, held: vec![], sent: 0 }
     }
 
     #[must_use]
@@ -100,15 +119,15 @@ impl Compressing {
         true
     }
 
-    /// Compresses what's held back, then `tail`. Committing the writer is left to the caller.
+    /// Compresses what's held back, then `tail` in a frame of its own (see [`Head::md_at`]).
+    /// Committing the writer is left to the caller.
     pub(crate) async fn finish(mut self, tail: Vec<u8>) -> Result<Box<dyn AtomicWriter>> {
         let held = mem::take(&mut self.held);
-        for chunk in [held, tail] {
-            poll_fn(|cx| self.poll_reserve(cx)).await;
-            self.send(chunk);
-        }
-        let Self { dst, chunks, task, .. } = self;
-        drop(chunks); // The end
+        poll_fn(|cx| self.poll_reserve(cx)).await;
+        self.send(held);
+        let Self { dst, chunks, tail: tails, task, .. } = self;
+        drop(chunks); // The end of the first frame
+        let _ = tails.send(tail); // Compression gone: its task tells
         task.await
             .map_err(|e| anyhow!("BUG: compression of {dst} did not finish: {e}"))?
             .map_err(|e| anyhow!("Failed compressing {dst}: {e}"))
@@ -166,6 +185,36 @@ pub(crate) fn compress(from: impl Read, into: impl Write) -> io::Result<()> {
     // default level, though ~50% bigger. No checksum (ruzstd's `hash` feature): less `unsafe`.
     encoding::compress(&mut from, &mut into, LEVEL);
     from.error.or(into.error).map_or(Ok(()), Err)
+}
+
+/// Decompresses frame after frame: results hold two (see [`Head::md_at`]), and ruzstd's decoder
+/// stops at the end of the first.
+pub(crate) fn decompress<R: Read>(zst: R) -> io::Result<Frames<R>> {
+    let decoder = StreamingDecoder::new(BufReader::new(zst)).map_err(io::Error::other)?;
+    Ok(Frames { decoder: Some(decoder) })
+}
+
+/// See [`decompress`]
+pub(crate) struct Frames<R: Read> {
+    decoder: Option<StreamingDecoder<BufReader<R>, FrameDecoder>>,
+}
+
+impl<R: Read> Read for Frames<R> {
+    fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+        loop {
+            let Some(decoder) = &mut self.decoder else { return Ok(0) };
+            let n = decoder.read(buf)?;
+            if n != 0 || buf.is_empty() {
+                return Ok(n);
+            }
+            // That frame is over: another follows, or nothing
+            let mut zst = self.decoder.take().expect("PROOF: just matched").into_inner();
+            if zst.fill_buf()?.is_empty() {
+                return Ok(0);
+            }
+            self.decoder = Some(StreamingDecoder::new(zst).map_err(io::Error::other)?);
+        }
+    }
 }
 
 /// ruzstd panics when it can't read or write, and not being able to store a result must not fail a

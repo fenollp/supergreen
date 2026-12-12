@@ -1,8 +1,11 @@
 //! Build results are the artifacts of the runner's `rustc` (and build scripts) invocations:
 //! the tarball BuildKit's tar exporter produced, with our `md.toml` appended to it.
+//!
+//! Stored compressed, as two zstd frames: the exporter's entries, then ours with the end of the
+//! archive. Their head says where that last one starts: an `md.toml` reads without the rest.
 
 use std::{
-    io::{self, Read, Write},
+    io::{self, Read, SeekFrom, Write},
     pin::Pin,
     task::{Context, Poll, ready},
 };
@@ -11,15 +14,17 @@ use anyhow::{Result, anyhow, bail};
 use async_tar::{Archive as TarArchive, Entry as TarEntry, EntryType, Header};
 use camino::{Utf8Path, Utf8PathBuf};
 use log::{debug, info};
-use ruzstd::decoding::StreamingDecoder;
-use tokio::io::{AsyncRead, AsyncWrite, ReadBuf};
+use sha2::{Digest, Sha256};
+use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, ReadBuf, copy, sink};
+use tokio_stream::StreamExt;
 
 use crate::{
-    build::SOURCE_DATE_EPOCH,
-    cache::compressing::{Compressing, HELD_BACK, head::Head},
+    build::{SOURCE_DATE_EPOCH, STDCOD, STDERR, STDOUT},
+    cache::compressing::{Compressing, HELD_BACK, decompress, head::Head},
     dirs::Dirs,
+    md::Md,
     stage::Stage,
-    sys::{TAR_BLOCK, TAR_MODE, fs},
+    sys::{Reader, TAR_BLOCK, TAR_MODE, fs},
 };
 
 /// Results' own entry, appended last.
@@ -251,18 +256,95 @@ impl<W: Write + Unpin> AsyncWrite for Blocking<W> {
 
 /// Reads a result as it decompresses: the tar exporter's tarball, with [`MD_TOML`] last.
 ///
-/// Held to its [`Head`], when it has one: reading it to its end checks it all.
-pub(crate) fn stream(
-    src: &Utf8Path,
-) -> Result<(Option<Head>, impl AsyncRead + Unpin + Send + use<>)> {
-    let zst = fs().open(src).map_err(|e| anyhow!("Failed reading tarball {src}: {e}"))?;
-    let (head, zst) = Head::read(zst).map_err(|e| anyhow!("Failed reading {src}: {e}"))?;
-    let tar = StreamingDecoder::new(zst).map_err(|e| anyhow!("Failed decoding {src}: {e}"))?;
-    let tar: Box<dyn Read + Send> = match head.clone() {
-        Some(head) => Box::new(head.checking(tar)),
-        None => Box::new(tar),
+/// Held to its [`Head`]: reading it to its end checks it all.
+pub(crate) fn stream(src: &Utf8Path) -> Result<(Head, impl AsyncRead + Unpin + Send + use<>)> {
+    let mut zst = fs().open(src).map_err(|e| anyhow!("Failed reading tarball {src}: {e}"))?;
+    let head = Head::read(&mut zst).map_err(|e| anyhow!("Failed reading {src}: {e}"))?;
+    let tar = decompress(zst).map_err(|e| anyhow!("Failed decoding {src}: {e}"))?;
+    Ok((head.clone(), Blocking(head.checking(tar))))
+}
+
+/// The most an [`MD_TOML`] frame may decompress to: way more than any seen
+const MAX_MD_SIZE: u64 = 64 << 20;
+
+/// Reads a result's [`MD_TOML`] alone, without decompressing the rest: from its own frame, checked
+/// against its own digest.
+fn md_of(head: &Head, zst: &mut impl Reader) -> Result<String> {
+    let _ = zst.seek(SeekFrom::Start(head.md_at))?;
+    let mut ours = vec![];
+    let _ = decompress(zst)?.take(MAX_MD_SIZE).read_to_end(&mut ours)?;
+    if <[u8; 32]>::from(Sha256::digest(&ours)) != head.md_sha256 {
+        bail!("{MD_TOML}'s frame isn't the one announced")
+    }
+    let Some((header, rest)) = ours.split_at_checked(TAR_BLOCK as usize) else {
+        bail!("Truncated {MD_TOML}")
     };
-    Ok((head, Blocking(tar)))
+    let header = Header::from_byte_slice(header);
+    if header.path()?.to_str() != Some(MD_TOML) {
+        bail!("Last frame isn't {MD_TOML}'s")
+    }
+    let Some(md) = rest.get(..usize::try_from(header.entry_size()?)?) else {
+        bail!("Truncated {MD_TOML}")
+    };
+    Ok(str::from_utf8(md)?.to_owned())
+}
+
+/// Which entries were met in a tarball, to tell results from anything else found in their dir
+#[derive(Default)]
+pub(crate) struct Seen {
+    has_stdio: bool,
+    last: Utf8PathBuf,
+}
+
+impl Seen {
+    pub(crate) fn entry(&mut self, name: &Utf8Path) {
+        name.clone_into(&mut self.last);
+        self.has_stdio |= matches!(name.as_str(), STDCOD | STDOUT | STDERR);
+    }
+
+    /// What every RUN writes is there, and our entry is last
+    pub(crate) fn ensure_sound(&self) -> Result<()> {
+        if !self.has_stdio {
+            bail!("Missing stdio entries")
+        }
+        if self.last != MD_TOML {
+            bail!("Last entry isn't {MD_TOML}: {:?}", self.last)
+        }
+        Ok(())
+    }
+}
+
+/// Fails on results that wouldn't get reused: reads all of one, extracting nothing.
+/// Also when its [`MD_TOML`] doesn't read alone.
+pub(crate) async fn ensure_usable(mut zst: impl Reader + Unpin) -> Result<()> {
+    let head = Head::read(&mut zst)?;
+    let start = zst.stream_position()?;
+    let alone = md_of(&head, &mut zst)?;
+    let _ = alone.parse::<Md>().map_err(|e| anyhow!("Unreadable {MD_TOML}: {}", e.message()))?;
+
+    let _ = zst.seek(SeekFrom::Start(start))?;
+    let mut tar = Blocking(head.checking(decompress(zst)?));
+    let (mut seen, mut md) = (Seen::default(), String::new());
+    let mut entries = TarArchive::new(&mut tar).entries()?;
+    while let Some(entry) = entries.next().await {
+        let mut f = entry?;
+        if let Some(field) = unexpected_header_field(f.header()) {
+            bail!("Unexpected {field} in an entry's header")
+        }
+        let name = Utf8PathBuf::from(f.path()?.to_string_lossy().into_owned());
+        seen.entry(&name);
+        if name == MD_TOML {
+            let _ = f.read_to_string(&mut md).await?;
+        }
+    }
+    drop(entries);
+    seen.ensure_sound()?;
+    // The end of the archive: reaching it checks all of the tarball against its head
+    let _ = copy(&mut tar, &mut sink()).await?;
+    if md != alone {
+        bail!("{MD_TOML} isn't the same when read alone")
+    }
+    Ok(())
 }
 
 pub(crate) fn header_for(fname: &str, len: usize) -> Result<Header> {
@@ -309,24 +391,27 @@ pub(crate) fn unexpected_header_field(header: &Header) -> Option<&'static str> {
 }
 
 #[cfg(test)]
+pub(crate) use are_ya_winning::stored_for_tests;
+
+#[cfg(test)]
 mod are_ya_winning {
-    use std::io::Read;
+    use std::io::{Cursor, Read};
 
     use anyhow::{Result, anyhow};
     use async_tar::{Archive as TarArchive, Builder as TarBuilder, EntryType, Header};
     use camino::{Utf8Path, Utf8PathBuf};
-    use ruzstd::{decoding::StreamingDecoder, encoding::compress_to_vec};
+    use ruzstd::encoding::compress_to_vec;
     use tokio::io::{AsyncReadExt, copy, sink};
     use tokio_stream::StreamExt;
 
     use super::{
         HELD_BACK, Head, MAX_HEADER_SIZE, MD_TOML, ResultWriter, Tee, assert_tarball_header,
-        entry_end, header_for, stream,
+        decompress, ensure_usable, entry_end, header_for, stream,
     };
     use crate::{
-        cache::compressing::{Compressing, LEVEL, compress, tests::Broken},
+        cache::compressing::{Compressing, LEVEL, compress, head, tests::Broken},
         dirs::Dirs,
-        md::MdId,
+        md::{Md, MdId},
         stage::Stage,
         sys::{Sys, TAR_BLOCK, fake::FakeFs, fs},
     };
@@ -351,29 +436,76 @@ mod are_ya_winning {
         Ok(tee.into_result((exported.len() - MARKER) as u64)?.expect("compressing"))
     }
 
-    fn decompress(src: &Utf8Path, zst: &[u8]) -> Result<Vec<u8>> {
-        let (head, zst) = Head::read(zst)?;
-        let tar = StreamingDecoder::new(zst).map_err(|e| anyhow!("Failed decoding {src}: {e}"))?;
-        let mut tar: Box<dyn Read> = match head {
-            Some(head) => Box::new(head.checking(tar)),
-            None => Box::new(tar),
-        };
-        let mut buf = vec![];
-        let _ =
-            tar.read_to_end(&mut buf).map_err(|e| anyhow!("Failed decompressing {src}: {e}"))?;
-        Ok(buf)
+    /// A result's file for that tarball, whose entries but ours end `at`: its head, then the
+    /// entries compressed, then ours and the end of the archive, compressed apart.
+    fn stored_as(tar: &[u8], at: usize) -> Vec<u8> {
+        let entries = compress_to_vec(&tar[..at], LEVEL);
+        let md_at = (head::LEN + entries.len()) as u64;
+        let md_sha256 = Head::of(&tar[at..]).sha256;
+        let mut zst = Head { md_at, md_sha256, ..Head::of(tar) }.frame();
+        zst.extend_from_slice(&entries);
+        zst.extend_from_slice(&compress_to_vec(&tar[at..], LEVEL));
+        zst
     }
 
-    /// A result's file for that tarball: its head, then it compressed
-    fn stored_as(tar: &[u8]) -> Vec<u8> {
-        let mut zst = Head::of(tar).frame();
-        zst.extend_from_slice(&compress_to_vec(tar, LEVEL));
-        zst
+    /// A result as builds write them
+    pub(crate) async fn stored_for_tests(dst: &str) -> Result<Vec<u8>> {
+        let md = toml::to_string(&Md::from(MdId::from("3333333333333333")))?;
+        let _ = compressed_at(dst, &exported().await?).await?.finalize(&md).await?;
+        stored(dst.into())
+    }
+
+    #[tokio::test]
+    async fn usable_results_read_whole_and_their_md_alone() -> Result<()> {
+        let _guard = Sys::install(Sys { fs: FakeFs::new(), ..Sys::fake() });
+        let good = stored_for_tests("/results/out.tar.zst").await?;
+        ensure_usable(Cursor::new(good.clone())).await?;
+
+        let head = Head::read(&mut good.as_slice())?;
+        let with = |head: Head| {
+            let mut zst = head.frame();
+            zst.extend_from_slice(&good[head::LEN..]);
+            zst
+        };
+        for (bad, why) in [
+            (b"nonsense".to_vec(), "Bad head: none"),
+            (with(Head { md_sha256: [0; 32], ..head.clone() }), "isn't the one announced"),
+            (with(Head { md_at: head::LEN as u64, ..head.clone() }), "isn't the one announced"),
+            (with(Head { sha256: [0; 32], ..head.clone() }), "not the sha256:0000"),
+        ] {
+            let e = ensure_usable(Cursor::new(bad)).await.expect_err(why).to_string();
+            assert!(e.contains(why), "{why:?} not in {e:?}");
+        }
+
+        // Wherever a byte goes bad, be it only in what's read alone. Few don't matter, such as the
+        // size of zstd's window: these decompress to the same.
+        let unpacked = |zst: &[u8]| -> Result<Vec<u8>> {
+            let mut tar = vec![];
+            let _ = Read::read_to_end(&mut decompress(&zst[head::LEN..])?, &mut tar)?;
+            Ok(tar)
+        };
+        let tar = unpacked(&good)?;
+        let mut harmless = 0;
+        for at in 0..good.len() {
+            let mut bad = good.clone();
+            bad[at] ^= 1;
+            if ensure_usable(Cursor::new(bad.clone())).await.is_ok() {
+                assert_eq!(unpacked(&bad)?, tar, "byte {at} went unseen");
+                harmless += 1;
+            }
+        }
+        assert!(harmless * 10 < good.len(), "{harmless} of {} bytes", good.len());
+        Ok(())
     }
 
     /// Reads a result: the tar exporter's tarball, with [`MD_TOML`] last.
     fn read(src: &Utf8Path) -> Result<Vec<u8>> {
-        decompress(src, &stored(src)?)
+        let stored = stored(src)?;
+        let mut zst = stored.as_slice();
+        let head = Head::read(&mut zst)?;
+        let mut buf = vec![];
+        let _ = head.checking(decompress(zst)?).read_to_end(&mut buf)?;
+        Ok(buf)
     }
 
     fn stored(src: &Utf8Path) -> Result<Vec<u8>> {
@@ -468,7 +600,8 @@ mod are_ya_winning {
         compress(tar.as_slice(), &mut zst)?;
         assert_eq!(zst[..4], [0x28, 0xb5, 0x2f, 0xfd]); // zstd's magic number
         assert_eq!(zst, compress_to_vec(tar.as_slice(), LEVEL));
-        let buf = decompress("some.tar.zst".into(), &zst)?;
+        let mut buf = vec![];
+        let _ = Read::read_to_end(&mut decompress(zst.as_slice())?, &mut buf)?;
         let r = TarArchive::new(buf.as_slice());
 
         let mut entries = r.entries()?;
@@ -510,7 +643,13 @@ mod are_ya_winning {
         whole.extend_from_slice(header_for(MD_TOML, "stamp = 3\n".len())?.as_bytes());
         whole.extend_from_slice(b"stamp = 3\n");
         whole.resize(whole.len().next_multiple_of(TAR_BLOCK as usize) + MARKER, 0);
-        assert_eq!(written[0], stored_as(&whole));
+        assert_eq!(written[0], stored_as(&whole, exported.len() - MARKER));
+
+        // Ours reads on its own
+        let at = usize::try_from(Head::read(&mut written[0].as_slice())?.md_at)?;
+        let mut ours = vec![];
+        let _ = decompress(&written[0][at..])?.read_to_end(&mut ours)?;
+        assert_eq!(ours, whole[exported.len() - MARKER..]);
 
         // Each header, ours included, is as results' must be
         let tar = read("/a/out-3333333333333333.tar.zst".into())?;
@@ -568,7 +707,11 @@ mod are_ya_winning {
         whole.extend_from_slice(b"stamp = 3");
         whole.resize(whole.len().next_multiple_of(TAR_BLOCK as usize) + MARKER, 0);
         assert_eq!(read(dst.into())?, whole);
-        assert_eq!(stored(dst.into())?, stored_as(&whole));
+        assert_eq!(stored(dst.into())?, stored_as(&whole, exported.len() - MARKER));
+        let (_, mut streamed) = stream(dst.into())?;
+        let mut all = vec![];
+        let _ = streamed.read_to_end(&mut all).await?;
+        assert_eq!(all, whole, "streams through both frames, checked against its head");
 
         // Too much after the entries to hold back
         let mut padded = exported.clone();

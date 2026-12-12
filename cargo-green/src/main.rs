@@ -38,6 +38,7 @@ mod cargo_arguments;
 mod cargo_green;
 mod checkouts;
 mod chitchat;
+mod clean;
 mod cmd;
 mod coloring;
 mod containerfile;
@@ -210,7 +211,7 @@ async fn really_actual_main(arg0: String, mut args: env::Args, env: Vars) -> Res
     #[rustfmt::skip]
     let handled = subcommand.as_deref().is_some_and(|arg| {
         // Subcommands that needn't our wrapping: `cargo --list` modulo plugins.
-        // (naked) add clean config fix fmt generate-lockfile help info init
+        // (naked) add config fix fmt generate-lockfile help info init
         // locate-project login logout metadata new owner pkgid read-manifest
         // remove report rm search tree uninstall vendor verify-project
         // version yank
@@ -223,6 +224,12 @@ async fn really_actual_main(arg0: String, mut args: env::Args, env: Vars) -> Res
             )
     });
     let is_install = subcommand.as_deref() == Some("install");
+
+    // Not cargo's own: it knows of target directories only
+    if subcommand.as_deref() == Some("clean") {
+        let runner = runner_of(&env)?;
+        return clean::main(env, runner, cmd.as_std().get_args()).await.map(|()| true);
+    }
 
     if !handled {
         return Ok(cmd.status().await?.success());
@@ -279,10 +286,7 @@ async fn really_actual_main(arg0: String, mut args: env::Args, env: Vars) -> Res
     }?;
     let manifest = &manifest;
 
-    let mut runner = Runner::default();
-    if let Some(val) = env.get(CARGOGREEN_RUNNER!()) {
-        runner = val.parse().map_err(|e| anyhow!("{CARGOGREEN_RUNNER}={val:?} {e}"))?;
-    }
+    let mut runner = runner_of(&env)?;
     let is_update = subcommand.as_deref() == Some("update");
     if is_update {
         runner = Runner::None; // No (yet) need for a runner / remote
@@ -394,6 +398,11 @@ async fn really_actual_main(arg0: String, mut args: env::Args, env: Vars) -> Res
     .await;
     shutdown.await;
     res
+}
+
+fn runner_of(env: &Vars) -> Result<Runner> {
+    let Some(val) = env.get(CARGOGREEN_RUNNER!()) else { return Ok(Runner::default()) };
+    val.parse().map_err(|e| anyhow!("{CARGOGREEN_RUNNER}={val:?} {e}"))
 }
 
 mod tools {

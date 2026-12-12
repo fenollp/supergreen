@@ -26,10 +26,7 @@ use tokio_stream::StreamExt;
 
 use crate::{
     PKG,
-    cache::{
-        compressing::head::Head,
-        result::{self, Blocking, MD_TOML, ResultWriter, Tee, unexpected_header_field},
-    },
+    cache::result::{self, Blocking, MD_TOML, ResultWriter, Seen, Tee, unexpected_header_field},
     cmd::Cmd,
     dirs::{Paths, virtual_wroot},
     dotd::{env_dep, is_dotd},
@@ -68,9 +65,7 @@ impl Paths {
         let start = Instant::now();
         let reused = match result::stream(&src) {
             Ok((head, tar)) => {
-                if let Some(Head { size, .. }) = head {
-                    room_for(&src, size, out_dir)?;
-                }
+                room_for(&src, head.size, out_dir)?;
                 self.extract_result(tar, &src, out_dir).await
             }
             Err(e) => Err(e),
@@ -101,7 +96,7 @@ impl Paths {
 
         // NOTE: checks as it extracts: what comes out of a bad result gets replaced once it's built
         let untarred = self.untar_into(&mut tar, out_dir).await?;
-        untarred.ensure_sound()?;
+        untarred.seen.ensure_sound()?;
         // Unread: the end of the archive. Reaching it checks all of the tarball against its head
         let _ = copy(&mut tar, &mut sink()).await.map_err(|e| anyhow!("Bad result: {e}"))?;
         let Untarred { cod, out, err, written, .. } = untarred;
@@ -144,23 +139,9 @@ struct Untarred {
     cod: Option<i32>,
     out: String,
     err: String,
-    has_stdio: bool,
     written: Vec<Utf8PathBuf>,
     entries_end: u64,
-    last: Utf8PathBuf,
-}
-
-impl Untarred {
-    /// Anything may be found in results' dir: what every RUN writes, and our entry last
-    fn ensure_sound(&self) -> Result<()> {
-        if !self.has_stdio {
-            bail!("Missing stdio entries")
-        }
-        if self.last != MD_TOML {
-            bail!("Last entry isn't {MD_TOML}: {:?}", self.last)
-        }
-        Ok(())
-    }
+    seen: Seen,
 }
 
 async fn read_entry<R: AsyncRead + Unpin>(
@@ -758,8 +739,7 @@ impl Paths {
             let name = f.path().map_err(|e| anyhow!("Failed decoding TARed name: {e}"))?;
             let name: Utf8PathBuf = name.to_string_lossy().to_string().into();
             u.entries_end = result::entry_end(&mut f).await?;
-            u.last.clone_from(&name);
-            u.has_stdio |= matches!(name.as_str(), STDCOD | STDOUT | STDERR);
+            u.seen.entry(&name);
 
             let errf = |e| anyhow!("Corrupted result {name}: {e}");
             match name.as_str() {
@@ -1410,10 +1390,16 @@ mod s_un_tarring {
         let src = Utf8Path::new("/results/out-3333333333333333.tar.zst");
         let out_dir = Utf8Path::new("/target/debug/deps");
         let paths = Paths::default();
-        let zst = |tar: &[u8]| compress_to_vec(tar, CompressionLevel::Fastest);
+        let headed = |head: Head, tar: &[u8]| {
+            let mut zst = head.frame();
+            zst.extend_from_slice(&compress_to_vec(tar, CompressionLevel::Fastest));
+            zst
+        };
+        let zst = |tar: &[u8]| headed(Head::of(tar), tar);
 
         let good = [("1", "out"), ("2", "err"), ("deps/a.rmeta", "rmeta"), (MD_TOML, "stamp = 3")];
-        let good_zst = zst(&tarball(&good).await?);
+        let good_tar = tarball(&good).await?;
+        let good_zst = zst(&good_tar);
         fakefs.file(src, &good_zst);
         assert!(extract(&paths, src, out_dir).await?);
         assert!(fakefs.written().contains(&out_dir.join("a.rmeta")));
@@ -1423,16 +1409,10 @@ mod s_un_tarring {
         fakefs.file(src, zst(&tarball(&silent).await?));
         assert!(extract(&paths, src, out_dir).await?);
 
-        // Results starting with a head get checked against it
-        let good_tar = tarball(&good).await?;
-        let digest = Head::of(&good_tar).sha256;
-        let headed = |sha256: [u8; 32], size: usize| {
-            let mut zst = Head { sha256, size: size as u64 }.frame();
-            zst.extend_from_slice(&good_zst);
-            zst
-        };
-        fakefs.file(src, headed(digest, good_tar.len()));
-        assert!(extract(&paths, src, out_dir).await?);
+        // Results get checked against their head
+        let head = Head::of(&good_tar);
+        let size = head.size;
+        let headed = |head: Head| headed(head, &good_tar);
 
         let surprise = {
             let mut header = header_for("deps/a.rmeta", "rmeta".len())?;
@@ -1446,15 +1426,16 @@ mod s_un_tarring {
 
         for (bad, why) in [
             (b"nonsense".to_vec(), "Failed"),
+            (compress_to_vec(good_tar.as_slice(), CompressionLevel::Fastest), "Bad head"),
             (zst(b"nonsense"), "Failed streaming"),
             // The earlier versions wrote the exporter's tarball as an entry
             (zst(&tarball(&[("result.tar", "tar"), (MD_TOML, "")]).await?), "Missing stdio"),
             (zst(&tarball(&good[..3]).await?), "Last entry"),
             (good_zst[..good_zst.len() - 8].to_vec(), "Failed streaming"),
             (zst(&surprise), "Unexpected uid"),
-            (headed([0; 32], good_tar.len()), "not the sha256:0000"),
-            (headed(digest, good_tar.len() - 1), "more than the"),
-            (headed(digest, good_tar.len() + 1), "bytes, not the"),
+            (headed(Head { sha256: [0; 32], ..head.clone() }), "not the sha256:0000"),
+            (headed(Head { size: size - 1, ..head.clone() }), "more than the"),
+            (headed(Head { size: size + 1, ..head }), "bytes, not the"),
         ] {
             fakefs.file(src, bad);
             let e = extract(&paths, src, out_dir).await.expect_err(why).to_string();

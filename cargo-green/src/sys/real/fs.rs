@@ -14,7 +14,7 @@ use tokio::{fs::File, io::AsyncReadExt};
 use crate::{
     cache::compressing::HELD_BACK,
     ext::hex,
-    sys::{Allocated, AtomicWriter, Fs, fs::TAR_BLOCK},
+    sys::{Allocated, AtomicWriter, Fs, Reader, fs::TAR_BLOCK},
 };
 
 pub(crate) struct RealFs;
@@ -26,7 +26,7 @@ impl AtomicWriter for AtomicWriteFile {
 }
 
 impl Fs for RealFs {
-    fn open(&self, path: &Utf8Path) -> io::Result<Box<dyn io::Read + Send>> {
+    fn open(&self, path: &Utf8Path) -> io::Result<Box<dyn Reader>> {
         Ok(Box::new(io::BufReader::new(fs::File::open(path)?)))
     }
 
@@ -121,6 +121,10 @@ impl Fs for RealFs {
 
     fn remove_file(&self, path: &Utf8Path) -> io::Result<()> {
         fs::remove_file(path)
+    }
+
+    fn remove_dir_all(&self, path: &Utf8Path) -> io::Result<()> {
+        fs::remove_dir_all(path)
     }
 
     fn exists(&self, path: &Utf8Path) -> bool {

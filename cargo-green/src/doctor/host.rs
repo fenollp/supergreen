@@ -131,7 +131,7 @@ pub(super) async fn cache_sizes(paint: &Paint, root: &Utf8Path) -> Result<String
 /// and counting hard links once, then their total.
 /// Along with whether all of it could be read.
 #[must_use]
-fn disk_usage(paths: &[Utf8PathBuf]) -> (Vec<(u64, String)>, bool) {
+pub(crate) fn disk_usage(paths: &[Utf8PathBuf]) -> (Vec<(u64, String)>, bool) {
     let (mut seen, mut complete) = (HashSet::new(), true);
     let mut sizes: Vec<_> = paths
         .iter()
