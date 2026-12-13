@@ -158,7 +158,7 @@ declare -a nvs oks nvs_args toolchain
 ((i+=1)); nvs[i]=sccache@0.12.0;              oks[i]=0k; nvs_args[i]=''
 
 ((i+=1)); nvs[i]=gst-plugin-webrtc-signalling@main; oks[i]=ok; nvs_args[i]='--git https://gitlab.freedesktop.org/gstreamer/gst-plugins-rs --tag=gstreamer-1.29.1' # Pinned on 2026/03/21
-((i+=1)); nvs[i]=cargo-c@0.10.18+cargo-0.92.0;oks[i]=ok; nvs_args[i]='--bin=cargo-cbuild'
+((i+=1)); nvs[i]=cargo-c@0.10.18+cargo-0.92.0;oks[i]=0k; nvs_args[i]='--bin=cargo-cbuild'
 
 # Depends on https://lib.rs/crates/nvml-wrapper and on https://github.com/nagisa/rust_libloading
 ((i+=1)); nvs[i]=bottom@0.11.4;               oks[i]=ok; nvs_args[i]=''
