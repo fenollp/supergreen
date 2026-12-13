@@ -122,7 +122,7 @@ declare -a nvs oks nvs_args toolchain
 
 ((i+=1)); nvs[i]=cargo-tally@1.0.71;          oks[i]=ok; nvs_args[i]=''
 ((i+=1)); nvs[i]=cargo-mutants@25.3.1;        oks[i]=ok; nvs_args[i]=''
-((i+=1)); nvs[i]=binsider@0.3.0;              oks[i]=ok; nvs_args[i]=''
+((i+=1)); nvs[i]=binsider@0.3.0;              oks[i]=0k; nvs_args[i]=''
 
 ((i+=1)); nvs[i]=gifski@1.34.0;               oks[i]=ok; nvs_args[i]=''
 
