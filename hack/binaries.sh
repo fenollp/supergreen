@@ -41,7 +41,7 @@ declare -a nvs oks nvs_args toolchain
 #cdylib
 ((i+=1)); nvs[i]=statehub@0.14.10;            oks[i]=kD; nvs_args[i]='' # Flaky builds + non-hermetic CARGOGREEN_SET_ENVS='VERGEN_CARGO_TARGET_TRIPLE,VERGEN_BUILD_SEMVER'
 ((i+=1)); nvs[i]=code_reload@main             oks[i]=ko; nvs_args[i]='--git https://github.com/alordash/code_reload.git --rev=fc16bd2102ea1b59f55563923d6c161684230950 simple' # BUG? doesnt set extrafn
-((i+=1)); nvs[i]=stu@0.7.5;                   oks[i]=Ok; nvs_args[i]=''
+((i+=1)); nvs[i]=stu@0.7.5;                   oks[i]=0k; nvs_args[i]=''
 
 ((i+=1)); nvs[i]=torrust-index@4.0.0-develop; oks[i]=0k; nvs_args[i]='--git https://github.com/torrust/torrust-index.git --rev=a401c0c62867a7abbf2eee0ca4e7324ab89a1af0 --bin=torrust-index' # Pinned on 2026/04/23
 ((i+=1)); nvs[i]=cargo-authors@0.5.5;         oks[i]=ok; nvs_args[i]=''
