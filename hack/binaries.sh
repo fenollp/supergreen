@@ -120,7 +120,7 @@ declare -a nvs oks nvs_args toolchain
 
 ((i+=1)); nvs[i]=ipa@main;                    oks[i]=Ok; nvs_args[i]='--git https://github.com/seekbytes/IPA.git --rev=3094f92' # Pinned on 2025/12/04
 
-((i+=1)); nvs[i]=cargo-tally@1.0.71;          oks[i]=ok; nvs_args[i]=''
+((i+=1)); nvs[i]=cargo-tally@1.0.71;          oks[i]=0k; nvs_args[i]=''
 ((i+=1)); nvs[i]=cargo-mutants@25.3.1;        oks[i]=0k; nvs_args[i]=''
 ((i+=1)); nvs[i]=binsider@0.3.0;              oks[i]=0k; nvs_args[i]=''
 
