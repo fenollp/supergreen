@@ -155,7 +155,7 @@ declare -a nvs oks nvs_args toolchain
 ((i+=1)); nvs[i]=harper-ls@master;            oks[i]=ok; nvs_args[i]='--git https://github.com/Automattic/harper.git --tag=v1.1.0' # Pinned 2025/12/04
 
 #zstd
-((i+=1)); nvs[i]=sccache@0.12.0;              oks[i]=Ok; nvs_args[i]=''
+((i+=1)); nvs[i]=sccache@0.12.0;              oks[i]=0k; nvs_args[i]=''
 
 ((i+=1)); nvs[i]=gst-plugin-webrtc-signalling@main; oks[i]=ok; nvs_args[i]='--git https://gitlab.freedesktop.org/gstreamer/gst-plugins-rs --tag=gstreamer-1.29.1' # Pinned on 2026/03/21
 ((i+=1)); nvs[i]=cargo-c@0.10.18+cargo-0.92.0;oks[i]=ok; nvs_args[i]='--bin=cargo-cbuild'
