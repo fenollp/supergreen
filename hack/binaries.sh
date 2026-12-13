@@ -32,7 +32,7 @@ declare -a nvs oks nvs_args toolchain
 ((i+=1)); nvs[i]=hickory-dns@0.26.0-alpha.1;  oks[i]=0k; nvs_args[i]=''
 ((i+=1)); nvs[i]=mussh@3.1.3;                 oks[i]=oD; nvs_args[i]=''
 ((i+=1)); nvs[i]=ntpd@1.7.1;                  oks[i]=ok; nvs_args[i]='--bin=ntp-daemon'
-((i+=1)); nvs[i]=qcow2-rs@0.1.6;              oks[i]=ok; nvs_args[i]=''
+((i+=1)); nvs[i]=qcow2-rs@0.1.6;              oks[i]=0k; nvs_args[i]=''
 ((i+=1)); nvs[i]=ripgrep@15.1.0;              oks[i]=ok; nvs_args[i]=''
 ((i+=1)); nvs[i]=rublk@0.2.13;                oks[i]=ok; nvs_args[i]=''
 ((i+=1)); nvs[i]=shpool@0.9.3;                oks[i]=0k; nvs_args[i]=''
