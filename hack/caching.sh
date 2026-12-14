@@ -30,6 +30,7 @@ recipe=./recipes/$install_package.Dockerfile
 export CARGOGREEN_SYNTAX_IMAGE=docker-image://docker.io/docker/dockerfile:1@sha256:2780b5c3bab67f1f76c781860de469442999ed1a0d7992a5efdf2cffc0e3d769
 export CARGOGREEN_BASE_IMAGE=docker-image://docker.io/library/debian:trixie-slim@sha256:cedb1ef40439206b673ee8b33a46a03a0c9fa90bf3732f54704f99cb061d2c5a
 export CARGOGREEN_LOG=trace
+export CARGOGREEN_EXPERIMENT=rerunsfail # Steps that should be in cache must be
 CARGO='cargo +1.85.1'
 
 work=/tmp/cargo-green--hack-caching # One dir per part, plus the baseline's
@@ -225,7 +226,7 @@ part_registry() { # <bitrepro: 0|1> Without, or with, the bitrepro experiment
 	bitrepro=$1; shift
 	[[ $# -eq 0 ]]
 	part_setup "registry$bitrepro"
-	if [[ $bitrepro = 1 ]]; then export CARGOGREEN_EXPERIMENT=bitrepro; else unset CARGOGREEN_EXPERIMENT; fi
+	[[ $bitrepro = 0 ]] || CARGOGREEN_EXPERIMENT+=,bitrepro
 	local log=$part_dir/cmp ports=($((12345 + bitrepro)) $((23456 + bitrepro)) $((34567 + bitrepro)))
 	trap 'docker stop --timeout 2 ${ports[*]/#/regis3-} >/dev/null 2>&1 || true; docker buildx rm --force --builder $BUILDX_BUILDER || true' EXIT
 
