@@ -38,6 +38,7 @@ mod cargo_arguments;
 mod cargo_green;
 mod checkouts;
 mod chitchat;
+mod clean;
 mod cmd;
 mod coloring;
 mod containerfile;
@@ -211,16 +212,16 @@ async fn really_actual_main(arg0: String, mut args: env::Args, env: Vars) -> Res
     #[rustfmt::skip]
     let handled = subcommand.as_deref().is_some_and(|arg| {
         // Subcommands that needn't our wrapping: `cargo --list` modulo plugins.
-        // (naked) add clean config fix fmt generate-lockfile help info init
+        // (naked) add config fix fmt generate-lockfile help info init
         // locate-project login logout metadata new owner pkgid read-manifest
         // remove report rm search tree uninstall vendor verify-project
         // version yank
             matches!(
                 arg,
                 "supergreen" | "b" | "bench" | "build" | "c" | "check" |
-                "clippy" | "d" | "doc" | "fetch" | "install" | "package" |
-                "publish" | "r" | "run" | "rustc" | "rustdoc" | "t" | "test" |
-                "update"
+                "clean" | "clippy" | "d" | "doc" | "fetch" | "install" |
+                "package" | "publish" | "r" | "run" | "rustc" | "rustdoc" |
+                "t" | "test" | "update"
             )
     });
     let is_install = subcommand.as_deref() == Some("install");
@@ -287,6 +288,12 @@ async fn really_actual_main(arg0: String, mut args: env::Args, env: Vars) -> Res
 
     if subcommand.as_deref() == Some("update") {
         runner = Runner::None; // No (yet) need for a runner / remote
+    }
+
+    if subcommand.as_deref() == Some("clean") {
+        let true = cmd.status().await?.success() else { return Ok(false) };
+        let Some(dry_run) = clean::is_dry_run(cmd.as_std().get_args()) else { return Ok(true) };
+        return clean::main(env, runner, dry_run).await.map(|()| true);
     }
 
     let dirs = our_dirs()?;
