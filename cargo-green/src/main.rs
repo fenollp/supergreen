@@ -92,7 +92,7 @@ fn main() -> ExitCode {
         Err(e) => {
             // Only the environment matters here, for colors
             let green = Green { env: env::vars().collect(), ..Default::default() };
-            green.error(&e.to_string());
+            green.fail(&e.to_string());
             ExitCode::FAILURE
         }
     }
