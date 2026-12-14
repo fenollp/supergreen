@@ -1,5 +1,7 @@
 use std::fmt::Write;
 
+use indexmap::IndexSet;
+
 use super::{BuildStats, ReplayStats, human_size};
 use crate::{PKG, coloring::Paint};
 
@@ -14,6 +16,10 @@ pub(crate) struct Report {
     pub(crate) compiled_here: usize,
     /// Results this run stored in the results cache: new ones
     pub(crate) stored: usize,
+    /// What wrappers warned about
+    pub(crate) warnings: IndexSet<String>,
+    /// Steps that should have been cached: how many ran, and for how long (in ms)
+    pub(crate) reran: (u32, u64),
     /// How long the build took, as the one who waited on it saw it.
     pub(crate) wall_ms: u64,
 }
@@ -22,6 +28,18 @@ impl Report {
     #[must_use]
     pub(crate) fn is_empty(&self) -> bool {
         self.built.is_empty() && self.replayed.is_empty() && self.compiled_here == 0
+    }
+
+    /// What to warn the user about, once the build is over. Of steps that ran again, only how many:
+    /// each crate depending on these says so, and logs have the details.
+    pub(crate) fn warnings(&self) -> impl Iterator<Item = String> + use<'_> {
+        let (steps, ms) = self.reran;
+        let reran = (steps != 0).then(|| {
+            let s = if steps == 1 { "" } else { "s" };
+            let took = secs(ms);
+            format!("{steps} step{s} ran again ({took}) instead of being cached (eg. after BuildKit's GC)")
+        });
+        self.warnings.iter().cloned().chain(reran)
     }
 
     /// The report, as printed once the build is over, in the colors of `paint`: two lines.
@@ -212,9 +230,9 @@ cargo-green: 120 crates — 105 replayed (87%), 15 compiled on the host
         let report = Report {
             replayed: vec![replayed(6_000)],
             built: vec![built(true, 2_000), built(false, 2_000)],
-            compiled_here: 0,
             stored: 1,
             wall_ms: 1_200,
+            ..Report::default()
         };
         assert_data_eq!(
             report.report(&Paint::plain(80)),

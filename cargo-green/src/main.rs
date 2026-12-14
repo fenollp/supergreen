@@ -386,6 +386,8 @@ async fn really_actual_main(arg0: String, mut args: env::Args, env: Vars) -> Res
                     Some(chitchat) => chitchat.shutdown(wall_ms).await,
                     None => Report::default(),
                 };
+                green.paths.chitchat_sock = None; // Over: we're the one printing warnings now
+                report.warnings().for_each(|warning| green.warn(&warning));
 
                 if green.runner.is_buildkit() {
                     green.warn_if_nearly_full().await;

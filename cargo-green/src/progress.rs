@@ -53,6 +53,12 @@ impl Progress {
         bail!("Suspicious: build context is quite large: {bytes}B (max: {MAX_CONTEXT_BYTES}B)")
     }
 
+    /// Steps of previous stages that ran nonetheless: how many, and for how long (in ms)
+    #[must_use]
+    pub(crate) fn reran(&self) -> (u32, u64) {
+        (self.previous.ran, self.previous.ran_ms)
+    }
+
     /// Fails on any step of a previous stage that ran: these were all built by the wrappers of
     /// the crates we depend on, just before.
     pub(crate) fn check_previous(&self) -> Result<()> {

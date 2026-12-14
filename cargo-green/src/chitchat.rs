@@ -5,6 +5,7 @@
 //! * serves Md.s from plugin memory and wrappers fallback to disk
 //! * wrappers hold a lifeline to the plugin: they stop once it is gone
 //! * wrappers tell the plugin what their builds cost, for its report and for replays' to come
+//! * wrappers have the plugin print their warnings
 //!
 //! A wrapper writes an [`Ask`] as a JSON line, the plugin answers with a JSON line
 //! whose type depends on the ask. Some asks are just told: no answer.
@@ -19,6 +20,7 @@ use std::{
 
 use anyhow::{Result, anyhow, bail};
 use camino::{Utf8Path, Utf8PathBuf};
+use indexmap::IndexSet;
 use interprocess::local_socket::{
     GenericFilePath, GenericNamespaced, ListenerOptions, Name, Stream, ToFsName, ToNsName,
     tokio::{Listener, Stream as AsyncStream},
@@ -54,7 +56,6 @@ enum Ask {
     EvictMd(Utf8PathBuf),
     /// Not answered: that crate was built at that cost, to keep in that file if any. `stored`:
     /// that build wrote the crate's result to the results cache (and did not find it there).
-    /// Not answered: that crate was built at that cost, to keep in that file if any.
     Built { this: MdId, stats: BuildStats, file: Option<Utf8PathBuf>, stored: bool },
 
     /// Not answered: that crate was replayed at that cost, what building it cost being in
@@ -63,6 +64,12 @@ enum Ask {
 
     /// Not answered: that crate was compiled here, with no runner, as no result was stored.
     CompiledHere { this: MdId },
+
+    /// Not answered: tell the user that, once the build is over.
+    Warn(String),
+
+    /// Not answered: that many steps that should have been cached ran again, taking that long.
+    Reran { steps: u32, ms: u64 },
 }
 
 /// A socket path on Unix, a pipe's name on Windows.
@@ -149,6 +156,8 @@ impl Server {
             stored: Mutex::default(),
             replayed: Mutex::default(),
             compiled_here: Mutex::default(),
+            warnings: Mutex::default(),
+            reran: Mutex::default(),
         });
         let (stop, stopped) = oneshot::channel();
         let task = tokio::spawn(serve(listener, mind.clone(), stopped));
@@ -163,8 +172,8 @@ impl Server {
     /// Ends the chitchat, once wrappers are done talking (they have hung up: the build is over),
     /// and reports what they told: what building the crates this run built cost, what replaying
     /// the crates this run replayed cost, with what building them had (when that was recorded),
-    /// how many of the built results were stored in the results cache, and how many crates were
-    /// compiled here. `wall_ms`: how long the build took.
+    /// how many of the built results were stored in the results cache, how many crates were
+    /// compiled here, and what to warn about. `wall_ms`: how long the build took.
     ///
     /// Wrappers don't wait for an answer when telling us such things: this takes in the last ones.
     pub(crate) async fn shutdown(mut self, wall_ms: u64) -> Report {
@@ -179,11 +188,15 @@ impl Server {
         let replayed = take(&mut *self.mind.replayed.lock().unwrap());
         let stored = self.mind.stored.lock().unwrap().len();
         let compiled_here = self.mind.compiled_here.lock().unwrap().len();
+        let warnings = take(&mut *self.mind.warnings.lock().unwrap());
+        let reran = *self.mind.reran.lock().unwrap();
         Report {
             built: built.into_values().collect(),
             replayed: replayed.into_values().collect(),
             compiled_here,
             stored,
+            warnings,
+            reran,
             wall_ms,
         }
     }
@@ -203,6 +216,10 @@ struct Mind {
     replayed: Mutex<HashMap<MdId, (ReplayStats, BuildStats)>>,
     /// What wrappers compiled themselves, with no runner
     compiled_here: Mutex<HashSet<MdId>>,
+    /// What wrappers warn about, each once, in the order they came
+    warnings: Mutex<IndexSet<String>>,
+    /// Steps that should have been cached: how many ran, and for how long (in ms)
+    reran: Mutex<(u32, u64)>,
 }
 
 impl Mind {
@@ -221,6 +238,16 @@ impl Mind {
             }
             Ask::CompiledHere { this } => {
                 let _ = self.compiled_here.lock().unwrap().insert(this);
+                Ok(None)
+            }
+            Ask::Warn(message) => {
+                let _ = self.warnings.lock().unwrap().insert(message);
+                Ok(None)
+            }
+            Ask::Reran { steps, ms } => {
+                let mut reran = self.reran.lock().unwrap();
+                reran.0 += steps;
+                reran.1 += ms;
                 Ok(None)
             }
         }
@@ -401,6 +428,16 @@ impl Client {
         self.tell(&Ask::CompiledHere { this });
     }
 
+    /// Have the plugin tell the user that, once the build is over.
+    pub(crate) fn warn(&self, message: &str) {
+        self.tell(&Ask::Warn(message.to_owned()));
+    }
+
+    /// Tell the plugin that many steps that should have been cached ran again, taking that long.
+    pub(crate) fn reran(&self, (steps, ms): (u32, u64)) {
+        self.tell(&Ask::Reran { steps, ms });
+    }
+
     /// Says something to the plugin that needs no answer.
     ///
     /// Stats are nice to have: failing to tell them is not worth stopping a build for.
@@ -539,6 +576,32 @@ mod tests {
         assert_eq!((replay.replaying_ms, replay.read_bytes), (40, 3_000));
         assert_eq!((was.remote, was.building_ms), (true, 4_242));
         assert_eq!((none.replaying_ms, nothing.building_ms), (40, 0), "unknown: nothing to tell");
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn wrappers_warnings_get_told_once() {
+        let _guard = Sys::install(Sys::fake());
+        let run = Server::start(test_sock()).unwrap();
+        for _ in 0..2 {
+            let client = Client::connect(&run.sock()).unwrap();
+            tokio::task::spawn_blocking(move || {
+                client.warn("it is off");
+                client.warn("by a lot");
+                client.reran((2, 800));
+            })
+            .await
+            .unwrap();
+        }
+        let report = run.shutdown(0).await;
+        assert!(report.is_empty(), "nothing was built");
+        assert_eq!(
+            report.warnings().collect::<Vec<_>>(),
+            [
+                "it is off",
+                "by a lot",
+                "4 steps ran again (1.60s) instead of being cached (eg. after BuildKit's GC)",
+            ]
+        );
     }
 
     #[test]
