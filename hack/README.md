@@ -11,7 +11,7 @@
 # Usage:           $0                              #=> generate .github/workflows/clis.yml
 #
 # Usage:           $0 ( <name@version> | <name> )  #=> cargo install name@version
-# Usage:           $0   ok                         #=> cargo install all working bins
+# Usage:           $0   ok                         #=> cargo install all working bins (not the redundant ones)
 #
 # Usage:           $0 ( build | package | test )   #=> cargo $cmd ./cargo-green
 #
@@ -48,6 +48,7 @@ A crasher stops being new once its seed is committed in `cargo-green/proptest-re
 ### `./hack/binaries.sh`
 The list of CLIs built in CI and locally, with their `cargo install` args, pinned toolchains and env vars.
 Edit it to add or change a CLI, then run `./hack/gen.sh` to regenerate `.github/workflows/clis.yml` (one matrix job).
+CI runs only those that build (`ok` and `oD`): not the slow ones (`Ok`), nor those that build but are redundant in the corpus (`0k`). `./hack/clis.sh` lists these two.
 ```shell
 # Usage: source $0        #=> defines nvs, oks, nvs_args, toolchain, bin_envs(), as_install(), slugify()
 # Usage:        $0 json   #=> JSON array of the CLIs run in CI (the workflow's matrix)
