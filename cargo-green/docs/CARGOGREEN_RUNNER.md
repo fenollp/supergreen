@@ -40,8 +40,7 @@ When builds run on the local daemon, these proxy settings also go to:
 * the steps of a build, when some have [network access](#cargogreen_deps_network). Changing them doesn't miss the cache, and they don't get written to [`$CARGOGREEN_FINAL_PATH`](#cargogreen_final_path).
 
 When runner is set to `none` the above runner-specific environment variables are ineffective and they are ignored.
-Except for those picking where builds run, which then make for an error rather than a silently local build:
-`$BUILDKIT_HOST`, `$BUILDX_BUILDER`, `$CONTAINER_CONNECTION`, `$CONTAINER_HOST`, `$DOCKER_CONTEXT` and `$DOCKER_HOST`.
+This includes those picking where builds run (eg. `$DOCKER_HOST` or `$BUILDX_BUILDER`): nothing gets built there.
 
 With runner `none`, `rustc` and build scripts run directly on the host, and the results cache is only read: what previous runs with a runner stored gets reused, nothing new is stored.
 
