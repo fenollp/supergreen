@@ -68,13 +68,19 @@ fn labelled_line(color: bool, hue: Color, label: &str, message: &str) -> String 
 impl Green {
     /// Tell the user something is off, without stopping: on stderr, and in the logs.
     ///
-    /// Meant for what runs once per `cargo green` call, not once per crate.
+    /// Wrappers have the plugin print it, once the build is over: cargo takes what they print for
+    /// `rustc`'s, so it would show it again on each later build that finds that crate fresh.
     pub(crate) fn warn(&self, message: &str) {
         log::warn!("{message}");
-        eprintln!("{}", warning_line(self.env.color_stderr(), message));
+        if let Some(chitchat) = self.paths.chitchat() {
+            chitchat.warn(message);
+        } else {
+            eprintln!("{}", warning_line(self.env.color_stderr(), message));
+        }
     }
 
-    /// Same, for what we're stopping on.
+    /// Same, for what we're stopping on. Wrappers do print it: cargo shows it along with the crate
+    /// that failed, and never again as it has to build that crate anew.
     pub(crate) fn fail(&self, message: &str) {
         log::error!("{message}");
         eprintln!("{}", error_line(self.env.color_stderr(), message));

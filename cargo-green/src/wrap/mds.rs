@@ -169,7 +169,7 @@ impl Md {
         if built.is_ok() {
             progress.check_contexts()?;
             if let Err(e) = progress.check_previous() {
-                previous_reran(green, &e)?;
+                previous_reran(green, &e, progress.reran())?;
             }
         }
 
@@ -289,12 +289,17 @@ fn installed_as_cargo_install_names_them() {
 /// Maybe BuildKit's GC dropped some previously cached layers,
 /// or we switched to another builder since `cargo` built these crates.
 /// Only costs time: warns, unless the `rerunsfail` experiment is on.
-fn previous_reran(green: &Green, e: &anyhow::Error) -> Result<()> {
+fn previous_reran(green: &Green, e: &anyhow::Error, reran: (u32, u64)) -> Result<()> {
     if green.rerunsfail() {
         warn!("{e}");
         bail!("{e}\n{}", Md::unkempt(green.paths.target_dir()))
     }
-    green.warn(&e.to_string());
+    if let Some(chitchat) = green.paths.chitchat() {
+        warn!("{e}");
+        chitchat.reran(reran); // Told once for the whole build
+    } else {
+        green.warn(&e.to_string());
+    }
     Ok(())
 }
 
@@ -431,10 +436,10 @@ FROM rust-7298ec5d11aecc1d AS dep-n-mycrate-0.1.0
         let e = anyhow!("1 step of previous stages ran again");
         let paths = Paths { host_target_dir: Some(WROOT!("/target").into()), ..Default::default() };
         let mut green = Green { paths, ..Default::default() };
-        previous_reran(&green, &e).unwrap();
+        previous_reran(&green, &e, (1, 200)).unwrap();
 
         green.experiment = vec!["rerunsfail".into()];
-        let err = previous_reran(&green, &e).unwrap_err().to_string();
+        let err = previous_reran(&green, &e, (1, 200)).unwrap_err().to_string();
         assert!(err.starts_with("1 step of previous stages ran again\n"), "{err}");
         assert!(err.contains(concat!(" ", WROOT!("/target"), "\n")), "{err}");
     }
