@@ -15,7 +15,7 @@ use ruzstd::decoding::StreamingDecoder;
 use tokio::io::{AsyncRead, AsyncWrite, ReadBuf};
 
 use crate::{
-    build::SOURCE_DATE_EPOCH,
+    build::{SOURCE_DATE_EPOCH, STDCOD, STDERR, STDOUT},
     cache::compressing::{Compressing, HELD_BACK, head::Head},
     dirs::Dirs,
     stage::Stage,
@@ -256,13 +256,45 @@ pub(crate) fn stream(
     src: &Utf8Path,
 ) -> Result<(Option<Head>, impl AsyncRead + Unpin + Send + use<>)> {
     let zst = fs().open(src).map_err(|e| anyhow!("Failed reading tarball {src}: {e}"))?;
-    let (head, zst) = Head::read(zst).map_err(|e| anyhow!("Failed reading {src}: {e}"))?;
-    let tar = StreamingDecoder::new(zst).map_err(|e| anyhow!("Failed decoding {src}: {e}"))?;
+    unpack(zst).map_err(|e| anyhow!("Failed reading {src}: {e}"))
+}
+
+/// See [`stream`]
+fn unpack(
+    zst: Box<dyn Read + Send>,
+) -> Result<(Option<Head>, impl AsyncRead + Unpin + Send + use<>)> {
+    let (head, zst) = Head::read(zst)?;
+    let tar = StreamingDecoder::new(zst).map_err(|e| anyhow!("Failed decoding: {e}"))?;
     let tar: Box<dyn Read + Send> = match head.clone() {
         Some(head) => Box::new(head.checking(tar)),
         None => Box::new(tar),
     };
     Ok((head, Blocking(tar)))
+}
+
+/// Which entries were met in a tarball, to tell results from anything else found in their dir
+#[derive(Default)]
+pub(crate) struct Seen {
+    has_stdio: bool,
+    last: Utf8PathBuf,
+}
+
+impl Seen {
+    pub(crate) fn entry(&mut self, name: &Utf8Path) {
+        name.clone_into(&mut self.last);
+        self.has_stdio |= matches!(name.as_str(), STDCOD | STDOUT | STDERR);
+    }
+
+    /// What every RUN writes is there, and our entry is last
+    pub(crate) fn ensure_sound(&self) -> Result<()> {
+        if !self.has_stdio {
+            bail!("Missing stdio entries")
+        }
+        if self.last != MD_TOML {
+            bail!("Last entry isn't {MD_TOML}: {:?}", self.last)
+        }
+        Ok(())
+    }
 }
 
 pub(crate) fn header_for(fname: &str, len: usize) -> Result<Header> {
