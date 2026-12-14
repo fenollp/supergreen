@@ -125,7 +125,7 @@ jobs:
     # CARGOGREEN_CACHE_FROM_IMAGES: docker-image://localhost:12345/${{ github.repository }}
     # CARGOGREEN_CACHE_TO_IMAGES: docker-image://localhost:23456/${{ github.repository }}
       CARGOGREEN_FINAL_PATH: recipes/${{ matrix.bin.nv }}.Dockerfile
-      CARGOGREEN_EXPERIMENT: finalpathnonprimary # dumps on each build call
+      CARGOGREEN_EXPERIMENT: finalpathnonprimary,rerunsfail # dumps on each build call, and fails when cached steps run again
       CARGOGREEN_LOG: debug
       CARGOGREEN_LOG_PATH: logs.txt
     needs: bin

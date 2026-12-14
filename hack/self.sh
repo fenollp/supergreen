@@ -70,6 +70,7 @@ $(jobdef "$name")
     needs: bin
     env:
       RUST_BACKTRACE: 1
+      CARGOGREEN_EXPERIMENT: rerunsfail
       CARGOGREEN_LOG: trace
       CARGOGREEN_LOG_PATH: logs.txt
 EOF
