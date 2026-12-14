@@ -70,6 +70,7 @@ Minimum requirements:
   cargo green supergreen doc [ENV ...]                           Documentation of said values
   cargo green supergreen show-rust-base                          Show base stage in use
   cargo green update
+  cargo green clean
   cargo green fetch                                              Pulls images and crates
   cargo green supergreen push                                    Push cache image (all tags)
   cargo green supergreen builder [ { recreate | rm } --clean ]   Manage local/remote builder
