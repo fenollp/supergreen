@@ -228,7 +228,9 @@ part_registry() { # <bitrepro: 0|1> Without, or with, the bitrepro experiment
 	part_setup "registry$bitrepro"
 	[[ $bitrepro = 0 ]] || CARGOGREEN_EXPERIMENT+=,bitrepro
 	local log=$part_dir/cmp ports=($((12345 + bitrepro)) $((23456 + bitrepro)) $((34567 + bitrepro)))
-	trap 'docker stop --timeout 2 ${ports[*]/#/regis3-} >/dev/null 2>&1 || true; docker buildx rm --force --builder $BUILDX_BUILDER || true' EXIT
+	# Expanded now: on exit, this function's $ports are gone
+	# shellcheck disable=SC2064
+	trap "docker stop --timeout 2 ${ports[*]/#/regis3-} >/dev/null || true; docker buildx rm --force --builder $BUILDX_BUILDER || true" EXIT
 
 	# 1. One build, writing its cache to two registries at once: same blobs?
 	local reg1 reg2 reg3
