@@ -9,7 +9,7 @@ set -o pipefail
 #
 # Per binary:
 #   nvs[i]        name@version (@main / @master for git installs)
-#   oks[i]        ok: builds | ko: doesn't build | [ok]D: ok|ko but old: shows too many cfg warnings | Ok: takes >=8min in CI
+#   oks[i]        ok: builds | ko: doesn't build | [ok]D: ok|ko but old: shows too many cfg warnings | Ok: takes >=8min in CI | 0k: ok but redundant in corpus
 #   nvs_args[i]   extra `cargo install` args
 #   toolchain[i]  optional pinned toolchain
 #   bin_envs()    env vars to set for that binary (KEY=VALUE lines)
@@ -17,7 +17,7 @@ set -o pipefail
 binaries_repo_root=$(realpath "$(dirname "$(dirname "${BASH_SOURCE[0]}")")")
 source "$binaries_repo_root"/hack/ck.sh
 
-# ok: builds | ko: doesn't build | [ok]D: ok|ko but old: shows too many cfg warnings | Ok: takes >=8min in CI
+# ok: builds | ko: doesn't build | [ok]D: ok|ko but old: shows too many cfg warnings | Ok: takes >=8min in CI | 0k: ok but redundant in corpus
 declare -a nvs oks nvs_args toolchain
    i=0  ; nvs[i]=buildxargs@master;           oks[i]=ok; nvs_args[i]='--git https://github.com/fenollp/buildxargs.git'
 ((i+=1)); nvs[i]=cargo-audit@0.22.0;          oks[i]=ok; nvs_args[i]='--features=fix' # Flaky and slow
@@ -207,7 +207,7 @@ populate_binaries() {
   done < <(jq -r '.target[].dockerfile' "$binaries_repo_root"/docker-bake.json)
 }
 
-# Whether CI runs this binary: only the ones that build (ok) and aren't too slow (Ok)
+# Whether CI runs this binary: only the ones that build (ok), aren't too slow (Ok) nor redundant (0k)
 in_ci() {
   local i=$1; shift
   [[ $# -eq 0 ]]

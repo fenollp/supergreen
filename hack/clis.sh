@@ -8,7 +8,7 @@ source "$repo_root"/hack/binaries.sh
 # Usage:           $0                              #=> generate .github/workflows/clis.yml
 #
 # Usage:           $0 ( <name@version> | <name> )  #=> cargo install name@version
-# Usage:           $0   ok                         #=> cargo install all working bins
+# Usage:           $0   ok                         #=> cargo install all working bins (not the redundant ones)
 #
 # Usage:           $0 ( build | package | test )   #=> cargo $cmd ./cargo-green
 #
@@ -367,13 +367,19 @@ EOF
 if [[ $# = 0 ]]; then
   workflow >"$repo_root"/.github/workflows/clis.yml
   populate_binaries
-  slows=() ; actual=0
+  slows=() ; redundant=() ; actual=0
   for i in "${!nvs[@]}"; do
-    if in_ci "$i"; then ((actual+=1)); elif [[ "${oks[$i]:0:1}" = O ]]; then slows+=("${nvs[$i]}"); fi
+    if in_ci "$i"; then ((actual+=1)); continue; fi
+    case "${oks[$i]:0:1}" in
+      O) slows+=("${nvs[$i]}") ;;
+      0) redundant+=("${nvs[$i]}") ;;
+    esac
   done
   echo Too slow to use:
   printf '  %s\n' "${slows[@]}" | sort
-  echo Produced: "$actual" / "$((actual + ${#slows[@]}))" jobs in 1 workflow
+  echo Redundant in corpus:
+  printf '  %s\n' "${redundant[@]}" | sort
+  echo Produced: "$actual" / "$((actual + ${#slows[@]} + ${#redundant[@]}))" jobs in 1 workflow
   exit
 fi
 
