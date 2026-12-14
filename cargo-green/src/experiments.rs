@@ -9,7 +9,7 @@ pub(crate) const EXPERIMENTS: &[&str] = &[
     "finalpathnonprimary",
     "incremental",
     "repro",
-    "rerunswarn",
+    "rerunsfail",
 ];
 
 macro_rules! experiment {
@@ -28,5 +28,5 @@ impl Green {
     experiment!(finalpathnonprimary);
     experiment!(incremental);
     experiment!(repro);
-    experiment!(rerunswarn);
+    experiment!(rerunsfail);
 }

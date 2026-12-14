@@ -38,8 +38,8 @@ A name that does not match exactly is ignored, with a warning.
   - Try and test for builds hermeticity and reproducibility.
   - See <https://docs.docker.com/reference/cli/docker/buildx/build/#no-cache-filter>
 
-* `rerunswarn`:
-  - Only warn instead of failing when steps that should be in cache are ran again (eg. after BuildKit's GC).
+* `rerunsfail`:
+  - Fail instead of only warning when steps that should be in cache are ran again (eg. after BuildKit's GC).
 
 *Use by setting this environment variable (no `Cargo.toml` setting):*
 ```shell
