@@ -16,8 +16,8 @@ use url::Url;
 
 use crate::{
     all_our_envs::{
-        BUILDKIT_HOST, BUILDX_BUILDER, CARGOGREEN_BUILDKIT_TLSDIR, CARGOGREEN_RUNNER,
-        CONTAINER_CONNECTION, CONTAINER_HOST, DOCKER_HOST,
+        BUILDKIT_HOST, BUILDX_BUILDER, CARGOGREEN_BUILDKIT_TLSDIR, CONTAINER_CONNECTION,
+        CONTAINER_HOST, DOCKER_HOST,
     },
     ext::sha256_hex,
     redact::Vars,
@@ -47,7 +47,7 @@ pub(crate) enum RemoteDaemon {
 impl Vars {
     /// Picks (maybe) a [RemoteDaemon] from env and the given [Runner]
     ///
-    /// Without a runner, nothing gets built in a container: no daemon.
+    /// Without a runner, nothing gets built in a container: no daemon, whatever env says.
     ///
     /// With docker and neither `$DOCKER_HOST` nor `$BUILDKIT_HOST` set, docker uses the context
     /// from `$DOCKER_CONTEXT` or from its (filesystem) config's `currentContext`.
@@ -56,25 +56,7 @@ impl Vars {
     pub(crate) fn remote_daemon(&self, runner: Runner) -> Result<Option<RemoteDaemon>> {
         let is_set = |var| self.get_nonempty(var).is_some();
         match runner {
-            Runner::None => {
-                let set = [
-                    BUILDKIT_HOST!(),
-                    BUILDX_BUILDER!(),
-                    CONTAINER_CONNECTION!(),
-                    CONTAINER_HOST!(),
-                    DOCKER_CONTEXT!(),
-                    DOCKER_HOST!(),
-                ]
-                .into_iter()
-                .filter(|var| is_set(var))
-                .map(|var| format!("${var}"))
-                .collect::<Vec<String>>()
-                .join(", ");
-                if !set.is_empty() {
-                    bail!("{CARGOGREEN_RUNNER}=none builds nothing in containers: unset {set}")
-                }
-                return Ok(None);
-            }
+            Runner::None => return Ok(None),
             Runner::Podman => {
                 if is_set(CONTAINER_HOST!()) || is_set(CONTAINER_CONNECTION!()) {
                     let msg = format!(
@@ -521,16 +503,14 @@ mod tests {
         assert_eq!(with_fs(far, || env.remote_daemon(Runner::None)).unwrap(), None);
     }
 
-    #[test_case::test_case([(DOCKER_HOST!(), "ssh://h")], "unset $DOCKER_HOST")]
-    #[test_case::test_case([(DOCKER_HOST!(), "not a URL")], "unset $DOCKER_HOST")]
-    #[test_case::test_case([(DOCKER_CONTEXT!(), "far")], "unset $DOCKER_CONTEXT")]
-    #[test_case::test_case([(BUILDX_BUILDER!(), "mine"), (BUILDKIT_HOST!(), "tcp://h:1234")], "unset $BUILDKIT_HOST, $BUILDX_BUILDER")]
-    #[test_case::test_case([(CONTAINER_HOST!(), "ssh://far")], "unset $CONTAINER_HOST")]
-    fn daemon_requires_runner<const N: usize>(env: [(&str, &str); N], named: &'static str) {
+    #[test_case::test_case([(DOCKER_HOST!(), "ssh://h")])]
+    #[test_case::test_case([(DOCKER_HOST!(), "not a URL")])]
+    #[test_case::test_case([(DOCKER_CONTEXT!(), "far")])]
+    #[test_case::test_case([(BUILDX_BUILDER!(), "mine"), (BUILDKIT_HOST!(), "tcp://h:1234")])]
+    #[test_case::test_case([(CONTAINER_HOST!(), "ssh://far")])]
+    fn daemon_ignored_without_runner<const N: usize>(env: [(&str, &str); N]) {
         let env = Vars::from(env);
-        let err = with_fs(far, || env.remote_daemon(Runner::None)).unwrap_err().to_string();
-        assert!(err.contains("CARGOGREEN_RUNNER=none"), "{err}");
-        assert!(err.ends_with(named), "{err}");
+        assert_eq!(with_fs(far, || env.remote_daemon(Runner::None)).unwrap(), None);
     }
 
     #[test]
