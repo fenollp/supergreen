@@ -75,7 +75,7 @@ impl Green {
     }
 
     /// Same, for what we're stopping on.
-    pub(crate) fn error(&self, message: &str) {
+    pub(crate) fn fail(&self, message: &str) {
         log::error!("{message}");
         eprintln!("{}", error_line(self.env.color_stderr(), message));
     }
