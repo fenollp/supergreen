@@ -1,14 +1,17 @@
 //! `cargo green clean`: after cargo's own, removes everything we keep outside of projects. All of it
 //! can be remade.
 
-use std::ffi::OsStr;
+use std::{collections::BTreeMap, ffi::OsStr, num::NonZeroUsize, thread::available_parallelism};
 
-use anyhow::{Result, bail};
+use anyhow::{Result, anyhow, bail};
 use camino::{Utf8Path, Utf8PathBuf};
+use futures::stream::{StreamExt, iter};
+use tokio::{runtime::Handle, task::spawn_blocking};
 
 use crate::{
     PKG,
     all_our_envs::CARGOGREEN_RUNNER,
+    cache::result,
     chitchat,
     dirs::{Dirs, our_dirs, tmp},
     doctor::disk_usage,
@@ -18,6 +21,9 @@ use crate::{
     stats::human_size,
     sys::fs,
 };
+
+/// Reasons for results to be unusable that get told, at most
+const REASONS: usize = 5;
 
 /// Runs before anything gets set up: no builder gets created just to be removed.
 // FIXME: this cleans what ALL projects share, whereas plain `cargo clean` only applies to the project at hand.
@@ -34,6 +40,7 @@ pub(crate) async fn main(env: Vars, runner: Runner, dry_run: bool) -> Result<()>
 
     if dry_run {
         print!("{}", kept.list(&builders));
+        green.check_results(&dirs.results).await;
         return Ok(());
     }
 
@@ -166,14 +173,80 @@ impl Kept {
     }
 }
 
+/// How many results there are, how many are unusable, and why: with one of them, as an example
+#[derive(Debug, Default, PartialEq, Eq)]
+struct Checked {
+    results: usize,
+    unusable: usize,
+    why: BTreeMap<String, (usize, Utf8PathBuf)>,
+}
+
+impl Green {
+    /// Warns about results that would not get reused.
+    async fn check_results(&self, results: &Utf8Path) {
+        let Checked { results, unusable, why } = check_results(results).await;
+        println!("{results} results checked, {unusable} unusable");
+        if unusable == 0 {
+            return;
+        }
+        let mut why = why.into_iter().collect::<Vec<_>>();
+        why.sort_by_key(|(_, (count, _))| std::cmp::Reverse(*count));
+        let mut text =
+            format!("{unusable} of {results} results are unusable: they never get reused");
+        for (why, (count, example)) in why.iter().take(REASONS) {
+            text.push_str(&format!("\n  {count}: {why} (e.g. {example})"));
+        }
+        if let Some(more) = why.len().checked_sub(REASONS).filter(|more| *more != 0) {
+            text.push_str(&format!("\n  and {more} other reasons"));
+        }
+        self.warn(&text);
+    }
+}
+
+/// Reads all of every result, on all cores
+async fn check_results(results: &Utf8Path) -> Checked {
+    let within = |dir: &Utf8Path| fs().read_dir(dir).unwrap_or_default();
+    let found = within(results)
+        .iter()
+        .flat_map(|bucket| within(bucket))
+        .filter(|path| path.as_str().ends_with(".tar.zst"))
+        .collect::<Vec<_>>();
+
+    let cores = available_parallelism().map_or(1, NonZeroUsize::get);
+    let mut checks = iter(found)
+        .map(|src| async move {
+            let check = async {
+                let zst = fs().open(&src)?;
+                let handle = Handle::current();
+                spawn_blocking(move || handle.block_on(result::ensure_usable(zst)))
+                    .await
+                    .map_err(|e| anyhow!("BUG: checking did not finish: {e}"))?
+            };
+            let checked = check.await;
+            (src, checked)
+        })
+        .buffer_unordered(cores);
+
+    let mut all = Checked::default();
+    while let Some((src, checked)) = checks.next().await {
+        all.results += 1;
+        if let Err(e) = checked {
+            all.unusable += 1;
+            all.why.entry(e.to_string()).or_insert_with(|| (0, src)).0 += 1;
+        }
+    }
+    all
+}
+
 #[cfg(test)]
 mod spring {
     use std::ffi::OsStr;
 
     use anyhow::Result;
 
-    use super::{Kept, is_dry_run};
+    use super::{Checked, Kept, check_results, is_dry_run};
     use crate::{
+        cache::result::stored_for_tests,
         dirs::Dirs,
         sys::{Fs, Sys, fake::FakeFs},
     };
@@ -251,5 +324,30 @@ mod spring {
         fs.socket("/cache/cargo-green/run/chitchat-1.sock");
         let kept = Kept::find(&dirs, "/tmp".into());
         assert_eq!((kept.cache.len(), kept.run.len()), (0, 1));
+    }
+
+    #[tokio::test]
+    async fn bad_results_are_counted() -> Result<()> {
+        let fs = FakeFs::new();
+        let _guard = Sys::install(Sys { fs: fs.clone(), ..Sys::fake() });
+        let dir = "/cache/cargo-green/results";
+        assert_eq!(check_results(dir.into()).await, Checked::default());
+
+        let good = stored_for_tests("/elsewhere.tar.zst").await?;
+        fs.file(format!("{dir}/33/out-3333333333333333.tar.zst"), &good);
+        fs.file(format!("{dir}/33/not-a-result"), "");
+        let Checked { results, unusable, .. } = check_results(dir.into()).await;
+        assert_eq!((results, unusable), (1, 0));
+
+        for bucket in ["44", "55"] {
+            fs.file(format!("{dir}/{bucket}/out-{bucket}.tar.zst"), "written by something else");
+        }
+        let mut cut = good.clone();
+        cut.truncate(good.len() / 2);
+        fs.file(format!("{dir}/66/out-66.tar.zst"), cut);
+        let Checked { results, unusable, why } = check_results(dir.into()).await;
+        assert_eq!((results, unusable, why.len()), (4, 3, 2), "{why:?}");
+        assert!(why.values().any(|(count, _)| *count == 2), "{why:?}");
+        Ok(())
     }
 }
