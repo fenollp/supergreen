@@ -2,8 +2,9 @@
 //!
 //! Sources get mounted read-only, for compiling a crate and for running its build script.
 //! Some build scripts write next to their code (eg. `npm install` putting `node_modules`
-//! in a crate's `webui/`). A grant mounts that crate's sources `rw`: what gets written there
-//! is thrown away once its `RUN` is done. None of this reaches the host's sources.
+//! in a crate's `webui/`). A grant copies that crate's sources into the stage running its build
+//! script, for `rustc` to then see what got written there. `rustc` mounts them with `rw`: what it
+//! writes is thrown away once its `RUN` is done. None of this reaches the host's sources.
 
 use crate::green::Green;
 
