@@ -268,8 +268,8 @@ async fn really_actual_main(arg0: String, mut args: env::Args, env: Vars) -> Res
     assert!(env.get(CARGOGREEN!()).is_none());
     assert!(env.get(CARGOGREEN_PLUGINSETTINGS!()).is_none());
 
-    let Pointed { wroot, manifest } = Pointed::from_args(&tools::pwd(), is_install)?;
-    let manifest = &manifest;
+    let Pointed { wroot, manifest, root_manifest } = Pointed::from_args(&tools::pwd(), is_install)?;
+    let (manifest, root_manifest) = (&manifest, root_manifest.as_ref());
 
     let mut runner = Runner::default();
     if let Some(val) = env.get(CARGOGREEN_RUNNER!()) {
@@ -300,7 +300,7 @@ async fn really_actual_main(arg0: String, mut args: env::Args, env: Vars) -> Res
     let toolchain = rustup::pinned(&toolchain, &rustup_home)?; // Eg resolve "stable" to "1.94.1"
     let startup = Startup { toolchain, rustup_home, wroot, verbose, runner, dirs };
     let res = (async {
-        let mut green = Green::new_from_env_then_manifest(env, manifest)?;
+        let mut green = Green::new_from_env_then_manifests(env, manifest, root_manifest)?;
         let apptmt = cargo_green::main(&mut green, startup, remote.as_ref()).await?;
         if !green.incremental() {
             #[rustfmt::skip]
