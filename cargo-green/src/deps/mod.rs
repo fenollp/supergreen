@@ -13,6 +13,7 @@ use serde::{Deserialize, Serialize};
 use crate::{
     all_our_envs::CARGOGREEN_DEPS_NETWORK,
     green::{Green, toml_name},
+    unused::{Unused, toml_key},
 };
 
 mod network;
@@ -20,11 +21,14 @@ mod pkg_exprs;
 
 /// Crate-specific configuration settings
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
-#[serde(deny_unknown_fields, rename_all = "kebab-case")]
+#[serde(rename_all = "kebab-case")]
 struct Dep {
     #[doc = envdocs2!(CARGOGREEN_DEPS_NETWORK)]
     #[serde(skip_serializing_if = "Option::is_none")]
     network: Option<Network>,
+
+    #[serde(flatten, skip_serializing)]
+    unused: Unused,
 }
 
 /// Maps an expression to package-specific configuration settings
@@ -76,6 +80,13 @@ impl Deps {
 
     fn exprs(&self) -> Vec<PkgExpr> {
         self.0.keys().cloned().collect()
+    }
+
+    /// Keys of settings we don't know of, as dotted TOML keys.
+    pub(crate) fn unused_keys(&self) -> impl Iterator<Item = String> {
+        self.0.iter().flat_map(|(expr, dep)| {
+            dep.unused.keys(&format!("deps.{}.", toml_key(&expr.to_string()))).collect::<Vec<_>>()
+        })
     }
 }
 

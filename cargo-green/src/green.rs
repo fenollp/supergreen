@@ -21,6 +21,7 @@ use crate::{
     redact::Vars,
     remote::Pooled,
     runner::Runner,
+    unused::Unused,
 };
 
 // from https://github.com/PRQL/prql/pull/3773/files
@@ -42,7 +43,7 @@ use crate::{
 
 #[doc = include_str!("../docs/configuration.md")]
 #[derive(Debug, Serialize, Deserialize, Default, PartialEq, Eq)]
-#[serde(default, deny_unknown_fields, rename_all = "kebab-case")]
+#[serde(default, rename_all = "kebab-case")]
 pub(crate) struct Green {
     /// On when cargo -vv / --verbose.
     ///
@@ -123,6 +124,13 @@ pub(crate) struct Green {
     #[doc = envdocs!(CARGOGREEN_COMPONENTS)]
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(crate) components: Vec<String>,
+
+    /// Settings we don't know of: warned about, for older versions to read newer settings.
+    ///
+    /// Keep last: gets what other fields don't.
+    #[doc(hidden)]
+    #[serde(flatten, skip_serializing)]
+    pub(crate) unused: Unused,
 }
 
 impl Green {
@@ -215,6 +223,16 @@ impl Green {
         }
 
         green.env = env;
+
+        let unused: Vec<_> = (green.unused.keys(""))
+            .chain(green.add.unused.keys("add."))
+            .chain(green.deps.unused_keys())
+            .collect();
+        for key in unused {
+            green.warn(&format!(
+                "unused manifest key `package.metadata.green.{key}` (may be supported in a future version)"
+            ));
+        }
 
         // Settings we compute: never from TOML (nor environment variables)
         let Self { verbose, color, paths, pool, buildx_config, builder, base, .. } = &green;
@@ -1090,5 +1108,37 @@ mod pick_a_base_any_base {
         let std = format!("-{target}.tar.xz /");
         assert!(script.lines().any(|l| l.contains("/rust-std-") && l.ends_with(&std)), "{script}");
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod from_the_future {
+    use cargo_toml::Manifest;
+
+    use super::Green;
+
+    #[test]
+    fn unknown_settings_are_only_unused() {
+        let manifest = Manifest::from_str(
+            r#"
+[package]
+name = "test-package"
+
+[package.metadata.green]
+set-envs = [ "A" ]
+nope = 1
+later = { a = true }
+
+[package.metadata.green.add]
+apt = [ "x=1" ]
+apk-later = [ "y" ]
+"#,
+        )
+        .unwrap();
+        let green = Green::try_new(&manifest, [].into()).unwrap();
+        assert_eq!(green.set_envs, ["A"]);
+        assert_eq!(green.add.apt, ["x=1"]);
+        let unused: Vec<_> = (green.unused.keys("")).chain(green.add.unused.keys("add.")).collect();
+        assert_eq!(unused, ["later", "nope", "add.apk-later"]);
     }
 }

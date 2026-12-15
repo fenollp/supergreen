@@ -16,3 +16,5 @@ export CARGOGREEN_REGISTRY_MIRRORS=mirror.gcr.io
 cargo green build
 ```
 
+As `cargo` does, unknown keys only get warned about (`unused manifest key`): settings of newer versions don't fail older ones.
+

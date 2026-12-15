@@ -196,14 +196,23 @@ network = true
     }
 
     #[test_case("[a]"; "nothing set")]
-    #[test_case("[a]\nnetwork = true\nnope = 1"; "unknown setting")]
-    #[test_case("[a.'1']\nnetwork = true"; "requirement as a subtable")]
     #[test_case("['a@^1']\nnetwork = true"; "bad version")]
     #[test_case("['a:nope']\nnetwork = true"; "bad requirement")]
     #[test_case("['a:^1.2']\nnetwork = true"; "another spelling")]
     #[test_case("['a:>=1']\nnetwork = true\n['a:>=2']\nnetwork = true"; "overlapping")]
     fn bad_toml(val: &str) {
         assert!(toml::from_str::<Deps>(val).is_err());
+    }
+
+    #[test]
+    fn unknown_settings_are_only_unused() {
+        let deps: Deps = toml::from_str(
+            "[a]\nnetwork = true\nnope = 1\n[b.'1']\nnetwork = true\n['c@1']\nlater = true",
+        )
+        .unwrap();
+        let unused: Vec<_> = deps.unused_keys().collect();
+        assert_eq!(unused, ["deps.a.nope", "deps.b.1", "deps.\"c@1\".later"]);
+        assert_eq!(deps.network("a", "1.0.0"), Network::Default);
     }
 
     #[test]
