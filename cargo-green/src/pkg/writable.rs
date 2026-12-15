@@ -1,0 +1,82 @@
+//! A way to let a crate write into its own sources, per crate.
+//!
+//! Sources get mounted read-only, for compiling a crate and for running its build script.
+//! Some build scripts write next to their code (eg. `npm install` putting `node_modules`
+//! in a crate's `webui/`). A grant mounts that crate's sources `rw`: what gets written there
+//! is thrown away once its `RUN` is done. None of this reaches the host's sources.
+
+use crate::green::Green;
+
+impl Green {
+    /// What follows the source mounts of the `RUN` calling `rustc` or the build script of this package.
+    #[must_use]
+    pub(crate) fn sources_mount_flag(&self, pkg_name: &str) -> &'static str {
+        if self.writable(pkg_name, &self.cargo_env().pkg_version) { ",rw" } else { "" }
+    }
+
+    /// Query what is granted.
+    fn writable(&self, name: &str, version: &str) -> bool {
+        self.pkg_setting(name, version, |pkg| pkg.writable).unwrap_or_default()
+    }
+}
+
+#[cfg(test)]
+mod who_gets_to_scribble {
+    use crate::{
+        green::Green,
+        pkg::{PkgVars, Pkgs},
+        redact::Vars,
+    };
+
+    fn green<const N: usize>(toml: &str, vars: [(&str, &str); N]) -> Green {
+        let pkg: Pkgs = toml::from_str(toml).unwrap();
+        let pkg_vars = PkgVars::from_env(&Vars::from(vars)).unwrap();
+        Green { pkg, pkg_vars, ..Default::default() }
+    }
+
+    const TOML: &str = r#"
+[librqbit]
+writable = true
+['librqbit@9.0']
+writable = false
+[openssl-sys]
+network = true
+"#;
+
+    #[test]
+    fn nothing_by_default() {
+        assert!(!Green::default().writable("librqbit", "9.1.0"));
+    }
+
+    #[test]
+    fn from_toml() {
+        let green = green(TOML, []);
+        assert!(green.writable("librqbit", "9.1.0"));
+        assert!(!green.writable("librqbit", "9.0.2"));
+        assert!(!green.writable("openssl-sys", "0.9.1"));
+    }
+
+    #[test]
+    fn unknown_settings_beside_it_are_only_unused() {
+        let green = green("[librqbit]\nwritable = true\nlater = 1", []);
+        assert_eq!(green.pkg.unused_keys().collect::<Vec<_>>(), ["pkg.librqbit.later"]);
+        assert!(green.writable("librqbit", "9.1.0"));
+    }
+
+    #[test]
+    fn from_variables() {
+        let green = green(
+            TOML,
+            [
+                ("CARGOGREEN_PKG_SONGREC_0_8_4_WRITABLE", "true"),
+                ("CARGOGREEN_PKG_LIBRQBIT_9_0_WRITABLE", "true"),
+                ("CARGOGREEN_PKG_OPENSSL_SYS_NETWORK", "false"),
+            ],
+        );
+        assert!(green.writable("songrec", "0.8.4"));
+        assert!(!green.writable("songrec", "0.8.5"));
+        assert!(green.writable("librqbit", "9.0.2"));
+        // Each setting on its own
+        assert!(!green.writable("openssl-sys", "0.9.1"));
+    }
+}

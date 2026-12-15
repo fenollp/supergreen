@@ -22,14 +22,24 @@ struct Setting {
     get: fn(&Pkg) -> Option<String>,
 }
 
-const SETTINGS: &[Setting] = &[Setting {
-    suffix: "_NETWORK",
-    set: |pkg, val| {
-        pkg.network = Some(boolean(val)?.into());
-        Ok(())
+const SETTINGS: &[Setting] = &[
+    Setting {
+        suffix: "_NETWORK",
+        set: |pkg, val| {
+            pkg.network = Some(boolean(val)?.into());
+            Ok(())
+        },
+        get: |pkg| pkg.network.map(|network| bool::from(network).to_string()),
     },
-    get: |pkg| pkg.network.map(|network| bool::from(network).to_string()),
-}];
+    Setting {
+        suffix: "_WRITABLE",
+        set: |pkg, val| {
+            pkg.writable = Some(boolean(val)?);
+            Ok(())
+        },
+        get: |pkg| pkg.writable.map(|writable| writable.to_string()),
+    },
+];
 
 /// As cargo reads them from variables
 fn boolean(val: &str) -> Result<bool> {
@@ -240,10 +250,10 @@ mod named_as_cargo_would {
         );
     }
 
-    #[test_case("CARGOGREEN_PKG_NETWORK", "$CARGOGREEN_PKG_NETWORK names no setting: it ends with none of _NETWORK"; "no name")]
-    #[test_case("CARGOGREEN_PKG_A", "$CARGOGREEN_PKG_A names no setting: it ends with none of _NETWORK"; "no setting")]
-    #[test_case("CARGOGREEN_PKG_A_NETWROK", "$CARGOGREEN_PKG_A_NETWROK names no setting: it ends with none of _NETWORK"; "misspelled setting")]
-    #[test_case("CARGOGREEN_PKG_A_network", "$CARGOGREEN_PKG_A_network names no setting: it ends with none of _NETWORK"; "lowercase setting")]
+    #[test_case("CARGOGREEN_PKG_NETWORK", "$CARGOGREEN_PKG_NETWORK names no setting: it ends with none of _NETWORK, _WRITABLE"; "no name")]
+    #[test_case("CARGOGREEN_PKG_A", "$CARGOGREEN_PKG_A names no setting: it ends with none of _NETWORK, _WRITABLE"; "no setting")]
+    #[test_case("CARGOGREEN_PKG_A_NETWROK", "$CARGOGREEN_PKG_A_NETWROK names no setting: it ends with none of _NETWORK, _WRITABLE"; "misspelled setting")]
+    #[test_case("CARGOGREEN_PKG_A_network", "$CARGOGREEN_PKG_A_network names no setting: it ends with none of _NETWORK, _WRITABLE"; "lowercase setting")]
     #[test_case("CARGOGREEN_PKG__NETWORK", "$CARGOGREEN_PKG__NETWORK does not name a package"; "empty name")]
     #[test_case("CARGOGREEN_PKG_1A_NETWORK", "$CARGOGREEN_PKG_1A_NETWORK does not name a package"; "digit first")]
     #[test_case("CARGOGREEN_PKG_CAFÉ_NETWORK", "$CARGOGREEN_PKG_CAFÉ_NETWORK is not ASCII: neither shells nor Rust take such names"; "accented")]

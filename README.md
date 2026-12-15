@@ -36,6 +36,7 @@
   - [`$CARGOGREEN_SET_ENVS`](#cargogreen_set_envs)
   - [`$CARGOGREEN_PKG_<expr>`](#cargogreen_pkg_expr)
     - [`$CARGOGREEN_PKG_<expr>_NETWORK`](#cargogreen_pkg_expr_network)
+    - [`$CARGOGREEN_PKG_<expr>_WRITABLE`](#cargogreen_pkg_expr_writable)
   - [`$CARGOGREEN_COMPONENTS`](#cargogreen_COMPONENTS)
   - [`$CARGOGREEN_ADD_APT`](#cargogreen_add_apt)
   - [`$CARGOGREEN_ADD_APK`](#cargogreen_add_apk)
@@ -166,7 +167,7 @@ Building a crate runs code: build scripts and procedural macros, yours and your 
 
 * **No network** (`RUN --network=none`), so eg. build scripts can never reach the Internet. See: [`$CARGOGREEN_PKG_<expr>_NETWORK`](#cargogreen_pkg_expr_network).
 * **A constrained filesystem:** a sandbox holds the toolchain and what its step mounts, not your home directory or your SSH keys. Of your environment variables it only reads Cargo's and `rustc`'s (not those of registries, such as tokens), proxy settings and [`set-envs`](#cargogreen_set_envs).
-* **Read-only sources:** what a build writes in its sandbox doesn't reach your sources, your `$CARGO_HOME` nor your toolchain. Only its outputs come back, to the target directory. Moreover, with `cargo green`'s runner no build script can modify another crate's sources.
+* **Read-only sources:** what a build writes in its sandbox doesn't reach your sources, your `$CARGO_HOME` nor your toolchain. Only its outputs come back, to the target directory. Moreover, with `cargo green`'s runner no build script can modify another crate's sources. See: [`$CARGOGREEN_PKG_<expr>_WRITABLE`](#cargogreen_pkg_expr_writable).
 * **Only files of your machine get watched:** cargo reruns a build script when a file it names (`cargo::rerun-if-changed=PATH`) changes. Files only the sandbox has (eg. `/usr/share/wayland-protocols/...` from an [added](#cargogreen_add_apt) OS package) are not passed on to `cargo`, which would never find them and so rebuild every time. Changing the base image or the list of OS packages changes the recipe, which reruns that build script instead.
 * **Hermetic and reproducible builds:** the base and BuildKit frontend images are locked to digests, the toolchain's components and crate archives are checked against their SHA256, git dependencies are added at their locked commit and timestamps are fixed. Builds are written down as a Containerfile you can read and replay, see [`$CARGOGREEN_FINAL_PATH`](#cargogreen_final_path).
 
@@ -593,7 +594,7 @@ export CARGOGREEN_SET_ENVS="GIT_AUTH_TOKEN,TYPENUM_BUILD_CONSTS,TYPENUM_BUILD_OP
 
 Settings for some packages only, each about the packages a [crate version expression](#crate-version-expressions) matches. The way `cargo` [overrides profiles](https://doc.rust-lang.org/cargo/reference/profiles.html#overrides) for some packages.
 
-Such a variable sets one setting, named the way `cargo` names its own: `$CARGOGREEN_PKG_` then the package name uppercased and having `-` translated to `_`. Then maybe a version, `.` translated to `_`: an `@`-expression without pre-release. Then the setting's name, the same way (eg. `_NETWORK`). Requirements (`:`-expressions) have no such names: write those in `Cargo.toml`.
+Such a variable sets one setting, named the way `cargo` names its own: `$CARGOGREEN_PKG_` then the package name uppercased and having `-` translated to `_`. Then maybe a version, `.` translated to `_`: an `@`-expression without pre-release. Then the setting's name, the same way (eg. `_NETWORK`, `_WRITABLE`). Requirements (`:`-expressions) have no such names: write those in `Cargo.toml`.
 
 Note that names get matched against each package, never parsed: `$CARGOGREEN_PKG_X86_64_NETWORK` is about all versions of `x86_64` and also about `x86@64`.
 
@@ -619,6 +620,20 @@ network = false
 export CARGOGREEN_PKG_OPENSSL_SYS_NETWORK=true
 export CARGOGREEN_PKG_ZIPSIGN_API_0_1_5_NETWORK=true
 export CARGOGREEN_PKG_SOMETHING_ELSE_0_11_NETWORK=true ; export CARGOGREEN_PKG_SOMETHING_ELSE_1_NETWORK=false
+```
+
+#### `$CARGOGREEN_PKG_<expr>_WRITABLE`
+
+By default, crates sources are read-only, for both `rustc` calls and build script runs. `writable = true` lets a package write into its own sources (eg. a build script running `npm install`), as `cargo` would. What gets written never reaches your sources nor your `$CARGO_HOME`.
+
+```toml
+[package.metadata.green.pkg.librqbit]
+writable = true
+```
+
+*This environment variable takes precedence over any `Cargo.toml` settings:*
+```shell
+export CARGOGREEN_PKG_LIBRQBIT_WRITABLE=true
 ```
 
 ### `$CARGOGREEN_COMPONENTS`
