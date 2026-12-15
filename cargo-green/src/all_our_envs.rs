@@ -73,6 +73,7 @@ envname!(CARGOGREEN_REGISTRY_MIRRORS);
 envname!(CARGOGREEN_RUNNER);
 envname!(CARGOGREEN_SET_ENVS);
 envname!(CARGOGREEN_SYNTAX_IMAGE);
+envname!(CARGOGREEN_TOML);
 envname!(CONTAINER_CONNECTION); // podman setting we read
 envname!(CONTAINER_HOST); // podman setting we read
 envname!(DOCKER_BUILDKIT);
@@ -117,6 +118,7 @@ const OURS: &[&str] = &[
     CARGOGREEN_ADD_APT!(),
     CARGOGREEN_ADD_APK!(),
     CARGOGREEN_EXPERIMENT!(),
+    CARGOGREEN_TOML!(),
 ];
 
 pub(crate) const PREFIX: &str = concat!(CARGOGREEN!(), "_");

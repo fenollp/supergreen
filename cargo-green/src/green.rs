@@ -9,7 +9,7 @@ use toml::{Table, Value};
 use crate::{
     PKG,
     add::Add,
-    all_our_envs,
+    all_our_envs::{self, CARGOGREEN_TOML},
     base_image::{BaseImage, RustBase},
     builder::Builder,
     buildkitd::MIRRORS,
@@ -22,6 +22,7 @@ use crate::{
     redact::Vars,
     remote::Pooled,
     runner::Runner,
+    toml_var,
     unused::{Unused, toml_key},
 };
 
@@ -221,7 +222,20 @@ impl Green {
     }
 
     fn try_new_under(manifest: &Manifest, root: Option<&Manifest>, env: Vars) -> Result<Self> {
-        let (settings, unused) = manifests_settings(manifest, root.unwrap_or(manifest))?;
+        // $CARGOGREEN_TOML replaces Cargo.toml's settings: merging both would blur which is in use
+        let (settings, unused) = match toml_var::read(&env)? {
+            Some(settings) => {
+                let settings = inherited(settings, None, CARGOGREEN_TOML)?;
+                let green: Self =
+                    settings.clone().try_into().map_err(|e| anyhow!("{CARGOGREEN_TOML} {e}"))?;
+                let unused = green.unused_keys().into_iter();
+                (
+                    Some(settings),
+                    unused.map(|key| format!("unused key `{key}` in {CARGOGREEN_TOML}")).collect(),
+                )
+            }
+            None => manifests_settings(manifest, root.unwrap_or(manifest))?,
+        };
         let mut green: Self = settings.map(Value::try_into).transpose()?.unwrap_or_default();
 
         green.env = env;
@@ -1358,6 +1372,24 @@ network = true
         let err = err.unwrap_err().to_string();
         let expected = "`workspace.metadata.green.pkg.d` can't be inherited: there's no workspace to inherit from";
         assert!(err.ends_with(expected), "{err}");
+    }
+
+    #[test]
+    fn cargogreen_toml_replaces_both() {
+        let (root, member) = manifests(MEMBER);
+        let env = [(CARGOGREEN_TOML!(), "set-envs = [ \"C\" ]")].into();
+        let green = Green::try_new_under(&member, Some(&root), env).unwrap();
+        assert_eq!(green.set_envs, ["C"]);
+        assert!(green.components.is_empty() && green.pkg.is_empty());
+
+        let env = [(CARGOGREEN_TOML!(), "components.workspace = true")].into();
+        let err = Green::try_new_under(&member, Some(&root), env).unwrap_err().to_string();
+        assert!(
+            err.ends_with(
+                "`$CARGOGREEN_TOML.components` can't be inherited: there's no workspace to inherit from"
+            ),
+            "{err}"
+        );
     }
 
     #[test]

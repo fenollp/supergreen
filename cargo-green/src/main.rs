@@ -73,6 +73,7 @@ mod stage;
 mod stats;
 mod supergreen;
 mod sys;
+mod toml_var;
 mod unused;
 mod workspace;
 mod wrap;
