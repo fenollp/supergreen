@@ -34,6 +34,7 @@ use anyhow::{Result, anyhow, bail};
 use camino::{Utf8Path, Utf8PathBuf};
 use rustls::{
     ClientConfig, RootCertStore,
+    crypto::aws_lc_rs::default_provider,
     pki_types::{CertificateDer, PrivateKeyDer, ServerName, pem::PemObject},
 };
 use tokio::{io::split, net::TcpStream};
@@ -177,7 +178,9 @@ impl TlsFiles {
             roots.add(der).map_err(|e| anyhow!("Bad CA {ca}: {e}"))?;
         }
 
-        let config = ClientConfig::builder().with_root_certificates(roots);
+        let config = ClientConfig::builder_with_provider(Arc::new(default_provider()))
+            .with_safe_default_protocol_versions()?
+            .with_root_certificates(roots);
         let config = if let Some((cert, key)) = cert_key {
             let certs = CertificateDer::pem_slice_iter(read(cert)?.as_bytes())
                 .collect::<Result<_, _>>()
