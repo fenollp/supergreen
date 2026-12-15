@@ -5828,9 +5828,241 @@ EOR
 FROM scratch AS out-66dd15777f455205
 COPY --link --parents --from=dep-n-jxl_cli-0.8.0-66dd15777f455205 /target/release/./deps /target/release/./[_12] /
 
+FROM rust-c25b631001c36c5e AS dep-n-jxl_cli-0.8.0-bff053207b6faa79
+WORKDIR /target/release/deps
+WORKDIR $CARGO_HOME/git/checkouts/jxl-rs-9a2d2706c52dfcc5/dcefbcf
+RUN --network=none \
+  --mount=from=checkout-jxl-rs-9a2d2706c52dfcc5-dcefbcf7021e79f3efabc5d91cbd26077e5ed02c,dst=$CARGO_HOME/git/checkouts/jxl-rs-9a2d2706c52dfcc5/dcefbcf \
+  --mount=from=out-9488e088176bb213,dst=/target/release/deps/libaddr2line-9488e088176bb213.rlib,src=/deps/libaddr2line-9488e088176bb213.rlib \
+  --mount=from=out-ed491463793012f7,dst=/target/release/deps/libadler2-ed491463793012f7.rlib,src=/deps/libadler2-ed491463793012f7.rlib \
+  --mount=from=out-84a7443a9ae12a46,dst=/target/release/deps/libanstream-84a7443a9ae12a46.rlib,src=/deps/libanstream-84a7443a9ae12a46.rlib \
+  --mount=from=out-6c5b1bcf5998a0c3,dst=/target/release/deps/libanstyle-6c5b1bcf5998a0c3.rlib,src=/deps/libanstyle-6c5b1bcf5998a0c3.rlib \
+  --mount=from=out-31419eea9e12a760,dst=/target/release/deps/libanstyle_parse-31419eea9e12a760.rlib,src=/deps/libanstyle_parse-31419eea9e12a760.rlib \
+  --mount=from=out-f53096eefffa054a,dst=/target/release/deps/libanstyle_query-f53096eefffa054a.rlib,src=/deps/libanstyle_query-f53096eefffa054a.rlib \
+  --mount=from=out-d3827d4c983c6d2c,dst=/target/release/deps/libarray_init-d3827d4c983c6d2c.rlib,src=/deps/libarray_init-d3827d4c983c6d2c.rlib \
+  --mount=from=out-1be9df61d5bc6056,dst=/target/release/deps/libbacktrace-1be9df61d5bc6056.rlib,src=/deps/libbacktrace-1be9df61d5bc6056.rlib \
+  --mount=from=out-17a31b4b233e0e02,dst=/target/release/deps/libbit_field-17a31b4b233e0e02.rlib,src=/deps/libbit_field-17a31b4b233e0e02.rlib \
+  --mount=from=out-b7418144a3db14e0,dst=/target/release/deps/libbitflags-b7418144a3db14e0.rlib,src=/deps/libbitflags-b7418144a3db14e0.rlib \
+  --mount=from=out-45e9960b3ae3f80d,dst=/target/release/deps/libbyteorder-45e9960b3ae3f80d.rlib,src=/deps/libbyteorder-45e9960b3ae3f80d.rlib \
+  --mount=from=out-bb2da3297cde91e0,dst=/target/release/deps/libcfg_if-bb2da3297cde91e0.rlib,src=/deps/libcfg_if-bb2da3297cde91e0.rlib \
+  --mount=from=out-f760c2b4df50401b,dst=/target/release/deps/libclap-f760c2b4df50401b.rlib,src=/deps/libclap-f760c2b4df50401b.rlib \
+  --mount=from=out-414c2359cc8c6f83,dst=/target/release/deps/libclap_builder-414c2359cc8c6f83.rlib,src=/deps/libclap_builder-414c2359cc8c6f83.rlib \
+  --mount=from=out-fdb0ba37fa5ce08c,dst=/target/release/deps/libclap_derive-fdb0ba37fa5ce08c.so,src=/deps/libclap_derive-fdb0ba37fa5ce08c.so \
+  --mount=from=out-30813acf7129f67f,dst=/target/release/deps/libclap_lex-30813acf7129f67f.rlib,src=/deps/libclap_lex-30813acf7129f67f.rlib \
+  --mount=from=out-283e42b3e89e1b2e,dst=/target/release/deps/libcolor_eyre-283e42b3e89e1b2e.rlib,src=/deps/libcolor_eyre-283e42b3e89e1b2e.rlib \
+  --mount=from=out-16ce0fab4b122cbe,dst=/target/release/deps/libcolor_spantrace-16ce0fab4b122cbe.rlib,src=/deps/libcolor_spantrace-16ce0fab4b122cbe.rlib \
+  --mount=from=out-ed67e4504b03ea34,dst=/target/release/deps/libcolorchoice-ed67e4504b03ea34.rlib,src=/deps/libcolorchoice-ed67e4504b03ea34.rlib \
+  --mount=from=out-088c2eee1eee33dc,dst=/target/release/deps/libcrc32fast-088c2eee1eee33dc.rlib,src=/deps/libcrc32fast-088c2eee1eee33dc.rlib \
+  --mount=from=out-951c27f646ce37db,dst=/target/release/deps/libcrossbeam_deque-951c27f646ce37db.rlib,src=/deps/libcrossbeam_deque-951c27f646ce37db.rlib \
+  --mount=from=out-111168d80b61c42b,dst=/target/release/deps/libcrossbeam_epoch-111168d80b61c42b.rlib,src=/deps/libcrossbeam_epoch-111168d80b61c42b.rlib \
+  --mount=from=out-8df8751fde9064fd,dst=/target/release/deps/libcrossbeam_utils-8df8751fde9064fd.rlib,src=/deps/libcrossbeam_utils-8df8751fde9064fd.rlib \
+  --mount=from=out-f8702d6db61d11eb,dst=/target/release/deps/libeither-f8702d6db61d11eb.rlib,src=/deps/libeither-f8702d6db61d11eb.rlib \
+  --mount=from=out-f28a62560f06a62b,dst=/target/release/deps/libexr-f28a62560f06a62b.rlib,src=/deps/libexr-f28a62560f06a62b.rlib \
+  --mount=from=out-b9498479cd0b49b3,dst=/target/release/deps/libeyre-b9498479cd0b49b3.rlib,src=/deps/libeyre-b9498479cd0b49b3.rlib \
+  --mount=from=out-bc8b176ba23c8fba,dst=/target/release/deps/libfdeflate-bc8b176ba23c8fba.rlib,src=/deps/libfdeflate-bc8b176ba23c8fba.rlib \
+  --mount=from=out-689a7d33e36285d1,dst=/target/release/deps/libflate2-689a7d33e36285d1.rlib,src=/deps/libflate2-689a7d33e36285d1.rlib \
+  --mount=from=out-7e6d9c5d4fe1b7d2,dst=/target/release/deps/libgimli-7e6d9c5d4fe1b7d2.rlib,src=/deps/libgimli-7e6d9c5d4fe1b7d2.rlib \
+  --mount=from=out-7569dffe328a9ffa,dst=/target/release/deps/libhalf-7569dffe328a9ffa.rlib,src=/deps/libhalf-7569dffe328a9ffa.rlib \
+  --mount=from=out-788198653f9d7a5f,dst=/target/release/deps/libheck-788198653f9d7a5f.rlib,src=/deps/libheck-788198653f9d7a5f.rlib \
+  --mount=from=out-8707ebceaef61f11,dst=/target/release/deps/libindenter-8707ebceaef61f11.rlib,src=/deps/libindenter-8707ebceaef61f11.rlib \
+  --mount=from=out-614af7dd3d30e3ff,dst=/target/release/deps/libis_terminal_polyfill-614af7dd3d30e3ff.rlib,src=/deps/libis_terminal_polyfill-614af7dd3d30e3ff.rlib \
+  --mount=from=out-a7d3ad9e77dcb9b3,dst=/target/release/deps/libjxl-a7d3ad9e77dcb9b3.rlib,src=/deps/libjxl-a7d3ad9e77dcb9b3.rlib \
+  --mount=from=out-07acb0987b6e7896,dst=/target/release/deps/libjxl_cli-07acb0987b6e7896.rlib,src=/deps/libjxl_cli-07acb0987b6e7896.rlib \
+  --mount=from=out-5338e671e5dfb564,dst=/target/release/deps/libjxl_cms-5338e671e5dfb564.rlib,src=/deps/libjxl_cms-5338e671e5dfb564.rlib \
+  --mount=from=out-4cba699f83dd4d5f,dst=/target/release/deps/libjxl_macros-4cba699f83dd4d5f.so,src=/deps/libjxl_macros-4cba699f83dd4d5f.so \
+  --mount=from=out-10255260af0d7ce2,dst=/target/release/deps/libjxl_simd-10255260af0d7ce2.rlib,src=/deps/libjxl_simd-10255260af0d7ce2.rlib \
+  --mount=from=out-55d200fc1540c666,dst=/target/release/deps/libjxl_transforms-55d200fc1540c666.rlib,src=/deps/libjxl_transforms-55d200fc1540c666.rlib \
+  --mount=from=out-5081d64c63293b47,dst=/target/release/deps/liblazy_static-5081d64c63293b47.rlib,src=/deps/liblazy_static-5081d64c63293b47.rlib \
+  --mount=from=out-e45b3cf900110f5e,dst=/target/release/deps/liblebe-e45b3cf900110f5e.rlib,src=/deps/liblebe-e45b3cf900110f5e.rlib \
+  --mount=from=out-43471da029682c7f,dst=/target/release/deps/liblibc-43471da029682c7f.rlib,src=/deps/liblibc-43471da029682c7f.rlib \
+  --mount=from=out-1ac885f9aaee8015,dst=/target/release/deps/libmemchr-1ac885f9aaee8015.rlib,src=/deps/libmemchr-1ac885f9aaee8015.rlib \
+  --mount=from=out-80b017dcde0c6bcc,dst=/target/release/deps/libminiz_oxide-80b017dcde0c6bcc.rlib,src=/deps/libminiz_oxide-80b017dcde0c6bcc.rlib \
+  --mount=from=out-6a3ff6db19bf2298,dst=/target/release/deps/libmoxcms-6a3ff6db19bf2298.rlib,src=/deps/libmoxcms-6a3ff6db19bf2298.rlib \
+  --mount=from=out-e6be2c2d6af9f90a,dst=/target/release/deps/libnum_derive-e6be2c2d6af9f90a.so,src=/deps/libnum_derive-e6be2c2d6af9f90a.so \
+  --mount=from=out-8f984d1065f931a0,dst=/target/release/deps/libnum_traits-8f984d1065f931a0.rlib,src=/deps/libnum_traits-8f984d1065f931a0.rlib \
+  --mount=from=out-a6321444dcfa68af,dst=/target/release/deps/libobject-a6321444dcfa68af.rlib,src=/deps/libobject-a6321444dcfa68af.rlib \
+  --mount=from=out-71c93fdb17564a89,dst=/target/release/deps/libonce_cell-71c93fdb17564a89.rlib,src=/deps/libonce_cell-71c93fdb17564a89.rlib \
+  --mount=from=out-e317f02b300e75a2,dst=/target/release/deps/libowo_colors-e317f02b300e75a2.rlib,src=/deps/libowo_colors-e317f02b300e75a2.rlib \
+  --mount=from=out-6b627bb7157334da,dst=/target/release/deps/libpin_project_lite-6b627bb7157334da.rlib,src=/deps/libpin_project_lite-6b627bb7157334da.rlib \
+  --mount=from=out-a3fdbb20883ff26d,dst=/target/release/deps/libpng-a3fdbb20883ff26d.rlib,src=/deps/libpng-a3fdbb20883ff26d.rlib \
+  --mount=from=out-b64a0e6763e4b8c3,dst=/target/release/deps/libproc_macro2-b64a0e6763e4b8c3.rlib,src=/deps/libproc_macro2-b64a0e6763e4b8c3.rlib \
+  --mount=from=out-14bf06c9d1899984,dst=/target/release/deps/libpxfm-14bf06c9d1899984.rlib,src=/deps/libpxfm-14bf06c9d1899984.rlib \
+  --mount=from=out-62d8e6648bbe7c8a,dst=/target/release/deps/libquote-62d8e6648bbe7c8a.rlib,src=/deps/libquote-62d8e6648bbe7c8a.rlib \
+  --mount=from=out-4392b62b24608147,dst=/target/release/deps/librayon-4392b62b24608147.rlib,src=/deps/librayon-4392b62b24608147.rlib \
+  --mount=from=out-ac68842dc5feb87a,dst=/target/release/deps/librayon_core-ac68842dc5feb87a.rlib,src=/deps/librayon_core-ac68842dc5feb87a.rlib \
+  --mount=from=out-d56efebf1255964e,dst=/target/release/deps/librustc_demangle-d56efebf1255964e.rlib,src=/deps/librustc_demangle-d56efebf1255964e.rlib \
+  --mount=from=out-8c2da2bad12b9255,dst=/target/release/deps/libsharded_slab-8c2da2bad12b9255.rlib,src=/deps/libsharded_slab-8c2da2bad12b9255.rlib \
+  --mount=from=out-78149afab2f6d6f5,dst=/target/release/deps/libsimd_adler32-78149afab2f6d6f5.rlib,src=/deps/libsimd_adler32-78149afab2f6d6f5.rlib \
+  --mount=from=out-21149189d5f86b96,dst=/target/release/deps/libsmallvec-21149189d5f86b96.rlib,src=/deps/libsmallvec-21149189d5f86b96.rlib \
+  --mount=from=out-8259d7a1f7b9b567,dst=/target/release/deps/libstrsim-8259d7a1f7b9b567.rlib,src=/deps/libstrsim-8259d7a1f7b9b567.rlib \
+  --mount=from=out-98958a0cce5edb62,dst=/target/release/deps/libsyn-98958a0cce5edb62.rlib,src=/deps/libsyn-98958a0cce5edb62.rlib \
+  --mount=from=out-1f78fba3b8a4348a,dst=/target/release/deps/libthiserror-1f78fba3b8a4348a.rlib,src=/deps/libthiserror-1f78fba3b8a4348a.rlib \
+  --mount=from=out-bd7e378c3306eabe,dst=/target/release/deps/libthiserror_impl-bd7e378c3306eabe.so,src=/deps/libthiserror_impl-bd7e378c3306eabe.so \
+  --mount=from=out-7540788edab5db5f,dst=/target/release/deps/libthread_local-7540788edab5db5f.rlib,src=/deps/libthread_local-7540788edab5db5f.rlib \
+  --mount=from=out-6fd0bde5f470d5a4,dst=/target/release/deps/libtracing-6fd0bde5f470d5a4.rlib,src=/deps/libtracing-6fd0bde5f470d5a4.rlib \
+  --mount=from=out-55dedb235947952b,dst=/target/release/deps/libtracing_core-55dedb235947952b.rlib,src=/deps/libtracing_core-55dedb235947952b.rlib \
+  --mount=from=out-4a137431c6310549,dst=/target/release/deps/libtracing_error-4a137431c6310549.rlib,src=/deps/libtracing_error-4a137431c6310549.rlib \
+  --mount=from=out-94c36d925edd76c5,dst=/target/release/deps/libtracing_subscriber-94c36d925edd76c5.rlib,src=/deps/libtracing_subscriber-94c36d925edd76c5.rlib \
+  --mount=from=out-26a9ed6fca9d62ba,dst=/target/release/deps/libunicode_ident-26a9ed6fca9d62ba.rlib,src=/deps/libunicode_ident-26a9ed6fca9d62ba.rlib \
+  --mount=from=out-4666583cd0f987b6,dst=/target/release/deps/libutf8parse-4666583cd0f987b6.rlib,src=/deps/libutf8parse-4666583cd0f987b6.rlib \
+  --mount=from=out-9d702523c46b4346,dst=/target/release/deps/libzerocopy-9d702523c46b4346.rlib,src=/deps/libzerocopy-9d702523c46b4346.rlib \
+  --mount=from=out-21b7f24b29d15223,dst=/target/release/deps/libzerocopy_derive-21b7f24b29d15223.so,src=/deps/libzerocopy_derive-21b7f24b29d15223.so \
+  --mount=from=out-48fde0318fe19c11,dst=/target/release/deps/libzune_inflate-48fde0318fe19c11.rlib,src=/deps/libzune_inflate-48fde0318fe19c11.rlib \
+  --mount=from=out-a05b1dcb6e2dd3a8,src=/out,dst=/target/release/build/eyre-a05b1dcb6e2dd3a8/out \
+  --mount=from=out-aff07ebd59067881,src=/out,dst=/target/release/build/jxl_cli-aff07ebd59067881/out \
+  --mount=from=out-372ea7ec0b28cf56,src=/out,dst=/target/release/build/rustversion-372ea7ec0b28cf56/out \
+  --mount=from=out-c217defb9adec6d9,src=/out,dst=/target/release/build/thiserror-c217defb9adec6d9/out \
+  <<'EOR'
+export \
+  CARGO_BIN_NAME=jxlinspect \
+  CARGO_CRATE_NAME=jxlinspect \
+  CARGO_MANIFEST_DIR=$CARGO_HOME/git/checkouts/jxl-rs-9a2d2706c52dfcc5/dcefbcf/jxl_cli \
+  CARGO_MANIFEST_PATH=$CARGO_HOME/git/checkouts/jxl-rs-9a2d2706c52dfcc5/dcefbcf/jxl_cli/Cargo.toml \
+  CARGO_PKG_AUTHORS= \
+  CARGO_PKG_DESCRIPTION= \
+  CARGO_PKG_HOMEPAGE= \
+  CARGO_PKG_LICENSE=BSD-3-Clause \
+  CARGO_PKG_LICENSE_FILE= \
+  CARGO_PKG_NAME=jxl_cli \
+  CARGO_PKG_README= \
+  CARGO_PKG_REPOSITORY= \
+  CARGO_PKG_RUST_VERSION=1.89.0 \
+  CARGO_PKG_VERSION=0.8.0 \
+  CARGO_PKG_VERSION_MAJOR=0 \
+  CARGO_PKG_VERSION_MINOR=8 \
+  CARGO_PKG_VERSION_PATCH=0 \
+  CARGO_PKG_VERSION_PRE= \
+  CARGO_PRIMARY_PACKAGE=1 \
+  OUT_DIR=/target/release/build/jxl_cli-aff07ebd59067881/out \
+  VERGEN_GIT_DESCRIBE=VERGEN_IDEMPOTENT_OUTPUT \
+  VERGEN_RUSTC_SEMVER=1.94.0 \
+  CARGOGREEN=1
+rustc --cfg'=feature="all-simd"' --cfg'=feature="default"' --cfg'=feature="exr"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("all-simd", "avx", "avx512", "default", "exr", "neon", "simd128", "sse42", "tracing-subscriber"))' --crate-name=jxlinspect --crate-type=bin --edition=2024 --emit=dep-info,link --error-format=json --extern=clap=/target/release/deps/libclap-f760c2b4df50401b.rlib --extern=color_eyre=/target/release/deps/libcolor_eyre-283e42b3e89e1b2e.rlib --extern=exr=/target/release/deps/libexr-f28a62560f06a62b.rlib --extern=half=/target/release/deps/libhalf-7569dffe328a9ffa.rlib --extern=jxl=/target/release/deps/libjxl-a7d3ad9e77dcb9b3.rlib --extern=jxl_cli=/target/release/deps/libjxl_cli-07acb0987b6e7896.rlib --extern=jxl_cms=/target/release/deps/libjxl_cms-5338e671e5dfb564.rlib --extern=moxcms=/target/release/deps/libmoxcms-6a3ff6db19bf2298.rlib --extern=png=/target/release/deps/libpng-a3fdbb20883ff26d.rlib --extern=rayon=/target/release/deps/librayon-4392b62b24608147.rlib --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cdebuginfo=2 -Cextra-filename=-bff053207b6faa79 -Clto=thin -Cmetadata=1c5adc6d610a6725 -Copt-level=3 -Cpanic=abort -Ldependency=/target/release/deps -Dunsafe_op_in_unsafe_fn -Dclippy::undocumented_unsafe_blocks -Dclippy::missing_safety_doc -Aclippy::chunks_exact_to_as_chunks jxl_cli/src/bin/jxlinspect.rs \
+  1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
+EOR
+FROM scratch AS out-bff053207b6faa79
+COPY --link --parents --from=dep-n-jxl_cli-0.8.0-bff053207b6faa79 /target/release/./deps /target/release/./[_12] /
+
+FROM rust-c25b631001c36c5e AS dep-n-jxl_cli-0.8.0-46ed4530c32deb7e
+WORKDIR /target/release/deps
+WORKDIR $CARGO_HOME/git/checkouts/jxl-rs-9a2d2706c52dfcc5/dcefbcf
+RUN --network=none \
+  --mount=from=checkout-jxl-rs-9a2d2706c52dfcc5-dcefbcf7021e79f3efabc5d91cbd26077e5ed02c,dst=$CARGO_HOME/git/checkouts/jxl-rs-9a2d2706c52dfcc5/dcefbcf \
+  --mount=from=out-9488e088176bb213,dst=/target/release/deps/libaddr2line-9488e088176bb213.rlib,src=/deps/libaddr2line-9488e088176bb213.rlib \
+  --mount=from=out-ed491463793012f7,dst=/target/release/deps/libadler2-ed491463793012f7.rlib,src=/deps/libadler2-ed491463793012f7.rlib \
+  --mount=from=out-84a7443a9ae12a46,dst=/target/release/deps/libanstream-84a7443a9ae12a46.rlib,src=/deps/libanstream-84a7443a9ae12a46.rlib \
+  --mount=from=out-6c5b1bcf5998a0c3,dst=/target/release/deps/libanstyle-6c5b1bcf5998a0c3.rlib,src=/deps/libanstyle-6c5b1bcf5998a0c3.rlib \
+  --mount=from=out-31419eea9e12a760,dst=/target/release/deps/libanstyle_parse-31419eea9e12a760.rlib,src=/deps/libanstyle_parse-31419eea9e12a760.rlib \
+  --mount=from=out-f53096eefffa054a,dst=/target/release/deps/libanstyle_query-f53096eefffa054a.rlib,src=/deps/libanstyle_query-f53096eefffa054a.rlib \
+  --mount=from=out-d3827d4c983c6d2c,dst=/target/release/deps/libarray_init-d3827d4c983c6d2c.rlib,src=/deps/libarray_init-d3827d4c983c6d2c.rlib \
+  --mount=from=out-1be9df61d5bc6056,dst=/target/release/deps/libbacktrace-1be9df61d5bc6056.rlib,src=/deps/libbacktrace-1be9df61d5bc6056.rlib \
+  --mount=from=out-17a31b4b233e0e02,dst=/target/release/deps/libbit_field-17a31b4b233e0e02.rlib,src=/deps/libbit_field-17a31b4b233e0e02.rlib \
+  --mount=from=out-b7418144a3db14e0,dst=/target/release/deps/libbitflags-b7418144a3db14e0.rlib,src=/deps/libbitflags-b7418144a3db14e0.rlib \
+  --mount=from=out-45e9960b3ae3f80d,dst=/target/release/deps/libbyteorder-45e9960b3ae3f80d.rlib,src=/deps/libbyteorder-45e9960b3ae3f80d.rlib \
+  --mount=from=out-bb2da3297cde91e0,dst=/target/release/deps/libcfg_if-bb2da3297cde91e0.rlib,src=/deps/libcfg_if-bb2da3297cde91e0.rlib \
+  --mount=from=out-f760c2b4df50401b,dst=/target/release/deps/libclap-f760c2b4df50401b.rlib,src=/deps/libclap-f760c2b4df50401b.rlib \
+  --mount=from=out-414c2359cc8c6f83,dst=/target/release/deps/libclap_builder-414c2359cc8c6f83.rlib,src=/deps/libclap_builder-414c2359cc8c6f83.rlib \
+  --mount=from=out-fdb0ba37fa5ce08c,dst=/target/release/deps/libclap_derive-fdb0ba37fa5ce08c.so,src=/deps/libclap_derive-fdb0ba37fa5ce08c.so \
+  --mount=from=out-30813acf7129f67f,dst=/target/release/deps/libclap_lex-30813acf7129f67f.rlib,src=/deps/libclap_lex-30813acf7129f67f.rlib \
+  --mount=from=out-283e42b3e89e1b2e,dst=/target/release/deps/libcolor_eyre-283e42b3e89e1b2e.rlib,src=/deps/libcolor_eyre-283e42b3e89e1b2e.rlib \
+  --mount=from=out-16ce0fab4b122cbe,dst=/target/release/deps/libcolor_spantrace-16ce0fab4b122cbe.rlib,src=/deps/libcolor_spantrace-16ce0fab4b122cbe.rlib \
+  --mount=from=out-ed67e4504b03ea34,dst=/target/release/deps/libcolorchoice-ed67e4504b03ea34.rlib,src=/deps/libcolorchoice-ed67e4504b03ea34.rlib \
+  --mount=from=out-088c2eee1eee33dc,dst=/target/release/deps/libcrc32fast-088c2eee1eee33dc.rlib,src=/deps/libcrc32fast-088c2eee1eee33dc.rlib \
+  --mount=from=out-951c27f646ce37db,dst=/target/release/deps/libcrossbeam_deque-951c27f646ce37db.rlib,src=/deps/libcrossbeam_deque-951c27f646ce37db.rlib \
+  --mount=from=out-111168d80b61c42b,dst=/target/release/deps/libcrossbeam_epoch-111168d80b61c42b.rlib,src=/deps/libcrossbeam_epoch-111168d80b61c42b.rlib \
+  --mount=from=out-8df8751fde9064fd,dst=/target/release/deps/libcrossbeam_utils-8df8751fde9064fd.rlib,src=/deps/libcrossbeam_utils-8df8751fde9064fd.rlib \
+  --mount=from=out-f8702d6db61d11eb,dst=/target/release/deps/libeither-f8702d6db61d11eb.rlib,src=/deps/libeither-f8702d6db61d11eb.rlib \
+  --mount=from=out-f28a62560f06a62b,dst=/target/release/deps/libexr-f28a62560f06a62b.rlib,src=/deps/libexr-f28a62560f06a62b.rlib \
+  --mount=from=out-b9498479cd0b49b3,dst=/target/release/deps/libeyre-b9498479cd0b49b3.rlib,src=/deps/libeyre-b9498479cd0b49b3.rlib \
+  --mount=from=out-bc8b176ba23c8fba,dst=/target/release/deps/libfdeflate-bc8b176ba23c8fba.rlib,src=/deps/libfdeflate-bc8b176ba23c8fba.rlib \
+  --mount=from=out-689a7d33e36285d1,dst=/target/release/deps/libflate2-689a7d33e36285d1.rlib,src=/deps/libflate2-689a7d33e36285d1.rlib \
+  --mount=from=out-7e6d9c5d4fe1b7d2,dst=/target/release/deps/libgimli-7e6d9c5d4fe1b7d2.rlib,src=/deps/libgimli-7e6d9c5d4fe1b7d2.rlib \
+  --mount=from=out-7569dffe328a9ffa,dst=/target/release/deps/libhalf-7569dffe328a9ffa.rlib,src=/deps/libhalf-7569dffe328a9ffa.rlib \
+  --mount=from=out-788198653f9d7a5f,dst=/target/release/deps/libheck-788198653f9d7a5f.rlib,src=/deps/libheck-788198653f9d7a5f.rlib \
+  --mount=from=out-8707ebceaef61f11,dst=/target/release/deps/libindenter-8707ebceaef61f11.rlib,src=/deps/libindenter-8707ebceaef61f11.rlib \
+  --mount=from=out-614af7dd3d30e3ff,dst=/target/release/deps/libis_terminal_polyfill-614af7dd3d30e3ff.rlib,src=/deps/libis_terminal_polyfill-614af7dd3d30e3ff.rlib \
+  --mount=from=out-a7d3ad9e77dcb9b3,dst=/target/release/deps/libjxl-a7d3ad9e77dcb9b3.rlib,src=/deps/libjxl-a7d3ad9e77dcb9b3.rlib \
+  --mount=from=out-07acb0987b6e7896,dst=/target/release/deps/libjxl_cli-07acb0987b6e7896.rlib,src=/deps/libjxl_cli-07acb0987b6e7896.rlib \
+  --mount=from=out-5338e671e5dfb564,dst=/target/release/deps/libjxl_cms-5338e671e5dfb564.rlib,src=/deps/libjxl_cms-5338e671e5dfb564.rlib \
+  --mount=from=out-4cba699f83dd4d5f,dst=/target/release/deps/libjxl_macros-4cba699f83dd4d5f.so,src=/deps/libjxl_macros-4cba699f83dd4d5f.so \
+  --mount=from=out-10255260af0d7ce2,dst=/target/release/deps/libjxl_simd-10255260af0d7ce2.rlib,src=/deps/libjxl_simd-10255260af0d7ce2.rlib \
+  --mount=from=out-55d200fc1540c666,dst=/target/release/deps/libjxl_transforms-55d200fc1540c666.rlib,src=/deps/libjxl_transforms-55d200fc1540c666.rlib \
+  --mount=from=out-5081d64c63293b47,dst=/target/release/deps/liblazy_static-5081d64c63293b47.rlib,src=/deps/liblazy_static-5081d64c63293b47.rlib \
+  --mount=from=out-e45b3cf900110f5e,dst=/target/release/deps/liblebe-e45b3cf900110f5e.rlib,src=/deps/liblebe-e45b3cf900110f5e.rlib \
+  --mount=from=out-43471da029682c7f,dst=/target/release/deps/liblibc-43471da029682c7f.rlib,src=/deps/liblibc-43471da029682c7f.rlib \
+  --mount=from=out-1ac885f9aaee8015,dst=/target/release/deps/libmemchr-1ac885f9aaee8015.rlib,src=/deps/libmemchr-1ac885f9aaee8015.rlib \
+  --mount=from=out-80b017dcde0c6bcc,dst=/target/release/deps/libminiz_oxide-80b017dcde0c6bcc.rlib,src=/deps/libminiz_oxide-80b017dcde0c6bcc.rlib \
+  --mount=from=out-6a3ff6db19bf2298,dst=/target/release/deps/libmoxcms-6a3ff6db19bf2298.rlib,src=/deps/libmoxcms-6a3ff6db19bf2298.rlib \
+  --mount=from=out-e6be2c2d6af9f90a,dst=/target/release/deps/libnum_derive-e6be2c2d6af9f90a.so,src=/deps/libnum_derive-e6be2c2d6af9f90a.so \
+  --mount=from=out-8f984d1065f931a0,dst=/target/release/deps/libnum_traits-8f984d1065f931a0.rlib,src=/deps/libnum_traits-8f984d1065f931a0.rlib \
+  --mount=from=out-a6321444dcfa68af,dst=/target/release/deps/libobject-a6321444dcfa68af.rlib,src=/deps/libobject-a6321444dcfa68af.rlib \
+  --mount=from=out-71c93fdb17564a89,dst=/target/release/deps/libonce_cell-71c93fdb17564a89.rlib,src=/deps/libonce_cell-71c93fdb17564a89.rlib \
+  --mount=from=out-e317f02b300e75a2,dst=/target/release/deps/libowo_colors-e317f02b300e75a2.rlib,src=/deps/libowo_colors-e317f02b300e75a2.rlib \
+  --mount=from=out-6b627bb7157334da,dst=/target/release/deps/libpin_project_lite-6b627bb7157334da.rlib,src=/deps/libpin_project_lite-6b627bb7157334da.rlib \
+  --mount=from=out-a3fdbb20883ff26d,dst=/target/release/deps/libpng-a3fdbb20883ff26d.rlib,src=/deps/libpng-a3fdbb20883ff26d.rlib \
+  --mount=from=out-b64a0e6763e4b8c3,dst=/target/release/deps/libproc_macro2-b64a0e6763e4b8c3.rlib,src=/deps/libproc_macro2-b64a0e6763e4b8c3.rlib \
+  --mount=from=out-14bf06c9d1899984,dst=/target/release/deps/libpxfm-14bf06c9d1899984.rlib,src=/deps/libpxfm-14bf06c9d1899984.rlib \
+  --mount=from=out-62d8e6648bbe7c8a,dst=/target/release/deps/libquote-62d8e6648bbe7c8a.rlib,src=/deps/libquote-62d8e6648bbe7c8a.rlib \
+  --mount=from=out-4392b62b24608147,dst=/target/release/deps/librayon-4392b62b24608147.rlib,src=/deps/librayon-4392b62b24608147.rlib \
+  --mount=from=out-ac68842dc5feb87a,dst=/target/release/deps/librayon_core-ac68842dc5feb87a.rlib,src=/deps/librayon_core-ac68842dc5feb87a.rlib \
+  --mount=from=out-d56efebf1255964e,dst=/target/release/deps/librustc_demangle-d56efebf1255964e.rlib,src=/deps/librustc_demangle-d56efebf1255964e.rlib \
+  --mount=from=out-8c2da2bad12b9255,dst=/target/release/deps/libsharded_slab-8c2da2bad12b9255.rlib,src=/deps/libsharded_slab-8c2da2bad12b9255.rlib \
+  --mount=from=out-78149afab2f6d6f5,dst=/target/release/deps/libsimd_adler32-78149afab2f6d6f5.rlib,src=/deps/libsimd_adler32-78149afab2f6d6f5.rlib \
+  --mount=from=out-21149189d5f86b96,dst=/target/release/deps/libsmallvec-21149189d5f86b96.rlib,src=/deps/libsmallvec-21149189d5f86b96.rlib \
+  --mount=from=out-8259d7a1f7b9b567,dst=/target/release/deps/libstrsim-8259d7a1f7b9b567.rlib,src=/deps/libstrsim-8259d7a1f7b9b567.rlib \
+  --mount=from=out-98958a0cce5edb62,dst=/target/release/deps/libsyn-98958a0cce5edb62.rlib,src=/deps/libsyn-98958a0cce5edb62.rlib \
+  --mount=from=out-1f78fba3b8a4348a,dst=/target/release/deps/libthiserror-1f78fba3b8a4348a.rlib,src=/deps/libthiserror-1f78fba3b8a4348a.rlib \
+  --mount=from=out-bd7e378c3306eabe,dst=/target/release/deps/libthiserror_impl-bd7e378c3306eabe.so,src=/deps/libthiserror_impl-bd7e378c3306eabe.so \
+  --mount=from=out-7540788edab5db5f,dst=/target/release/deps/libthread_local-7540788edab5db5f.rlib,src=/deps/libthread_local-7540788edab5db5f.rlib \
+  --mount=from=out-6fd0bde5f470d5a4,dst=/target/release/deps/libtracing-6fd0bde5f470d5a4.rlib,src=/deps/libtracing-6fd0bde5f470d5a4.rlib \
+  --mount=from=out-55dedb235947952b,dst=/target/release/deps/libtracing_core-55dedb235947952b.rlib,src=/deps/libtracing_core-55dedb235947952b.rlib \
+  --mount=from=out-4a137431c6310549,dst=/target/release/deps/libtracing_error-4a137431c6310549.rlib,src=/deps/libtracing_error-4a137431c6310549.rlib \
+  --mount=from=out-94c36d925edd76c5,dst=/target/release/deps/libtracing_subscriber-94c36d925edd76c5.rlib,src=/deps/libtracing_subscriber-94c36d925edd76c5.rlib \
+  --mount=from=out-26a9ed6fca9d62ba,dst=/target/release/deps/libunicode_ident-26a9ed6fca9d62ba.rlib,src=/deps/libunicode_ident-26a9ed6fca9d62ba.rlib \
+  --mount=from=out-4666583cd0f987b6,dst=/target/release/deps/libutf8parse-4666583cd0f987b6.rlib,src=/deps/libutf8parse-4666583cd0f987b6.rlib \
+  --mount=from=out-9d702523c46b4346,dst=/target/release/deps/libzerocopy-9d702523c46b4346.rlib,src=/deps/libzerocopy-9d702523c46b4346.rlib \
+  --mount=from=out-21b7f24b29d15223,dst=/target/release/deps/libzerocopy_derive-21b7f24b29d15223.so,src=/deps/libzerocopy_derive-21b7f24b29d15223.so \
+  --mount=from=out-48fde0318fe19c11,dst=/target/release/deps/libzune_inflate-48fde0318fe19c11.rlib,src=/deps/libzune_inflate-48fde0318fe19c11.rlib \
+  --mount=from=out-a05b1dcb6e2dd3a8,src=/out,dst=/target/release/build/eyre-a05b1dcb6e2dd3a8/out \
+  --mount=from=out-aff07ebd59067881,src=/out,dst=/target/release/build/jxl_cli-aff07ebd59067881/out \
+  --mount=from=out-372ea7ec0b28cf56,src=/out,dst=/target/release/build/rustversion-372ea7ec0b28cf56/out \
+  --mount=from=out-c217defb9adec6d9,src=/out,dst=/target/release/build/thiserror-c217defb9adec6d9/out \
+  <<'EOR'
+export \
+  CARGO_BIN_NAME=jxltran \
+  CARGO_CRATE_NAME=jxltran \
+  CARGO_MANIFEST_DIR=$CARGO_HOME/git/checkouts/jxl-rs-9a2d2706c52dfcc5/dcefbcf/jxl_cli \
+  CARGO_MANIFEST_PATH=$CARGO_HOME/git/checkouts/jxl-rs-9a2d2706c52dfcc5/dcefbcf/jxl_cli/Cargo.toml \
+  CARGO_PKG_AUTHORS= \
+  CARGO_PKG_DESCRIPTION= \
+  CARGO_PKG_HOMEPAGE= \
+  CARGO_PKG_LICENSE=BSD-3-Clause \
+  CARGO_PKG_LICENSE_FILE= \
+  CARGO_PKG_NAME=jxl_cli \
+  CARGO_PKG_README= \
+  CARGO_PKG_REPOSITORY= \
+  CARGO_PKG_RUST_VERSION=1.89.0 \
+  CARGO_PKG_VERSION=0.8.0 \
+  CARGO_PKG_VERSION_MAJOR=0 \
+  CARGO_PKG_VERSION_MINOR=8 \
+  CARGO_PKG_VERSION_PATCH=0 \
+  CARGO_PKG_VERSION_PRE= \
+  CARGO_PRIMARY_PACKAGE=1 \
+  OUT_DIR=/target/release/build/jxl_cli-aff07ebd59067881/out \
+  VERGEN_GIT_DESCRIBE=VERGEN_IDEMPOTENT_OUTPUT \
+  VERGEN_RUSTC_SEMVER=1.94.0 \
+  CARGOGREEN=1
+rustc --cfg'=feature="all-simd"' --cfg'=feature="default"' --cfg'=feature="exr"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("all-simd", "avx", "avx512", "default", "exr", "neon", "simd128", "sse42", "tracing-subscriber"))' --crate-name=jxltran --crate-type=bin --edition=2024 --emit=dep-info,link --error-format=json --extern=clap=/target/release/deps/libclap-f760c2b4df50401b.rlib --extern=color_eyre=/target/release/deps/libcolor_eyre-283e42b3e89e1b2e.rlib --extern=exr=/target/release/deps/libexr-f28a62560f06a62b.rlib --extern=half=/target/release/deps/libhalf-7569dffe328a9ffa.rlib --extern=jxl=/target/release/deps/libjxl-a7d3ad9e77dcb9b3.rlib --extern=jxl_cli=/target/release/deps/libjxl_cli-07acb0987b6e7896.rlib --extern=jxl_cms=/target/release/deps/libjxl_cms-5338e671e5dfb564.rlib --extern=moxcms=/target/release/deps/libmoxcms-6a3ff6db19bf2298.rlib --extern=png=/target/release/deps/libpng-a3fdbb20883ff26d.rlib --extern=rayon=/target/release/deps/librayon-4392b62b24608147.rlib --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cdebuginfo=2 -Cextra-filename=-46ed4530c32deb7e -Clto=thin -Cmetadata=25ebe74097314ab2 -Copt-level=3 -Cpanic=abort -Ldependency=/target/release/deps -Dunsafe_op_in_unsafe_fn -Dclippy::undocumented_unsafe_blocks -Dclippy::missing_safety_doc -Aclippy::chunks_exact_to_as_chunks jxl_cli/src/bin/jxltran.rs \
+  1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
+EOR
+FROM scratch AS out-46ed4530c32deb7e
+COPY --link --parents --from=dep-n-jxl_cli-0.8.0-46ed4530c32deb7e /target/release/./deps /target/release/./[_12] /
+
 # Pipe this file to:
 # DOCKER_BUILDKIT=1 \
 #   docker build --output=. - <THIS_FILE
 
 FROM scratch
 COPY --link --from=out-66dd15777f455205 /deps/jxl_cli-66dd15777f455205 /jxl_cli
+COPY --link --from=out-bff053207b6faa79 /deps/jxlinspect-bff053207b6faa79 /jxlinspect
+COPY --link --from=out-46ed4530c32deb7e /deps/jxltran-46ed4530c32deb7e /jxltran
