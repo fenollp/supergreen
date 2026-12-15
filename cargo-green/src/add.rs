@@ -4,6 +4,7 @@ use crate::{
     build::SOURCE_DATE_EPOCH,
     image_uri::ImageUri,
     stage::{Script, Stage},
+    unused::Unused,
 };
 
 // TODO: pin major + lock by pulling
@@ -11,7 +12,6 @@ const XX: &str = "docker.io/tonistiigi/xx:1.6.1@sha256:923441d7c25f1e2eb5789f82d
 
 #[derive(Debug, Serialize, Deserialize, Default, PartialEq, Eq)]
 #[serde(default)]
-#[serde(deny_unknown_fields)]
 #[serde(rename_all = "kebab-case")]
 pub(crate) struct Add {
     #[doc = envdocs!(CARGOGREEN_ADD_APK)]
@@ -21,27 +21,31 @@ pub(crate) struct Add {
     #[doc = envdocs!(CARGOGREEN_ADD_APT)]
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(crate) apt: Vec<String>,
+
+    #[doc(hidden)]
+    #[serde(flatten, skip_serializing)]
+    pub(crate) unused: Unused,
 }
 
 impl Add {
     /// True when no OS packages are to be installed through apt/apk
     #[must_use]
     pub(crate) fn is_empty(&self) -> bool {
-        let Self { apk, apt } = self;
+        let Self { apk, apt, .. } = self;
         [apk, apt].iter().all(|x| x.is_empty())
     }
 
     /// Sums, sorts and dedupes multiple instances
     #[must_use]
     pub(crate) fn union(self, lhs: &Self) -> Self {
-        let Self { mut apk, mut apt } = self;
+        let Self { mut apk, mut apt, .. } = self;
         apk.extend(lhs.apk.iter().cloned());
         apt.extend(lhs.apt.iter().cloned());
         apk.sort();
         apt.sort();
         apk.dedup();
         apt.dedup();
-        Self { apk, apt }
+        Self { apk, apt, ..Self::default() }
     }
 
     /// The stage [`Self::as_block`] installs packages with, if there are any to install

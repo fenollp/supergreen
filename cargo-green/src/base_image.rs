@@ -134,6 +134,7 @@ fn baseline() -> Add {
         apk: vec!["ca-certificates".to_owned(), "gcc".to_owned()],
         // From https://github.com/rust-lang/docker-rust/blob/d14e1ad7efeb270012b1a7e88fea699b1d1082f2/nightly/bullseye/slim/Dockerfile
         apt: vec!["ca-certificates".to_owned(), "gcc".to_owned(), "libc6-dev".to_owned()],
+        ..Add::default()
     }
 }
 
@@ -509,7 +510,7 @@ EOR
         for other in [
             block(&[], Some("armv7-unknown-linux-musleabihf"), Add::default()),
             block(&["clippy"], None, Add::default()),
-            block(&[], None, Add { apt: vec!["libssl-dev".into()], apk: vec![] }),
+            block(&[], None, Add { apt: vec!["libssl-dev".into()], ..Add::default() }),
             block_with(&[], None, Add::default(), true),
         ] {
             assert_ne!(other.stage(), &host, "{}", other.script());
@@ -533,7 +534,11 @@ EOR
 
     #[test]
     fn extra_packages_extend_the_baseline() {
-        let add = || Add { apt: vec!["libssl-dev".into()], apk: vec!["openssl-dev".into()] };
+        let add = || Add {
+            apt: vec!["libssl-dev".into()],
+            apk: vec!["openssl-dev".into()],
+            ..Add::default()
+        };
 
         let block = block(&[], None, add()).script();
         assert!(block.contains("ca-certificates gcc libc6-dev libssl-dev\n"), "in {block}");
@@ -632,7 +637,7 @@ mod same_ingredients_same_name {
                 ..Default::default()
             },
             components: owned(components),
-            add: Add { apt: owned(apt), apk: vec![] },
+            add: Add { apt: owned(apt), ..Add::default() },
             experiment: if bitrepro { vec!["bitrepro".to_owned()] } else { vec![] },
             ..Default::default()
         };
