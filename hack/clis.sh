@@ -110,10 +110,10 @@ as_env() {
     echo Using CARGOGREEN_SET_ENVS="$CARGOGREEN_SET_ENVS"
     envvars+=(CARGOGREEN_SET_ENVS="$CARGOGREEN_SET_ENVS")
   fi
-  if [[ -n "${CARGOGREEN_DEPS_NETWORK:-}" ]]; then
-    echo Using CARGOGREEN_DEPS_NETWORK="$CARGOGREEN_DEPS_NETWORK"
-    envvars+=(CARGOGREEN_DEPS_NETWORK="$CARGOGREEN_DEPS_NETWORK")
-  fi
+  for var in "${!CARGOGREEN_PKG_@}"; do
+    echo Using "$var"="${!var}"
+    envvars+=("$var=${!var}")
+  done
   if [[ -n "${CARGOGREEN_COMPONENTS:-}" ]]; then
     echo Using CARGOGREEN_COMPONENTS="$CARGOGREEN_COMPONENTS"
     envvars+=(CARGOGREEN_COMPONENTS="$CARGOGREEN_COMPONENTS")

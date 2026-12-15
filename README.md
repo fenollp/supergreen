@@ -34,7 +34,8 @@
   - [`$CARGOGREEN_FINAL_PATH`](#cargogreen_final_path)
   - [`$CARGOGREEN_BASE_IMAGE`](#cargogreen_base_image)
   - [`$CARGOGREEN_SET_ENVS`](#cargogreen_set_envs)
-  - [`$CARGOGREEN_DEPS_NETWORK`](#cargogreen_deps_network)
+  - [`$CARGOGREEN_PKG_<expr>`](#cargogreen_pkg_expr)
+    - [`$CARGOGREEN_PKG_<expr>_NETWORK`](#cargogreen_pkg_expr_network)
   - [`$CARGOGREEN_COMPONENTS`](#cargogreen_COMPONENTS)
   - [`$CARGOGREEN_ADD_APT`](#cargogreen_add_apt)
   - [`$CARGOGREEN_ADD_APK`](#cargogreen_add_apk)
@@ -155,14 +156,14 @@ Besides your dependencies (from eg. `crates.io` or `git`), `fetch` pulls the bas
 
 **Note:** when cross compiling, each target has a base stage of its own, with that target's `std`. `fetch` only pulls those of the targets given as `--target`, `--config build.target=…` or `$CARGO_BUILD_TARGET`, not of those set in config files' `build.target` nor through aliases. The first build for such a target makes its base, which needs the network. `cargo green supergreen show-rust-base` only knows of the host's base.
 
-Crate compilations and build scripts run without network access whether or not you're offline. To change that see [`$CARGOGREEN_DEPS_NETWORK`](#cargogreen_deps_network).
+Crate compilations and build scripts run without network access whether or not you're offline. To change that see [`$CARGOGREEN_PKG_<expr>_NETWORK`](#cargogreen_pkg_expr_network).
 
 
 ## Security
 
 Building a crate runs code: build scripts and procedural macros, yours and your dependencies'. `cargo` runs it as you, with your files, your secrets and your network. `cargo green` wraps `rustc` calls and build scripts in a runner (eg. BuildKit containers) instead:
 
-* **No network** (`RUN --network=none`), so eg. build scripts can never reach the Internet. See: [`$CARGOGREEN_DEPS_NETWORK`](#cargogreen_deps_network).
+* **No network** (`RUN --network=none`), so eg. build scripts can never reach the Internet. See: [`$CARGOGREEN_PKG_<expr>_NETWORK`](#cargogreen_pkg_expr_network).
 * **A constrained filesystem:** a sandbox holds the toolchain and what its step mounts, not your home directory or your SSH keys. Of your environment variables it only reads Cargo's and `rustc`'s (not those of registries, such as tokens), proxy settings and [`set-envs`](#cargogreen_set_envs).
 * **Read-only sources:** what a build writes in its sandbox doesn't reach your sources, your `$CARGO_HOME` nor your toolchain. Only its outputs come back, to the target directory. Moreover, with `cargo green`'s runner no build script can modify another crate's sources.
 * **Only files of your machine get watched:** cargo reruns a build script when a file it names (`cargo::rerun-if-changed=PATH`) changes. Files only the sandbox has (eg. `/usr/share/wayland-protocols/...` from an [added](#cargogreen_add_apt) OS package) are not passed on to `cargo`, which would never find them and so rebuild every time. Changing the base image or the list of OS packages changes the recipe, which reruns that build script instead.
@@ -200,13 +201,13 @@ A package can inherit settings from its workspace's `[workspace.metadata.green]`
 [workspace.metadata.green]
 components = [ "rust-src" ]
 add.apt = [ "libpq-dev" ]
-[workspace.metadata.green.deps.openssl-sys]
+[workspace.metadata.green.pkg.openssl-sys]
 network = true
 
 [package.metadata.green]
 components.workspace = true # Gets [ "rust-src" ]
 add.apt.workspace = true
-[package.metadata.green.deps.openssl-sys]
+[package.metadata.green.pkg.openssl-sys]
 workspace = true
 ```
 What gets inherited is used as is, but for tables: keys written along `workspace = true` replace theirs, eg. `openssl-sys = { workspace = true, network = false }`. Lists can't be added to (unlike with [dependencies](https://doc.rust-lang.org/cargo/reference/specifying-dependencies.html#inheriting-a-dependency-from-a-workspace)' `features`). `[package.metadata.green]` having only `workspace = true` inherits it all. That package is the one `cargo` is pointed at: the workspace's root, or that of `--manifest-path`. As with `cargo`, `[workspace.metadata.green]` applies to nothing by itself: a virtual manifest (without `[package]`) has no settings.
@@ -296,7 +297,7 @@ The [runner gets forwarded these environment variables](https://docs.docker.com/
 
 When builds run on the local daemon, these proxy settings also go to:
 * the builder `cargo green` manages, for what BuildKit downloads itself (eg. `ADD`ed URLs). Should they change, that builder gets re-created, keeping its cache.
-* the steps of a build, when some have [network access](#cargogreen_deps_network). Changing them doesn't miss the cache, and they don't get written to [`$CARGOGREEN_FINAL_PATH`](#cargogreen_final_path).
+* the steps of a build, when some have [network access](#cargogreen_pkg_expr_network). Changing them doesn't miss the cache, and they don't get written to [`$CARGOGREEN_FINAL_PATH`](#cargogreen_final_path).
 
 Results of local code (eg. workspace members or path dependencies) and of crates built on some are never stored in the results cache: `cargo` names these the same across edits, so they would be reused stale.
 
@@ -587,25 +588,36 @@ set-envs = [ "GIT_AUTH_TOKEN", "TYPENUM_BUILD_CONSTS", "TYPENUM_BUILD_OP" ]
 export CARGOGREEN_SET_ENVS="GIT_AUTH_TOKEN,TYPENUM_BUILD_CONSTS,TYPENUM_BUILD_OP"
 ```
 
-### `$CARGOGREEN_DEPS_NETWORK`
+### `$CARGOGREEN_PKG_<expr>`
 
-By default, neither `rustc` calls nor build script runs have access to the network. This setting grants it to some dependencies.
-A grant covers both compiling the package and running its build script.
+Settings for some packages only, each about the packages a [crate version expression](#crate-version-expressions) matches. The way `cargo` [overrides profiles](https://doc.rust-lang.org/cargo/reference/profiles.html#overrides) for some packages.
 
-It takes [crate version expressions](#crate-version-expressions).
+Such a variable sets one setting, named the way `cargo` names its own: `$CARGOGREEN_PKG_` then the package name uppercased and having `-` translated to `_`. Then maybe a version, `.` translated to `_`: an `@`-expression without pre-release. Then the setting's name, the same way (eg. `_NETWORK`). Requirements (`:`-expressions) have no such names: write those in `Cargo.toml`.
+
+Note that names get matched against each package, never parsed: `$CARGOGREEN_PKG_X86_64_NETWORK` is about all versions of `x86_64` and also about `x86@64`.
+
+A variable wins over any `Cargo.toml` setting, the most precise variable first: `$CARGOGREEN_PKG_A_1_4_NETWORK` over `$CARGOGREEN_PKG_A_1_NETWORK`.
+
+#### `$CARGOGREEN_PKG_<expr>_NETWORK`
+
+By default, neither `rustc` calls nor build script runs have access to the network. `network = true` grants it to a package: while compiling it and running its build script.
 
 ```toml
-[package.metadata.green.deps.openssl-sys]
+[package.metadata.green.pkg.openssl-sys]
 network = true
-[package.metadata.green.deps.'zipsign-api@0.1.5']
+[package.metadata.green.pkg.'zipsign-api@0.1.5']
 network = true
-[package.metadata.green.deps.'something_else:>=0.11, <1']
+[package.metadata.green.pkg.'something_else@0.11']
 network = true
+[package.metadata.green.pkg.'something_else@1']
+network = false
 ```
 
-*This environment variable takes precedence over any `Cargo.toml` settings:*
+*These environment variables take precedence over any `Cargo.toml` settings:*
 ```shell
-export CARGOGREEN_DEPS_NETWORK="openssl-sys;zipsign-api@0.1.5;something_else:>=0.11, <1"
+export CARGOGREEN_PKG_OPENSSL_SYS_NETWORK=true
+export CARGOGREEN_PKG_ZIPSIGN_API_0_1_5_NETWORK=true
+export CARGOGREEN_PKG_SOMETHING_ELSE_0_11_NETWORK=true ; export CARGOGREEN_PKG_SOMETHING_ELSE_1_NETWORK=false
 ```
 
 ### `$CARGOGREEN_COMPONENTS`
@@ -725,12 +737,12 @@ export CARGOGREEN_EXPERIMENT="finalpathnonprimary,repro"
 
 ## Crate version expressions
 
-Entries under `[package.metadata.green.deps]` allow some per-dependency settings using *version expressions*. See also:
-* [`$CARGOGREEN_DEPS_NETWORK`](#cargogreen_deps_network)
+Entries under `[package.metadata.green.pkg]` allow some per-package settings using *version expressions*. See also:
+* [`$CARGOGREEN_PKG_<expr>`](#cargogreen_pkg_expr)
 
 An expression as in [package ID specs](https://doc.rust-lang.org/cargo/reference/pkgid-spec.html) is one of:
 * `name`: all versions of that crate
-* `name@version`: that version only, a partial one such as `1.4` being any `1.4.x`
+* `name@version`: that version only, a partial one such as `1.4` being any `1.4.x`. As in [`[profile]` overrides](https://doc.rust-lang.org/cargo/reference/profiles.html#overrides)
 * `name:requirement`: the versions matching that *requirement*
 
 Requirements are the same as `cargo`'s, as written in [`[dependencies]`](https://doc.rust-lang.org/cargo/reference/specifying-dependencies.html#version-requirement-syntax):
@@ -753,7 +765,7 @@ A setting for an `@`-specific version wins over a `:`-expression.
 Note that `:`-expressions must not overlap.
 Between `@`s, the most precise wins: `name@1.4.3` over `name@1.4`.
 
-As environment variable values, expressions are semicolon (`;`) separated.
+As environment variable names, see [`$CARGOGREEN_PKG_<expr>`](#cargogreen_pkg_expr).
 
 A setting must match at least one crate from the lockfile (`cargo green update` only warns about those that don't).
 Make sure your `Cargo.lock` is up to date as `cargo green` will not refresh it (unless asked to). So run e.g. `cargo generate-lockfile` first.

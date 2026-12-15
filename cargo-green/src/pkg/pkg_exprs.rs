@@ -7,7 +7,6 @@ use semver::{Comparator as SemVerCmp, Op as SemVerOp, Version as SemVer, Version
 use serde::{Deserialize, Serialize};
 use unicode_ident::{is_xid_continue, is_xid_start};
 
-const SEPARATOR: char = ';';
 const VERSION: char = '@';
 const REQUIREMENT: char = ':';
 
@@ -51,7 +50,7 @@ impl TryFrom<String> for PkgExpr {
     type Error = anyhow::Error;
 
     fn try_from(expr: String) -> Result<Self> {
-        Self::parse(&expr, "Package expression")
+        Self::parse(&expr)
     }
 }
 
@@ -62,11 +61,11 @@ impl From<PkgExpr> for String {
 }
 
 impl PkgExpr {
-    fn parse(expr: &str, origin: &str) -> Result<Self> {
+    fn parse(expr: &str) -> Result<Self> {
         let at = expr.find([VERSION, REQUIREMENT]);
         let (name, rest) = expr.split_at(at.unwrap_or(expr.len()));
         if !is_pkg_name(name) {
-            bail!("{origin} {expr:?} is not a package name")
+            bail!("Package expression {expr:?} is not a package name")
         }
         let mut chars = rest.chars();
         let expr = match chars.next() {
@@ -74,9 +73,9 @@ impl PkgExpr {
             Some(sep) => {
                 let rest = chars.as_str();
                 let spelled = spelling(name, sep, rest)
-                    .map_err(|e| anyhow!("{origin} {expr:?} is not valid: {e}"))?;
+                    .map_err(|e| anyhow!("Package expression {expr:?} is not valid: {e}"))?;
                 if spelled != expr {
-                    bail!("{origin} {expr:?} is to be written {spelled:?}")
+                    bail!("Package expression {expr:?} is to be written {spelled:?}")
                 }
                 let variant = if sep == VERSION { Expr::Exactly } else { Expr::Matching };
                 Some(variant(rest.to_owned()))
@@ -252,20 +251,6 @@ pub(crate) fn unmatched(
     exprs
 }
 
-/// Parses a list of expressions, each given once.
-pub(crate) fn parse_list(val: &str, origin: &str) -> Result<Vec<PkgExpr>> {
-    let mut seen = BTreeSet::new();
-    val.split(SEPARATOR)
-        .map(|expr| {
-            let expr = PkgExpr::parse(expr, origin)?;
-            if !seen.insert(expr.clone()) {
-                bail!("{origin} contains duplicates")
-            }
-            Ok(expr)
-        })
-        .collect()
-}
-
 /// Cargo's rule: an identifier as Unicode defines them, that may also start with `_` or hold `-`.
 #[must_use]
 pub(crate) fn is_pkg_name(name: &str) -> bool {
@@ -274,38 +259,32 @@ pub(crate) fn is_pkg_name(name: &str) -> bool {
         && chars.all(|c| is_xid_continue(c) || c == '-')
 }
 
-/// As [`parse_list`] reads them.
-#[must_use]
-pub(crate) fn to_list(exprs: &[PkgExpr]) -> String {
-    let exprs: Vec<_> = exprs.iter().map(ToString::to_string).collect();
-    exprs.join(&SEPARATOR.to_string())
-}
-
 #[cfg(test)]
 mod which_ones {
     use std::collections::{BTreeMap, BTreeSet};
 
+    use anyhow::Result;
     use semver::{Version as SemVer, VersionReq as SemVerReq};
     use test_case::test_case;
 
-    use super::{Expr, PkgExpr, is_pkg_name, parse_list, spelling, to_list, unmatched};
+    use super::{Expr, PkgExpr, is_pkg_name, spelling, unmatched};
 
-    #[test]
-    fn lists_round_trip() {
-        let val = "openssl-sys;zipsign-api@0.1.5;something_else:>=0.11, <1;mixed:~3.1.4";
-        let expr = parse_list(val, "$VAR").unwrap();
-        let mk = |name: &str, expr| PkgExpr { name: name.to_owned(), expr };
-        let matching = |req: &str| Some(Expr::Matching(req.to_owned()));
+    /// As a `[package.metadata.green.pkg]` key
+    fn parse(expr: &str) -> Result<PkgExpr> {
+        PkgExpr::try_from(expr.to_owned())
+    }
+
+    #[test_case("openssl-sys", None; "name")]
+    #[test_case("zipsign-api@0.1.5", Some(Expr::Exactly("0.1.5".to_owned())); "version")]
+    #[test_case("something_else:>=0.11, <1", Some(Expr::Matching(">=0.11, <1".to_owned())); "range")]
+    #[test_case("mixed:~3.1.4", Some(Expr::Matching("~3.1.4".to_owned())); "tilde")]
+    fn round_trips(key: &str, expr: Option<Expr>) {
+        let parsed = parse(key).unwrap();
         assert_eq!(
-            expr,
-            [
-                mk("openssl-sys", None),
-                mk("zipsign-api", Some(Expr::Exactly("0.1.5".to_owned()))),
-                mk("something_else", matching(">=0.11, <1")),
-                mk("mixed", matching("~3.1.4")),
-            ]
+            (parsed.name.as_str(), &parsed.expr),
+            (key.split(['@', ':']).next().unwrap(), &expr)
         );
-        assert_eq!(to_list(&expr), val);
+        assert_eq!(String::from(parsed), key);
     }
 
     #[test_case("serde"; "ascii")]
@@ -314,16 +293,14 @@ mod which_ones {
     #[test_case("包"; "ideograms")]
     fn names(name: &str) {
         assert!(is_pkg_name(name));
-        assert_eq!(parse_list(name, "$VAR").unwrap()[0].name, name);
+        assert_eq!(parse(name).unwrap().name, name);
     }
 
     #[test_case(""; "empty")]
     #[test_case("1a"; "digit first")]
     #[test_case("-a"; "dash first")]
     #[test_case("a🦀"; "emoji")]
-    #[test_case("a;"; "trailing separator")]
-    #[test_case("a;a"; "twice")]
-    #[test_case("a,b"; "comma separated")]
+    #[test_case("a,b"; "two names")]
     #[test_case("a:"; "no requirement")]
     #[test_case("a:nope"; "bad requirement")]
     #[test_case("a:1:host"; "suffix")]
@@ -335,18 +312,9 @@ mod which_ones {
     #[test_case("a@1, <2"; "range after at")]
     #[test_case("a@1:2"; "both")]
     #[test_case("a b"; "not a name")]
-    fn bad_lists(val: &str) {
-        let err = parse_list(val, "$VAR").unwrap_err().to_string();
-        assert!(err.starts_with("$VAR "), "{err}");
-    }
-
-    #[test_case(";"; "alone")]
-    #[test_case("1;"; "after a version")]
-    #[test_case("1;2"; "between versions")]
-    #[test_case("1.0.0-a;b"; "in a pre release")]
-    #[test_case("1.0.0+a;b"; "in build metadata")]
-    fn requirements_never_hold_the_separator(req: &str) {
-        assert!(SemVerReq::parse(req).is_err());
+    fn bad_exprs(expr: &str) {
+        let err = parse(expr).unwrap_err().to_string();
+        assert!(err.starts_with(&format!("Package expression {expr:?} ")), "{err}");
     }
 
     #[test_case("1.4.3", &["1.4.3", "1.4.3+build"], &["1.4.2", "1.4.4", "1.5.0"]; "full")]
@@ -355,7 +323,7 @@ mod which_ones {
     #[test_case("0.1.5", &["0.1.5"], &["0.1.9"]; "zero major")]
     #[test_case("1.0.0-alpha.1", &["1.0.0-alpha.1"], &["1.0.0-alpha.2", "1.0.0"]; "pre release")]
     fn at_a_version(version: &str, matched: &[&str], unmatched: &[&str]) {
-        let expr = parse_list(&format!("a@{version}"), "$VAR").unwrap().remove(0);
+        let expr = parse(&format!("a@{version}")).unwrap();
         let matches = |version: &&str| expr.is_about("a", &SemVer::parse(version).unwrap());
         for version in matched {
             assert!(matches(version), "@{version} must match");
@@ -387,19 +355,19 @@ mod which_ones {
     #[test_case("a:=1.0.0-alpha", "a@1.0.0-alpha"; "pre release")]
     #[test_case("a:^1.0.0-alpha", "a:1.0.0-alpha"; "caret pre release")]
     fn to_be_written(expr: &str, spelled: &str) {
-        let err = parse_list(expr, "$VAR").unwrap_err().to_string();
-        assert_eq!(err, format!("$VAR {expr:?} is to be written {spelled:?}"));
-        parse_list(spelled, "$VAR").unwrap();
+        let err = parse(expr).unwrap_err().to_string();
+        assert_eq!(err, format!("Package expression {expr:?} is to be written {spelled:?}"));
+        parse(spelled).unwrap();
     }
 
     #[test_case("a:*"; "any")]
     #[test_case("a:>=0"; "from zero")]
     #[test_case("a@*"; "any after at")]
     fn to_be_written_as_the_name(expr: &str) {
-        let err = parse_list(expr, "$VAR").unwrap_err().to_string();
-        assert_eq!(err, format!("$VAR {expr:?} is to be written \"a\""));
+        let err = parse(expr).unwrap_err().to_string();
+        assert_eq!(err, format!("Package expression {expr:?} is to be written \"a\""));
         let pre = SemVer::parse("1.0.0-alpha").unwrap();
-        assert!(parse_list("a", "$VAR").unwrap()[0].is_about("a", &pre));
+        assert!(parse("a").unwrap().is_about("a", &pre));
         assert!(!SemVerReq::STAR.matches(&pre));
     }
 
@@ -449,7 +417,7 @@ mod which_ones {
                 continue;
             };
             let known = spellings.entry(versions.clone()).or_insert_with(|| {
-                let expr = parse_list(&spelled, "$VAR").unwrap().remove(0);
+                let expr = parse(&spelled).unwrap();
                 let requirement = expr.expr.map_or(SemVerReq::STAR, |v| v.requirement().unwrap());
                 assert_eq!(matched(&requirement.to_string()), versions, "{req:?} as {spelled:?}");
                 spelled.clone()
@@ -488,8 +456,10 @@ mod which_ones {
             [("a", "1.2.0"), ("a", "2.0.0"), ("b", "0.1.0")]
                 .map(|(name, version)| (name.to_owned(), SemVer::parse(version).unwrap())),
         );
-        let exprs = parse_list("a;a@1;a@2.0.0;a@3;b@0.1;b@0.2;c;c@1", "$VAR").unwrap();
-        assert_eq!(to_list(&unmatched(exprs, &packages)), "a@3;b@0.2;c;c@1");
+        let exprs = ["a", "a@1", "a@2.0.0", "a@3", "b@0.1", "b@0.2", "c", "c@1"];
+        let exprs = exprs.map(|expr| parse(expr).unwrap()).to_vec();
+        let unmatched: Vec<_> = unmatched(exprs, &packages).into_iter().map(String::from).collect();
+        assert_eq!(unmatched, ["a@3", "b@0.2", "c", "c@1"]);
     }
 
     /// The examples of <https://doc.rust-lang.org/cargo/reference/specifying-dependencies.html>

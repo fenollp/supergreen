@@ -14,13 +14,13 @@ A package can inherit settings from its workspace's `[workspace.metadata.green]`
 [workspace.metadata.green]
 components = [ "rust-src" ]
 add.apt = [ "libpq-dev" ]
-[workspace.metadata.green.deps.openssl-sys]
+[workspace.metadata.green.pkg.openssl-sys]
 network = true
 
 [package.metadata.green]
 components.workspace = true # Gets [ "rust-src" ]
 add.apt.workspace = true
-[package.metadata.green.deps.openssl-sys]
+[package.metadata.green.pkg.openssl-sys]
 workspace = true
 ```
 What gets inherited is used as is, but for tables: keys written along `workspace = true` replace theirs, eg. `openssl-sys = { workspace = true, network = false }`. Lists can't be added to (unlike with [dependencies](https://doc.rust-lang.org/cargo/reference/specifying-dependencies.html#inheriting-a-dependency-from-a-workspace)' `features`). `[package.metadata.green]` having only `workspace = true` inherits it all. That package is the one `cargo` is pointed at: the workspace's root, or that of `--manifest-path`. As with `cargo`, `[workspace.metadata.green]` applies to nothing by itself: a virtual manifest (without `[package]`) has no settings.

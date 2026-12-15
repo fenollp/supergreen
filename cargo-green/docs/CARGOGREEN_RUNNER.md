@@ -37,7 +37,7 @@ The [runner gets forwarded these environment variables](https://docs.docker.com/
 
 When builds run on the local daemon, these proxy settings also go to:
 * the builder `cargo green` manages, for what BuildKit downloads itself (eg. `ADD`ed URLs). Should they change, that builder gets re-created, keeping its cache.
-* the steps of a build, when some have [network access](#cargogreen_deps_network). Changing them doesn't miss the cache, and they don't get written to [`$CARGOGREEN_FINAL_PATH`](#cargogreen_final_path).
+* the steps of a build, when some have [network access](#cargogreen_pkg_expr_network). Changing them doesn't miss the cache, and they don't get written to [`$CARGOGREEN_FINAL_PATH`](#cargogreen_final_path).
 
 Results of local code (eg. workspace members or path dependencies) and of crates built on some are never stored in the results cache: `cargo` names these the same across edits, so they would be reused stale.
 

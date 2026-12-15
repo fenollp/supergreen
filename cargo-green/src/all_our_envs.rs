@@ -6,11 +6,17 @@ macro_rules! envdocs {
     ($name:ident) => {
         include_str!(concat!("../docs/", $name!(), ".md"))
     };
+    ($name:ident, $then:literal) => {
+        include_str!(concat!("../docs/", $name!(), $then, ".md"))
+    };
 }
 
 macro_rules! envdocs2 {
     ($name:ident) => {
         include_str!(concat!("../../docs/", $name!(), ".md"))
+    };
+    ($name:ident, $then:literal) => {
+        include_str!(concat!("../../docs/", $name!(), $then, ".md"))
     };
 }
 
@@ -55,13 +61,13 @@ envname!(CARGOGREEN_CACHE_FROM_IMAGES);
 envname!(CARGOGREEN_CACHE_IMAGES);
 envname!(CARGOGREEN_CACHE_TO_IMAGES);
 envname!(CARGOGREEN_COMPONENTS);
-envname!(CARGOGREEN_DEPS_NETWORK);
 envname!(CARGOGREEN_EXECUTEBUILDSCRIPT); // internal
 envname!(CARGOGREEN_EXPERIMENT);
 envname!(CARGOGREEN_FINAL_PATH);
 envname!(CARGOGREEN_LOG);
 envname!(CARGOGREEN_LOG_PATH);
 envname!(CARGOGREEN_LOG_STYLE);
+envname!(CARGOGREEN_PKG_); // Prefix: one variable per package expression
 envname!(CARGOGREEN_PLUGINSETTINGS); // Internal env used to pass config from cargo plugin to rustc wrapper
 envname!(CARGOGREEN_REGISTRY_MIRRORS);
 envname!(CARGOGREEN_RUNNER);
@@ -106,7 +112,7 @@ const OURS: &[&str] = &[
     CARGOGREEN_FINAL_PATH!(),
     CARGOGREEN_BASE_IMAGE!(),
     CARGOGREEN_SET_ENVS!(),
-    CARGOGREEN_DEPS_NETWORK!(),
+    CARGOGREEN_PKG_!(),
     CARGOGREEN_COMPONENTS!(),
     CARGOGREEN_ADD_APT!(),
     CARGOGREEN_ADD_APK!(),
@@ -117,9 +123,12 @@ pub(crate) const PREFIX: &str = concat!(CARGOGREEN!(), "_");
 
 pub(crate) fn find_unknowns(env: &Vars) -> Vec<&str> {
     let ours = OURS.iter().collect::<HashSet<_>>();
+    // Those ending with `_` are prefixes
+    let prefixes: Vec<_> = OURS.iter().filter(|var| var.ends_with('_')).collect();
     env.keys()
         .filter(|var| var.starts_with(PREFIX))
         .filter(|var| !ours.contains(&var.as_str()))
+        .filter(|var| !prefixes.iter().any(|prefix| var.starts_with(*prefix)))
         .map(AsRef::as_ref)
         .collect::<Vec<_>>()
 }

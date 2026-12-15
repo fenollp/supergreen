@@ -8,13 +8,13 @@ use tokio::{process::Command, runtime::Builder};
 
 use crate::{
     all_our_envs::{
-        CARGOGREEN_DEPS_NETWORK, CARGOGREEN_FINAL_PATH, CARGOGREEN_LOG_PATH,
-        CARGOGREEN_PLUGINSETTINGS, CARGOGREEN_RUNNER, RUSTC_WRAPPER,
+        CARGOGREEN_FINAL_PATH, CARGOGREEN_LOG_PATH, CARGOGREEN_PKG_, CARGOGREEN_PLUGINSETTINGS,
+        CARGOGREEN_RUNNER, RUSTC_WRAPPER,
     },
     cargo_green::Startup,
     coloring::Paint,
     dirs::{Dirs, create_current_target_dir, hashed_args, our_dirs, tmp},
-    green::Green,
+    green::{Green, toml_name},
     lockfile::CargoLock,
     logging::setup_logging,
     redact::Vars,
@@ -43,7 +43,6 @@ mod cmd;
 mod coloring;
 mod containerfile;
 mod cratesio;
-mod deps;
 mod dirs;
 mod doctor;
 mod dotd;
@@ -58,6 +57,7 @@ mod lockfile;
 mod logging;
 mod md;
 mod on_path;
+mod pkg;
 mod progress;
 mod proxies;
 mod rechrome;
@@ -336,19 +336,19 @@ async fn really_actual_main(arg0: String, mut args: env::Args, env: Vars) -> Res
                 on_path::check(&green.env)?; // Check before wrapping
 
                 let locked = match (!is_install).then(|| CargoLock::read(&green.paths.wroot)) {
-                    Some(Err(e)) if !green.deps.is_empty() => {
-                        bail!("Dependency settings can't be checked without a lockfile: {e}")
+                    Some(Err(e)) if green.has_pkg_settings() => {
+                        bail!("Package settings can't be checked without a lockfile: {e}")
                     }
                     locked => locked.and_then(Result::ok),
                 };
                 if let Some(ref locked) = locked {
                     green.check_pkg_exprs(&locked.packages())?;
-                } else if is_install && !green.deps.is_empty() {
+                } else if is_install && green.has_pkg_settings() {
                     // TODO: when `cargo install`-ing, we don't have a lockfile (yet). So nothing tells which
                     // packages are to be expected. cc <https://github.com/rust-lang/cargo/issues/9700>
                     green.warn(&format!(
-                        "Deps settings ({}) can't be verified with `cargo green install`",
-                        [CARGOGREEN_DEPS_NETWORK].join(", ")
+                        "Package settings ({}, {CARGOGREEN_PKG_}*) can't be verified with `cargo green install`",
+                        toml_name("pkg"),
                     ));
                 }
                 green.prebuild(locked.as_ref(), &targets).await?;

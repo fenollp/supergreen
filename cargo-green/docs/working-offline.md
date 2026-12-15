@@ -10,6 +10,6 @@ Besides your dependencies (from eg. `crates.io` or `git`), `fetch` pulls the bas
 
 **Note:** when cross compiling, each target has a base stage of its own, with that target's `std`. `fetch` only pulls those of the targets given as `--target`, `--config build.target=…` or `$CARGO_BUILD_TARGET`, not of those set in config files' `build.target` nor through aliases. The first build for such a target makes its base, which needs the network. `cargo green supergreen show-rust-base` only knows of the host's base.
 
-Crate compilations and build scripts run without network access whether or not you're offline. To change that see [`$CARGOGREEN_DEPS_NETWORK`](#cargogreen_deps_network).
+Crate compilations and build scripts run without network access whether or not you're offline. To change that see [`$CARGOGREEN_PKG_<expr>_NETWORK`](#cargogreen_pkg_expr_network).
 
 
