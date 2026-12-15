@@ -31,7 +31,7 @@ pub(super) fn envs_in_use(paint: &Paint, green: &Green) -> String {
     let mut settings = String::new();
     for (var, _, val) in all_envs(green) {
         if let Some(val) = val.filter(|val| !val.is_empty()) {
-            settings.push_str(&format!("{:?}\n", Redacted(var, &val)));
+            settings.push_str(&format!("{:?}\n", Redacted(&var, &val)));
         }
     }
     let mut sections = vec![paint.section("Settings in use", &settings)];

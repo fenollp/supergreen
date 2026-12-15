@@ -1,9 +1,9 @@
-Entries under `[package.metadata.green.deps]` allow some per-dependency settings using *version expressions*. See also:
-* [`$CARGOGREEN_DEPS_NETWORK`](#cargogreen_deps_network)
+Entries under `[package.metadata.green.pkg]` allow some per-package settings using *version expressions*. See also:
+* [`$CARGOGREEN_PKG_<expr>`](#cargogreen_pkg_expr)
 
 An expression as in [package ID specs](https://doc.rust-lang.org/cargo/reference/pkgid-spec.html) is one of:
 * `name`: all versions of that crate
-* `name@version`: that version only, a partial one such as `1.4` being any `1.4.x`
+* `name@version`: that version only, a partial one such as `1.4` being any `1.4.x`. As in [`[profile]` overrides](https://doc.rust-lang.org/cargo/reference/profiles.html#overrides)
 * `name:requirement`: the versions matching that *requirement*
 
 Requirements are the same as `cargo`'s, as written in [`[dependencies]`](https://doc.rust-lang.org/cargo/reference/specifying-dependencies.html#version-requirement-syntax):
@@ -26,7 +26,7 @@ A setting for an `@`-specific version wins over a `:`-expression.
 Note that `:`-expressions must not overlap.
 Between `@`s, the most precise wins: `name@1.4.3` over `name@1.4`.
 
-As environment variable values, expressions are semicolon (`;`) separated.
+As environment variable names, see [`$CARGOGREEN_PKG_<expr>`](#cargogreen_pkg_expr).
 
 A setting must match at least one crate from the lockfile (`cargo green update` only warns about those that don't).
 Make sure your `Cargo.lock` is up to date as `cargo green` will not refresh it (unless asked to). So run e.g. `cargo generate-lockfile` first.

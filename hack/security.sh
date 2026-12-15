@@ -18,7 +18,7 @@ CARGO=$(rustup which cargo)
 RUSTUP_TOOLCHAIN=$(rustup show active-toolchain | cut -d' ' -f1)
 export CARGO RUSTUP_TOOLCHAIN
 # Settings that would loosen or skip the sandbox
-unset CARGOGREEN_DEPS_NETWORK CARGOGREEN_SET_ENVS CARGOGREEN_RUNNER RUSTC_WRAPPER
+unset "${!CARGOGREEN_PKG_@}" CARGOGREEN_SET_ENVS CARGOGREEN_RUNNER RUSTC_WRAPPER
 # Builds run from the probed project, which logs must stay out of
 if [[ -n "${CARGOGREEN_LOG_PATH:-}" ]]; then
 	CARGOGREEN_LOG_PATH=$(realpath "$CARGOGREEN_LOG_PATH")
@@ -169,7 +169,7 @@ expect "$tmp"/default.log network=held host-file=held env-secret=held registry-t
 [[ ! -e "$cargo_home"/planted ]] || fail "the build wrote to $cargo_home"
 
 echo '== sandboxed, granted network: that and nothing else'
-build granted CARGOGREEN_DEPS_NETWORK=probe || { cat "$tmp"/granted.log; exit 1; }
+build granted CARGOGREEN_PKG_PROBE_NETWORK=true || { cat "$tmp"/granted.log; exit 1; }
 "$tmp"/target-granted/debug/probe >>"$tmp"/granted.log
 expect "$tmp"/granted.log network=BREACHED host-file=held env-secret=held registry-token=held docker-socket=held
 

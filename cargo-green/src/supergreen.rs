@@ -358,13 +358,16 @@ fn csv_uris(xs: &[ImageUri]) -> Option<String> {
 
 macro_rules! var {
     ($env:ident, $repr:expr) => {
-        ($env!(), envdocs!($env), $repr)
+        ($env!().to_owned(), envdocs!($env), $repr)
+    };
+    ($env:ident, $then:literal, $repr:expr) => {
+        ($env!().to_owned(), envdocs!($env, $then), $repr)
     };
 }
 
-pub(crate) fn all_envs(green: &Green) -> Vec<(&str, &'static str, Option<String>)> {
+pub(crate) fn all_envs(green: &Green) -> Vec<(String, &'static str, Option<String>)> {
     let buildkit_tlsdir = green.env(CARGOGREEN_BUILDKIT_TLSDIR!()).map(ToOwned::to_owned);
-    vec![
+    let mut envs = vec![
         // var!(CARGOGREEN, green.env(CARGOGREEN!()).map(ToOwned::to_owned)),
         var!(CARGOGREEN_LOG_PATH, green.env(CARGOGREEN_LOG_PATH!()).map(ToOwned::to_owned)),
         var!(CARGOGREEN_LOG, green.env(CARGOGREEN_LOG!()).map(ToOwned::to_owned)),
@@ -381,12 +384,18 @@ pub(crate) fn all_envs(green: &Green) -> Vec<(&str, &'static str, Option<String>
         var!(CARGOGREEN_FINAL_PATH, green.r#final.path.as_deref().map(ToString::to_string)),
         var!(CARGOGREEN_BASE_IMAGE, Some(green.base.image.to_string())),
         var!(CARGOGREEN_SET_ENVS, csv(&green.set_envs)),
-        var!(CARGOGREEN_DEPS_NETWORK, Some(green.deps.network_list()).filter(|d| !d.is_empty())),
+        var!(CARGOGREEN_PKG_, "expr", None), // Stands for those set, if any
         var!(CARGOGREEN_COMPONENTS, csv(&green.components)),
         var!(CARGOGREEN_ADD_APT, csv(&green.add.apt)),
         var!(CARGOGREEN_ADD_APK, csv(&green.add.apk)),
         var!(CARGOGREEN_EXPERIMENT, csv(&green.experiment)),
-    ]
+    ];
+    if !green.pkg_vars.is_empty() {
+        let at = envs.iter().position(|(var, ..)| var == CARGOGREEN_PKG_!()).expect("BUG: listed");
+        let doc = envdocs!(CARGOGREEN_PKG_, "expr");
+        let _ = envs.splice(at..=at, green.pkg_vars.vars().map(|(var, val)| (var, doc, Some(val))));
+    }
+    envs
 }
 
 fn for_all_or_filtered(
@@ -397,17 +406,21 @@ fn for_all_or_filtered(
     let mut envs = all_envs(green);
     if vars.is_empty() {
         for (k, doc, v) in envs {
-            f(true, k, doc, v.as_deref())?
+            f(true, &k, doc, v.as_deref())?
         }
         return Ok(());
     }
 
-    envs.retain(|(k, _, _)| vars.contains(&(*k).to_owned()));
+    envs.retain(|(k, _, _)| vars.contains(k));
     for var in vars {
-        let Some((k, doc, v)) = envs.iter().find(|(k, _, _)| *k == var) else {
-            bail!("Unexpected env {var}")
+        let (doc, v) = match envs.iter().find(|(k, _, _)| *k == var) {
+            Some((_, doc, v)) => (*doc, v.as_deref()),
+            None if var.starts_with(CARGOGREEN_PKG_!()) => {
+                (envdocs!(CARGOGREEN_PKG_, "expr"), None)
+            }
+            None => bail!("Unexpected env {var}"),
         };
-        f(false, k, doc, v.as_deref())?
+        f(false, &var, doc, v)?
     }
 
     Ok(())

@@ -15,13 +15,19 @@ within=0
 title=''
 dox=''
 while IFS= read -r line; do
+	if [[ "${line:0:5}" = '#### ' ]] && [[ "$title" != '' ]]; then
+		# A subsection: part of its section's docs
+		echo "  $line"
+		printf '%s\n' "$line" >>"$dox"
+		continue
+	fi
 	if [[ "${line:0:2}" = '##' ]] && [[ "$within" = 0 ]]; then
 		within=1
 		title=${line#*'# '}
 		# shellcheck disable=SC2199,SC2076
 		if [[ "${title:0:2}" = '`$' ]]; then
 			# The env settings
-			title=${title#*$} && title=${title%*\`}
+			title=${title#*$} && title=${title%*\`} && title=${title/'<expr>'/expr} # CARGOGREEN_PKG_<expr> is a prefix
 			envs="$envs $title"
 		elif [[ " ${!sections[@]} " =~ " ${title,,} " ]]; then
 			# The sections
@@ -61,7 +67,7 @@ done
 for env in $envs; do
 	if [[ "$env" = 'CARGOGREEN' ]]; then continue; fi
 	dox="./cargo-green/docs/$env.md"
-	if ! grep -F "$env" "$dox" >/dev/null 2>&1; then
+	if ! grep -F "${env%expr}" "$dox" >/dev/null 2>&1; then
 		echo "Weird docs for $env:"
 		cat "$dox"
 		exit 1
@@ -75,7 +81,7 @@ ordered_envs() {
 
 echo "Compared with what's coded in supergreen.rs:"
 diff -y \
-	<(echo "${envs:11}" | sed 's% %\n%g') \
+	<(echo "${envs:11}" | sed 's% %\n%g' | sed 's%expr$%%') \
 	<(ordered_envs)
 echo
 
@@ -87,6 +93,6 @@ echo
 
 echo "Compared with what's documented in README.md:"
 diff -y \
-	<(grep -E '^  - \[`\$' README.md | cut -d '`' -f2 | cut -d '$' -f2) \
+	<(grep -E '^  - \[`\$' README.md | cut -d '`' -f2 | cut -d '$' -f2 | sed 's%<expr>$%%') \
 	<(ordered_envs)
 echo

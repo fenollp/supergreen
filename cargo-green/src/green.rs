@@ -9,16 +9,16 @@ use toml::{Table, Value};
 use crate::{
     PKG,
     add::Add,
-    all_our_envs::{self, CARGOGREEN_DEPS_NETWORK},
+    all_our_envs,
     base_image::{BaseImage, RustBase},
     builder::Builder,
     buildkitd::MIRRORS,
     cache::Cache,
     containerfile::Containerfile,
-    deps::Deps,
     dirs::Paths,
     r#final::Final,
     image_uri::{BAD_CHARS, ImageUri},
+    pkg::{PkgVars, Pkgs},
     redact::Vars,
     remote::Pooled,
     runner::Runner,
@@ -91,8 +91,15 @@ pub(crate) struct Green {
     #[serde(flatten)]
     pub(crate) base: BaseImage,
 
-    #[serde(skip_serializing_if = "Deps::is_empty")]
-    pub(crate) deps: Deps,
+    #[serde(skip_serializing_if = "Pkgs::is_empty")]
+    pub(crate) pkg: Pkgs,
+
+    /// `$CARGOGREEN_PKG_*` settings, which win over `pkg`'s.
+    ///
+    /// Cannot be set through TOML
+    #[doc(hidden)]
+    #[serde(skip_serializing_if = "PkgVars::is_empty")]
+    pub(crate) pkg_vars: PkgVars,
 
     #[doc = envdocs!(CARGOGREEN_SET_ENVS)]
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -122,7 +129,7 @@ impl Green {
     fn unused_keys(&self) -> Vec<String> {
         (self.unused.keys(""))
             .chain(self.add.unused.keys("add."))
-            .chain(self.deps.unused_keys())
+            .chain(self.pkg.unused_keys())
             .collect()
     }
 
@@ -224,7 +231,8 @@ impl Green {
         }
 
         // Settings we compute: never from TOML (nor environment variables)
-        let Self { verbose, color, paths, pool, buildx_config, builder, base, .. } = &green;
+        let Self { verbose, color, paths, pool, buildx_config, builder, base, pkg_vars, .. } =
+            &green;
         let Paths { cargo_home, wroot, host_target_dir, dirs, chitchat_sock } = paths;
         for (set, name) in [
             (*verbose, "verbose"),
@@ -243,6 +251,7 @@ impl Green {
             (base.toolchain.is_some(), "toolchain"),
             (base.dist.is_some(), "dist"),
             (base.dist_server.is_some(), "dist-server"),
+            (!pkg_vars.is_empty(), "pkg-vars"),
         ] {
             if set {
                 bail!("'{name}' setting cannot be set")
@@ -325,9 +334,7 @@ impl Green {
 
         validate_csv(&mut green.components, CARGOGREEN_COMPONENTS!(), &green.env)?;
 
-        if let Some(val) = green.env.get(CARGOGREEN_DEPS_NETWORK!()) {
-            green.deps.set_network(val, CARGOGREEN_DEPS_NETWORK)?;
-        }
+        green.pkg_vars = PkgVars::from_env(&green.env)?;
 
         let var = CARGOGREEN_BASE_IMAGE!();
         if let Some(val) = green.env(var) {
@@ -1132,13 +1139,15 @@ set-envs = [ "FROM_MANIFEST" ]
             ("CARGOGREEN_RUNNER", "none"),
             ("CARGOGREEN_ADD_APTT", "typo"),
             ("CARGOGREEN_NONSENSE", "1"),
+            ("CARGOGREEN_PKG_A_NETWORK", "true"),
+            ("CARGOGREEN_PKGS", "typo"),
             ("PATH", "/usr/bin"),
             ("CARGO_PKG_NAME", "p"),
         ]
         .into();
         let mut unknowns = find_unknowns(&env);
         unknowns.sort();
-        assert_eq!(unknowns, ["CARGOGREEN_ADD_APTT", "CARGOGREEN_NONSENSE"]);
+        assert_eq!(unknowns, ["CARGOGREEN_ADD_APTT", "CARGOGREEN_NONSENSE", "CARGOGREEN_PKGS"]);
     }
 }
 
@@ -1219,7 +1228,7 @@ mod as_with_workspaces {
     use test_case::test_case;
 
     use super::{Green, manifests_settings};
-    use crate::deps::Deps;
+    use crate::pkg::Pkgs;
 
     const ROOT: &str = r#"
 [workspace]
@@ -1229,9 +1238,9 @@ members = [ "member" ]
 set-envs = [ "A" ]
 add.apt = [ "x=1" ]
 components = [ "rust-src" ]
-[workspace.metadata.green.deps.a]
+[workspace.metadata.green.pkg.a]
 network = true
-[workspace.metadata.green.deps.b]
+[workspace.metadata.green.pkg.b]
 network = true
 "#;
 
@@ -1244,13 +1253,13 @@ set-envs = [ "B" ]
 components.workspace = true
 add.apk = [ "y=2" ]
 add.apt.workspace = true
-[package.metadata.green.deps.a]
+[package.metadata.green.pkg.a]
 workspace = true
-[package.metadata.green.deps.c]
+[package.metadata.green.pkg.c]
 network = true
 "#;
 
-    fn deps(toml: &str) -> Deps {
+    fn pkgs(toml: &str) -> Pkgs {
         toml::from_str(toml).unwrap()
     }
 
@@ -1268,7 +1277,7 @@ network = true
             (green.add.apt.as_slice(), green.add.apk.as_slice()),
             (&["x=1".to_owned()][..], &["y=2".to_owned()][..])
         );
-        assert_eq!(green.deps, deps("[a]\nnetwork = true\n[c]\nnetwork = true"));
+        assert_eq!(green.pkg, pkgs("[a]\nnetwork = true\n[c]\nnetwork = true"));
     }
 
     #[test]
@@ -1276,7 +1285,7 @@ network = true
         let (root, member) = manifests("[package]\nname = \"member\"\n[package.metadata.green]");
         let green = Green::try_new_under(&member, Some(&root), [].into()).unwrap();
         assert_eq!(green, Green::try_new(&member, [].into()).unwrap());
-        assert!(green.set_envs.is_empty() && green.deps.is_empty());
+        assert!(green.set_envs.is_empty() && green.pkg.is_empty());
     }
 
     #[test]
@@ -1288,7 +1297,7 @@ network = true
             (green.set_envs, green.components),
             (vec!["A".to_owned()], vec!["rust-src".to_owned()])
         );
-        assert_eq!(green.deps, deps("[a]\nnetwork = true\n[b]\nnetwork = true"));
+        assert_eq!(green.pkg, pkgs("[a]\nnetwork = true\n[b]\nnetwork = true"));
     }
 
     #[test]
@@ -1297,22 +1306,22 @@ network = true
         let green = Green::try_new(&Manifest::from_str(&both).unwrap(), [].into()).unwrap();
         assert_eq!(green.set_envs, ["B"]);
         assert_eq!(green.components, ["rust-src"]);
-        assert_eq!(green.deps, deps("[a]\nnetwork = true\n[c]\nnetwork = true"));
+        assert_eq!(green.pkg, pkgs("[a]\nnetwork = true\n[c]\nnetwork = true"));
     }
 
     #[test]
     fn a_virtual_workspace_has_none() {
         let green = Green::try_new(&Manifest::from_str(ROOT).unwrap(), [].into()).unwrap();
-        assert!(green.set_envs.is_empty() && green.deps.is_empty());
+        assert!(green.set_envs.is_empty() && green.pkg.is_empty());
     }
 
     #[test]
     fn keys_along_override_an_inherited_table() {
-        let toml = "[package.metadata.green.deps.b]\nworkspace = true\nnetwork = false";
+        let toml = "[package.metadata.green.pkg.b]\nworkspace = true\nnetwork = false";
         let (root, member) = manifests(&format!("{MEMBER}\n{toml}"));
         let green = Green::try_new_under(&member, Some(&root), [].into()).unwrap();
         let expected = "[a]\nnetwork = true\n[b]\nnetwork = false\n[c]\nnetwork = true";
-        assert_eq!(green.deps, deps(expected));
+        assert_eq!(green.pkg, pkgs(expected));
 
         let toml = "[package.metadata.green.add]\nworkspace = true\napk = [ \"z\" ]";
         let (root, member) = manifests(&format!("{}\n{toml}", MEMBER.replace("add.", "#")));
@@ -1344,10 +1353,10 @@ network = true
         let err = Green::try_new(&member, [].into()).unwrap_err().to_string();
         let expected = "`package.metadata.green.components` can't be inherited: `workspace.metadata.green.components` isn't set";
         assert!(err.ends_with(expected), "{err}");
-        let root = format!("{ROOT}[workspace.metadata.green.deps.d]\nworkspace = true");
+        let root = format!("{ROOT}[workspace.metadata.green.pkg.d]\nworkspace = true");
         let err = Green::try_new(&Manifest::from_str(&root).unwrap(), [].into());
         let err = err.unwrap_err().to_string();
-        let expected = "`workspace.metadata.green.deps.d` can't be inherited: there's no workspace to inherit from";
+        let expected = "`workspace.metadata.green.pkg.d` can't be inherited: there's no workspace to inherit from";
         assert!(err.ends_with(expected), "{err}");
     }
 
@@ -1359,8 +1368,8 @@ network = true
         assert_eq!(
             unused,
             [
-                "unused manifest key `workspace.metadata.green.deps.b.later`",
-                "unused manifest key `package.metadata.green.deps.c.nope`",
+                "unused manifest key `workspace.metadata.green.pkg.b.later`",
+                "unused manifest key `package.metadata.green.pkg.c.nope`",
             ]
         );
     }
