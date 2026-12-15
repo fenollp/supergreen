@@ -12,6 +12,7 @@
                , "get"
                , "gifski"
                , "cargo-fuzz"
+               , "emulator_8086"
                , "cargo-llvm-cov"
                , "dbcc"
                , "fargo"
@@ -97,6 +98,11 @@
   , "cargo-fuzz": {
       "context": "recipes",
       "dockerfile": "cargo-fuzz@0.13.1.Dockerfile",
+      "output": ["."]
+    }
+  , "emulator_8086": {
+      "context": "recipes",
+      "dockerfile": "emulator_8086@master.Dockerfile",
       "output": ["."]
     }
   , "cargo-llvm-cov": {
