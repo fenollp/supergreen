@@ -12,6 +12,8 @@ pub(crate) struct Pointed {
     pub(crate) wroot: Utf8PathBuf,
     /// Whose `[package.metadata.green]` to read
     pub(crate) manifest: Manifest,
+    /// The workspace root's, for its `[workspace.metadata.green]`: when not `manifest`
+    pub(crate) root_manifest: Option<Manifest>,
 }
 
 impl Pointed {
@@ -21,11 +23,14 @@ impl Pointed {
             // TODO: find a way to read cfg on `cargo install <non-local code>` cc https://github.com/rust-lang/cargo/issues/9700#issuecomment-2748617896
             let manifest = Manifest::from_str("")
                 .map_err(|e| anyhow!("BUG: unreadable empty manifest: {e}"))?;
-            return Ok(Self { wroot: install_root(pwd), manifest });
+            return Ok(Self { wroot: install_root(pwd), manifest, root_manifest: None });
         }
         let wroot = root().map_err(|e| anyhow!("Can't find package manifest in {pwd}: {e}"))?;
-        let manifest = read(&manifest(&wroot)?)?;
-        Ok(Self { wroot, manifest })
+        let path = manifest(&wroot)?;
+        // That of the workspace's root too, when cargo was pointed at a member's
+        let root = manifest_in(&wroot);
+        let root_manifest = (path != root).then(|| read(&root)).transpose()?;
+        Ok(Self { wroot, manifest: read(&path)?, root_manifest })
     }
 }
 

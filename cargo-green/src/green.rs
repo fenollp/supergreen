@@ -2,8 +2,9 @@ use std::collections::HashSet;
 
 use anyhow::{Result, anyhow, bail};
 use camino::{Utf8Path, Utf8PathBuf};
-use cargo_toml::{Manifest, Package};
+use cargo_toml::Manifest;
 use serde::{Deserialize, Serialize};
+use toml::{Table, Value};
 
 use crate::{
     PKG,
@@ -21,18 +22,8 @@ use crate::{
     redact::Vars,
     remote::Pooled,
     runner::Runner,
-    unused::Unused,
+    unused::{Unused, toml_key},
 };
-
-// TODO: cli config / profiles https://github.com/rust-lang/cargo/wiki/Third-party-cargo-subcommands
-//   * https://docs.rs/figment/latest/figment/
-//   * https://lib.rs/crates/toml_edit
-//   * https://github.com/jdrouet/serde-toml-merge
-//   * https://crates.io/crates/toml-merge
-// https://github.com/cbourjau/cargo-with
-// https://github.com/RazrFalcon/cargo-bloat
-// https://lib.rs/crates/cargo_metadata
-// https://github.com/stormshield/cargo-ft/blob/d4ba5b048345ab4b21f7992cc6ed12afff7cc863/src/package/metadata.rs
 
 #[doc = include_str!("../docs/configuration.md")]
 #[derive(Debug, Serialize, Deserialize, Default, PartialEq, Eq)]
@@ -127,6 +118,14 @@ pub(crate) struct Green {
 }
 
 impl Green {
+    /// Keys of settings we don't know of, as dotted TOML keys.
+    fn unused_keys(&self) -> Vec<String> {
+        (self.unused.keys(""))
+            .chain(self.add.unused.keys("add."))
+            .chain(self.deps.unused_keys())
+            .collect()
+    }
+
     /// Set by `cargo green`, passed on to its wrappers.
     pub(crate) fn rust_base(&self) -> &RustBase {
         self.base.rust.as_ref().expect("BUG: no Rust base stage")
@@ -198,33 +197,30 @@ impl Green {
         }
     }
 
-    // TODO: handle worskpace cfg + merging fields
-    pub(crate) fn new_from_env_then_manifest(env: Vars, manifest: &Manifest) -> Result<Self> {
-        Self::try_new(manifest, env).map_err(|e| anyhow!("Failed reading {PKG} configuration: {e}"))
+    /// Settings of `manifest`'s `[package.metadata.green]`, inheriting from its workspace's
+    /// `[workspace.metadata.green]` (in `root`, when not `manifest`), then environment variables'.
+    pub(crate) fn new_from_env_then_manifests(
+        env: Vars,
+        manifest: &Manifest,
+        root: Option<&Manifest>,
+    ) -> Result<Self> {
+        Self::try_new_under(manifest, root, env)
+            .map_err(|e| anyhow!("Failed reading {PKG} configuration: {e}"))
     }
 
+    #[cfg(test)]
     fn try_new(manifest: &Manifest, env: Vars) -> Result<Self> {
-        let mut green = Self::default();
-        if let Manifest { package: Some(Package { metadata: Some(metadata), .. }), .. } = manifest {
-            #[derive(Deserialize, Default)]
-            struct GreenMetadata {
-                green: Option<Green>,
-            }
-            if let GreenMetadata { green: Some(from_manifest) } = metadata.clone().try_into()? {
-                green = from_manifest;
-            }
-        }
+        Self::try_new_under(manifest, None, env)
+    }
+
+    fn try_new_under(manifest: &Manifest, root: Option<&Manifest>, env: Vars) -> Result<Self> {
+        let (settings, unused) = manifests_settings(manifest, root.unwrap_or(manifest))?;
+        let mut green: Self = settings.map(Value::try_into).transpose()?.unwrap_or_default();
 
         green.env = env;
 
-        let unused: Vec<_> = (green.unused.keys(""))
-            .chain(green.add.unused.keys("add."))
-            .chain(green.deps.unused_keys())
-            .collect();
-        for key in unused {
-            green.warn(&format!(
-                "unused manifest key `package.metadata.green.{key}` (may be supported in a future version)"
-            ));
+        for unused in unused {
+            green.warn(&format!("{unused} (may be supported in a future version)"));
         }
 
         // Settings we compute: never from TOML (nor environment variables)
@@ -345,6 +341,88 @@ impl Green {
 
         Ok(green)
     }
+}
+
+/// Settings of `manifest`'s `[package.metadata.green]`, inheriting from `[workspace.metadata.green]`
+/// of `root` as cargo members do from their workspace: only what says `workspace = true`.
+/// As with cargo, the workspace's apply to nothing by themselves: a virtual manifest has none.
+/// With what each has that's unused.
+///
+/// See <https://doc.rust-lang.org/cargo/reference/workspaces.html#the-package-table>
+fn manifests_settings(
+    manifest: &Manifest,
+    root: &Manifest,
+) -> Result<(Option<Value>, Vec<String>)> {
+    fn green(metadata: Option<&Value>) -> Option<&Value> {
+        metadata.and_then(|metadata| metadata.get("green"))
+    }
+    let in_workspace = green(root.workspace.as_ref().and_then(|ws| ws.metadata.as_ref()));
+    let in_package = green(manifest.package.as_ref().and_then(|pkg| pkg.metadata.as_ref()));
+
+    let mut unused = vec![];
+    let mut checked = |settings: Value, table: &str| -> Result<Value> {
+        let settings = inherited(settings, None, &format!("{table}.metadata.green"))?;
+        let green: Green =
+            settings.clone().try_into().map_err(|e| anyhow!("[{table}.metadata.green] {e}"))?;
+        let keys = green.unused_keys().into_iter();
+        unused
+            .extend(keys.map(|key| format!("unused manifest key `{table}.metadata.green.{key}`")));
+        Ok(settings)
+    };
+
+    let in_workspace = in_workspace.cloned().map(|ws| checked(ws, "workspace")).transpose()?;
+    let workspace = || Some((in_workspace.as_ref(), "workspace.metadata.green".to_owned()));
+    let settings = in_package
+        .map(|settings| inherited(settings.clone(), workspace(), "package.metadata.green"))
+        .transpose()?
+        .map(|settings| checked(settings, "package"))
+        .transpose()?;
+    Ok((settings, unused))
+}
+
+/// What a workspace has at some place (named), to inherit from.
+type Inheritable<'a> = Option<(Option<&'a Value>, String)>;
+
+/// `value` (at `at`) with each of its `{ workspace = true }` replaced by what `workspace` has
+/// in that place. With no `workspace` to inherit from at all, these are errors.
+///
+/// Keys written along `workspace = true` replace those of an inherited table.
+fn inherited(value: Value, workspace: Inheritable<'_>, at: &str) -> Result<Value> {
+    let Value::Table(mut table) = value else { return Ok(value) };
+    let Some(&Value::Boolean(inherits)) = table.get("workspace") else {
+        return Ok(Value::Table(each_inherited(table, workspace, at)?));
+    };
+    if !inherits {
+        bail!("`{at}.workspace` cannot be false")
+    }
+    let _ = table.remove("workspace");
+    let Some((inheritable, ws_at)) = workspace.clone() else {
+        bail!("`{at}` can't be inherited: there's no workspace to inherit from")
+    };
+    let Some(inheritable) = inheritable else {
+        bail!("`{at}` can't be inherited: `{ws_at}` isn't set")
+    };
+    if table.is_empty() {
+        return Ok(inheritable.clone());
+    }
+    let Value::Table(mut base) = inheritable.clone() else {
+        bail!("`{at}` can't be inherited along other keys: `{ws_at}` isn't a table")
+    };
+    base.extend(each_inherited(table, workspace, at)?);
+    Ok(Value::Table(base))
+}
+
+fn each_inherited(table: Table, workspace: Inheritable<'_>, at: &str) -> Result<Table> {
+    table
+        .into_iter()
+        .map(|(key, value)| {
+            let key_at = toml_key(&key);
+            let ws = workspace
+                .as_ref()
+                .map(|(ws, ws_at)| (ws.and_then(|ws| ws.get(&key)), format!("{ws_at}.{key_at}")));
+            Ok((key, inherited(value, ws, &format!("{at}.{key_at}"))?))
+        })
+        .collect()
 }
 
 fn env_as_toml(var: &str) -> String {
@@ -1131,7 +1209,169 @@ apk-later = [ "y" ]
         let green = Green::try_new(&manifest, [].into()).unwrap();
         assert_eq!(green.set_envs, ["A"]);
         assert_eq!(green.add.apt, ["x=1"]);
-        let unused: Vec<_> = (green.unused.keys("")).chain(green.add.unused.keys("add.")).collect();
-        assert_eq!(unused, ["later", "nope", "add.apk-later"]);
+        assert_eq!(green.unused_keys(), ["later", "nope", "add.apk-later"]);
+    }
+}
+
+#[cfg(test)]
+mod as_with_workspaces {
+    use cargo_toml::Manifest;
+    use test_case::test_case;
+
+    use super::{Green, manifests_settings};
+    use crate::deps::Deps;
+
+    const ROOT: &str = r#"
+[workspace]
+members = [ "member" ]
+
+[workspace.metadata.green]
+set-envs = [ "A" ]
+add.apt = [ "x=1" ]
+components = [ "rust-src" ]
+[workspace.metadata.green.deps.a]
+network = true
+[workspace.metadata.green.deps.b]
+network = true
+"#;
+
+    const MEMBER: &str = r#"
+[package]
+name = "member"
+
+[package.metadata.green]
+set-envs = [ "B" ]
+components.workspace = true
+add.apk = [ "y=2" ]
+add.apt.workspace = true
+[package.metadata.green.deps.a]
+workspace = true
+[package.metadata.green.deps.c]
+network = true
+"#;
+
+    fn deps(toml: &str) -> Deps {
+        toml::from_str(toml).unwrap()
+    }
+
+    fn manifests(member: &str) -> (Manifest, Manifest) {
+        (Manifest::from_str(ROOT).unwrap(), Manifest::from_str(member).unwrap())
+    }
+
+    #[test]
+    fn a_member_inherits_what_says_so() {
+        let (root, member) = manifests(MEMBER);
+        let green = Green::try_new_under(&member, Some(&root), [].into()).unwrap();
+        assert_eq!(green.set_envs, ["B"]);
+        assert_eq!(green.components, ["rust-src"]);
+        assert_eq!(
+            (green.add.apt.as_slice(), green.add.apk.as_slice()),
+            (&["x=1".to_owned()][..], &["y=2".to_owned()][..])
+        );
+        assert_eq!(green.deps, deps("[a]\nnetwork = true\n[c]\nnetwork = true"));
+    }
+
+    #[test]
+    fn and_nothing_else() {
+        let (root, member) = manifests("[package]\nname = \"member\"\n[package.metadata.green]");
+        let green = Green::try_new_under(&member, Some(&root), [].into()).unwrap();
+        assert_eq!(green, Green::try_new(&member, [].into()).unwrap());
+        assert!(green.set_envs.is_empty() && green.deps.is_empty());
+    }
+
+    #[test]
+    fn a_member_inherits_it_all() {
+        let (root, member) =
+            manifests("[package]\nname = \"member\"\n[package.metadata.green]\nworkspace = true");
+        let green = Green::try_new_under(&member, Some(&root), [].into()).unwrap();
+        assert_eq!(
+            (green.set_envs, green.components),
+            (vec!["A".to_owned()], vec!["rust-src".to_owned()])
+        );
+        assert_eq!(green.deps, deps("[a]\nnetwork = true\n[b]\nnetwork = true"));
+    }
+
+    #[test]
+    fn a_root_package_inherits_too() {
+        let both = format!("{ROOT}\n{}", MEMBER.replace("\"member\"", "\"root\""));
+        let green = Green::try_new(&Manifest::from_str(&both).unwrap(), [].into()).unwrap();
+        assert_eq!(green.set_envs, ["B"]);
+        assert_eq!(green.components, ["rust-src"]);
+        assert_eq!(green.deps, deps("[a]\nnetwork = true\n[c]\nnetwork = true"));
+    }
+
+    #[test]
+    fn a_virtual_workspace_has_none() {
+        let green = Green::try_new(&Manifest::from_str(ROOT).unwrap(), [].into()).unwrap();
+        assert!(green.set_envs.is_empty() && green.deps.is_empty());
+    }
+
+    #[test]
+    fn keys_along_override_an_inherited_table() {
+        let toml = "[package.metadata.green.deps.b]\nworkspace = true\nnetwork = false";
+        let (root, member) = manifests(&format!("{MEMBER}\n{toml}"));
+        let green = Green::try_new_under(&member, Some(&root), [].into()).unwrap();
+        let expected = "[a]\nnetwork = true\n[b]\nnetwork = false\n[c]\nnetwork = true";
+        assert_eq!(green.deps, deps(expected));
+
+        let toml = "[package.metadata.green.add]\nworkspace = true\napk = [ \"z\" ]";
+        let (root, member) = manifests(&format!("{}\n{toml}", MEMBER.replace("add.", "#")));
+        let green = Green::try_new_under(&member, Some(&root), [].into()).unwrap();
+        assert_eq!((green.add.apt, green.add.apk), (vec!["x=1".to_owned()], vec!["z".to_owned()]));
+    }
+
+    #[test]
+    fn variables_still_win() {
+        let (root, member) = manifests(MEMBER);
+        let env = [(CARGOGREEN_COMPONENTS!(), "llvm-tools")].into();
+        let green = Green::try_new_under(&member, Some(&root), env).unwrap();
+        assert_eq!(green.components, ["llvm-tools"]);
+    }
+
+    #[test_case("[package.metadata.green.experiment]\nworkspace = true", "`package.metadata.green.experiment` can't be inherited: `workspace.metadata.green.experiment` isn't set"; "not in the workspace")]
+    #[test_case("[package.metadata.green.set-envs]\nworkspace = true\nnope = 1", "`package.metadata.green.set-envs` can't be inherited along other keys: `workspace.metadata.green.set-envs` isn't a table"; "along a list")]
+    #[test_case("[package.metadata.green.registry-mirrors]\nworkspace = false", "`package.metadata.green.registry-mirrors.workspace` cannot be false"; "false")]
+    fn bad_inheritance(toml: &str, err: &str) {
+        let member = MEMBER.replace("set-envs = [ \"B\" ]\n", "");
+        let (root, member) = manifests(&format!("{member}\n{toml}"));
+        let got = Green::try_new_under(&member, Some(&root), [].into()).unwrap_err().to_string();
+        assert!(got.ends_with(err), "{got}");
+    }
+
+    #[test]
+    fn nothing_to_inherit_from() {
+        let member = Manifest::from_str(MEMBER).unwrap();
+        let err = Green::try_new(&member, [].into()).unwrap_err().to_string();
+        let expected = "`package.metadata.green.components` can't be inherited: `workspace.metadata.green.components` isn't set";
+        assert!(err.ends_with(expected), "{err}");
+        let root = format!("{ROOT}[workspace.metadata.green.deps.d]\nworkspace = true");
+        let err = Green::try_new(&Manifest::from_str(&root).unwrap(), [].into());
+        let err = err.unwrap_err().to_string();
+        let expected = "`workspace.metadata.green.deps.d` can't be inherited: there's no workspace to inherit from";
+        assert!(err.ends_with(expected), "{err}");
+    }
+
+    #[test]
+    fn unused_keys_tell_which_table() {
+        let root = Manifest::from_str(&format!("{ROOT}later = 1")).unwrap();
+        let member = Manifest::from_str(&format!("{MEMBER}nope = 2")).unwrap();
+        let (_, unused) = manifests_settings(&member, &root).unwrap();
+        assert_eq!(
+            unused,
+            [
+                "unused manifest key `workspace.metadata.green.deps.b.later`",
+                "unused manifest key `package.metadata.green.deps.c.nope`",
+            ]
+        );
+    }
+
+    #[test]
+    fn errors_tell_which_table() {
+        let root =
+            Manifest::from_str("[workspace]\n[workspace.metadata.green]\nset-envs = 1").unwrap();
+        let err =
+            Green::try_new_under(&Manifest::from_str(MEMBER).unwrap(), Some(&root), [].into());
+        let err = err.unwrap_err().to_string();
+        assert!(err.starts_with("[workspace.metadata.green] "), "{err}");
     }
 }
