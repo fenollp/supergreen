@@ -90,6 +90,12 @@ impl Stage {
         Self::named("prebuild".to_owned()).expect("PROOF: a valid name")
     }
 
+    /// Whether a build script runs there
+    #[must_use]
+    pub(crate) fn is_run(&self) -> bool {
+        self.starts_with("run-")
+    }
+
     #[must_use]
     pub(crate) fn is_local(&self) -> bool {
         self.starts_with("cwd-")
