@@ -60,7 +60,7 @@ CI runs only those that build (`ok` and `oD`): not the slow ones (`Ok`), nor tho
 Syncs `./recipes/*.Dockerfile` files.
 
 ### `./hack/bake.sh`
-Syncs the `./docker-bake.json` [bake file](https://docs.docker.com/build/bake/).
+Syncs the `./docker-bake.json` [bake file](https://docs.docker.com/build/bake/): one target per binary a recipe produces, each building that whole recipe.
 
 The generates `./recipes` can all be built using e.g.:
 > docker buildx bake https://github.com/fenollp/supergreen.git btm rg

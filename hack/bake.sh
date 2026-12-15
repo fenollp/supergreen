@@ -8,14 +8,15 @@ declare -A portables=()
 declare -A sizes=()
 files=(recipes/*.Dockerfile)
 
+# One target per binary: a recipe producing many has as many targets, each outputting all of them
 for file in "${!files[@]}"; do
     file=${files[$file]}
     [[ "$file" = 'recipes/buildxargs@1.4.0.Dockerfile' ]] && continue
-    portable=$(recipe_bin "$file")
-    portable=${portable//./_} # Bake target names are [a-zA-Z0-9_-]+ (eg. pulldown-cmark.wasm)
-    [[ "$portable" = '' ]] && continue # That recipe does not (yet) produce a binary
-    portables["$portable"]=$(basename "$file")
-    sizes["$portable"]=$(grep -cE '^FROM' "$file")
+    while read -r portable; do
+        portable=${portable//./_} # Bake target names are [a-zA-Z0-9_-]+ (eg. pulldown-cmark.wasm)
+        portables["$portable"]=$(basename "$file")
+        sizes["$portable"]=$(grep -cE '^FROM' "$file")
+    done < <(recipe_bins "$file") # None when that recipe does not (yet) produce a binary
 done
 
 sorted() {

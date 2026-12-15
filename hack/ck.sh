@@ -9,12 +9,12 @@ nightly=nightly-2026-04-09
 action__checkout='actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1'
 
 
-# Prints the name of the binary a recipe produces: where its last line, a COPY, writes to
-# (empty when that recipe does not (yet) produce a binary)
-recipe_bin() {
+# Prints the names of the binaries a recipe produces, one per line: where the COPYs of its final
+# stage (a stage-less FROM scratch) write to (none when that recipe does not (yet) produce any)
+recipe_bins() {
     local recipe=$1; shift
     [[ $# -eq 0 ]]
-    tail -n1 "$recipe" | cut -d/ -f4
+    awk '/^FROM scratch$/ { final = 1; next } /^FROM / { final = 0 } final && /^COPY / { n = split($0, path, "/"); print path[n] }' "$recipe"
 }
 
 
