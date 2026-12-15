@@ -119,6 +119,7 @@ jobs:
         - {"nv":"jxl_cli@main","args":"--git https://github.com/libjxl/jxl-rs.git --rev=dcefbcf7021e79f3efabc5d91cbd26077e5ed02c jxl_cli","sha1":"ef3313fa899b3e7064ea5f9783739c7f5302128b"}
         - {"nv":"tract@0.22.1","sha1":"7a82486293eadacda543e1f6a6f3747cede5a464"}
         - {"nv":"crosvm@main","args":"--git https://github.com/google/crosvm.git --rev=fd7b51fb924df7968e834051382076746cc5e03b crosvm","envs":{"CARGOGREEN_ADD_APT":"clang,g++,gcc,libcap-dev,libclang-dev,libdbus-1-dev,libdrm-dev,libepoxy-dev,libglib2.0-dev,libslirp-dev,libssl-dev,libva-dev,libwayland-dev,libxext-dev,make,meson,nasm,ninja-build,pkg-config,protobuf-compiler,python3,wayland-protocols"},"sha1":"04cdb97bae7ffb3eedbaf636dd47fafa5060393d"}
+        - {"nv":"emulator_8086@master","args":"--git https://github.com/YJDoc2/8086-Emulator.git --rev=dc9f831f400cad396f02c750d2b59dc8e8caebc8 emulator_8086","envs":{"CARGOGREEN_PKG_EMULATOR_8086_WRITABLE":"true"},"sha1":"246f87bc66315abb595ab88d1e9c97835fb80719"}
         - {"nv":"pulldown-cmark@0.13.6","args":"--target=wasm32-wasip1","sha1":"a8eecd49be1b08b09566c87c669c5fde1437d68a"}
         - {"nv":"marauder@master","args":"--git https://github.com/fenollp/reMarkable-tools.git --bin=whiteboard --tag=v0.6.0 --target=armv7-unknown-linux-musleabihf","envs":{"CARGO_TARGET_ARMV7_UNKNOWN_LINUX_MUSLEABIHF_LINKER":"arm-linux-gnueabihf-gcc","CARGOGREEN_ADD_APT":"gcc-arm-linux-gnueabihf,libc6-dev-armhf-cross,protobuf-compiler(>=3.6)"},"sha1":"d3a97f486a8f5d02449d3ff751a54cd3eef7ca01"}
     env:
