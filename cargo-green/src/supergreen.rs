@@ -389,6 +389,7 @@ pub(crate) fn all_envs(green: &Green) -> Vec<(String, &'static str, Option<Strin
         var!(CARGOGREEN_ADD_APT, csv(&green.add.apt)),
         var!(CARGOGREEN_ADD_APK, csv(&green.add.apk)),
         var!(CARGOGREEN_EXPERIMENT, csv(&green.experiment)),
+        var!(CARGOGREEN_TOML, green.env(CARGOGREEN_TOML!()).map(ToOwned::to_owned)),
     ];
     if !green.pkg_vars.is_empty() {
         let at = envs.iter().position(|(var, ..)| var == CARGOGREEN_PKG_!()).expect("BUG: listed");

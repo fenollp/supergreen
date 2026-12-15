@@ -46,7 +46,7 @@ Found by the corpus/property tests.
 - [ ] **`$PWD` for relative paths** — use `$PWD` in relative TOML; rewrite pwd to `$PWD` in the Containerfile; replace the last `WORKDIR` with `$PWD` in rustc args (`dirs/paths.rs`). `$OLDPWD` is unset after >1 `WORKDIR` ([buildkit#6698](https://github.com/moby/buildkit/issues/6698)). Branch `remappaths-moar` (WIP).
 - [ ] **Handle `^C`** — kill subprocesses, delete sentinels, remove temp, abort sync work; add a property test (sub-ms SIGTERM). `build.rs:194` TODO.
 - [ ] **Interleave stdio in `RUN`s** — keep stdout/stderr ordering.
-- [ ] **`cargo install` of non-local code** — root crate's code isn't local yet, and config isn't readable ([cargo#9700](https://github.com/rust-lang/cargo/issues/9700#issuecomment-2748617896)); lockfile-less installs (`lockfile.rs`, `green.rs`).
+- [ ] **`cargo install` of non-local code** — root crate's code isn't local yet, and config isn't readable ([cargo#9700](https://github.com/rust-lang/cargo/issues/9700#issuecomment-2748617896)): `$CARGOGREEN_TOML` stands in for it; lockfile-less installs (`lockfile.rs`, `green.rs`).
 - [ ] **Spurious `Dirty` in `hack/self.sh`** — `Dirty [..]: the file src/[..] has changed` (FIXME at `self.sh:277`).
 - [ ] **Docker Hub digest for old tags** — `docker.io/library/rust:1.44.0-slim` fails with `missing field digest` (manifest-list shape). Replace the hand-rolled client, e.g. with `dkregistry`.
 
