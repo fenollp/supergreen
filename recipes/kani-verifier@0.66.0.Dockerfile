@@ -478,9 +478,50 @@ EOR
 FROM scratch AS out-6f5a7c02543c0528
 COPY --link --parents --from=dep-n-kani-verifier-0.66.0-6f5a7c02543c0528 /target/release/./deps /target/release/./[_12] /
 
+FROM rust-c25b631001c36c5e AS dep-n-kani-verifier-0.66.0-f8d1c9c1dc64a136
+WORKDIR /target/release/deps
+RUN --network=none \
+  --mount=from=cratesio-kani-verifier-0.66.0,src=/kani-verifier-0.66.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/kani-verifier-0.66.0 \
+  --mount=from=out-aa9a328f978a9bce,dst=libanyhow-aa9a328f978a9bce.rlib,src=/deps/libanyhow-aa9a328f978a9bce.rlib \
+  --mount=from=out-384d1fb2cc99fe82,dst=libhome-384d1fb2cc99fe82.rlib,src=/deps/libhome-384d1fb2cc99fe82.rlib \
+  --mount=from=out-e96a45def5cfa65b,dst=libkani_verifier-e96a45def5cfa65b.rlib,src=/deps/libkani_verifier-e96a45def5cfa65b.rlib \
+  --mount=from=out-5d1f965d123fc9a9,dst=liblog-5d1f965d123fc9a9.rlib,src=/deps/liblog-5d1f965d123fc9a9.rlib \
+  --mount=from=out-99e1b74dcbc37d10,dst=libos_info-99e1b74dcbc37d10.rlib,src=/deps/libos_info-99e1b74dcbc37d10.rlib \
+  --mount=from=out-737549d94e13a8a8,src=/out,dst=/target/release/build/kani-verifier-737549d94e13a8a8/out \
+  <<'EOR'
+export \
+  CARGO_BIN_NAME=kani \
+  CARGO_CRATE_NAME=kani \
+  CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/kani-verifier-0.66.0 \
+  CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/kani-verifier-0.66.0/Cargo.toml \
+  CARGO_PKG_AUTHORS= \
+  CARGO_PKG_DESCRIPTION=A' bit-precise model checker for Rust.' \
+  CARGO_PKG_HOMEPAGE=https://github.com/model-checking/kani \
+  CARGO_PKG_LICENSE=MIT' OR Apache-2.0' \
+  CARGO_PKG_LICENSE_FILE= \
+  CARGO_PKG_NAME=kani-verifier \
+  CARGO_PKG_README=README.md \
+  CARGO_PKG_REPOSITORY=https://github.com/model-checking/kani \
+  CARGO_PKG_RUST_VERSION= \
+  CARGO_PKG_VERSION=0.66.0 \
+  CARGO_PKG_VERSION_MAJOR=0 \
+  CARGO_PKG_VERSION_MINOR=66 \
+  CARGO_PKG_VERSION_PATCH=0 \
+  CARGO_PKG_VERSION_PRE= \
+  CARGO_PRIMARY_PACKAGE=1 \
+  OUT_DIR=/target/release/build/kani-verifier-737549d94e13a8a8/out \
+  TARGET=x86_64-unknown-linux-gnu \
+  CARGOGREEN=1
+rustc --cap-lints=warn --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values())' --crate-name=kani --crate-type=bin --edition=2024 --emit=dep-info,link --error-format=json --extern=anyhow=/target/release/deps/libanyhow-aa9a328f978a9bce.rlib --extern=home=/target/release/deps/libhome-384d1fb2cc99fe82.rlib --extern=kani_verifier=/target/release/deps/libkani_verifier-e96a45def5cfa65b.rlib --extern=os_info=/target/release/deps/libos_info-99e1b74dcbc37d10.rlib --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cembed-bitcode=no -Cextra-filename=-f8d1c9c1dc64a136 -Cmetadata=fbea0f474857a067 -Copt-level=3 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/kani-verifier-0.66.0/src/bin/kani.rs \
+  1>../1 2>../2 || echo $? >../_
+EOR
+FROM scratch AS out-f8d1c9c1dc64a136
+COPY --link --parents --from=dep-n-kani-verifier-0.66.0-f8d1c9c1dc64a136 /target/release/./deps /target/release/./[_12] /
+
 # Pipe this file to:
 # DOCKER_BUILDKIT=1 \
 #   docker build --output=. - <THIS_FILE
 
 FROM scratch
 COPY --link --from=out-6f5a7c02543c0528 /deps/cargo_kani-6f5a7c02543c0528 /cargo-kani
+COPY --link --from=out-f8d1c9c1dc64a136 /deps/kani-f8d1c9c1dc64a136 /kani

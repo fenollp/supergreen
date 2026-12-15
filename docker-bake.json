@@ -3,6 +3,7 @@
     "targets": [ "buildxargs"
                , "edit"
                , "cargo-kani"
+               , "kani"
                , "pulldown-cmark_wasm"
                , "CreuSAT"
                , "vixargs"
@@ -21,6 +22,8 @@
                , "cargo-osdk"
                , "gst-webrtc-signalling-server"
                , "jxl_cli"
+               , "jxlinspect"
+               , "jxltran"
                , "qair"
                , "diesel"
                , "btm"
@@ -47,6 +50,11 @@
       "output": ["."]
     }
   , "cargo-kani": {
+      "context": "recipes",
+      "dockerfile": "kani-verifier@0.66.0.Dockerfile",
+      "output": ["."]
+    }
+  , "kani": {
       "context": "recipes",
       "dockerfile": "kani-verifier@0.66.0.Dockerfile",
       "output": ["."]
@@ -137,6 +145,16 @@
       "output": ["."]
     }
   , "jxl_cli": {
+      "context": "recipes",
+      "dockerfile": "jxl_cli@main.Dockerfile",
+      "output": ["."]
+    }
+  , "jxlinspect": {
+      "context": "recipes",
+      "dockerfile": "jxl_cli@main.Dockerfile",
+      "output": ["."]
+    }
+  , "jxltran": {
       "context": "recipes",
       "dockerfile": "jxl_cli@main.Dockerfile",
       "output": ["."]
