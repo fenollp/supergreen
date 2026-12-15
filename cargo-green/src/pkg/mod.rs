@@ -20,6 +20,7 @@ use crate::{
 mod network;
 mod pkg_exprs;
 mod vars;
+mod writable;
 
 pub(crate) use vars::PkgVars;
 
@@ -31,6 +32,10 @@ struct Pkg {
     /// Whether compiling the package and running its build script get network access
     #[serde(skip_serializing_if = "Option::is_none")]
     network: Option<Network>,
+
+    /// Whether the package gets to write into its own sources, as `cargo` lets it
+    #[serde(skip_serializing_if = "Option::is_none")]
+    writable: Option<bool>,
 
     #[serde(flatten, skip_serializing)]
     unused: Unused,

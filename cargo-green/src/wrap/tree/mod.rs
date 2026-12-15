@@ -19,6 +19,7 @@ use crate::{
     dirs::Paths,
     r#final::{Final, Finals, TOLD},
     green::Green,
+    pkg::Pkgs,
     redact::Vars,
     runner::Runner,
     rustup::Pinned,
@@ -187,6 +188,8 @@ pub(crate) struct Tree {
     pub(crate) experiments: Vec<&'static str>,
     /// `$CARGOGREEN_SET_ENVS`
     pub(crate) set_envs: Vec<String>,
+    /// `[package.metadata.green.pkg]`
+    pub(crate) pkg: Pkgs,
     /// More checkouts, by dir, and the `FETCH_HEAD` of each.
     git: Vec<(String, String)>,
     /// The base stage every Containerfile starts from.
@@ -219,6 +222,7 @@ impl Tree {
             buildrs: "build_script_build",
             experiments: vec!["finalpathnonprimary"],
             set_envs: vec![],
+            pkg: Pkgs::default(),
             git: Default::default(),
             rust_base: fake_base(X86_64),
             pinned: Pinned::parse("1.99.0-x86_64-unknown-linux-gnu").unwrap(),
@@ -260,6 +264,7 @@ impl Tree {
             r#final: Final { path: Some(self.host.recipe().into()) },
             experiment: self.experiments.iter().map(|&x| x.to_owned()).collect(),
             set_envs: self.set_envs.clone(),
+            pkg: self.pkg.clone(),
             paths: Paths {
                 cargo_home: self.host.cargo_home().into(),
                 wroot: self.host.pwd().into(),

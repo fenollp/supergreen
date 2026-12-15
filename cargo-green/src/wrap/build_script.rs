@@ -178,11 +178,12 @@ async fn do_exec(
     // Cargo runs build scripts with $PWD set to $CARGO_MANIFEST_DIR, not the code's dir. (TEST= pyrefly)
     run_block.push_str(&format!("WORKDIR {}\n", green.paths.rewrite(pkg_manifest_dir)));
 
-    let mount_flag = |name: &str, src: Option<_>, dst: &Utf8Path, swappity| {
+    // Sources mounts: `rw` lets the crate write into these (see `Pkg`'s `writable`)
+    let mount_flag = |name: &str, src: Option<_>, dst: &Utf8Path, swappity, rw: &str| {
         let dst = green.paths.rewrite(dst);
         let src = src.as_deref().map(|src| format!(",src={src}")).unwrap_or_default();
         let mount = if swappity { format!(",dst={dst}{src}") } else { format!("{src},dst={dst}") };
-        format!("  --mount=from={name}{mount} \\\n")
+        format!("  --mount=from={name}{mount}{rw} \\\n")
     };
 
     let exe = green.paths.rewrite_target_dir(&exe);
@@ -193,8 +194,9 @@ async fn do_exec(
     let code_stage_name = code_stage.name().to_string();
     let mut mounted: HashSet<_> = [code_stage_name.clone()].into();
     let mut dsts = HashSet::new();
+    let rw = green.sources_mount_flag(pkg_name);
     for (src, dst, swappity) in code_stage.mounts() {
-        run_block.push_str(&mount_flag(&code_stage_name, src, &dst, swappity));
+        run_block.push_str(&mount_flag(&code_stage_name, src, &dst, swappity, rw));
         dsts.insert(dst);
     }
 
@@ -240,7 +242,7 @@ async fn do_exec(
         };
         info!("mounting $DEP_* -pointed sources {manifest_dir}");
         for (src, dst, swappity) in dep_code.mounts() {
-            run_block.push_str(&mount_flag(dep_code.name(), src, &dst, swappity));
+            run_block.push_str(&mount_flag(dep_code.name(), src, &dst, swappity, ""));
         }
         md.push_stage(&dep_code);
     }
@@ -258,7 +260,7 @@ async fn do_exec(
             let true = mounted.insert(name.to_string()) else { continue };
             for (src, dst, swappity) in dep_code.mounts() {
                 let false = dsts.contains(&dst) else { continue };
-                run_block.push_str(&mount_flag(name, src, &dst, swappity));
+                run_block.push_str(&mount_flag(name, src, &dst, swappity, ""));
                 dsts.insert(dst);
             }
         }
@@ -437,6 +439,30 @@ mod a_build_script_run {
         let run = stage(&run, "run-z-mycrate");
         assert!(run.contains("\nWORKDIR /work\n"), "{run}");
         assert!(run.contains(",dst=/work/build.rs,src=/build.rs \\\n"), "{run}");
+    }
+
+    #[test]
+    fn writable_mounts_only_that_crate_s_sources_rw() {
+        let mut t = Tree::new();
+        t.pkg = toml::from_str("[x]\nwritable = true").unwrap();
+        let ser = "aaaa000000000001";
+        let not_x =
+            t.compile(Krate { pkg: "ser", version: "1.0.0", mdid: ser, ..Default::default() });
+        assert!(!not_x.contains(",rw"), "{not_x}");
+        let externs = vec![ext("ser", ser, "rlib")];
+        let (pkg, version, built) = ("x", "1.0.0", "aaaa000000000002");
+        let buildrs = t.buildrs(Krate { pkg, version, mdid: built, externs, ..Default::default() });
+        let run =
+            t.run(Run { pkg, version, built, mdid: "aaaa000000000003", ..Default::default() });
+
+        let srcs = |mounts: String| -> Vec<String> {
+            mounts.lines().filter(|l| l.contains("=cratesio-")).map(ToOwned::to_owned).collect()
+        };
+        for mounts in [mounts(&buildrs, "dep-x-x-"), mounts(&run, "run-z-x-")] {
+            let srcs = srcs(mounts);
+            assert_eq!(srcs.len(), 1, "{srcs:?}");
+            assert!(srcs[0].contains("=cratesio-x-1.0.0,") && srcs[0].ends_with(",rw"), "{srcs:?}");
+        }
     }
 
     #[test]

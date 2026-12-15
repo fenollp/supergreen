@@ -1,6 +1,6 @@
 Settings for some packages only, each about the packages a [crate version expression](#crate-version-expressions) matches. The way `cargo` [overrides profiles](https://doc.rust-lang.org/cargo/reference/profiles.html#overrides) for some packages.
 
-Such a variable sets one setting, named the way `cargo` names its own: `$CARGOGREEN_PKG_` then the package name uppercased and having `-` translated to `_`. Then maybe a version, `.` translated to `_`: an `@`-expression without pre-release. Then the setting's name, the same way (eg. `_NETWORK`). Requirements (`:`-expressions) have no such names: write those in `Cargo.toml`.
+Such a variable sets one setting, named the way `cargo` names its own: `$CARGOGREEN_PKG_` then the package name uppercased and having `-` translated to `_`. Then maybe a version, `.` translated to `_`: an `@`-expression without pre-release. Then the setting's name, the same way (eg. `_NETWORK`, `_WRITABLE`). Requirements (`:`-expressions) have no such names: write those in `Cargo.toml`.
 
 Note that names get matched against each package, never parsed: `$CARGOGREEN_PKG_X86_64_NETWORK` is about all versions of `x86_64` and also about `x86@64`.
 
@@ -26,5 +26,19 @@ network = false
 export CARGOGREEN_PKG_OPENSSL_SYS_NETWORK=true
 export CARGOGREEN_PKG_ZIPSIGN_API_0_1_5_NETWORK=true
 export CARGOGREEN_PKG_SOMETHING_ELSE_0_11_NETWORK=true ; export CARGOGREEN_PKG_SOMETHING_ELSE_1_NETWORK=false
+```
+
+#### `$CARGOGREEN_PKG_<expr>_WRITABLE`
+
+By default, crates sources are read-only, for both `rustc` calls and build script runs. `writable = true` lets a package write into its own sources (eg. a build script running `npm install`), as `cargo` would. What gets written never reaches your sources nor your `$CARGO_HOME`.
+
+```toml
+[package.metadata.green.pkg.librqbit]
+writable = true
+```
+
+*This environment variable takes precedence over any `Cargo.toml` settings:*
+```shell
+export CARGOGREEN_PKG_LIBRQBIT_WRITABLE=true
 ```
 
