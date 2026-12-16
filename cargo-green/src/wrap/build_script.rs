@@ -287,6 +287,7 @@ async fn do_exec(
         exe.as_str(),
         Some(out_dir_var),
         green.bitrepro(),
+        green.cfgs_in_order(),
     )?;
 
     md.out_block(&out_stage, &run_stage, &green.paths, out_dir_var);

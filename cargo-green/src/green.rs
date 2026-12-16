@@ -22,6 +22,7 @@ use crate::{
     redact::Vars,
     remote::Pooled,
     runner::Runner,
+    rustup::Pinned,
     toml_var,
     unused::{Unused, toml_key},
 };
@@ -137,6 +138,13 @@ impl Green {
     /// Set by `cargo green`, passed on to its wrappers.
     pub(crate) fn rust_base(&self) -> &RustBase {
         self.base.rust.as_ref().expect("BUG: no Rust base stage")
+    }
+
+    /// Whether to keep `--cfg`s and `--check-cfg`s in cargo's order: if the toolchain's `rustc`
+    /// writes them in order, or which it is isn't known.
+    #[must_use]
+    pub(crate) fn cfgs_in_order(&self) -> bool {
+        self.base.toolchain.as_ref().is_none_or(Pinned::writes_cfgs_in_order)
     }
 
     /// The base that code built for `target` starts from.

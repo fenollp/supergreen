@@ -25,7 +25,7 @@ pub(crate) async fn wrap_rustc(
     fallback: impl Future<Output = Result<()>>,
 ) -> Result<()> {
     let (st @ RustcArgs { mdid: Some(mdid), .. }, args) =
-        as_rustc(pwd, &arguments, green.out_dir())?
+        as_rustc(pwd, &arguments, green.out_dir(), green.cfgs_in_order())?
     else {
         bail!("BUG: missing MdId in {arguments:?}")
     };
@@ -198,6 +198,7 @@ async fn do_wrap_rustc(
         &call,
         not_a_cratesio_crate.then_some(&out_dir),
         green.bitrepro(),
+        green.cfgs_in_order(),
     )?;
 
     if let Some(ref incremental) = incremental {

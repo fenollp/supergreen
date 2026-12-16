@@ -36,6 +36,7 @@ impl Md {
         call: &str,
         out_dir: Option<&Utf8Path>,
         bitrepro: bool,
+        cfgs_in_order: bool,
     ) -> Result<()> {
         block.push_str("  <<'EOR'\n");
         block.push_str("export \\\n");
@@ -56,7 +57,7 @@ impl Md {
             let Some((k, v)) = fmap_env((k.as_str(), v.as_str()), is_run) else { continue };
             // Like cargo: set even when empty (e.g. `CARGO_PKG_DESCRIPTION` for `env!()`)
             if k == CARGO_ENCODED_RUSTFLAGS!() {
-                let v = reencode_rustflags(v, |val| paths.rewrite_str(val))?;
+                let v = reencode_rustflags(v, cfgs_in_order, |val| paths.rewrite_str(val))?;
                 export_env!(k, &v);
             } else {
                 export_env!(k, v);
@@ -416,6 +417,7 @@ FROM rust-7298ec5d11aecc1d AS dep-n-mycrate-0.1.0
                 "rustc",
                 None,
                 false,
+                true,
             )
             .unwrap();
             let md = md.to_string_pretty().unwrap();

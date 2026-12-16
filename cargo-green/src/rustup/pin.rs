@@ -100,6 +100,23 @@ impl Pinned {
         Ok((parsed, host))
     }
 
+    /// Whether its `rustc` writes into `.rmeta`s what it makes of `--cfg`s and of `--check-cfg`s
+    /// in the order they're given: those up to 1.98 do (1.73 does), fixed with nightly-2026-07-25
+    /// (probably by rust-lang/rust#159718). Any it can't tell are taken to.
+    #[must_use]
+    pub(crate) fn writes_cfgs_in_order(&self) -> bool {
+        let Ok(Toolchain { channel, date, .. }) = Toolchain::from_str(&self.name) else {
+            return true;
+        };
+        let before = |day: &str| date.is_none_or(|date| date.to_string().as_str() < day);
+        match channel {
+            Channel::Version(major, minor, _) => (major, minor) < (1, 99),
+            Channel::Nightly => before("2026-07-25"),
+            Channel::Beta => before("2026-08-21"), // 1.98.0's release: 1.99's betas came soon before
+            Channel::Stable => before("2026-10-01"), // 1.99.0's
+        }
+    }
+
     /// Takes a toolchain name as is, without pinning it to a release
     #[cfg(test)]
     pub(crate) fn parse(toolchain: &str) -> Result<Self> {
@@ -110,7 +127,7 @@ impl Pinned {
 
 #[cfg(test)]
 mod pinning {
-    use super::pinned;
+    use super::{Pinned, pinned};
     use crate::sys::{Sys, fake::FakeFs};
 
     const HOME: &str = "/home/pete/.rustup";
@@ -201,6 +218,24 @@ available = true
             let _guard = Sys::install(Sys::fake());
             assert!(pinned(toolchain, HOME.into()).is_err(), "{toolchain}");
         }
+    }
+
+    #[test_case::test_case("1.73.0-x86_64-unknown-linux-gnu", true)]
+    #[test_case::test_case("1.98.0-x86_64-unknown-linux-gnu", true)]
+    #[test_case::test_case("1.99.0-x86_64-unknown-linux-gnu", false)]
+    #[test_case::test_case("1.100.0-aarch64-apple-darwin", false)]
+    #[test_case::test_case("2.0.0-x86_64-unknown-linux-gnu", false)]
+    #[test_case::test_case("nightly-2026-07-24-x86_64-unknown-linux-gnu", true)]
+    #[test_case::test_case("nightly-2026-07-25-x86_64-unknown-linux-gnu", false)]
+    #[test_case::test_case("beta-2026-08-14-x86_64-unknown-linux-gnu", true)]
+    #[test_case::test_case("beta-2026-09-01-x86_64-unknown-linux-gnu", false)]
+    #[test_case::test_case("stable-2026-08-20-x86_64-unknown-linux-gnu", true)]
+    #[test_case::test_case("stable-2026-10-01-x86_64-unknown-linux-gnu", false)]
+    #[test_case::test_case("nightly-x86_64-unknown-linux-gnu", true)]
+    #[test_case::test_case("my-own-x86_64-unknown-linux-gnu", true)]
+    fn which_write_cfgs_in_order(name: &str, in_order: bool) {
+        let pinned = Pinned { name: name.to_owned(), host: String::new() };
+        assert_eq!(pinned.writes_cfgs_in_order(), in_order, "{name}");
     }
 
     #[test]
