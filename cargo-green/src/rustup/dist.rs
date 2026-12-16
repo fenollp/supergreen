@@ -178,6 +178,42 @@ impl Pinned {
             fs().read_to_string(&path).map_err(|e| anyhow!("Failed reading {path}: {e}"))?;
         dist_of(&manifest, components).map_err(|e| anyhow!("Failed parsing manifest {path}: {e}"))
     }
+
+    /// Those of [`BUILDS_WITH`] the host's toolchain has: builds should have them too.
+    #[must_use]
+    pub(crate) fn installed_that_build(&self, rustup_home: &Utf8Path) -> Vec<String> {
+        let path = rustup_home.join("toolchains").join(&self.name).join("lib/rustlib/components");
+        let Ok(txt) = fs().read_to_string(&path) else { return vec![] };
+        installed_that_build(&txt, &self.host)
+    }
+}
+
+/// Components that change what `rustc` builds, when installed:
+/// * `rust-src`: then `rustc` writes where std's sources are (rather than `/rustc/<commit>/`) into
+///   what it builds
+/// * `rustc-dev`: `rustc_private` crates need it
+const BUILDS_WITH: &[&str] = &["rust-src", "rustc-dev"];
+
+/// Reads rustup's `lib/rustlib/components`: one `<pkg>[-<target>]` per line
+fn installed_that_build(components: &str, host: &str) -> Vec<String> {
+    let suffix = format!("-{host}");
+    components
+        .lines()
+        .map(|line| line.strip_suffix(&suffix).unwrap_or(line))
+        .filter(|pkg| BUILDS_WITH.contains(pkg))
+        .map(ToOwned::to_owned)
+        .collect()
+}
+
+#[test]
+fn only_components_that_change_builds_get_mirrored() {
+    let host = "x86_64-unknown-linux-gnu";
+    let components = format!(
+        "cargo-{host}\nclippy-preview-{host}\nrust-std-{host}\nrustc-{host}\nrust-docs-{host}\n\
+         rust-std-wasm32-unknown-unknown\nrust-src\nrustc-dev-{host}\nrustc-dev-wasm32-unknown-unknown\n"
+    );
+    assert_eq!(installed_that_build(&components, host), ["rust-src", "rustc-dev"]);
+    assert!(installed_that_build(&format!("rustc-{host}\n"), host).is_empty());
 }
 
 /// Reads the minimal profile, renames and packages off a channel manifest. Keeps only the

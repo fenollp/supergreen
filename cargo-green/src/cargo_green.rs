@@ -130,6 +130,12 @@ async fn init(
     }
 
     green.base.toolchain = Some(toolchain.to_owned());
+    for component in toolchain.installed_that_build(rustup_home) {
+        if !green.components.contains(&component) {
+            green.components.push(component);
+        }
+    }
+    green.components.sort();
     green.base.dist_server = green.dist_server_mirror()?;
     green.base.dist = Some(toolchain.dist(&green.components, rustup_home).map_err(|e| {
         anyhow!("Failed finding toolchain {name}'s archives, please report to {REPO}: {e}")
