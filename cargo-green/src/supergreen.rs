@@ -2,7 +2,8 @@ use core::str;
 use std::{env, io::Cursor, process::Stdio};
 
 use anyhow::{Error, Result, bail};
-use clap::{Parser, Subcommand};
+use camino::Utf8PathBuf;
+use clap::{Args, Parser, Subcommand};
 use futures::stream::{StreamExt, TryStreamExt, iter};
 use serde_jsonlines::AsyncBufReadJsonLines;
 use termimad::MadSkin;
@@ -56,16 +57,25 @@ enum Supergreen {
     Env {
         #[arg(value_name = "ENV")]
         vars: Vec<String>,
+
+        #[command(flatten)]
+        at: ManifestPath,
     },
 
     /// Documentation of said values (optionally filtered)
     Doc {
         #[arg(value_name = "ENV")]
         vars: Vec<String>,
+
+        #[command(flatten)]
+        at: ManifestPath,
     },
 
     /// Show base stage in use
-    ShowRustBase,
+    ShowRustBase {
+        #[command(flatten)]
+        at: ManifestPath,
+    },
 
     /// Where the builder keeps its data
     #[command(hide = true)]
@@ -82,6 +92,16 @@ enum Supergreen {
 
     /// Diagnose setup, runners, cache dirs, sockets and the builder
     Doctor,
+}
+
+/// Which package's settings to read, as with cargo's own subcommands
+#[derive(Args, Debug)]
+struct ManifestPath {
+    /// Path to Cargo.toml
+    ///
+    /// Read along cargo's other arguments: see `workspace.rs`.
+    #[arg(long, value_name = "PATH")]
+    manifest_path: Option<Utf8PathBuf>,
 }
 
 #[derive(Subcommand, Debug)]
@@ -126,9 +146,9 @@ pub(crate) async fn main(
 
     match cmd {
         Supergreen::Setup => { /* done during Green init */ }
-        Supergreen::Env { vars } => green.envs(vars)?,
-        Supergreen::Doc { vars } => green.docs(vars)?,
-        Supergreen::ShowRustBase => print!("{}", green.rust_base().script()),
+        Supergreen::Env { vars, at: _ } => green.envs(vars)?,
+        Supergreen::Doc { vars, at: _ } => green.docs(vars)?,
+        Supergreen::ShowRustBase { at: _ } => print!("{}", green.rust_base().script()),
         Supergreen::SyncData => sync_data(&green),
         Supergreen::Push => green.push().await?,
         Supergreen::Builder { sub: None } => println!("{}", green.inspect_builder().await?),

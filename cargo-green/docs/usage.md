@@ -1,9 +1,9 @@
 ```shell
 # Usage:
   cargo green supergreen setup                                   Create required symlinks
-  cargo green supergreen env [ENV ...]                           Show used values
-  cargo green supergreen doc [ENV ...]                           Documentation of said values
-  cargo green supergreen show-rust-base                          Show base stage in use
+  cargo green supergreen env [--manifest-path PATH] [ENV ...]    Show used values
+  cargo green supergreen doc [--manifest-path PATH] [ENV ...]    Documentation of said values
+  cargo green supergreen show-rust-base [--manifest-path PATH]   Show base stage in use
   cargo green update
   cargo green clean
   cargo green fetch                                              Pulls images and crates
