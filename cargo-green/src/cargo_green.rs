@@ -2,7 +2,6 @@ use std::{collections::BTreeSet, mem};
 
 use anyhow::{Error, Result, anyhow, bail};
 use camino::{Utf8Path, Utf8PathBuf};
-use cargo_toml::Manifest;
 use log::{debug, info, warn};
 
 use crate::{
@@ -22,7 +21,6 @@ use crate::{
     green::{Green, validate_csv},
     image_uri::{SYNTAX_IMAGE_LOCKED, fetch_digest},
     lockfile::{CargoLock, Crate},
-    redact::Vars,
     remote::RemoteDaemon,
     runner::Runner,
     runner_limits::reserve_for,
@@ -32,22 +30,20 @@ use crate::{
     sys::fs,
 };
 
-pub(crate) struct Startup<'a> {
+pub(crate) struct Startup {
     pub(crate) toolchain: Pinned,
     pub(crate) rustup_home: Utf8PathBuf,
-    pub(crate) manifest: &'a Manifest,
     pub(crate) wroot: Utf8PathBuf,
-    pub(crate) env: Vars,
     pub(crate) verbose: bool,
     pub(crate) runner: Runner,
     pub(crate) dirs: Option<Dirs>,
 }
 
 pub(crate) async fn main(
-    Startup { toolchain, rustup_home, manifest, wroot, env, verbose, runner, dirs }: Startup<'_>,
+    green: &mut Green,
+    Startup { toolchain, rustup_home, wroot, verbose, runner, dirs }: Startup,
     remote: Option<&RemoteDaemon>,
-) -> Result<(Green, Option<Error>)> {
-    let mut green = Green::new_from_env_then_manifest(env, manifest)?;
+) -> Result<Option<Error>> {
     green.paths.wroot = wroot;
 
     // Needed by every cmd call below
@@ -83,9 +79,9 @@ pub(crate) async fn main(
         ));
     }
 
-    match init(&mut green, &toolchain, &rustup_home, remote).await {
-        Err(e) if supergreen::doctoring() => Ok((green, Some(e))),
-        res => res.map(|()| (green, None)),
+    match init(green, &toolchain, &rustup_home, remote).await {
+        Err(e) if supergreen::doctoring() => Ok(Some(e)),
+        res => res.map(|()| None),
     }
 }
 

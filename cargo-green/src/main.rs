@@ -4,7 +4,6 @@ use std::{
 };
 
 use anyhow::{Result, anyhow, bail};
-use cargo_toml::Manifest;
 use tokio::{process::Command, runtime::Builder};
 
 use crate::{
@@ -23,6 +22,7 @@ use crate::{
     runner::Runner,
     stats::Report,
     sys::ONLY_OURS_MODE,
+    workspace::Pointed,
 };
 
 #[macro_use]
@@ -268,22 +268,7 @@ async fn really_actual_main(arg0: String, mut args: env::Args, env: Vars) -> Res
     assert!(env.get(CARGOGREEN!()).is_none());
     assert!(env.get(CARGOGREEN_PLUGINSETTINGS!()).is_none());
 
-    let pwd = tools::pwd();
-    let wroot = if is_install {
-        workspace::install_root(&pwd)
-    } else {
-        workspace::root().map_err(|e| anyhow!("Can't find package manifest in {pwd}: {e}"))?
-    };
-
-    // TODO: find a way to read cfg on `cargo install <non-local code>` cc https://github.com/rust-lang/cargo/issues/9700#issuecomment-2748617896
-    let manifest = if is_install {
-        Manifest::from_str("").map_err(|e| anyhow!("BUG: unreadable empty manifest: {e}"))
-    } else {
-        workspace::manifest(&wroot).and_then(|path| {
-            Manifest::from_path(&path)
-                .map_err(|e| anyhow!("Can't read package manifest {path}: {e}"))
-        })
-    }?;
+    let Pointed { wroot, manifest } = Pointed::from_args(&tools::pwd(), is_install)?;
     let manifest = &manifest;
 
     let mut runner = Runner::default();
@@ -313,9 +298,10 @@ async fn really_actual_main(arg0: String, mut args: env::Args, env: Vars) -> Res
 
     let rustup_home = rustup::home()?;
     let toolchain = rustup::pinned(&toolchain, &rustup_home)?; // Eg resolve "stable" to "1.94.1"
-    let startup = Startup { toolchain, rustup_home, manifest, wroot, env, verbose, runner, dirs };
+    let startup = Startup { toolchain, rustup_home, wroot, verbose, runner, dirs };
     let res = (async {
-        let (mut green, apptmt) = cargo_green::main(startup, remote.as_ref()).await?;
+        let mut green = Green::new_from_env_then_manifest(env, manifest)?;
+        let apptmt = cargo_green::main(&mut green, startup, remote.as_ref()).await?;
         if !green.incremental() {
             #[rustfmt::skip]
             let felt_by = matches!(subcommand.as_deref(), Some("b" | "bench" | "build" | "c" | "check" | "clippy" | "r" | "run" | "rustc" | "t" | "test"));
