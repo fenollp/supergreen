@@ -38,9 +38,12 @@ pub(crate) async fn rustc(
 
     let argv = |times| args.iter().skip(times).cloned().collect();
     let is_rustc = |bin: &str| bin.ends_with("rustc");
+    // Build scripts' probes (e.g. autocfg's) compile code they pipe in, through $RUSTC_WRAPPER
+    // when they run here (with no runner): rustc then runs as is.
+    let reads_stdin = args.iter().any(|arg| arg == "-");
 
     match argz.as_slice() {
-        [rustc, args @ ..] if is_rustc(rustc) && compiles(args) => {
+        [rustc, args @ ..] if is_rustc(rustc) && compiles(args) && !reads_stdin => {
             wrap_rustc(green, argv(1), &pwd, call_rustc(rustc, argv(1))).await
         }
         [driver, rustc, arg, ..]
