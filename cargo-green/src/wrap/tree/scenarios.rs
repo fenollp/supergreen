@@ -130,7 +130,7 @@ WORKDIR /target/debug/build/num-traits-3333333333333333/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/num-traits-0.2.14
 RUN --network=none \
   --mount=from=out-2222222222222222,src=/num-traits-2222222222222222/_build_script_build-2222222222222222,dst=/target/debug/build/num-traits-2222222222222222/build-script-build \
-  --mount=from=cratesio-num-traits-0.2.14,src=/num-traits-0.2.14,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/num-traits-0.2.14 \
+  --mount=from=cratesio-num-traits-0.2.14,src=/num-traits-0.2.14,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/num-traits-0.2.14,rw \
   <<'EOR'
 export \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/num-traits-0.2.14 \
@@ -903,7 +903,7 @@ WORKDIR /target/armv7-unknown-linux-musleabihf/debug/build/anyhow-4b4b4b4b4b4b4b
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/anyhow-1.0.100
 RUN --network=none \
   --mount=from=out-4a4a4a4a4a4a4a4a,src=/anyhow-4a4a4a4a4a4a4a4a/_build_script_build-4a4a4a4a4a4a4a4a,dst=/target/debug/build/anyhow-4a4a4a4a4a4a4a4a/build-script-build \
-  --mount=from=cratesio-anyhow-1.0.100,src=/anyhow-1.0.100,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/anyhow-1.0.100 \
+  --mount=from=cratesio-anyhow-1.0.100,src=/anyhow-1.0.100,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/anyhow-1.0.100,rw \
   <<'EOR'
 export \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/anyhow-1.0.100 \
@@ -1002,7 +1002,7 @@ WORKDIR /target/debug/build/pb-5b5b5b5b5b5b5b5b/out
 WORKDIR $CARGO_HOME/git/checkouts/remarkable-tools-9f4e9942cc4e93a3/268a3ad/pb
 RUN --network=none \
   --mount=from=out-5a5a5a5a5a5a5a5a,src=/pb-5a5a5a5a5a5a5a5a/_build_script_build-5a5a5a5a5a5a5a5a,dst=/target/debug/build/pb-5a5a5a5a5a5a5a5a/build-script-build \
-  --mount=from=checkout-remarkable-tools-9f4e9942cc4e93a3-268a3ad78f33f306d308d1b1372d655215e160b2,dst=$CARGO_HOME/git/checkouts/remarkable-tools-9f4e9942cc4e93a3/268a3ad \
+  --mount=from=checkout-remarkable-tools-9f4e9942cc4e93a3-268a3ad78f33f306d308d1b1372d655215e160b2,dst=$CARGO_HOME/git/checkouts/remarkable-tools-9f4e9942cc4e93a3/268a3ad,rw \
   <<'EOR'
 export \
   CARGO_MANIFEST_DIR=$CARGO_HOME/git/checkouts/remarkable-tools-9f4e9942cc4e93a3/268a3ad/pb \

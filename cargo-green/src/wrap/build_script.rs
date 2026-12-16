@@ -178,7 +178,8 @@ async fn do_exec(
     // Cargo runs build scripts with $PWD set to $CARGO_MANIFEST_DIR, not the code's dir. (TEST= pyrefly)
     run_block.push_str(&format!("WORKDIR {}\n", green.paths.rewrite(pkg_manifest_dir)));
 
-    // Sources mounts: `rw` lets the crate write into these (see `Pkg`'s `writable`)
+    // Sources mounts: `rw` lets the crate write into these (see `Pkg`'s `writable`), though writes
+    // to a mount get dropped once its `RUN` is done
     let mount_flag = |name: &str, src: Option<_>, dst: &Utf8Path, swappity, rw: &str| {
         let dst = green.paths.rewrite(dst);
         let src = src.as_deref().map(|src| format!(",src={src}")).unwrap_or_default();
@@ -206,7 +207,10 @@ async fn do_exec(
     let mut dsts = HashSet::new();
     for (src, dst, swappity) in code_stage.mounts() {
         if rw.is_empty() {
-            run_block.push_str(&mount_flag(&code_stage_name, src, &dst, swappity, rw));
+            // Writable still, as it is on the host, though writes get dropped once the script is
+            // done: it runs in there, and so do the rustcs it calls, that may make temp dirs there
+            // (e.g. rustix's probes, to `-o -`).
+            run_block.push_str(&mount_flag(&code_stage_name, src, &dst, swappity, ",rw"));
         }
         dsts.insert(dst);
     }
@@ -449,7 +453,7 @@ mod a_build_script_run {
         });
         let run = stage(&run, "run-z-mycrate");
         assert!(run.contains("\nWORKDIR /work\n"), "{run}");
-        assert!(run.contains(",dst=/work/build.rs,src=/build.rs \\\n"), "{run}");
+        assert!(run.contains(",dst=/work/build.rs,src=/build.rs,rw \\\n"), "{run}");
     }
 
     #[test]
