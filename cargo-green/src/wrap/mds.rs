@@ -34,7 +34,7 @@ impl Md {
         green_set_envs: &[String],
         env: &Vars,
         call: &str,
-        out_dir: Option<&Utf8Path>,
+        out_dir: &Utf8Path,
         bitrepro: bool,
     ) -> Result<()> {
         block.push_str("  <<'EOR'\n");
@@ -98,12 +98,8 @@ impl Md {
 
         block.push_str(&format!("  {}=1\n", CARGOGREEN!())); // Exports terminator
 
-        let out_dir = out_dir.map(|d| paths.rewrite_target_dir(d)).unwrap_or(".".into());
-        // TODO: let out_dir = out_dir.map(|_| "$OLDPWD").unwrap_or("$PWD"); whence  https://github.com/moby/buildkit/issues/6698  [frontend] $OLDPWD is unset (after >1 WORKDIR layers)
-        let outdir_stdio = format!("{out_dir}/..")
-            .replace("./..", "..")
-            .replace("/out/..", "")
-            .replace("/deps/..", "");
+        let out_dir = paths.rewrite_target_dir(out_dir);
+        let outdir_stdio = format!("{out_dir}/..").replace("/out/..", "").replace("/deps/..", "");
         let outfile = |part: &str| format!("{outdir_stdio}/{part}");
 
         block.push_str(&format!("{call} \\\n"));
@@ -317,7 +313,7 @@ fn touch_what_run_wrote(
     // (so: no dirs but those rustc made)
     let name = if is_run { "" } else { &format!(" \\( -name '*-{mdid}*' -o -type d \\)") };
     block.push_str(&format!("find {out_dir}/{name} -exec {touch} {{}} +\n"));
-    // out_dir may be relative to the WORKDIR, and holds the stdio files' dir
+    // out_dir holds the stdio files' dir
     block.push_str(&format!(
         "d=$(cd {out_dir} && pwd); while [ -n \"$d\" ]; do {touch} \"$d\"; d=${{d%/*}}; done\n"
     ));
@@ -388,6 +384,7 @@ FROM rust-7298ec5d11aecc1d AS dep-n-mycrate-0.1.0
         let paths = Paths {
             wroot: WROOT!("").into(),
             cargo_home: "/home/u/.cargo".into(),
+            host_target_dir: Some(WROOT!("/target").into()),
             ..Default::default()
         };
         let env = crate::redact::Vars::from([
@@ -414,7 +411,7 @@ FROM rust-7298ec5d11aecc1d AS dep-n-mycrate-0.1.0
                 &[],
                 &env,
                 "rustc",
-                None,
+                WROOT!("/target/debug/deps").into(),
                 false,
             )
             .unwrap();
