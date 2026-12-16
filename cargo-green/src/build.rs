@@ -1,6 +1,5 @@
 use std::{
     collections::{BTreeSet, HashSet, VecDeque},
-    ops::Not,
     os::unix::process::ExitStatusExt,
     process::{ExitStatus, Stdio},
     time::{Duration, Instant},
@@ -948,13 +947,11 @@ impl Paths {
     #[must_use]
     fn fwd_stderr(&self, stderr: &str, badge: Option<&'static str>) -> FromStderr {
         let mut acc = FromStderr::default();
+        // Lines as they were, blank ones too: cargo keeps them (in `output` and `stderr` files)
         for line in stderr.lines() {
-            let false = line.is_empty() else { continue };
-            let Some(msg) = lift_stdio(line) else { continue };
-
             if let Some(badge) = badge {
                 debug!("{badge} {}", strip_ansi_escapes::strip_str(line));
-                let mut msg = msg.to_owned();
+                let mut msg = line.to_owned();
 
                 if let Some(var) = rechrome::env_not_comptime_defined(&msg) {
                     acc.envs.insert(var.to_owned());
@@ -976,7 +973,7 @@ impl Paths {
 
                 acc.stderr.push(msg.clone());
             } else {
-                self.fwd_stderr_to_cargo(msg);
+                self.fwd_stderr_to_cargo(line);
             }
         }
         acc
@@ -995,16 +992,15 @@ impl Paths {
     #[must_use]
     fn fwd_stdout(&self, stdout: &str, badge: Option<&'static str>) -> FromStdout {
         let mut acc = FromStdout::default();
+        // Lines as they were, blank ones too: cargo keeps them, and only reads directives that start
+        // lines (`  cargo::warning=` is no warning)
         for line in stdout.lines() {
-            let false = line.is_empty() else { continue };
-            let Some(msg) = lift_stdio(line) else { continue };
-
             if let Some(badge) = badge {
                 debug!("{badge} {}", strip_ansi_escapes::strip_str(line));
             }
 
-            let modern = msg.strip_prefix("cargo::");
-            if let Some(rhs) = modern.or_else(|| msg.strip_prefix("cargo:")) {
+            let modern = line.strip_prefix("cargo::");
+            if let Some(rhs) = modern.or_else(|| line.strip_prefix("cargo:")) {
                 // https://doc.rust-lang.org/cargo/reference/build-scripts.html#outputs-of-the-build-script
                 // > MSRV: 1.77 is required for cargo::KEY=VALUE syntax. To support older versions, use the cargo:KEY=VALUE syntax.
                 if let Some(path) = rhs.strip_prefix("rerun-if-changed=") {
@@ -1013,7 +1009,7 @@ impl Paths {
                     // find, and so rerun that build script every time. Changes to such files
                     // come with the base image, which is part of the recipe already.
                     if self.only_in_image(path) {
-                        info!("not passing on {msg:?}: that file is only in the image");
+                        info!("not passing on {line:?}: that file is only in the image");
                         continue;
                     }
                 } else if rhs.starts_with("rerun-if-env-changed=") {
@@ -1068,9 +1064,9 @@ impl Paths {
             }
 
             if badge.is_some() {
-                acc.stdout.push(msg.to_owned());
+                acc.stdout.push(line.to_owned());
             } else {
-                self.fwd_stdout_to_cargo(msg);
+                self.fwd_stdout_to_cargo(line);
             }
         }
         acc
@@ -1302,15 +1298,22 @@ fn rerun_if_changed_only_on_host_paths() {
 
 #[test]
 fn stdio_passthrough_from_runner() {
-    for line in [
+    let lines = [
         r#"{"$message_type":"artifact","artifact":"/tmp/clis-vixargs_0-1-0/release/deps/libclap_derive-fcea659dae5440c4.so","emit":"link"}"#,
         "#47 1.714 hi!",
         "42",
-    ] {
-        assert_eq!(lift_stdio(line), Some(line));
-    }
-    assert_eq!(lift_stdio("  indented"), Some("indented"));
-    assert_eq!(lift_stdio(" \t"), None);
+        "error[E0407]: method `backtrace` is not a member of trait `Error`",
+        "  --> src/probe.rs:19:9",
+        "   |",
+        "",
+        " \t",
+        "  cargo::warning=indented, so no directive",
+    ];
+    let text = lines.join("\n") + "\n";
+    let Effects { stdout, stderr, .. } =
+        Effects::from_stdio(&Paths::default(), &text, &text, vec![]);
+    assert_eq!(stdout, lines);
+    assert_eq!(stderr, lines);
 }
 
 #[test]
@@ -1327,13 +1330,6 @@ fn cargo_directives_start_lines() {
     let (retry, e) = effects.try_to_help(&Green::default());
     assert!(!retry);
     assert_eq!(e.to_string(), "Runner failed.\nmodern\nlegacy\nboth cargo:warning=\nbad\n");
-}
-
-/// A line of a build's output, trimmed, unless blank.
-#[must_use]
-fn lift_stdio(line: &str) -> Option<&str> {
-    let line = line.trim();
-    line.is_empty().not().then_some(line)
 }
 
 #[cfg(test)]
