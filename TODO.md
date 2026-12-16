@@ -644,6 +644,11 @@ eg.
 ====> an approach only based on "which package manager" won't cut it!
 =====> see https://github.com/alacritty/alacritty/blob/94e7c8874e526b1e67b349d9ba30ddf81669119e/INSTALL.md#dependencies
 
+from https://github.com/PRQL/prql/pull/3773/files
+[profile.release.package.prql-compiler]
+strip = "debuginfo"
+=> look into how `[profile.release.package.PACKAGE]` settings are propagated
+
 ---
 
 build cache
@@ -767,5 +772,30 @@ https://www.reddit.com/r/bazel/comments/1uw6qnr/what_should_a_meaningful_bazel_r
 => if CARGOGREEN_BASE_IMAGE
   => auto-install clang at same version + a warning
   => else: error
+
+---
+
+when caching, use most powerful settings
+=> codegen-units=1
+=> deps as --release, even in dev mode (cf https://doc.rust-lang.org/cargo/reference/profiles.html#overrides )
+      https://github.com/rust-lang/cargo/issues/1359#issuecomment-619488836
+      ```
+      [profile.dev.package."*"] # Set the default for dependencies in Development mode.
+      opt-level = 3
+      [profile.dev] # Turn on a small amount of optimisation in Development mode.
+      opt-level = 1
+      ```
+=> disable with "noedit" experiment
+=> probably be opt-in? at least opt-out-able.
+
+# [profile.release]
+# codegen-units = 1
+# Try tuning rustc codegen options to optimize for speed (suggest mold?)
+# TODO: use the least amount of codegen units for best LTO
+# https://doc.rust-lang.org/nightly/rustc/codegen-options/index.html#codegen-units
+# https://doc.rust-lang.org/nightly/rustc/codegen-options/index.html#embed-bitcode
+# https://doc.rust-lang.org/nightly/rustc/codegen-options/index.html#instrument-coverage
+# https://doc.rust-lang.org/nightly/rustc/codegen-options/index.html#link-arg
+# https://doc.rust-lang.org/nightly/rustc/codegen-options/index.html#linker
 
 ---

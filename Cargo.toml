@@ -4,9 +4,6 @@ members = [
 ]
 resolver = "3"
 
-# [workspace.metadata.green]
-# registry-mirrors = [ "mirror.gcr.io", "public.ecr.aws/docker" ]
-
 [workspace.package]
 authors = [ "Pierre Fenoll <pierrefenoll@gmail.com>" ]
 categories = [

@@ -92,7 +92,7 @@ Found by the corpus/property tests.
 - [ ] Export final as flatpak; `cargo green` as pushed multi-platform image with branch tags and `main` as `:latest`.
 - [ ] Cache: parallel export to registry ([buildkit#6123](https://github.com/moby/buildkit/issues/6123)), exporter options (`cache/buildkit.rs:43`), GHA/local backends.
 - [ ] Tidy: the ad hoc `tokio::runtime::Builder::new_current_thread().build().unwrap().block_on(f(green, fs))` — drop it (*unclear what to replace it with; see notes*).
-- [ ] Optimise release profile: fewest codegen units for best LTO (`cargo-green/Cargo.toml:24`).
+- [ ] Optimise release profile: fewest codegen units for best LTO (see `TODO.md`).
 - [ ] Our own AI policy, perhaps based on <https://www.ruleflow.org/community/ai-policy/>.
 
 ## Stale branches: revive or delete?

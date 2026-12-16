@@ -13,21 +13,6 @@ version.workspace = true
 [lints]
 workspace = true
 
-# [package.metadata.green]
-# base-image = "docker-image://blabla"
-# # registry-mirrors.workspace = true
-# # set-envs = [ "AW" ]
-
-# [profile.release]
-# codegen-units = 1
-# Try tuning rustc codegen options to optimize for speed (suggest mold?)
-# TODO: use the least amount of codegen units for best LTO
-# https://doc.rust-lang.org/nightly/rustc/codegen-options/index.html#codegen-units
-# https://doc.rust-lang.org/nightly/rustc/codegen-options/index.html#embed-bitcode
-# https://doc.rust-lang.org/nightly/rustc/codegen-options/index.html#instrument-coverage
-# https://doc.rust-lang.org/nightly/rustc/codegen-options/index.html#link-arg
-# https://doc.rust-lang.org/nightly/rustc/codegen-options/index.html#linker
-
 [dependencies]
 anyhow.workspace = true
 async-tar.workspace = true
