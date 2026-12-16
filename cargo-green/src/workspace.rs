@@ -3,7 +3,35 @@
 use anyhow::{Result, anyhow};
 use camino::{Utf8Path, Utf8PathBuf};
 use cargo_metadata::MetadataCommand;
+use cargo_toml::Manifest;
 use pico_args::Arguments;
+
+/// What cargo was pointed at.
+pub(crate) struct Pointed {
+    /// See [`root`]
+    pub(crate) wroot: Utf8PathBuf,
+    /// Whose `[package.metadata.green]` to read
+    pub(crate) manifest: Manifest,
+}
+
+impl Pointed {
+    /// Going by cargo's arguments, from `pwd`.
+    pub(crate) fn from_args(pwd: &Utf8Path, is_install: bool) -> Result<Self> {
+        if is_install {
+            // TODO: find a way to read cfg on `cargo install <non-local code>` cc https://github.com/rust-lang/cargo/issues/9700#issuecomment-2748617896
+            let manifest = Manifest::from_str("")
+                .map_err(|e| anyhow!("BUG: unreadable empty manifest: {e}"))?;
+            return Ok(Self { wroot: install_root(pwd), manifest });
+        }
+        let wroot = root().map_err(|e| anyhow!("Can't find package manifest in {pwd}: {e}"))?;
+        let manifest = read(&manifest(&wroot)?)?;
+        Ok(Self { wroot, manifest })
+    }
+}
+
+fn read(path: &Utf8Path) -> Result<Manifest> {
+    Manifest::from_path(path).map_err(|e| anyhow!("Can't read package manifest {path}: {e}"))
+}
 
 /// The root dir of the workspace: whichever dir under it we're called from, that's where its
 /// `Cargo.lock` is and where `rustc` gets run on local code from.
@@ -17,13 +45,13 @@ pub(crate) fn root() -> Result<Utf8PathBuf> {
 /// FIXME: when cargo install-ing, root crate's code isn't local (yet)
 /// Meaning accessing its TOML metadata nor its locked deps is possible.
 /// cc <https://github.com/rust-lang/cargo/issues/9700>
-pub(crate) fn manifest(wroot: &Utf8Path) -> Result<Utf8PathBuf> {
+fn manifest(wroot: &Utf8Path) -> Result<Utf8PathBuf> {
     Ok(argument("--manifest-path")?.unwrap_or_else(|| manifest_in(wroot)))
 }
 
 /// The dir `cargo install` runs `rustc` on local code from: with `--path`, that workspace's root.
 #[must_use]
-pub(crate) fn install_root(pwd: &Utf8Path) -> Utf8PathBuf {
+fn install_root(pwd: &Utf8Path) -> Utf8PathBuf {
     // Whatever's wrong with `--path` is for cargo to say
     argument("--path")
         .ok()
