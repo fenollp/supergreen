@@ -24,11 +24,6 @@ use crate::{
     unused::Unused,
 };
 
-// from https://github.com/PRQL/prql/pull/3773/files
-// [profile.release.package.prql-compiler]
-// strip = "debuginfo"
-//=> look into how `[profile.release.package.PACKAGE]` settings are propagated
-
 // TODO: cli config / profiles https://github.com/rust-lang/cargo/wiki/Third-party-cargo-subcommands
 //   * https://docs.rs/figment/latest/figment/
 //   * https://lib.rs/crates/toml_edit
@@ -38,8 +33,6 @@ use crate::{
 // https://github.com/RazrFalcon/cargo-bloat
 // https://lib.rs/crates/cargo_metadata
 // https://github.com/stormshield/cargo-ft/blob/d4ba5b048345ab4b21f7992cc6ed12afff7cc863/src/package/metadata.rs
-
-// TODO? switch all envs to TOML: cargo --config 'build.rustdocflags = ["--html-in-header", "header.html"]' …
 
 #[doc = include_str!("../docs/configuration.md")]
 #[derive(Debug, Serialize, Deserialize, Default, PartialEq, Eq)]
