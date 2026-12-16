@@ -26,6 +26,7 @@ ADD --chown=0:0 --unpack --checksum=sha256:7274133f6411f485cc9448b5b7e5dd050704d
   https://static.crates.io/crates/autocfg/autocfg-1.0.1.crate /
 FROM rust-548bc4362232b1e5 AS dep-n-autocfg-1.0.1-1111111111111111
 WORKDIR /target/debug/deps
+WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/autocfg-1.0.1
 RUN --network=none \
   --mount=from=cratesio-autocfg-1.0.1,src=/autocfg-1.0.1,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/autocfg-1.0.1 \
   <<'EOR'
@@ -36,7 +37,7 @@ export \
   CARGO_PKG_VERSION=1.0.1 \
   CARGOGREEN=1
 rustc --crate-name=autocfg --crate-type=lib --edition=2015 --emit=dep-info,metadata,link --out-dir=/target/debug/deps -Cextra-filename=-1111111111111111 -Ldependency=/target/debug/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/autocfg-1.0.1/src/lib.rs \
-  1>../1 2>../2 || echo $? >../_
+  1>/target/debug/1 2>/target/debug/2 || echo $? >/target/debug/_
 EOR
 FROM scratch AS out-1111111111111111
 COPY --link --parents --from=dep-n-autocfg-1.0.1-1111111111111111 /target/debug/./deps /target/debug/./[_12] /
@@ -71,6 +72,7 @@ fn a_build_script_with_a_dependency() {
         snapbox::str![[r#"
 FROM rust-548bc4362232b1e5 AS dep-x-num-traits-0.2.14-2222222222222222
 WORKDIR /target/debug/build/num-traits-2222222222222222
+WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/num-traits-0.2.14
 RUN --network=none \
   --mount=from=cratesio-num-traits-0.2.14,src=/num-traits-0.2.14,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/num-traits-0.2.14 \
   --mount=from=out-1111111111111111,dst=/target/debug/deps/libautocfg-1111111111111111.rlib,src=/deps/libautocfg-1111111111111111.rlib \
@@ -83,10 +85,10 @@ export \
   CARGOGREEN=1
 rustc --crate-name=build_script_build --crate-type=bin --edition=2015 --emit=dep-info,link --extern=autocfg=/target/debug/deps/libautocfg-1111111111111111.rlib --out-dir=/target/debug/build/num-traits-2222222222222222 -Cextra-filename=-2222222222222222 -Ldependency=/target/debug/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/num-traits-0.2.14/build.rs \
   …
-if [ -e ./build_script_build-2222222222222222 ]; then
-  mv ./build_script_build-2222222222222222 ./_build_script_build-2222222222222222
-  printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >./build_script_build-2222222222222222
-  chmod +x ./build_script_build-2222222222222222
+if [ -e /target/debug/build/num-traits-2222222222222222/build_script_build-2222222222222222 ]; then
+  mv /target/debug/build/num-traits-2222222222222222/build_script_build-2222222222222222 /target/debug/build/num-traits-2222222222222222/_build_script_build-2222222222222222
+  printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >/target/debug/build/num-traits-2222222222222222/build_script_build-2222222222222222
+  chmod +x /target/debug/build/num-traits-2222222222222222/build_script_build-2222222222222222
 fi
 EOR
 FROM scratch AS out-2222222222222222
@@ -226,6 +228,7 @@ fn a_crate_compiled_with_its_out_dir() {
         snapbox::str![[r#"
 FROM rust-548bc4362232b1e5 AS dep-n-num-traits-0.2.14-4444444444444444
 WORKDIR /target/debug/deps
+WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/num-traits-0.2.14
 RUN --network=none \
   --mount=from=cratesio-num-traits-0.2.14,src=/num-traits-0.2.14,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/num-traits-0.2.14 \
   --mount=from=out-3333333333333333,src=/out,dst=/target/debug/build/num-traits-3333333333333333/out \
@@ -385,11 +388,10 @@ fn a_legacy_build_script_name() {
     let mut t = Tree::new();
     t.buildrs = "build_script_main";
     t.autocfg();
-    assert!(
-        t.num_traits_buildrs().contains(&format!(
-            "\n  mv ./build_script_main-{BUILT} ./_build_script_main-{BUILT}\n"
-        ))
-    );
+    assert!(t.num_traits_buildrs().contains(&format!(
+        "\n  mv {dir}/build_script_main-{BUILT} {dir}/_build_script_main-{BUILT}\n",
+        dir = format!("/target/debug/build/num-traits-{BUILT}"),
+    )));
     assert!(t.num_traits_run(&["out/probe.rs"]).contains(&format!(
         "  --mount=from=out-{BUILT},src=/num-traits-{BUILT}/_build_script_main-{BUILT},dst=/target/debug/build/num-traits-{BUILT}/build-script-main \\\n"
     )));
@@ -518,10 +520,11 @@ fn a_proc_macro() {
         snapbox::str![[r#"
 FROM rust-548bc4362232b1e5 AS dep-n-serde_derive-1.0.219-2d2d2d2d2d2d2d2d
 WORKDIR /target/debug/deps
+WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde_derive-1.0.219
 RUN --network=none \
   --mount=from=cratesio-serde_derive-1.0.219,src=/serde_derive-1.0.219,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde_derive-1.0.219 \
-  --mount=from=out-2a2a2a2a2a2a2a2a,dst=libproc_macro2-2a2a2a2a2a2a2a2a.rlib,src=/deps/libproc_macro2-2a2a2a2a2a2a2a2a.rlib \
-  --mount=from=out-2b2b2b2b2b2b2b2b,dst=libquote-2b2b2b2b2b2b2b2b.rlib,src=/deps/libquote-2b2b2b2b2b2b2b2b.rlib \
+  --mount=from=out-2a2a2a2a2a2a2a2a,dst=/target/debug/deps/libproc_macro2-2a2a2a2a2a2a2a2a.rlib,src=/deps/libproc_macro2-2a2a2a2a2a2a2a2a.rlib \
+  --mount=from=out-2b2b2b2b2b2b2b2b,dst=/target/debug/deps/libquote-2b2b2b2b2b2b2b2b.rlib,src=/deps/libquote-2b2b2b2b2b2b2b2b.rlib \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=serde_derive \
@@ -827,10 +830,10 @@ fn a_diamond() {
         mounts(&regex, "dep-n-regex-1"),
         snapbox::str![[r#"
   --mount=from=cratesio-regex-1.11.1,src=/regex-1.11.1,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/regex-1.11.1
-  --mount=from=out-0c0c0c0c0c0c0c0c,dst=libaho_corasick-0c0c0c0c0c0c0c0c.rmeta,src=/deps/libaho_corasick-0c0c0c0c0c0c0c0c.rmeta
-  --mount=from=out-0a0a0a0a0a0a0a0a,dst=libmemchr-0a0a0a0a0a0a0a0a.rmeta,src=/deps/libmemchr-0a0a0a0a0a0a0a0a.rmeta
-  --mount=from=out-0d0d0d0d0d0d0d0d,dst=libregex_automata-0d0d0d0d0d0d0d0d.rmeta,src=/deps/libregex_automata-0d0d0d0d0d0d0d0d.rmeta
-  --mount=from=out-0b0b0b0b0b0b0b0b,dst=libregex_syntax-0b0b0b0b0b0b0b0b.rmeta,src=/deps/libregex_syntax-0b0b0b0b0b0b0b0b.rmeta
+  --mount=from=out-0c0c0c0c0c0c0c0c,dst=/target/debug/deps/libaho_corasick-0c0c0c0c0c0c0c0c.rmeta,src=/deps/libaho_corasick-0c0c0c0c0c0c0c0c.rmeta
+  --mount=from=out-0a0a0a0a0a0a0a0a,dst=/target/debug/deps/libmemchr-0a0a0a0a0a0a0a0a.rmeta,src=/deps/libmemchr-0a0a0a0a0a0a0a0a.rmeta
+  --mount=from=out-0d0d0d0d0d0d0d0d,dst=/target/debug/deps/libregex_automata-0d0d0d0d0d0d0d0d.rmeta,src=/deps/libregex_automata-0d0d0d0d0d0d0d0d.rmeta
+  --mount=from=out-0b0b0b0b0b0b0b0b,dst=/target/debug/deps/libregex_syntax-0b0b0b0b0b0b0b0b.rmeta,src=/deps/libregex_syntax-0b0b0b0b0b0b0b0b.rmeta
 
 "#]]
     );
@@ -867,8 +870,8 @@ writes = [
         mounts(&ntp_proto, "dep-n-ntp-proto"),
         snapbox::str![[r#"
   --mount=from=cratesio-ntp-proto-1.7.1,src=/ntp-proto-1.7.1,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/ntp-proto-1.7.1
-  --mount=from=out-3a3a3a3a3a3a3a3a,dst=libmemchr-3a3a3a3a3a3a3a3a.rmeta,src=/deps/libmemchr-3a3a3a3a3a3a3a3a.rmeta
-  --mount=from=out-3b3b3b3b3b3b3b3b,dst=librustls_platform_verifier-3b3b3b3b3b3b3b3b.rlib,src=/deps/librustls_platform_verifier-3b3b3b3b3b3b3b3b.rlib
+  --mount=from=out-3a3a3a3a3a3a3a3a,dst=/target/debug/deps/libmemchr-3a3a3a3a3a3a3a3a.rmeta,src=/deps/libmemchr-3a3a3a3a3a3a3a3a.rmeta
+  --mount=from=out-3b3b3b3b3b3b3b3b,dst=/target/debug/deps/librustls_platform_verifier-3b3b3b3b3b3b3b3b.rlib,src=/deps/librustls_platform_verifier-3b3b3b3b3b3b3b3b.rlib
 
 "#]]
     );
@@ -950,7 +953,7 @@ EOR
         mounts(&marauder, "dep-n-marauder"),
         snapbox::str![[r#"
   --mount=from=cratesio-marauder-0.5.0,src=/marauder-0.5.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/marauder-0.5.0
-  --mount=from=out-4c4c4c4c4c4c4c4c,dst=libanyhow-4c4c4c4c4c4c4c4c.rmeta,src=/deps/libanyhow-4c4c4c4c4c4c4c4c.rmeta
+  --mount=from=out-4c4c4c4c4c4c4c4c,dst=/target/armv7-unknown-linux-musleabihf/debug/deps/libanyhow-4c4c4c4c4c4c4c4c.rmeta,src=/deps/libanyhow-4c4c4c4c4c4c4c4c.rmeta
   --mount=from=out-4e4e4e4e4e4e4e4e,dst=/target/debug/deps/libnum_derive-4e4e4e4e4e4e4e4e.so,src=/deps/libnum_derive-4e4e4e4e4e4e4e4e.so
   --mount=from=out-4b4b4b4b4b4b4b4b,src=/out,dst=/target/armv7-unknown-linux-musleabihf/debug/build/anyhow-4b4b4b4b4b4b4b4b/out
 

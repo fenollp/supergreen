@@ -289,7 +289,7 @@ async fn do_exec(
         &green.set_envs,
         &green.env,
         exe.as_str(),
-        Some(out_dir_var),
+        out_dir_var,
         green.bitrepro(),
     )?;
 

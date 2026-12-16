@@ -1,7 +1,7 @@
 use std::future::Future;
 
 use anyhow::{Result, anyhow, bail};
-use camino::Utf8Path;
+use camino::{Utf8Path, Utf8PathBuf};
 use log::info;
 
 use crate::{
@@ -94,17 +94,15 @@ async fn do_wrap_rustc(
 
     let mut rustc_block = format!("FROM {} AS {rustc_stage}\n", base.stage());
 
-    let mut workdir = green.paths.rewrite_target_dir(&out_dir);
-    rustc_block.push_str(&format!("WORKDIR {workdir}\n"));
-    let not_a_cratesio_crate = !green.paths.is_cratesio(pwd);
-    if not_a_cratesio_crate {
-        workdir = green.paths.rewrite(pwd).into();
-        rustc_block.push_str(&format!("WORKDIR {workdir}\n"));
-    }
+    // WORKDIRs create these dirs. The last one is where rustc runs: where cargo runs it, as what
+    // rustc writes may tell (e.g. `.rmeta` files) and what it runs may read (e.g. proc macros).
+    rustc_block.push_str(&format!("WORKDIR {}\n", green.paths.rewrite_target_dir(&out_dir)));
     if let Some(ref incremental) = incremental {
-        workdir = green.paths.rewrite_target_dir(incremental.dir());
-        rustc_block.push_str(&format!("WORKDIR {workdir}\n"));
+        let dir = green.paths.rewrite_target_dir(incremental.dir());
+        rustc_block.push_str(&format!("WORKDIR {dir}\n"));
     }
+    let workdir: Utf8PathBuf = green.paths.rewrite(pwd).into();
+    rustc_block.push_str(&format!("WORKDIR {workdir}\n"));
 
     // TODO: support non-crates.io crates managers + proxies
     // TODO: use --secret mounts for private deps (and secret direct artifacts)
@@ -196,7 +194,7 @@ async fn do_wrap_rustc(
         &green.set_envs,
         &green.env,
         &call,
-        not_a_cratesio_crate.then_some(&out_dir),
+        &out_dir,
         green.bitrepro(),
     )?;
 
