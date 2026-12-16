@@ -1,6 +1,7 @@
 //! A way to let a crate write into its own sources, per crate.
 //!
-//! Sources get mounted read-only, for compiling a crate and for running its build script.
+//! Sources get mounted read-only for compiling a crate, and writable for running its build script
+//! (as rustcs it calls may make temp dirs there), though what it writes there gets dropped.
 //! Some build scripts write next to their code (eg. `npm install` putting `node_modules`
 //! in a crate's `webui/`). A grant copies that crate's sources into the stage running its build
 //! script, for `rustc` to then see what got written there. `rustc` mounts them with `rw`: what it
