@@ -210,8 +210,9 @@ async fn do_exec(
         if rw.is_empty() {
             // Writable still, as it is on the host, though writes get dropped once the script is
             // done: it runs in there, and so do the rustcs it calls, that may make temp dirs there
-            // (e.g. rustix's probes, to `-o -`).
-            run_block.push_str(&mount_flag(&code_stage_name, src, &dst, swappity, ",rw"));
+            // (e.g. rustix's probes, to `-o -`). Read-only with experiment `norwsources`.
+            let rw = if green.norwsources() { "" } else { ",rw" };
+            run_block.push_str(&mount_flag(&code_stage_name, src, &dst, swappity, rw));
         }
         dsts.insert(dst);
     }
@@ -458,6 +459,27 @@ mod a_build_script_run {
         let run = stage(&run, "run-z-mycrate");
         assert!(run.contains("\nWORKDIR /cargo-green\n"), "{run}");
         assert!(run.contains(",dst=/cargo-green/build.rs,src=/build.rs,rw \\\n"), "{run}");
+    }
+
+    #[test]
+    fn norwsources_mounts_them_read_only() {
+        const LOCAL_BUILT: &str = "6666666666666666";
+        let mut t = Tree::new();
+        t.experiments.push("norwsources");
+        t.fs.file(format!("{PWD}/build.rs"), "");
+        let (pkg, version, src) = ("mycrate", "0.1.0", Src::Local);
+        t.buildrs(Krate { pkg, version, mdid: LOCAL_BUILT, src, ..Default::default() });
+        let run = t.run(Run {
+            pkg,
+            version,
+            built: LOCAL_BUILT,
+            mdid: MYCRATE,
+            src,
+            writes: &["out/x"],
+            ..Default::default()
+        });
+        let run = stage(&run, "run-z-mycrate");
+        assert!(run.contains(",dst=/cargo-green/build.rs,src=/build.rs \\\n"), "{run}");
     }
 
     #[test]
