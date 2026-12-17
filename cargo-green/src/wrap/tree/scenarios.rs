@@ -161,7 +161,7 @@ writes_to = "/target/debug/build/num-traits-3333333333333333/out"
 writes = ["out/probe.rs"]
 stdout = ["cargo:rustc-env=NUM_TRAITS_PROBED=1"]
 
-[set_envs]
+[rustc_envs]
 NUM_TRAITS_PROBED = "1"
 
 "#]]
@@ -264,6 +264,9 @@ writes = [
 [[out_dir_mounts]]
 name = "out-3333333333333333"
 mount = "/target/debug/build/num-traits-3333333333333333/out"
+
+[set_envs]
+NUM_TRAITS_PROBED = "1"
 
 "#]]
     );
