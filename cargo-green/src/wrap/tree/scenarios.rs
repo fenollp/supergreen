@@ -3,6 +3,7 @@ use super::{
     grown, mounts, recipe_tail, rustc, stage,
 };
 use crate::{
+    challenges::{Answers, Challenge},
     sys::fake::Stream::{Stderr, Stdout},
     wrap::wrap_rustc,
 };
@@ -49,6 +50,7 @@ COPY --link --parents --from=dep-n-autocfg-1.0.1-1111111111111111 /target/debug/
         snapbox::str![[r#"
 stamp = [..]
 this = "1111111111111111"
+exports_macros = false
 recipe = "93c0eb0ee2041730fa202dee6d71e6eaf0e5d4aa69c7f104dc807807ec19e082"
 writes = [
     "libautocfg-1111111111111111.rlib",
@@ -103,6 +105,7 @@ COPY --link --parents --from=dep-x-num-traits-0.2.14-2222222222222222 /target/de
 stamp = [..]
 this = "2222222222222222"
 deps = ["1111111111111111"]
+exports_macros = false
 recipe = "7bc8e9bda5f9e3683d42a5f29a503360aa10f40744452c825830cc6bd7d47232"
 writes = [
     "build_script_build-2222222222222222",
@@ -260,6 +263,7 @@ deps = [
     "2222222222222222",
     "3333333333333333",
 ]
+exports_macros = false
 buildrs_runs = ["3333333333333333"]
 recipe = "15817a7905832cdd4b8f4fd2af0fb224b3ca332bc0708c12c4f6e5c83c92b5f9"
 writes = [
@@ -322,6 +326,7 @@ deps = [
     "3333333333333333",
     "4444444444444444",
 ]
+exports_macros = false
 buildrs_runs = ["3333333333333333"]
 recipe = "fb18c2c969338165bc799cb25731956050b9d0e063b6c3beed266ee4691e449c"
 writes = [
@@ -410,12 +415,13 @@ fn mds_as_comments() {
     t.autocfg();
     let built = t.num_traits_buildrs();
     let comments = built.lines().filter(|l| l.starts_with("##"));
-    let comments: String = comments.take(10).map(|l| format!("{l}\n")).collect();
+    let comments: String = comments.take(11).map(|l| format!("{l}\n")).collect();
     assert_snapshots_eq!(
         comments,
         snapbox::str![[r###"
 ## stamp = [..]
 ## this = "1111111111111111"
+## exports_macros = false
 ## recipe = "93c0eb0ee2041730fa202dee6d71e6eaf0e5d4aa69c7f104dc807807ec19e082"
 ## writes = [
 ##     "libautocfg-1111111111111111.rlib",
@@ -552,6 +558,7 @@ deps = [
     "2a2a2a2a2a2a2a2a",
     "2b2b2b2b2b2b2b2b",
 ]
+exports_macros = false
 recipe = "6126f856e73dde872a5dda34cd4a0199f6217e6d53b40d6ecb6c007796ef2f6b"
 writes = [
     "libserde_derive-2d2d2d2d2d2d2d2d.so",
@@ -861,6 +868,7 @@ fn an_rlib_without_metadata() {
         snapbox::str![[r#"
 stamp = [..]
 this = "3b3b3b3b3b3b3b3b"
+exports_macros = false
 recipe = "0db2396145cda527d65a6d3ddc342d04757f81eee9086dcbc98892c79b06ede4"
 writes = [
     "librustls_platform_verifier-3b3b3b3b3b3b3b3b.so",
@@ -1324,4 +1332,59 @@ fn rate_limit_credentials_are_hidden() {
         ]
     );
     assert!(!t.fs.read(format!("{DEBUG}/{AUTOCFG}.toml")).unwrap().contains("dckr_jti_"));
+}
+
+/// rustc reads the sources of the crates whose macros it expands (for `format_args!`'s spans):
+/// crates depending on one exporting macros see its sources, read-only, and only its.
+#[test]
+fn a_crate_using_macros_sees_their_sources() {
+    let t = Tree::new();
+    let (mac, plain) = ("aaaa000000000001", "aaaa000000000002");
+    t.exporting_macros("mac", "1.0.0", mac);
+    t.compile(Krate { pkg: "mac", version: "1.0.0", mdid: mac, ..Default::default() });
+    t.compile(Krate { pkg: "plain", version: "1.0.0", mdid: plain, ..Default::default() });
+    assert!(t.md(mac).contains("\nexports_macros = true\n"), "{}", t.md(mac));
+    assert!(t.md(plain).contains("\nexports_macros = false\n"), "{}", t.md(plain));
+
+    let externs = vec![ext("mac", mac, "rlib"), ext("plain", plain, "rlib")];
+    let (pkg, version, mdid) = ("user", "1.0.0", "aaaa000000000003");
+    let user = t.compile(Krate { pkg, version, mdid, externs, ..Default::default() });
+    let srcs: Vec<_> = mounts(&user, "dep-n-user-")
+        .lines()
+        .filter(|l| l.contains("=cratesio-"))
+        .map(ToOwned::to_owned)
+        .collect();
+    assert_eq!(srcs.len(), 2, "{srcs:?}");
+    assert!(srcs[0].contains("=cratesio-user-1.0.0,"), "{srcs:?}");
+    assert!(srcs[1].contains("=cratesio-mac-1.0.0,"), "{srcs:?}");
+    assert!(!srcs[1].ends_with(",rw"), "{srcs:?}");
+}
+
+/// Crates using its macros would see its sources without what its build script wrote there.
+#[test]
+#[should_panic(expected = "mac's sources are writable and export macros")]
+fn a_writable_crate_exporting_macros_fails() {
+    let mut t = Tree::new();
+    t.pkg = toml::from_str("[mac]\nwritable = true").unwrap();
+    let mac = "aaaa000000000001";
+    t.exporting_macros("mac", "1.0.0", mac);
+    t.compile(Krate { pkg: "mac", version: "1.0.0", mdid: mac, ..Default::default() });
+}
+
+/// A rustc that doesn't read the sources of the macros it expands builds crates using them as
+/// it'd build them without these sources: neither are they mounted, nor do writable ones fail.
+#[test]
+fn a_rustc_that_does_not_read_macros_sources_does_without_them() {
+    let mut t = Tree::new();
+    t.answers = Some(Answers::only(&[Challenge::CfgsInOrder]));
+    t.pkg = toml::from_str("[mac]\nwritable = true").unwrap();
+    let mac = "aaaa000000000001";
+    t.exporting_macros("mac", "1.0.0", mac);
+    t.compile(Krate { pkg: "mac", version: "1.0.0", mdid: mac, ..Default::default() });
+
+    let externs = vec![ext("mac", mac, "rlib")];
+    let (pkg, version, mdid) = ("user", "1.0.0", "aaaa000000000003");
+    let user = t.compile(Krate { pkg, version, mdid, externs, ..Default::default() });
+    let srcs = mounts(&user, "dep-n-user-");
+    assert!(!srcs.contains("=cratesio-mac-1.0.0,"), "{srcs}");
 }

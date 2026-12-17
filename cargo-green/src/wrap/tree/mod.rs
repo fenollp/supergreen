@@ -16,6 +16,7 @@ use std::sync::Arc;
 use super::{exec_build_script, wrap_rustc};
 use crate::{
     base_image::{BaseImage, RustBase},
+    challenges::Answers,
     dirs::Paths,
     r#final::{Final, Finals, TOLD},
     green::Green,
@@ -190,6 +191,8 @@ pub(crate) struct Tree {
     pub(crate) set_envs: Vec<String>,
     /// `[package.metadata.green.pkg]`
     pub(crate) pkg: Pkgs,
+    /// What the base's rustc answered to challenges, if asked
+    pub(crate) answers: Option<Answers>,
     /// More checkouts, by dir, and the `FETCH_HEAD` of each.
     git: Vec<(String, String)>,
     /// The base stage every Containerfile starts from.
@@ -223,6 +226,7 @@ impl Tree {
             experiments: vec!["finalpathnonprimary"],
             set_envs: vec![],
             pkg: Pkgs::default(),
+            answers: None,
             git: Default::default(),
             rust_base: fake_base(X86_64),
             pinned: Pinned::parse("1.99.0-x86_64-unknown-linux-gnu").unwrap(),
@@ -259,6 +263,7 @@ impl Tree {
                 toolchain: Some(self.pinned.clone()),
                 dist: Some(crate::rustup::faked()),
                 rust: Some(self.rust_base.clone()),
+                answers: self.answers.clone(),
                 ..Default::default()
             },
             r#final: Final { path: Some(self.host.recipe().into()) },
@@ -367,6 +372,17 @@ impl Tree {
             wrap_rustc(green, args, pwd.as_str().into(), async { unreachable!("no fallback") })
                 .await
         })
+    }
+
+    /// Has registry crate `pkg`'s code hold a `#[macro_export]`, as its dep-info says.
+    pub(crate) fn exporting_macros(&self, pkg: &str, version: &str, mdid: &str) {
+        let (dir, _, _) = self.host.dirs(pkg, version, Src::Registry);
+        let lib = format!("{dir}/src/lib.rs");
+        self.fs.file(&lib, "#[macro_export]\nmacro_rules! m { () => { format!(\"x\") } }\n");
+        let name = pkg.replace('-', "_");
+        let deps = format!("{}/deps", self.host.profile(None));
+        let dotd = format!("{deps}/lib{name}-{mdid}.rmeta: {lib}\n\n{lib}:\n");
+        self.fs.file(format!("{deps}/{name}-{mdid}.d"), dotd);
     }
 
     /// Compiles `k`'s build script.

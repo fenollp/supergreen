@@ -28,6 +28,7 @@ use serde::{Deserialize, Serialize};
 use siphasher::sip::SipHasher13;
 
 mod cfgs_in_order;
+mod reads_macros_sources;
 
 use crate::{
     VSN,
@@ -47,17 +48,21 @@ pub(crate) enum Challenge {
     /// Whether `rustc` writes `--cfg`s (or `--check-cfg`s) into `.rmeta` files in the order it got
     /// them, rather than in an order of its own: then they don't get sorted.
     CfgsInOrder,
+    /// Whether `rustc` reads the sources of the crates whose macros it expands, building other bits
+    /// without them: then builds see these sources.
+    ReadsMacrosSources,
 }
 
 impl Challenge {
     /// Every challenge, each once
-    const ALL: &[Self] = &[Self::CfgsInOrder];
+    const ALL: &[Self] = &[Self::CfgsInOrder, Self::ReadsMacrosSources];
 
     /// As it gets serialized
     #[must_use]
     fn name(self) -> &'static str {
         match self {
             Self::CfgsInOrder => "cfgs-in-order",
+            Self::ReadsMacrosSources => "reads-macros-sources",
         }
     }
 
@@ -65,6 +70,7 @@ impl Challenge {
     fn script(self) -> &'static str {
         match self {
             Self::CfgsInOrder => cfgs_in_order::SCRIPT,
+            Self::ReadsMacrosSources => reads_macros_sources::SCRIPT,
         }
     }
 }
