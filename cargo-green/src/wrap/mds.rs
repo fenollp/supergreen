@@ -188,12 +188,15 @@ impl Md {
         self.stderr.iter().for_each(|line| green.paths.fwd_stderr_to_cargo(line));
 
         // Results of local code (or built on some) are named the same across edits of it (see
-        // `Md::reusable`): stored, they'd be replayed stale.
+        // `Md::reusable`): stored, they'd be replayed stale. Nor are those of builds with
+        // experiments that may change what they make: they'd be reused without them.
         let result = result.filter(|_| {
             if !store {
                 debug!("not storing the result of local code, nor of crates built on some");
+            } else if !green.keeps_results() {
+                debug!("not storing a result built with experiments {:?}", green.experiment);
             }
-            store
+            store && green.keeps_results()
         });
 
         if built.is_ok() {

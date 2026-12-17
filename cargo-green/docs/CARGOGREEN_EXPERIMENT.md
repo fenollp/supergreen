@@ -2,6 +2,10 @@ A comma-separated list of names of features to activate.
 
 A name that does not match exactly is ignored, with a warning.
 
+With experiments on other than `cachebuildkit`, `finalpathcomments`, `finalpathnonprimary` and
+`rerunsfail`, results are neither reused nor stored: these may change what builds make (or check
+that they make the same), and results would get reused without them.
+
 * `bitrepro`:
   - Make BuildKit's build cache bit-reproducible (as far as Containerfiles go):
     RUNs `touch` what they wrote to `$SOURCE_DATE_EPOCH`, and `rm` logs & caches.
