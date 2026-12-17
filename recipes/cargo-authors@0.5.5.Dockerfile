@@ -126,7 +126,7 @@ WORKDIR /target/release/build/libc-70df58b9310cd2ed/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/libc-0.2.158
 RUN --network=none \
   --mount=from=out-51d1200ea81b00af,src=/libc-51d1200ea81b00af/_build_script_build-51d1200ea81b00af,dst=/target/release/build/libc-51d1200ea81b00af/build-script-build \
-  --mount=from=cratesio-libc-0.2.158,src=/libc-0.2.158,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/libc-0.2.158 \
+  --mount=from=cratesio-libc-0.2.158,src=/libc-0.2.158,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/libc-0.2.158,rw \
   <<'EOR'
 export \
   CARGO_CFG_FEATURE=default,std \
@@ -354,7 +354,7 @@ WORKDIR /target/release/build/proc-macro2-353b0258ab9c7d0b/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/proc-macro2-1.0.86
 RUN --network=none \
   --mount=from=out-dd291bbbfe25aebb,src=/proc-macro2-dd291bbbfe25aebb/_build_script_build-dd291bbbfe25aebb,dst=/target/release/build/proc-macro2-dd291bbbfe25aebb/build-script-build \
-  --mount=from=cratesio-proc-macro2-1.0.86,src=/proc-macro2-1.0.86,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/proc-macro2-1.0.86 \
+  --mount=from=cratesio-proc-macro2-1.0.86,src=/proc-macro2-1.0.86,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/proc-macro2-1.0.86,rw \
   <<'EOR'
 export \
   CARGO_CFG_FEATURE=default,proc-macro \
@@ -767,7 +767,7 @@ WORKDIR /target/release/build/ahash-3b687753ce09c555/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/ahash-0.8.11
 RUN --network=none \
   --mount=from=out-ee86eac79df64552,src=/ahash-ee86eac79df64552/_build_script_build-ee86eac79df64552,dst=/target/release/build/ahash-ee86eac79df64552/build-script-build \
-  --mount=from=cratesio-ahash-0.8.11,src=/ahash-0.8.11,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/ahash-0.8.11 \
+  --mount=from=cratesio-ahash-0.8.11,src=/ahash-0.8.11,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/ahash-0.8.11,rw \
   <<'EOR'
 export \
   CARGO_CFG_FEATURE= \
@@ -973,7 +973,7 @@ WORKDIR /target/release/build/libc-16999f8533b1d730/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/libc-0.2.158
 RUN --network=none \
   --mount=from=out-51d1200ea81b00af,src=/libc-51d1200ea81b00af/_build_script_build-51d1200ea81b00af,dst=/target/release/build/libc-51d1200ea81b00af/build-script-build \
-  --mount=from=cratesio-libc-0.2.158,src=/libc-0.2.158,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/libc-0.2.158 \
+  --mount=from=cratesio-libc-0.2.158,src=/libc-0.2.158,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/libc-0.2.158,rw \
   <<'EOR'
 export \
   CARGO_CFG_FEATURE=default,std \
@@ -1280,7 +1280,7 @@ WORKDIR /target/release/build/libsqlite3-sys-0b72c24e1132bc10/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/libsqlite3-sys-0.28.0
 RUN --network=none \
   --mount=from=out-42c6d009823a197e,src=/libsqlite3-sys-42c6d009823a197e/_build_script_build-42c6d009823a197e,dst=/target/release/build/libsqlite3-sys-42c6d009823a197e/build-script-build \
-  --mount=from=cratesio-libsqlite3-sys-0.28.0,src=/libsqlite3-sys-0.28.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/libsqlite3-sys-0.28.0 \
+  --mount=from=cratesio-libsqlite3-sys-0.28.0,src=/libsqlite3-sys-0.28.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/libsqlite3-sys-0.28.0,rw \
   <<'EOR'
 export \
   CARGO_CFG_FEATURE=bundled,bundled_bindings,cc,default,min_sqlite_version_3_14_0,pkg-config,vcpkg \
@@ -2071,7 +2071,7 @@ WORKDIR /target/release/build/thiserror-e2aa25cf77323111/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-1.0.63
 RUN --network=none \
   --mount=from=out-b8719d11fea0a656,src=/thiserror-b8719d11fea0a656/_build_script_build-b8719d11fea0a656,dst=/target/release/build/thiserror-b8719d11fea0a656/build-script-build \
-  --mount=from=cratesio-thiserror-1.0.63,src=/thiserror-1.0.63,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-1.0.63 \
+  --mount=from=cratesio-thiserror-1.0.63,src=/thiserror-1.0.63,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-1.0.63,rw \
   <<'EOR'
 export \
   CARGO_CFG_FEATURE= \
@@ -2244,7 +2244,7 @@ WORKDIR /target/release/build/typenum-ccf93cdd339044a1/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/typenum-1.17.0
 RUN --network=none \
   --mount=from=out-3272c097a09b0cbe,src=/typenum-3272c097a09b0cbe/_build_script_main-3272c097a09b0cbe,dst=/target/release/build/typenum-3272c097a09b0cbe/build-script-main \
-  --mount=from=cratesio-typenum-1.17.0,src=/typenum-1.17.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/typenum-1.17.0 \
+  --mount=from=cratesio-typenum-1.17.0,src=/typenum-1.17.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/typenum-1.17.0,rw \
   <<'EOR'
 export \
   CARGO_CFG_FEATURE= \
@@ -2666,7 +2666,7 @@ WORKDIR /target/release/build/lock_api-94204bb797773423/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/lock_api-0.4.12
 RUN --network=none \
   --mount=from=out-3502c41a6d315c19,src=/lock_api-3502c41a6d315c19/_build_script_build-3502c41a6d315c19,dst=/target/release/build/lock_api-3502c41a6d315c19/build-script-build \
-  --mount=from=cratesio-lock_api-0.4.12,src=/lock_api-0.4.12,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/lock_api-0.4.12 \
+  --mount=from=cratesio-lock_api-0.4.12,src=/lock_api-0.4.12,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/lock_api-0.4.12,rw \
   <<'EOR'
 export \
   CARGO_CFG_FEATURE=atomic_usize,default \
@@ -2792,7 +2792,7 @@ WORKDIR /target/release/build/parking_lot_core-52cb4ed344d5730a/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/parking_lot_core-0.9.10
 RUN --network=none \
   --mount=from=out-45ba107b95cfd601,src=/parking_lot_core-45ba107b95cfd601/_build_script_build-45ba107b95cfd601,dst=/target/release/build/parking_lot_core-45ba107b95cfd601/build-script-build \
-  --mount=from=cratesio-parking_lot_core-0.9.10,src=/parking_lot_core-0.9.10,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/parking_lot_core-0.9.10 \
+  --mount=from=cratesio-parking_lot_core-0.9.10,src=/parking_lot_core-0.9.10,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/parking_lot_core-0.9.10,rw \
   <<'EOR'
 export \
   CARGO_CFG_FEATURE= \
@@ -3181,7 +3181,7 @@ WORKDIR /target/release/build/serde-7e2c420f7ab2f077/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.210
 RUN --network=none \
   --mount=from=out-db4a918eb88673ff,src=/serde-db4a918eb88673ff/_build_script_build-db4a918eb88673ff,dst=/target/release/build/serde-db4a918eb88673ff/build-script-build \
-  --mount=from=cratesio-serde-1.0.210,src=/serde-1.0.210,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.210 \
+  --mount=from=cratesio-serde-1.0.210,src=/serde-1.0.210,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.210,rw \
   <<'EOR'
 export \
   CARGO_CFG_FEATURE=alloc,default,derive,serde_derive,std \
@@ -3982,7 +3982,7 @@ WORKDIR /target/release/build/crossbeam-utils-df5b13b9e0531812/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/crossbeam-utils-0.8.20
 RUN --network=none \
   --mount=from=out-ef8bf044b7299b2c,src=/crossbeam-utils-ef8bf044b7299b2c/_build_script_build-ef8bf044b7299b2c,dst=/target/release/build/crossbeam-utils-ef8bf044b7299b2c/build-script-build \
-  --mount=from=cratesio-crossbeam-utils-0.8.20,src=/crossbeam-utils-0.8.20,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/crossbeam-utils-0.8.20 \
+  --mount=from=cratesio-crossbeam-utils-0.8.20,src=/crossbeam-utils-0.8.20,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/crossbeam-utils-0.8.20,rw \
   <<'EOR'
 export \
   CARGO_CFG_FEATURE=std \
@@ -4180,7 +4180,7 @@ WORKDIR /target/release/build/libz-sys-281ae5353425bcbd/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/libz-sys-1.1.20
 RUN --network=none \
   --mount=from=out-21663c2570c710da,src=/libz-sys-21663c2570c710da/_build_script_build-21663c2570c710da,dst=/target/release/build/libz-sys-21663c2570c710da/build-script-build \
-  --mount=from=cratesio-libz-sys-1.1.20,src=/libz-sys-1.1.20,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/libz-sys-1.1.20 \
+  --mount=from=cratesio-libz-sys-1.1.20,src=/libz-sys-1.1.20,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/libz-sys-1.1.20,rw \
   <<'EOR'
 export \
   CARGO_CFG_FEATURE=libc \
@@ -5965,7 +5965,7 @@ WORKDIR /target/release/build/rustix-ce07f809974809a3/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/rustix-0.38.37
 RUN --network=none \
   --mount=from=out-6d99d8b5ba4279a2,src=/rustix-6d99d8b5ba4279a2/_build_script_build-6d99d8b5ba4279a2,dst=/target/release/build/rustix-6d99d8b5ba4279a2/build-script-build \
-  --mount=from=cratesio-rustix-0.38.37,src=/rustix-0.38.37,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/rustix-0.38.37 \
+  --mount=from=cratesio-rustix-0.38.37,src=/rustix-0.38.37,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/rustix-0.38.37,rw \
   <<'EOR'
 export \
   CARGO_CFG_FEATURE=alloc,default,fs,libc-extra-traits,std,termios,use-libc-auxv \
@@ -7001,7 +7001,7 @@ WORKDIR /target/release/build/openssl-sys-910e9ced6d4a9d01/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/openssl-sys-0.9.103
 RUN --network=none \
   --mount=from=out-8b37afefe91b868c,src=/openssl-sys-8b37afefe91b868c/_build_script_main-8b37afefe91b868c,dst=/target/release/build/openssl-sys-8b37afefe91b868c/build-script-main \
-  --mount=from=cratesio-openssl-sys-0.9.103,src=/openssl-sys-0.9.103,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/openssl-sys-0.9.103 \
+  --mount=from=cratesio-openssl-sys-0.9.103,src=/openssl-sys-0.9.103,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/openssl-sys-0.9.103,rw \
   <<'EOR'
 export \
   CARGO_CFG_FEATURE= \
@@ -7336,7 +7336,7 @@ WORKDIR /target/release/build/libnghttp2-sys-b6dc5661bfc0ad2a/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/libnghttp2-sys-0.1.10+1.61.0
 RUN --network=none \
   --mount=from=out-4d9e2bf3576134d5,src=/libnghttp2-sys-4d9e2bf3576134d5/_build_script_build-4d9e2bf3576134d5,dst=/target/release/build/libnghttp2-sys-4d9e2bf3576134d5/build-script-build \
-  --mount=from=cratesio-libnghttp2-sys-0.1.10-1.61.0,src=/libnghttp2-sys-0.1.10+1.61.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/libnghttp2-sys-0.1.10+1.61.0 \
+  --mount=from=cratesio-libnghttp2-sys-0.1.10-1.61.0,src=/libnghttp2-sys-0.1.10+1.61.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/libnghttp2-sys-0.1.10+1.61.0,rw \
   <<'EOR'
 export \
   CARGO_CFG_FEATURE= \
@@ -7626,7 +7626,7 @@ WORKDIR /target/release/build/curl-sys-9eb5e1b1c3e8772f/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/curl-sys-0.4.75+curl-8.10.0
 RUN --network=none \
   --mount=from=out-86df0b235cef3be0,src=/curl-sys-86df0b235cef3be0/_build_script_build-86df0b235cef3be0,dst=/target/release/build/curl-sys-86df0b235cef3be0/build-script-build \
-  --mount=from=cratesio-curl-sys-0.4.75-curl-8.10.0,src=/curl-sys-0.4.75+curl-8.10.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/curl-sys-0.4.75+curl-8.10.0 \
+  --mount=from=cratesio-curl-sys-0.4.75-curl-8.10.0,src=/curl-sys-0.4.75+curl-8.10.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/curl-sys-0.4.75+curl-8.10.0,rw \
   --mount=from=out-b6dc5661bfc0ad2a,src=/out,dst=/target/release/build/libnghttp2-sys-b6dc5661bfc0ad2a/out \
   <<'EOR'
 export \
@@ -7766,7 +7766,7 @@ WORKDIR /target/release/build/curl-d8f8c2a494a5d13e/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/curl-0.4.46
 RUN --network=none \
   --mount=from=out-be3d3bea148ec708,src=/curl-be3d3bea148ec708/_build_script_build-be3d3bea148ec708,dst=/target/release/build/curl-be3d3bea148ec708/build-script-build \
-  --mount=from=cratesio-curl-0.4.46,src=/curl-0.4.46,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/curl-0.4.46 \
+  --mount=from=cratesio-curl-0.4.46,src=/curl-0.4.46,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/curl-0.4.46,rw \
   <<'EOR'
 export \
   CARGO_CFG_FEATURE=default,http2,openssl-probe,openssl-sys,ssl \
@@ -9578,7 +9578,7 @@ WORKDIR /target/release/build/typeid-ea3b54c6832712eb/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/typeid-1.0.2
 RUN --network=none \
   --mount=from=out-663a82d458a2438d,src=/typeid-663a82d458a2438d/_build_script_build-663a82d458a2438d,dst=/target/release/build/typeid-663a82d458a2438d/build-script-build \
-  --mount=from=cratesio-typeid-1.0.2,src=/typeid-1.0.2,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/typeid-1.0.2 \
+  --mount=from=cratesio-typeid-1.0.2,src=/typeid-1.0.2,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/typeid-1.0.2,rw \
   <<'EOR'
 export \
   CARGO_CFG_FEATURE= \
@@ -10023,7 +10023,7 @@ WORKDIR /target/release/build/anyhow-ab530faf1b74e2d4/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/anyhow-1.0.88
 RUN --network=none \
   --mount=from=out-cf51a261311cb34d,src=/anyhow-cf51a261311cb34d/_build_script_build-cf51a261311cb34d,dst=/target/release/build/anyhow-cf51a261311cb34d/build-script-build \
-  --mount=from=cratesio-anyhow-1.0.88,src=/anyhow-1.0.88,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/anyhow-1.0.88 \
+  --mount=from=cratesio-anyhow-1.0.88,src=/anyhow-1.0.88,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/anyhow-1.0.88,rw \
   <<'EOR'
 export \
   CARGO_CFG_FEATURE=default,std \
@@ -10149,7 +10149,7 @@ WORKDIR /target/release/build/num-traits-ac083e3031ba0bfe/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/num-traits-0.2.19
 RUN --network=none \
   --mount=from=out-699aeca0e4dd28f7,src=/num-traits-699aeca0e4dd28f7/_build_script_build-699aeca0e4dd28f7,dst=/target/release/build/num-traits-699aeca0e4dd28f7/build-script-build \
-  --mount=from=cratesio-num-traits-0.2.19,src=/num-traits-0.2.19,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/num-traits-0.2.19 \
+  --mount=from=cratesio-num-traits-0.2.19,src=/num-traits-0.2.19,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/num-traits-0.2.19,rw \
   <<'EOR'
 export \
   CARGO_CFG_FEATURE=std \
@@ -10658,7 +10658,7 @@ WORKDIR /target/release/build/libssh2-sys-e725918529f335ea/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/libssh2-sys-0.3.0
 RUN --network=none \
   --mount=from=out-1ee78464e2e57375,src=/libssh2-sys-1ee78464e2e57375/_build_script_build-1ee78464e2e57375,dst=/target/release/build/libssh2-sys-1ee78464e2e57375/build-script-build \
-  --mount=from=cratesio-libssh2-sys-0.3.0,src=/libssh2-sys-0.3.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/libssh2-sys-0.3.0 \
+  --mount=from=cratesio-libssh2-sys-0.3.0,src=/libssh2-sys-0.3.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/libssh2-sys-0.3.0,rw \
   <<'EOR'
 export \
   CARGO_CFG_FEATURE= \
@@ -10794,7 +10794,7 @@ WORKDIR /target/release/build/libgit2-sys-8ef481a69f15bd17/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/libgit2-sys-0.17.0+1.8.1
 RUN --network=none \
   --mount=from=out-603e168d13a725af,src=/libgit2-sys-603e168d13a725af/_build_script_build-603e168d13a725af,dst=/target/release/build/libgit2-sys-603e168d13a725af/build-script-build \
-  --mount=from=cratesio-libgit2-sys-0.17.0-1.8.1,src=/libgit2-sys-0.17.0+1.8.1,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/libgit2-sys-0.17.0+1.8.1 \
+  --mount=from=cratesio-libgit2-sys-0.17.0-1.8.1,src=/libgit2-sys-0.17.0+1.8.1,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/libgit2-sys-0.17.0+1.8.1,rw \
   --mount=from=out-e725918529f335ea,src=/out,dst=/target/release/build/libssh2-sys-e725918529f335ea/out \
   <<'EOR'
 export \
@@ -11004,7 +11004,7 @@ WORKDIR /target/release/build/generic-array-228161512eb32bfe/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/generic-array-0.14.7
 RUN --network=none \
   --mount=from=out-d977a0b2c24ea01f,src=/generic-array-d977a0b2c24ea01f/_build_script_build-d977a0b2c24ea01f,dst=/target/release/build/generic-array-d977a0b2c24ea01f/build-script-build \
-  --mount=from=cratesio-generic-array-0.14.7,src=/generic-array-0.14.7,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/generic-array-0.14.7 \
+  --mount=from=cratesio-generic-array-0.14.7,src=/generic-array-0.14.7,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/generic-array-0.14.7,rw \
   <<'EOR'
 export \
   CARGO_CFG_FEATURE=more_lengths,zeroize \
@@ -11660,7 +11660,7 @@ WORKDIR /target/release/build/semver-b8a8ff8998a13821/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/semver-1.0.23
 RUN --network=none \
   --mount=from=out-4733211dffd1d898,src=/semver-4733211dffd1d898/_build_script_build-4733211dffd1d898,dst=/target/release/build/semver-4733211dffd1d898/build-script-build \
-  --mount=from=cratesio-semver-1.0.23,src=/semver-1.0.23,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/semver-1.0.23 \
+  --mount=from=cratesio-semver-1.0.23,src=/semver-1.0.23,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/semver-1.0.23,rw \
   <<'EOR'
 export \
   CARGO_CFG_FEATURE=default,serde,std \
@@ -13114,7 +13114,7 @@ WORKDIR /target/release/build/serde_json-2deb1be9231a3569/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde_json-1.0.128
 RUN --network=none \
   --mount=from=out-46a342d77758feef,src=/serde_json-46a342d77758feef/_build_script_build-46a342d77758feef,dst=/target/release/build/serde_json-46a342d77758feef/build-script-build \
-  --mount=from=cratesio-serde_json-1.0.128,src=/serde_json-1.0.128,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde_json-1.0.128 \
+  --mount=from=cratesio-serde_json-1.0.128,src=/serde_json-1.0.128,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde_json-1.0.128,rw \
   <<'EOR'
 export \
   CARGO_CFG_FEATURE=default,raw_value,std \
@@ -14814,7 +14814,7 @@ WORKDIR /target/release/build/unicase-685d76f949db19a0/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/unicase-2.7.0
 RUN --network=none \
   --mount=from=out-5adf7b8d031e66dd,src=/unicase-5adf7b8d031e66dd/_build_script_build-5adf7b8d031e66dd,dst=/target/release/build/unicase-5adf7b8d031e66dd/build-script-build \
-  --mount=from=cratesio-unicase-2.7.0,src=/unicase-2.7.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/unicase-2.7.0 \
+  --mount=from=cratesio-unicase-2.7.0,src=/unicase-2.7.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/unicase-2.7.0,rw \
   <<'EOR'
 export \
   CARGO_CFG_FEATURE= \
@@ -15438,7 +15438,7 @@ WORKDIR /target/release/build/im-rc-e39b699868854536/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/im-rc-15.1.0
 RUN --network=none \
   --mount=from=out-9cf8e9db348b740d,src=/im-rc-9cf8e9db348b740d/_build_script_build-9cf8e9db348b740d,dst=/target/release/build/im-rc-9cf8e9db348b740d/build-script-build \
-  --mount=from=cratesio-im-rc-15.1.0,src=/im-rc-15.1.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/im-rc-15.1.0 \
+  --mount=from=cratesio-im-rc-15.1.0,src=/im-rc-15.1.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/im-rc-15.1.0,rw \
   <<'EOR'
 export \
   CARGO_CFG_FEATURE= \
@@ -15655,7 +15655,7 @@ WORKDIR /target/release/build/libz-sys-e2f19f402b52a877/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/libz-sys-1.1.20
 RUN --network=none \
   --mount=from=out-a51d926a411b1a1d,src=/libz-sys-a51d926a411b1a1d/_build_script_build-a51d926a411b1a1d,dst=/target/release/build/libz-sys-a51d926a411b1a1d/build-script-build \
-  --mount=from=cratesio-libz-sys-1.1.20,src=/libz-sys-1.1.20,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/libz-sys-1.1.20 \
+  --mount=from=cratesio-libz-sys-1.1.20,src=/libz-sys-1.1.20,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/libz-sys-1.1.20,rw \
   <<'EOR'
 export \
   CARGO_CFG_FEATURE= \
@@ -15957,7 +15957,7 @@ WORKDIR /target/release/build/cargo-bd860a29c6e3f374/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/cargo-0.82.0
 RUN --network=none \
   --mount=from=out-dd1b573c6394ab97,src=/cargo-dd1b573c6394ab97/_build_script_build-dd1b573c6394ab97,dst=/target/release/build/cargo-dd1b573c6394ab97/build-script-build \
-  --mount=from=cratesio-cargo-0.82.0,src=/cargo-0.82.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/cargo-0.82.0 \
+  --mount=from=cratesio-cargo-0.82.0,src=/cargo-0.82.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/cargo-0.82.0,rw \
   --mount=from=out-8ef481a69f15bd17,src=/out,dst=/target/release/build/libgit2-sys-8ef481a69f15bd17/out \
   <<'EOR'
 export \
