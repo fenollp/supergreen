@@ -161,7 +161,7 @@ WORKDIR /target/release/build/zerocopy-b45eed526db7cd6c/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/zerocopy-0.8.25
 RUN --network=none \
   --mount=from=out-f802c25b4486f3fb,src=/zerocopy-f802c25b4486f3fb/_build_script_build-f802c25b4486f3fb,dst=/target/release/build/zerocopy-f802c25b4486f3fb/build-script-build \
-  --mount=from=cratesio-zerocopy-0.8.25,src=/zerocopy-0.8.25,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/zerocopy-0.8.25 \
+  --mount=from=cratesio-zerocopy-0.8.25,src=/zerocopy-0.8.25,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/zerocopy-0.8.25,rw \
   <<'EOR'
 export \
   CARGO_CFG_FEATURE=simd \
@@ -319,7 +319,7 @@ WORKDIR /target/release/build/libc-c3ffd2d3484f6d09/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/libc-0.2.172
 RUN --network=none \
   --mount=from=out-b943d6846ed5d1ca,src=/libc-b943d6846ed5d1ca/_build_script_build-b943d6846ed5d1ca,dst=/target/release/build/libc-b943d6846ed5d1ca/build-script-build \
-  --mount=from=cratesio-libc-0.2.172,src=/libc-0.2.172,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/libc-0.2.172 \
+  --mount=from=cratesio-libc-0.2.172,src=/libc-0.2.172,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/libc-0.2.172,rw \
   <<'EOR'
 export \
   CARGO_CFG_FEATURE=default,std \
@@ -482,7 +482,7 @@ WORKDIR /target/release/build/getrandom-88997dab2d8da359/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/getrandom-0.3.3
 RUN --network=none \
   --mount=from=out-42aab15b9570b99a,src=/getrandom-42aab15b9570b99a/_build_script_build-42aab15b9570b99a,dst=/target/release/build/getrandom-42aab15b9570b99a/build-script-build \
-  --mount=from=cratesio-getrandom-0.3.3,src=/getrandom-0.3.3,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/getrandom-0.3.3 \
+  --mount=from=cratesio-getrandom-0.3.3,src=/getrandom-0.3.3,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/getrandom-0.3.3,rw \
   <<'EOR'
 export \
   CARGO_CFG_FEATURE= \
@@ -674,7 +674,7 @@ WORKDIR /target/release/build/ahash-81613ef47b3d9557/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/ahash-0.8.12
 RUN --network=none \
   --mount=from=out-86bee118675d759f,src=/ahash-86bee118675d759f/_build_script_build-86bee118675d759f,dst=/target/release/build/ahash-86bee118675d759f/build-script-build \
-  --mount=from=cratesio-ahash-0.8.12,src=/ahash-0.8.12,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/ahash-0.8.12 \
+  --mount=from=cratesio-ahash-0.8.12,src=/ahash-0.8.12,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/ahash-0.8.12,rw \
   <<'EOR'
 export \
   CARGO_CFG_FEATURE=default,getrandom,runtime-rng,std \
@@ -1059,7 +1059,7 @@ WORKDIR /target/release/build/proc-macro2-690284e5d7fd1ffc/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/proc-macro2-1.0.95
 RUN --network=none \
   --mount=from=out-b270e9c05b97669e,src=/proc-macro2-b270e9c05b97669e/_build_script_build-b270e9c05b97669e,dst=/target/release/build/proc-macro2-b270e9c05b97669e/build-script-build \
-  --mount=from=cratesio-proc-macro2-1.0.95,src=/proc-macro2-1.0.95,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/proc-macro2-1.0.95 \
+  --mount=from=cratesio-proc-macro2-1.0.95,src=/proc-macro2-1.0.95,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/proc-macro2-1.0.95,rw \
   <<'EOR'
 export \
   CARGO_CFG_FEATURE=default,proc-macro \
@@ -1293,7 +1293,7 @@ WORKDIR /target/release/build/serde-7f5df6ec49bd50d9/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.219
 RUN --network=none \
   --mount=from=out-428f17aacfa0e1d7,src=/serde-428f17aacfa0e1d7/_build_script_build-428f17aacfa0e1d7,dst=/target/release/build/serde-428f17aacfa0e1d7/build-script-build \
-  --mount=from=cratesio-serde-1.0.219,src=/serde-1.0.219,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.219 \
+  --mount=from=cratesio-serde-1.0.219,src=/serde-1.0.219,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.219,rw \
   <<'EOR'
 export \
   CARGO_CFG_FEATURE=default,derive,serde_derive,std \
@@ -1585,7 +1585,7 @@ WORKDIR /target/release/build/proc-macro2-c00060a0abed54fb/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/proc-macro2-1.0.95
 RUN --network=none \
   --mount=from=out-e503285468ecb726,src=/proc-macro2-e503285468ecb726/_build_script_build-e503285468ecb726,dst=/target/release/build/proc-macro2-e503285468ecb726/build-script-build \
-  --mount=from=cratesio-proc-macro2-1.0.95,src=/proc-macro2-1.0.95,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/proc-macro2-1.0.95 \
+  --mount=from=cratesio-proc-macro2-1.0.95,src=/proc-macro2-1.0.95,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/proc-macro2-1.0.95,rw \
   <<'EOR'
 export \
   CARGO_CFG_FEATURE=proc-macro \
@@ -1743,7 +1743,7 @@ WORKDIR /target/release/build/portable-atomic-a86062e09a2d7808/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/portable-atomic-1.11.0
 RUN --network=none \
   --mount=from=out-3d686a55e36d1b6e,src=/portable-atomic-3d686a55e36d1b6e/_build_script_build-3d686a55e36d1b6e,dst=/target/release/build/portable-atomic-3d686a55e36d1b6e/build-script-build \
-  --mount=from=cratesio-portable-atomic-1.11.0,src=/portable-atomic-1.11.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/portable-atomic-1.11.0 \
+  --mount=from=cratesio-portable-atomic-1.11.0,src=/portable-atomic-1.11.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/portable-atomic-1.11.0,rw \
   <<'EOR'
 export \
   CARGO_CFG_FEATURE=default,fallback \
@@ -2659,7 +2659,7 @@ WORKDIR /target/release/build/lock_api-2d5e949e46bd0c1a/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/lock_api-0.4.12
 RUN --network=none \
   --mount=from=out-1b944780461e9a70,src=/lock_api-1b944780461e9a70/_build_script_build-1b944780461e9a70,dst=/target/release/build/lock_api-1b944780461e9a70/build-script-build \
-  --mount=from=cratesio-lock_api-0.4.12,src=/lock_api-0.4.12,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/lock_api-0.4.12 \
+  --mount=from=cratesio-lock_api-0.4.12,src=/lock_api-0.4.12,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/lock_api-0.4.12,rw \
   <<'EOR'
 export \
   CARGO_CFG_FEATURE=atomic_usize,default \
@@ -2785,7 +2785,7 @@ WORKDIR /target/release/build/parking_lot_core-52cb4ed344d5730a/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/parking_lot_core-0.9.10
 RUN --network=none \
   --mount=from=out-45ba107b95cfd601,src=/parking_lot_core-45ba107b95cfd601/_build_script_build-45ba107b95cfd601,dst=/target/release/build/parking_lot_core-45ba107b95cfd601/build-script-build \
-  --mount=from=cratesio-parking_lot_core-0.9.10,src=/parking_lot_core-0.9.10,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/parking_lot_core-0.9.10 \
+  --mount=from=cratesio-parking_lot_core-0.9.10,src=/parking_lot_core-0.9.10,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/parking_lot_core-0.9.10,rw \
   <<'EOR'
 export \
   CARGO_CFG_FEATURE= \
@@ -2911,7 +2911,7 @@ WORKDIR /target/release/build/crossbeam-utils-794d2ff98f40ae39/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/crossbeam-utils-0.8.21
 RUN --network=none \
   --mount=from=out-6b4bed48f49c1f80,src=/crossbeam-utils-6b4bed48f49c1f80/_build_script_build-6b4bed48f49c1f80,dst=/target/release/build/crossbeam-utils-6b4bed48f49c1f80/build-script-build \
-  --mount=from=cratesio-crossbeam-utils-0.8.21,src=/crossbeam-utils-0.8.21,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/crossbeam-utils-0.8.21 \
+  --mount=from=cratesio-crossbeam-utils-0.8.21,src=/crossbeam-utils-0.8.21,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/crossbeam-utils-0.8.21,rw \
   <<'EOR'
 export \
   CARGO_CFG_FEATURE=default,std \
@@ -4069,7 +4069,7 @@ WORKDIR /target/release/build/serde_json-091bab94581e1c77/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde_json-1.0.140
 RUN --network=none \
   --mount=from=out-48c3413514aa54e5,src=/serde_json-48c3413514aa54e5/_build_script_build-48c3413514aa54e5,dst=/target/release/build/serde_json-48c3413514aa54e5/build-script-build \
-  --mount=from=cratesio-serde_json-1.0.140,src=/serde_json-1.0.140,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde_json-1.0.140 \
+  --mount=from=cratesio-serde_json-1.0.140,src=/serde_json-1.0.140,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde_json-1.0.140,rw \
   <<'EOR'
 export \
   CARGO_CFG_FEATURE=default,std \
@@ -4380,7 +4380,7 @@ WORKDIR /target/release/build/num-traits-af0f25b12f13902d/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/num-traits-0.2.19
 RUN --network=none \
   --mount=from=out-1606a88f8f42ea41,src=/num-traits-1606a88f8f42ea41/_build_script_build-1606a88f8f42ea41,dst=/target/release/build/num-traits-1606a88f8f42ea41/build-script-build \
-  --mount=from=cratesio-num-traits-0.2.19,src=/num-traits-0.2.19,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/num-traits-0.2.19 \
+  --mount=from=cratesio-num-traits-0.2.19,src=/num-traits-0.2.19,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/num-traits-0.2.19,rw \
   <<'EOR'
 export \
   CARGO_CFG_FEATURE= \
@@ -4606,7 +4606,7 @@ WORKDIR /target/release/build/rustix-3a5d530be9c11de5/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/rustix-1.0.7
 RUN --network=none \
   --mount=from=out-2ad3dcb33f9e1ad3,src=/rustix-2ad3dcb33f9e1ad3/_build_script_build-2ad3dcb33f9e1ad3,dst=/target/release/build/rustix-2ad3dcb33f9e1ad3/build-script-build \
-  --mount=from=cratesio-rustix-1.0.7,src=/rustix-1.0.7,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/rustix-1.0.7 \
+  --mount=from=cratesio-rustix-1.0.7,src=/rustix-1.0.7,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/rustix-1.0.7,rw \
   <<'EOR'
 export \
   CARGO_CFG_FEATURE=alloc,fs,std \
@@ -4685,7 +4685,7 @@ export \
   CARGO_PKG_VERSION_PRE= \
   OUT_DIR=/target/release/build/rustix-3a5d530be9c11de5/out \
   CARGOGREEN=1
-rustc --cap-lints=warn --cfg'=feature="alloc"' --cfg'=feature="fs"' --cfg'=feature="std"' --cfg=linux_kernel --cfg=linux_like --cfg=linux_raw --check-cfg'=cfg(alloc_c_string)' --check-cfg'=cfg(alloc_ffi)' --check-cfg'=cfg(apple)' --check-cfg'=cfg(asm_experimental_arch)' --check-cfg'=cfg(bsd)' --check-cfg'=cfg(core_c_str)' --check-cfg'=cfg(core_ffi_c)' --check-cfg'=cfg(core_intrinsics)' --check-cfg'=cfg(criterion)' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(document_experimental_runtime_api)' --check-cfg'=cfg(error_in_core)' --check-cfg'=cfg(feature, values("all-apis", "alloc", "compiler_builtins", "core", "default", "event", "fs", "io_uring", "libc", "libc_errno", "linux_4_11", "linux_5_1", "linux_5_11", "linux_latest", "mm", "mount", "net", "param", "pipe", "process", "pty", "rand", "runtime", "rustc-dep-of-std", "rustc-std-workspace-alloc", "shm", "std", "stdio", "system", "termios", "thread", "time", "try_close", "use-explicitly-provided-auxv", "use-libc", "use-libc-auxv"))' --check-cfg'=cfg(fix_y2038)' --check-cfg'=cfg(freebsdlike)' --check-cfg'=cfg(libc)' --check-cfg'=cfg(linux_kernel)' --check-cfg'=cfg(linux_like)' --check-cfg'=cfg(linux_raw)' --check-cfg'=cfg(netbsdlike)' --check-cfg'=cfg(rustc_attrs)' --check-cfg'=cfg(solarish)' --check-cfg'=cfg(staged_api)' --check-cfg'=cfg(static_assertions)' --check-cfg'=cfg(target_arch, values("xtensa"))' --check-cfg'=cfg(target_os, values("cygwin"))' --check-cfg'=cfg(thumb_mode)' --check-cfg'=cfg(wasi)' --check-cfg'=cfg(wasi_ext)' --check-cfg'=cfg(wasip2)' --crate-name=rustix --crate-type=lib --edition=2021 --emit=dep-info,metadata,link --error-format=json --extern=bitflags=/target/release/deps/libbitflags-ee117781975f9a73.rmeta --extern=linux_raw_sys=/target/release/deps/liblinux_raw_sys-931decdc2a1ae3fa.rmeta --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cembed-bitcode=no -Cextra-filename=-dbe1678ab333bf23 -Cmetadata=0f315712cedb22fe -Copt-level=3 -Cstrip=debuginfo -Ldependency=/target/release/deps -Wunexpected_cfgs $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/rustix-1.0.7/src/lib.rs \
+rustc --cap-lints=warn --cfg'=feature="alloc"' --cfg'=feature="fs"' --cfg'=feature="std"' --cfg=linux_kernel --cfg=linux_like --cfg=linux_raw --cfg=static_assertions --check-cfg'=cfg(alloc_c_string)' --check-cfg'=cfg(alloc_ffi)' --check-cfg'=cfg(apple)' --check-cfg'=cfg(asm_experimental_arch)' --check-cfg'=cfg(bsd)' --check-cfg'=cfg(core_c_str)' --check-cfg'=cfg(core_ffi_c)' --check-cfg'=cfg(core_intrinsics)' --check-cfg'=cfg(criterion)' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(document_experimental_runtime_api)' --check-cfg'=cfg(error_in_core)' --check-cfg'=cfg(feature, values("all-apis", "alloc", "compiler_builtins", "core", "default", "event", "fs", "io_uring", "libc", "libc_errno", "linux_4_11", "linux_5_1", "linux_5_11", "linux_latest", "mm", "mount", "net", "param", "pipe", "process", "pty", "rand", "runtime", "rustc-dep-of-std", "rustc-std-workspace-alloc", "shm", "std", "stdio", "system", "termios", "thread", "time", "try_close", "use-explicitly-provided-auxv", "use-libc", "use-libc-auxv"))' --check-cfg'=cfg(fix_y2038)' --check-cfg'=cfg(freebsdlike)' --check-cfg'=cfg(libc)' --check-cfg'=cfg(linux_kernel)' --check-cfg'=cfg(linux_like)' --check-cfg'=cfg(linux_raw)' --check-cfg'=cfg(netbsdlike)' --check-cfg'=cfg(rustc_attrs)' --check-cfg'=cfg(solarish)' --check-cfg'=cfg(staged_api)' --check-cfg'=cfg(static_assertions)' --check-cfg'=cfg(target_arch, values("xtensa"))' --check-cfg'=cfg(target_os, values("cygwin"))' --check-cfg'=cfg(thumb_mode)' --check-cfg'=cfg(wasi)' --check-cfg'=cfg(wasi_ext)' --check-cfg'=cfg(wasip2)' --crate-name=rustix --crate-type=lib --edition=2021 --emit=dep-info,metadata,link --error-format=json --extern=bitflags=/target/release/deps/libbitflags-ee117781975f9a73.rmeta --extern=linux_raw_sys=/target/release/deps/liblinux_raw_sys-931decdc2a1ae3fa.rmeta --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cembed-bitcode=no -Cextra-filename=-dbe1678ab333bf23 -Cmetadata=0f315712cedb22fe -Copt-level=3 -Cstrip=debuginfo -Ldependency=/target/release/deps -Wunexpected_cfgs $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/rustix-1.0.7/src/lib.rs \
   1>../1 2>../2 || echo $? >../_
 EOR
 FROM scratch AS out-dbe1678ab333bf23
@@ -4821,7 +4821,7 @@ WORKDIR /target/release/build/rustix-f45f5c0303b79aa2/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/rustix-0.38.44
 RUN --network=none \
   --mount=from=out-6c2c5622c977da78,src=/rustix-6c2c5622c977da78/_build_script_build-6c2c5622c977da78,dst=/target/release/build/rustix-6c2c5622c977da78/build-script-build \
-  --mount=from=cratesio-rustix-0.38.44,src=/rustix-0.38.44,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/rustix-0.38.44 \
+  --mount=from=cratesio-rustix-0.38.44,src=/rustix-0.38.44,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/rustix-0.38.44,rw \
   <<'EOR'
 export \
   CARGO_CFG_FEATURE=alloc,default,fs,libc-extra-traits,std,use-libc-auxv \
@@ -4903,7 +4903,7 @@ export \
   CARGO_PKG_VERSION_PRE= \
   OUT_DIR=/target/release/build/rustix-f45f5c0303b79aa2/out \
   CARGOGREEN=1
-rustc --cap-lints=warn --cfg'=feature="alloc"' --cfg'=feature="default"' --cfg'=feature="fs"' --cfg'=feature="libc-extra-traits"' --cfg'=feature="std"' --cfg'=feature="use-libc-auxv"' --cfg=linux_kernel --cfg=linux_like --cfg=linux_raw --check-cfg'=cfg(alloc_c_string)' --check-cfg'=cfg(alloc_ffi)' --check-cfg'=cfg(apple)' --check-cfg'=cfg(asm_experimental_arch)' --check-cfg'=cfg(bsd)' --check-cfg'=cfg(core_c_str)' --check-cfg'=cfg(core_ffi_c)' --check-cfg'=cfg(core_intrinsics)' --check-cfg'=cfg(criterion)' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(document_experimental_runtime_api)' --check-cfg'=cfg(feature, values("all-apis", "alloc", "cc", "compiler_builtins", "core", "default", "event", "fs", "io_uring", "itoa", "libc", "libc-extra-traits", "libc_errno", "linux_4_11", "linux_latest", "mm", "mount", "net", "once_cell", "param", "pipe", "process", "procfs", "pty", "rand", "runtime", "rustc-dep-of-std", "rustc-std-workspace-alloc", "shm", "std", "stdio", "system", "termios", "thread", "time", "try_close", "use-explicitly-provided-auxv", "use-libc", "use-libc-auxv"))' --check-cfg'=cfg(fix_y2038)' --check-cfg'=cfg(freebsdlike)' --check-cfg'=cfg(libc)' --check-cfg'=cfg(linux_kernel)' --check-cfg'=cfg(linux_like)' --check-cfg'=cfg(linux_raw)' --check-cfg'=cfg(netbsdlike)' --check-cfg'=cfg(rustc_attrs)' --check-cfg'=cfg(solarish)' --check-cfg'=cfg(staged_api)' --check-cfg'=cfg(static_assertions)' --check-cfg'=cfg(target_arch, values("xtensa"))' --check-cfg'=cfg(thumb_mode)' --check-cfg'=cfg(wasi)' --check-cfg'=cfg(wasi_ext)' --crate-name=rustix --crate-type=lib --edition=2021 --emit=dep-info,metadata,link --error-format=json --extern=bitflags=/target/release/deps/libbitflags-ee117781975f9a73.rmeta --extern=linux_raw_sys=/target/release/deps/liblinux_raw_sys-577c19db16914cfb.rmeta --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cembed-bitcode=no -Cextra-filename=-e25a3100a78c70e5 -Cmetadata=886f6a46256fe21a -Copt-level=3 -Cstrip=debuginfo -Ldependency=/target/release/deps -Wunexpected_cfgs $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/rustix-0.38.44/src/lib.rs \
+rustc --cap-lints=warn --cfg'=feature="alloc"' --cfg'=feature="default"' --cfg'=feature="fs"' --cfg'=feature="libc-extra-traits"' --cfg'=feature="std"' --cfg'=feature="use-libc-auxv"' --cfg=linux_kernel --cfg=linux_like --cfg=linux_raw --cfg=static_assertions --check-cfg'=cfg(alloc_c_string)' --check-cfg'=cfg(alloc_ffi)' --check-cfg'=cfg(apple)' --check-cfg'=cfg(asm_experimental_arch)' --check-cfg'=cfg(bsd)' --check-cfg'=cfg(core_c_str)' --check-cfg'=cfg(core_ffi_c)' --check-cfg'=cfg(core_intrinsics)' --check-cfg'=cfg(criterion)' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(document_experimental_runtime_api)' --check-cfg'=cfg(feature, values("all-apis", "alloc", "cc", "compiler_builtins", "core", "default", "event", "fs", "io_uring", "itoa", "libc", "libc-extra-traits", "libc_errno", "linux_4_11", "linux_latest", "mm", "mount", "net", "once_cell", "param", "pipe", "process", "procfs", "pty", "rand", "runtime", "rustc-dep-of-std", "rustc-std-workspace-alloc", "shm", "std", "stdio", "system", "termios", "thread", "time", "try_close", "use-explicitly-provided-auxv", "use-libc", "use-libc-auxv"))' --check-cfg'=cfg(fix_y2038)' --check-cfg'=cfg(freebsdlike)' --check-cfg'=cfg(libc)' --check-cfg'=cfg(linux_kernel)' --check-cfg'=cfg(linux_like)' --check-cfg'=cfg(linux_raw)' --check-cfg'=cfg(netbsdlike)' --check-cfg'=cfg(rustc_attrs)' --check-cfg'=cfg(solarish)' --check-cfg'=cfg(staged_api)' --check-cfg'=cfg(static_assertions)' --check-cfg'=cfg(target_arch, values("xtensa"))' --check-cfg'=cfg(thumb_mode)' --check-cfg'=cfg(wasi)' --check-cfg'=cfg(wasi_ext)' --crate-name=rustix --crate-type=lib --edition=2021 --emit=dep-info,metadata,link --error-format=json --extern=bitflags=/target/release/deps/libbitflags-ee117781975f9a73.rmeta --extern=linux_raw_sys=/target/release/deps/liblinux_raw_sys-577c19db16914cfb.rmeta --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cembed-bitcode=no -Cextra-filename=-e25a3100a78c70e5 -Cmetadata=886f6a46256fe21a -Copt-level=3 -Cstrip=debuginfo -Ldependency=/target/release/deps -Wunexpected_cfgs $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/rustix-0.38.44/src/lib.rs \
   1>../1 2>../2 || echo $? >../_
 EOR
 FROM scratch AS out-e25a3100a78c70e5

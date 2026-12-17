@@ -416,7 +416,7 @@ WORKDIR /target/wasm32-wasip1/release/build/pulldown-cmark-120d0566fb86c3d5/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/pulldown-cmark-0.13.6
 RUN --network=none \
   --mount=from=out-c1eae137e4295b63,src=/pulldown-cmark-c1eae137e4295b63/_build_script_build-c1eae137e4295b63,dst=/target/release/build/pulldown-cmark-c1eae137e4295b63/build-script-build \
-  --mount=from=cratesio-pulldown-cmark-0.13.6,src=/pulldown-cmark-0.13.6,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/pulldown-cmark-0.13.6 \
+  --mount=from=cratesio-pulldown-cmark-0.13.6,src=/pulldown-cmark-0.13.6,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/pulldown-cmark-0.13.6,rw \
   <<'EOR'
 export \
   CARGO_CFG_FEATURE=default,getopts,html,pulldown-cmark-escape \

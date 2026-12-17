@@ -160,7 +160,7 @@ WORKDIR /target/release/build/log-56efbd6c3d1eb903/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/log-0.4.8
 RUN --network=none \
   --mount=from=out-629fac69ee964673,src=/log-629fac69ee964673/_build_script_build-629fac69ee964673,dst=/target/release/build/log-629fac69ee964673/build-script-build \
-  --mount=from=cratesio-log-0.4.8,src=/log-0.4.8,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/log-0.4.8 \
+  --mount=from=cratesio-log-0.4.8,src=/log-0.4.8,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/log-0.4.8,rw \
   <<'EOR'
 export \
   CARGO_CFG_PANIC=unwind \
@@ -425,7 +425,7 @@ WORKDIR /target/release/build/proc-macro2-0a38c84f9401217c/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/proc-macro2-1.0.10
 RUN --network=none \
   --mount=from=out-7a3fda96f111f83e,src=/proc-macro2-7a3fda96f111f83e/_build_script_build-7a3fda96f111f83e,dst=/target/release/build/proc-macro2-7a3fda96f111f83e/build-script-build \
-  --mount=from=cratesio-proc-macro2-1.0.10,src=/proc-macro2-1.0.10,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/proc-macro2-1.0.10 \
+  --mount=from=cratesio-proc-macro2-1.0.10,src=/proc-macro2-1.0.10,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/proc-macro2-1.0.10,rw \
   <<'EOR'
 export \
   CARGO_CFG_PANIC=unwind \
@@ -585,7 +585,7 @@ WORKDIR /target/release/build/syn-8740cef2441856fa/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/syn-1.0.17
 RUN --network=none \
   --mount=from=out-b6a3a9bcd6cc5d4c,src=/syn-b6a3a9bcd6cc5d4c/_build_script_build-b6a3a9bcd6cc5d4c,dst=/target/release/build/syn-b6a3a9bcd6cc5d4c/build-script-build \
-  --mount=from=cratesio-syn-1.0.17,src=/syn-1.0.17,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/syn-1.0.17 \
+  --mount=from=cratesio-syn-1.0.17,src=/syn-1.0.17,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/syn-1.0.17,rw \
   <<'EOR'
 export \
   CARGO_CFG_PANIC=unwind \
@@ -785,7 +785,7 @@ WORKDIR /target/release/build/proc-macro-error-attr-e5f2a5e16a5e0c2a/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/proc-macro-error-attr-0.4.12
 RUN --network=none \
   --mount=from=out-2bf085e36322b635,src=/proc-macro-error-attr-2bf085e36322b635/_build_script_build-2bf085e36322b635,dst=/target/release/build/proc-macro-error-attr-2bf085e36322b635/build-script-build \
-  --mount=from=cratesio-proc-macro-error-attr-0.4.12,src=/proc-macro-error-attr-0.4.12,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/proc-macro-error-attr-0.4.12 \
+  --mount=from=cratesio-proc-macro-error-attr-0.4.12,src=/proc-macro-error-attr-0.4.12,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/proc-macro-error-attr-0.4.12,rw \
   <<'EOR'
 export \
   CARGO_CFG_PANIC=unwind \
@@ -909,7 +909,7 @@ WORKDIR /target/release/build/httparse-0e140bf89de977d9/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/httparse-1.3.4
 RUN --network=none \
   --mount=from=out-8cb5f0cd20bde64f,src=/httparse-8cb5f0cd20bde64f/_build_script_build-8cb5f0cd20bde64f,dst=/target/release/build/httparse-8cb5f0cd20bde64f/build-script-build \
-  --mount=from=cratesio-httparse-1.3.4,src=/httparse-1.3.4,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/httparse-1.3.4 \
+  --mount=from=cratesio-httparse-1.3.4,src=/httparse-1.3.4,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/httparse-1.3.4,rw \
   <<'EOR'
 export \
   CARGO_CFG_PANIC=unwind \
@@ -1063,7 +1063,7 @@ WORKDIR /target/release/build/libc-8ed8d09b9a37eaea/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/libc-0.2.68
 RUN --network=none \
   --mount=from=out-396a83f048bcebd6,src=/libc-396a83f048bcebd6/_build_script_build-396a83f048bcebd6,dst=/target/release/build/libc-396a83f048bcebd6/build-script-build \
-  --mount=from=cratesio-libc-0.2.68,src=/libc-0.2.68,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/libc-0.2.68 \
+  --mount=from=cratesio-libc-0.2.68,src=/libc-0.2.68,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/libc-0.2.68,rw \
   <<'EOR'
 export \
   CARGO_CFG_PANIC=unwind \
@@ -1253,7 +1253,7 @@ WORKDIR /target/release/build/num-traits-f0c706898382d19e/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/num-traits-0.2.11
 RUN --network=none \
   --mount=from=out-4cd2f294e2c1fb0f,src=/num-traits-4cd2f294e2c1fb0f/_build_script_build-4cd2f294e2c1fb0f,dst=/target/release/build/num-traits-4cd2f294e2c1fb0f/build-script-build \
-  --mount=from=cratesio-num-traits-0.2.11,src=/num-traits-0.2.11,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/num-traits-0.2.11 \
+  --mount=from=cratesio-num-traits-0.2.11,src=/num-traits-0.2.11,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/num-traits-0.2.11,rw \
   <<'EOR'
 export \
   CARGO_CFG_PANIC=unwind \
@@ -1375,7 +1375,7 @@ WORKDIR /target/release/build/num-integer-aa07c8837a5e9f75/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/num-integer-0.1.42
 RUN --network=none \
   --mount=from=out-1678d55620e30238,src=/num-integer-1678d55620e30238/_build_script_build-1678d55620e30238,dst=/target/release/build/num-integer-1678d55620e30238/build-script-build \
-  --mount=from=cratesio-num-integer-0.1.42,src=/num-integer-0.1.42,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/num-integer-0.1.42 \
+  --mount=from=cratesio-num-integer-0.1.42,src=/num-integer-0.1.42,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/num-integer-0.1.42,rw \
   <<'EOR'
 export \
   CARGO_CFG_PANIC=unwind \
@@ -1499,7 +1499,7 @@ WORKDIR /target/release/build/num-iter-2912fd38e155cd3a/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/num-iter-0.1.40
 RUN --network=none \
   --mount=from=out-87177ecce5fe6c51,src=/num-iter-87177ecce5fe6c51/_build_script_build-87177ecce5fe6c51,dst=/target/release/build/num-iter-87177ecce5fe6c51/build-script-build \
-  --mount=from=cratesio-num-iter-0.1.40,src=/num-iter-0.1.40,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/num-iter-0.1.40 \
+  --mount=from=cratesio-num-iter-0.1.40,src=/num-iter-0.1.40,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/num-iter-0.1.40,rw \
   <<'EOR'
 export \
   CARGO_CFG_PANIC=unwind \
@@ -1837,7 +1837,7 @@ WORKDIR /target/release/build/byteorder-9b45e086515a892e/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/byteorder-1.3.4
 RUN --network=none \
   --mount=from=out-eaf39c13b9f47a9f,src=/byteorder-eaf39c13b9f47a9f/_build_script_build-eaf39c13b9f47a9f,dst=/target/release/build/byteorder-eaf39c13b9f47a9f/build-script-build \
-  --mount=from=cratesio-byteorder-1.3.4,src=/byteorder-1.3.4,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/byteorder-1.3.4 \
+  --mount=from=cratesio-byteorder-1.3.4,src=/byteorder-1.3.4,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/byteorder-1.3.4,rw \
   <<'EOR'
 export \
   CARGO_CFG_PANIC=unwind \
@@ -2325,7 +2325,7 @@ WORKDIR /target/release/build/unicase-d9b5cd262d12ec2a/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/unicase-1.4.2
 RUN --network=none \
   --mount=from=out-1bb19a73b083cd61,src=/unicase-1bb19a73b083cd61/_build_script_build-1bb19a73b083cd61,dst=/target/release/build/unicase-1bb19a73b083cd61/build-script-build \
-  --mount=from=cratesio-unicase-1.4.2,src=/unicase-1.4.2,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/unicase-1.4.2 \
+  --mount=from=cratesio-unicase-1.4.2,src=/unicase-1.4.2,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/unicase-1.4.2,rw \
   <<'EOR'
 export \
   CARGO_CFG_PANIC=unwind \
@@ -2596,7 +2596,7 @@ WORKDIR /target/release/build/serde-fdf253fda0333e58/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/serde-1.0.106
 RUN --network=none \
   --mount=from=out-f33753866d0d027c,src=/serde-f33753866d0d027c/_build_script_build-f33753866d0d027c,dst=/target/release/build/serde-f33753866d0d027c/build-script-build \
-  --mount=from=cratesio-serde-1.0.106,src=/serde-1.0.106,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/serde-1.0.106 \
+  --mount=from=cratesio-serde-1.0.106,src=/serde-1.0.106,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/serde-1.0.106,rw \
   <<'EOR'
 export \
   CARGO_CFG_PANIC=unwind \
@@ -3275,7 +3275,7 @@ WORKDIR /target/release/build/bitflags-89b608b581c2b310/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/bitflags-1.2.1
 RUN --network=none \
   --mount=from=out-e70f33c94b53fb47,src=/bitflags-e70f33c94b53fb47/_build_script_build-e70f33c94b53fb47,dst=/target/release/build/bitflags-e70f33c94b53fb47/build-script-build \
-  --mount=from=cratesio-bitflags-1.2.1,src=/bitflags-1.2.1,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/bitflags-1.2.1 \
+  --mount=from=cratesio-bitflags-1.2.1,src=/bitflags-1.2.1,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/bitflags-1.2.1,rw \
   <<'EOR'
 export \
   CARGO_CFG_PANIC=unwind \
@@ -3761,7 +3761,7 @@ WORKDIR /target/release/build/unicase-48068609d3058451/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/unicase-1.4.2
 RUN --network=none \
   --mount=from=out-1bb19a73b083cd61,src=/unicase-1bb19a73b083cd61/_build_script_build-1bb19a73b083cd61,dst=/target/release/build/unicase-1bb19a73b083cd61/build-script-build \
-  --mount=from=cratesio-unicase-1.4.2,src=/unicase-1.4.2,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/unicase-1.4.2 \
+  --mount=from=cratesio-unicase-1.4.2,src=/unicase-1.4.2,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/unicase-1.4.2,rw \
   <<'EOR'
 export \
   CARGO_CFG_PANIC=unwind \
@@ -4041,7 +4041,7 @@ WORKDIR /target/release/build/rand_chacha-6014edbe1e399cc6/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/rand_chacha-0.1.1
 RUN --network=none \
   --mount=from=out-db997507b088d988,src=/rand_chacha-db997507b088d988/_build_script_build-db997507b088d988,dst=/target/release/build/rand_chacha-db997507b088d988/build-script-build \
-  --mount=from=cratesio-rand_chacha-0.1.1,src=/rand_chacha-0.1.1,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/rand_chacha-0.1.1 \
+  --mount=from=cratesio-rand_chacha-0.1.1,src=/rand_chacha-0.1.1,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/rand_chacha-0.1.1,rw \
   <<'EOR'
 export \
   CARGO_CFG_PANIC=unwind \
@@ -4127,7 +4127,7 @@ WORKDIR /target/release/build/libc-3dd4a74b0c394459/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/libc-0.2.68
 RUN --network=none \
   --mount=from=out-396a83f048bcebd6,src=/libc-396a83f048bcebd6/_build_script_build-396a83f048bcebd6,dst=/target/release/build/libc-396a83f048bcebd6/build-script-build \
-  --mount=from=cratesio-libc-0.2.68,src=/libc-0.2.68,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/libc-0.2.68 \
+  --mount=from=cratesio-libc-0.2.68,src=/libc-0.2.68,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/libc-0.2.68,rw \
   <<'EOR'
 export \
   CARGO_CFG_PANIC=unwind \
@@ -4457,7 +4457,7 @@ WORKDIR /target/release/build/rand_pcg-54476443a4a2d708/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/rand_pcg-0.1.2
 RUN --network=none \
   --mount=from=out-aa9dd14e810a843f,src=/rand_pcg-aa9dd14e810a843f/_build_script_build-aa9dd14e810a843f,dst=/target/release/build/rand_pcg-aa9dd14e810a843f/build-script-build \
-  --mount=from=cratesio-rand_pcg-0.1.2,src=/rand_pcg-0.1.2,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/rand_pcg-0.1.2 \
+  --mount=from=cratesio-rand_pcg-0.1.2,src=/rand_pcg-0.1.2,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/rand_pcg-0.1.2,rw \
   <<'EOR'
 export \
   CARGO_CFG_PANIC=unwind \
@@ -4581,7 +4581,7 @@ WORKDIR /target/release/build/rand-9f9cf891c205441d/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/rand-0.6.5
 RUN --network=none \
   --mount=from=out-4ff04a666d808c7b,src=/rand-4ff04a666d808c7b/_build_script_build-4ff04a666d808c7b,dst=/target/release/build/rand-4ff04a666d808c7b/build-script-build \
-  --mount=from=cratesio-rand-0.6.5,src=/rand-0.6.5,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/rand-0.6.5 \
+  --mount=from=cratesio-rand-0.6.5,src=/rand-0.6.5,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/rand-0.6.5,rw \
   <<'EOR'
 export \
   CARGO_CFG_PANIC=unwind \
@@ -4837,7 +4837,7 @@ WORKDIR /target/release/build/mime_guess-6c2cc301b2d2eda1/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/mime_guess-1.8.8
 RUN --network=none \
   --mount=from=out-d91473156ba5ed8f,src=/mime_guess-d91473156ba5ed8f/_build_script_build-d91473156ba5ed8f,dst=/target/release/build/mime_guess-d91473156ba5ed8f/build-script-build \
-  --mount=from=cratesio-mime_guess-1.8.8,src=/mime_guess-1.8.8,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/mime_guess-1.8.8 \
+  --mount=from=cratesio-mime_guess-1.8.8,src=/mime_guess-1.8.8,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/mime_guess-1.8.8,rw \
   <<'EOR'
 export \
   CARGO_CFG_PANIC=unwind \
@@ -5580,7 +5580,7 @@ WORKDIR /target/release/build/nix-2618794f036bcdfe/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/nix-0.17.0
 RUN --network=none \
   --mount=from=out-d25b1abc7e4b9882,src=/nix-d25b1abc7e4b9882/_build_script_build-d25b1abc7e4b9882,dst=/target/release/build/nix-d25b1abc7e4b9882/build-script-build \
-  --mount=from=cratesio-nix-0.17.0,src=/nix-0.17.0,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/nix-0.17.0 \
+  --mount=from=cratesio-nix-0.17.0,src=/nix-0.17.0,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/nix-0.17.0,rw \
   <<'EOR'
 export \
   CARGO_CFG_PANIC=unwind \
@@ -5741,7 +5741,7 @@ WORKDIR /target/release/build/proc-macro-error-9c59fce385ab28d2/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/proc-macro-error-0.4.12
 RUN --network=none \
   --mount=from=out-1fd1528ce3065f6c,src=/proc-macro-error-1fd1528ce3065f6c/_build_script_build-1fd1528ce3065f6c,dst=/target/release/build/proc-macro-error-1fd1528ce3065f6c/build-script-build \
-  --mount=from=cratesio-proc-macro-error-0.4.12,src=/proc-macro-error-0.4.12,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/proc-macro-error-0.4.12 \
+  --mount=from=cratesio-proc-macro-error-0.4.12,src=/proc-macro-error-0.4.12,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/proc-macro-error-0.4.12,rw \
   <<'EOR'
 export \
   CARGO_CFG_PANIC=unwind \

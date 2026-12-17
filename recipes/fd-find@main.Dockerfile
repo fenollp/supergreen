@@ -120,7 +120,7 @@ WORKDIR /target/release/build/libc-5d43481845bc6817/out
 WORKDIR $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/libc-0.2.48
 RUN --network=none \
   --mount=from=out-aa58489f3f8378dc,src=/libc-aa58489f3f8378dc/_build_script_build-aa58489f3f8378dc,dst=/target/release/build/libc-aa58489f3f8378dc/build-script-build \
-  --mount=from=cratesio-libc-0.2.48,src=/libc-0.2.48,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/libc-0.2.48 \
+  --mount=from=cratesio-libc-0.2.48,src=/libc-0.2.48,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/libc-0.2.48,rw \
   <<'EOR'
 export \
   CARGO_CFG_DEBUG_ASSERTIONS= \
@@ -312,7 +312,7 @@ WORKDIR /target/release/build/nix-2cc612823545f349/out
 WORKDIR $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/nix-0.11.0
 RUN --network=none \
   --mount=from=out-5045067bf17357b5,src=/nix-5045067bf17357b5/_build_script_build-5045067bf17357b5,dst=/target/release/build/nix-5045067bf17357b5/build-script-build \
-  --mount=from=cratesio-nix-0.11.0,src=/nix-0.11.0,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/nix-0.11.0 \
+  --mount=from=cratesio-nix-0.11.0,src=/nix-0.11.0,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/nix-0.11.0,rw \
   <<'EOR'
 export \
   CARGO_CFG_DEBUG_ASSERTIONS= \
@@ -828,7 +828,7 @@ WORKDIR /target/release/build/memchr-836ff84f177edb50/out
 WORKDIR $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/memchr-2.2.0
 RUN --network=none \
   --mount=from=out-933e01796159dc51,src=/memchr-933e01796159dc51/_build_script_build-933e01796159dc51,dst=/target/release/build/memchr-933e01796159dc51/build-script-build \
-  --mount=from=cratesio-memchr-2.2.0,src=/memchr-2.2.0,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/memchr-2.2.0 \
+  --mount=from=cratesio-memchr-2.2.0,src=/memchr-2.2.0,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/memchr-2.2.0,rw \
   <<'EOR'
 export \
   CARGO_CFG_DEBUG_ASSERTIONS= \
@@ -1074,7 +1074,7 @@ WORKDIR /target/release/build/regex-7883b37cc79acb16/out
 WORKDIR $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/regex-1.1.0
 RUN --network=none \
   --mount=from=out-68a8bece7fc7737e,src=/regex-68a8bece7fc7737e/_build_script_build-68a8bece7fc7737e,dst=/target/release/build/regex-68a8bece7fc7737e/build-script-build \
-  --mount=from=cratesio-regex-1.1.0,src=/regex-1.1.0,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/regex-1.1.0 \
+  --mount=from=cratesio-regex-1.1.0,src=/regex-1.1.0,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/regex-1.1.0,rw \
   <<'EOR'
 export \
   CARGO_CFG_DEBUG_ASSERTIONS= \
@@ -1554,7 +1554,7 @@ WORKDIR /target/release/build/fd-find-0c743525c45b16e8/out
 WORKDIR $CARGO_HOME/git/checkouts/fd-9d671bc4b2af369e/7f58e8f
 RUN --network=none \
   --mount=from=out-41f0ff73a20cd75b,src=/fd-find-41f0ff73a20cd75b/_build_script_build-41f0ff73a20cd75b,dst=/target/release/build/fd-find-41f0ff73a20cd75b/build-script-build \
-  --mount=from=checkout-fd-9d671bc4b2af369e-7f58e8f7064346ffe569563b657fe92f24830e6a,dst=$CARGO_HOME/git/checkouts/fd-9d671bc4b2af369e/7f58e8f \
+  --mount=from=checkout-fd-9d671bc4b2af369e-7f58e8f7064346ffe569563b657fe92f24830e6a,dst=$CARGO_HOME/git/checkouts/fd-9d671bc4b2af369e/7f58e8f,rw \
   <<'EOR'
 export \
   CARGO_CFG_DEBUG_ASSERTIONS= \

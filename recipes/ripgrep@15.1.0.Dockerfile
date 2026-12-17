@@ -333,7 +333,7 @@ WORKDIR /target/release/build/crossbeam-utils-77af21d50c25d929/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/crossbeam-utils-0.8.21
 RUN --network=none \
   --mount=from=out-9f9235bfcda47f12,src=/crossbeam-utils-9f9235bfcda47f12/_build_script_build-9f9235bfcda47f12,dst=/target/release/build/crossbeam-utils-9f9235bfcda47f12/build-script-build \
-  --mount=from=cratesio-crossbeam-utils-0.8.21,src=/crossbeam-utils-0.8.21,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/crossbeam-utils-0.8.21 \
+  --mount=from=cratesio-crossbeam-utils-0.8.21,src=/crossbeam-utils-0.8.21,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/crossbeam-utils-0.8.21,rw \
   <<'EOR'
 export \
   CARGO_CFG_FEATURE=std \
@@ -560,7 +560,7 @@ WORKDIR /target/release/build/serde_core-ec583a3e31b333a5/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde_core-1.0.228
 RUN --network=none \
   --mount=from=out-f33878a9dc9434b0,src=/serde_core-f33878a9dc9434b0/_build_script_build-f33878a9dc9434b0,dst=/target/release/build/serde_core-f33878a9dc9434b0/build-script-build \
-  --mount=from=cratesio-serde_core-1.0.228,src=/serde_core-1.0.228,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde_core-1.0.228 \
+  --mount=from=cratesio-serde_core-1.0.228,src=/serde_core-1.0.228,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde_core-1.0.228,rw \
   <<'EOR'
 export \
   CARGO_CFG_FEATURE=result,std \
@@ -751,7 +751,7 @@ WORKDIR /target/release/build/serde_json-0fa754f9fd797e7c/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde_json-1.0.145
 RUN --network=none \
   --mount=from=out-af7409911b43dfd0,src=/serde_json-af7409911b43dfd0/_build_script_build-af7409911b43dfd0,dst=/target/release/build/serde_json-af7409911b43dfd0/build-script-build \
-  --mount=from=cratesio-serde_json-1.0.145,src=/serde_json-1.0.145,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde_json-1.0.145 \
+  --mount=from=cratesio-serde_json-1.0.145,src=/serde_json-1.0.145,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde_json-1.0.145,rw \
   <<'EOR'
 export \
   CARGO_CFG_FEATURE=default,std \
@@ -1144,7 +1144,7 @@ WORKDIR /target/release/build/libc-59afcaae2a7e1245/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/libc-0.2.177
 RUN --network=none \
   --mount=from=out-061fdae2cc047902,src=/libc-061fdae2cc047902/_build_script_build-061fdae2cc047902,dst=/target/release/build/libc-061fdae2cc047902/build-script-build \
-  --mount=from=cratesio-libc-0.2.177,src=/libc-0.2.177,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/libc-0.2.177 \
+  --mount=from=cratesio-libc-0.2.177,src=/libc-0.2.177,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/libc-0.2.177,rw \
   <<'EOR'
 export \
   CARGO_CFG_FEATURE=default,std \
@@ -1384,7 +1384,7 @@ WORKDIR /target/release/build/serde-b909dec124040da6/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.228
 RUN --network=none \
   --mount=from=out-b20e0f2a26a13a53,src=/serde-b20e0f2a26a13a53/_build_script_build-b20e0f2a26a13a53,dst=/target/release/build/serde-b20e0f2a26a13a53/build-script-build \
-  --mount=from=cratesio-serde-1.0.228,src=/serde-1.0.228,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.228 \
+  --mount=from=cratesio-serde-1.0.228,src=/serde-1.0.228,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.228,rw \
   <<'EOR'
 export \
   CARGO_CFG_FEATURE=default,std \
@@ -1608,7 +1608,7 @@ WORKDIR /target/release/build/anyhow-76efe861dc7d56b1/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/anyhow-1.0.100
 RUN --network=none \
   --mount=from=out-3df4d074cb17875c,src=/anyhow-3df4d074cb17875c/_build_script_build-3df4d074cb17875c,dst=/target/release/build/anyhow-3df4d074cb17875c/build-script-build \
-  --mount=from=cratesio-anyhow-1.0.100,src=/anyhow-1.0.100,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/anyhow-1.0.100 \
+  --mount=from=cratesio-anyhow-1.0.100,src=/anyhow-1.0.100,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/anyhow-1.0.100,rw \
   <<'EOR'
 export \
   CARGO_CFG_FEATURE=default,std \
@@ -1905,7 +1905,7 @@ WORKDIR /target/release/build/ripgrep-2050579e351924e4/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/ripgrep-15.1.0
 RUN --network=none \
   --mount=from=out-7e800722ded49f2c,src=/ripgrep-7e800722ded49f2c/_build_script_build-7e800722ded49f2c,dst=/target/release/build/ripgrep-7e800722ded49f2c/build-script-build \
-  --mount=from=cratesio-ripgrep-15.1.0,src=/ripgrep-15.1.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/ripgrep-15.1.0 \
+  --mount=from=cratesio-ripgrep-15.1.0,src=/ripgrep-15.1.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/ripgrep-15.1.0,rw \
   <<'EOR'
 export \
   CARGO_CFG_FEATURE= \

@@ -126,7 +126,7 @@ WORKDIR /target/release/build/libc-04a03301ee2772a2/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/libc-0.2.172
 RUN --network=none \
   --mount=from=out-511472849bd6a7b9,src=/libc-511472849bd6a7b9/_build_script_build-511472849bd6a7b9,dst=/target/release/build/libc-511472849bd6a7b9/build-script-build \
-  --mount=from=cratesio-libc-0.2.172,src=/libc-0.2.172,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/libc-0.2.172 \
+  --mount=from=cratesio-libc-0.2.172,src=/libc-0.2.172,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/libc-0.2.172,rw \
   <<'EOR'
 export \
   CARGO_CFG_EMSCRIPTEN_WASM_EH= \
@@ -266,7 +266,7 @@ WORKDIR /target/release/build/edit-5229da92903ebe58/out
 WORKDIR $CARGO_HOME/git/checkouts/edit-d235d8189188b09c/91a9a5f
 RUN --network=none \
   --mount=from=out-ef0e44c03f8f6e35,src=/edit-ef0e44c03f8f6e35/_build_script_build-ef0e44c03f8f6e35,dst=/target/release/build/edit-ef0e44c03f8f6e35/build-script-build \
-  --mount=from=checkout-edit-d235d8189188b09c-91a9a5f808af7711810b0d0f9df23c42884263e2,dst=$CARGO_HOME/git/checkouts/edit-d235d8189188b09c/91a9a5f \
+  --mount=from=checkout-edit-d235d8189188b09c-91a9a5f808af7711810b0d0f9df23c42884263e2,dst=$CARGO_HOME/git/checkouts/edit-d235d8189188b09c/91a9a5f,rw \
   <<'EOR'
 export \
   CARGO_CFG_EMSCRIPTEN_WASM_EH= \

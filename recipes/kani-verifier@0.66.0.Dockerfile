@@ -226,7 +226,7 @@ WORKDIR /target/release/build/anyhow-ea3acd71b93ec71d/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/anyhow-1.0.100
 RUN --network=none \
   --mount=from=out-91b05701e1d73726,src=/anyhow-91b05701e1d73726/_build_script_build-91b05701e1d73726,dst=/target/release/build/anyhow-91b05701e1d73726/build-script-build \
-  --mount=from=cratesio-anyhow-1.0.100,src=/anyhow-1.0.100,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/anyhow-1.0.100 \
+  --mount=from=cratesio-anyhow-1.0.100,src=/anyhow-1.0.100,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/anyhow-1.0.100,rw \
   <<'EOR'
 export \
   CARGO_CFG_FEATURE=default,std \
@@ -352,7 +352,7 @@ WORKDIR /target/release/build/kani-verifier-737549d94e13a8a8/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/kani-verifier-0.66.0
 RUN --network=none \
   --mount=from=out-7e1b6cb68fd0f475,src=/kani-verifier-7e1b6cb68fd0f475/_build_script_build-7e1b6cb68fd0f475,dst=/target/release/build/kani-verifier-7e1b6cb68fd0f475/build-script-build \
-  --mount=from=cratesio-kani-verifier-0.66.0,src=/kani-verifier-0.66.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/kani-verifier-0.66.0 \
+  --mount=from=cratesio-kani-verifier-0.66.0,src=/kani-verifier-0.66.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/kani-verifier-0.66.0,rw \
   <<'EOR'
 export \
   CARGO_CFG_FEATURE= \

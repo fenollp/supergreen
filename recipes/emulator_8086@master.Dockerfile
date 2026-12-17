@@ -192,7 +192,7 @@ WORKDIR /target/release/build/libc-0cd11d75996da3c4/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/libc-0.2.191
 RUN --network=none \
   --mount=from=out-d189d454b97d4e8b,src=/libc-d189d454b97d4e8b/_build_script_build-d189d454b97d4e8b,dst=/target/release/build/libc-d189d454b97d4e8b/build-script-build \
-  --mount=from=cratesio-libc-0.2.191,src=/libc-0.2.191,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/libc-0.2.191 \
+  --mount=from=cratesio-libc-0.2.191,src=/libc-0.2.191,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/libc-0.2.191,rw \
   <<'EOR'
 export \
   CARGO_CFG_FEATURE=default,std \
@@ -713,7 +713,7 @@ WORKDIR /target/release/build/libc-b5e74b1c9f861cda/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/libc-0.2.191
 RUN --network=none \
   --mount=from=out-d189d454b97d4e8b,src=/libc-d189d454b97d4e8b/_build_script_build-d189d454b97d4e8b,dst=/target/release/build/libc-d189d454b97d4e8b/build-script-build \
-  --mount=from=cratesio-libc-0.2.191,src=/libc-0.2.191,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/libc-0.2.191 \
+  --mount=from=cratesio-libc-0.2.191,src=/libc-0.2.191,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/libc-0.2.191,rw \
   <<'EOR'
 export \
   CARGO_CFG_FEATURE=default,std \
@@ -872,7 +872,7 @@ WORKDIR /target/release/build/crunchy-a222cc96870a844e/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/crunchy-0.2.4
 RUN --network=none \
   --mount=from=out-52f9ee2937944471,src=/crunchy-52f9ee2937944471/_build_script_build-52f9ee2937944471,dst=/target/release/build/crunchy-52f9ee2937944471/build-script-build \
-  --mount=from=cratesio-crunchy-0.2.4,src=/crunchy-0.2.4,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/crunchy-0.2.4 \
+  --mount=from=cratesio-crunchy-0.2.4,src=/crunchy-0.2.4,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/crunchy-0.2.4,rw \
   <<'EOR'
 export \
   CARGO_CFG_FEATURE=default,limit_128 \
@@ -1402,7 +1402,7 @@ WORKDIR /target/release/build/tiny-keccak-f4d22421e77f55a3/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/tiny-keccak-2.0.2
 RUN --network=none \
   --mount=from=out-e7a1753e987d4145,src=/tiny-keccak-e7a1753e987d4145/_build_script_build-e7a1753e987d4145,dst=/target/release/build/tiny-keccak-e7a1753e987d4145/build-script-build \
-  --mount=from=cratesio-tiny-keccak-2.0.2,src=/tiny-keccak-2.0.2,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/tiny-keccak-2.0.2 \
+  --mount=from=cratesio-tiny-keccak-2.0.2,src=/tiny-keccak-2.0.2,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/tiny-keccak-2.0.2,rw \
   <<'EOR'
 export \
   CARGO_CFG_FEATURE=default,sha3 \
@@ -1907,7 +1907,7 @@ WORKDIR /target/release/build/parking_lot_core-32ba20bb3dfe41f8/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/parking_lot_core-0.9.12
 RUN --network=none \
   --mount=from=out-b88e22e93ac4ee46,src=/parking_lot_core-b88e22e93ac4ee46/_build_script_build-b88e22e93ac4ee46,dst=/target/release/build/parking_lot_core-b88e22e93ac4ee46/build-script-build \
-  --mount=from=cratesio-parking_lot_core-0.9.12,src=/parking_lot_core-0.9.12,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/parking_lot_core-0.9.12 \
+  --mount=from=cratesio-parking_lot_core-0.9.12,src=/parking_lot_core-0.9.12,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/parking_lot_core-0.9.12,rw \
   <<'EOR'
 export \
   CARGO_CFG_FEATURE= \
