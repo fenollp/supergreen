@@ -9,6 +9,7 @@ use futures::future::LocalBoxFuture;
 
 use crate::{
     build::{Built, Effects},
+    dotd::is_dotd,
     green::Green,
     md::BuildContext,
     stage::Stage,
@@ -92,7 +93,12 @@ impl Builds for FakeBuilds {
         Box::pin(async move {
             let data = "Some data\n";
             for written in &self.written {
-                fs().write(&out_dir.join(written), data).unwrap();
+                let path = out_dir.join(written);
+                // Dep-infos planted ahead (see `Tree::exporting_macros`) stay as they are
+                if is_dotd(written) && fs().exists(&path) {
+                    continue;
+                }
+                fs().write(&path, data).unwrap();
             }
             let mut inner = self.lock();
             inner.containerfiles.push(containerfile.to_owned());

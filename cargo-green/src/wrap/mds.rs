@@ -14,7 +14,7 @@ use crate::{
     build::{Built, Effects, STDCOD, STDERR, STDOUT},
     challenges::Answers,
     dirs::Paths,
-    dotd::is_dotd,
+    dotd::{is_dotd, listed},
     r#final::Install,
     green::Green,
     md::{BuildContext, Compacted, Md, MdId},
@@ -23,6 +23,7 @@ use crate::{
     rustc_arguments::reencode_rustflags,
     stage::Stage,
     stats::{BuildStats, ms_since},
+    sys::fs,
     wrap::{
         build_script::{exe_dance, is_buildrs_executable},
         envs::{fmap_env, safeify},
@@ -230,6 +231,18 @@ impl Md {
                 Err(e) if compacted.is_some() => info!("compacted: {e}"),
                 Err(e) => previous_reran(green, &e, progress.reran())?,
             }
+        }
+
+        // What rustc read is listed in the dep-info it wrote (with host paths, relative ones being
+        // the workspace's). Macros it exports may expand into code that has rustc read it again.
+        // Unseen: `pub macro`s (unstable), and `#[macro_export]`s that proc macros write.
+        if let Some(dotd) = written.iter().find(|w| is_dotd(w)) {
+            let dotd = fs().read_to_string(&out_dir.join(dotd))?;
+            let exports = listed(&dotd).any(|file| {
+                let file = green.paths.wroot.join(file); // Absolute paths stay as they are
+                fs().read_to_string(&file).is_ok_and(|code| code.contains("macro_export"))
+            });
+            self.exports_macros = Some(exports);
         }
 
         let mut md_ser = None;

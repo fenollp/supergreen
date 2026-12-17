@@ -1,11 +1,13 @@
-use std::future::Future;
+use std::{collections::HashSet, future::Future};
 
 use anyhow::{Result, anyhow, bail};
 use camino::{Utf8Path, Utf8PathBuf};
 use log::info;
 
 use crate::{
-    PKG, VSN, checkouts,
+    PKG, VSN,
+    challenges::Challenge,
+    checkouts,
     cratesio::{self},
     dirs::locate_path,
     green::Green,
@@ -148,8 +150,10 @@ async fn do_wrap_rustc(
         Some(run) if !rw.is_empty() => mds_cache.load(run)?.run_stage().cloned(),
         _ => None,
     };
+    let mut dsts = HashSet::new();
     for (src, dst, swappity) in code_stage.mounts() {
         let dst = green.paths.rewrite(&dst);
+        dsts.insert(dst.clone());
         let (name, src) = match written {
             Some(ref run) => (run, Some(dst.clone().into())),
             None => (code_stage.name(), src),
@@ -157,6 +161,21 @@ async fn do_wrap_rustc(
         let src = src.as_deref().map(|src| format!(",src={src}")).unwrap_or_default();
         let mount = if swappity { format!(",dst={dst}{src}") } else { format!("{src},dst={dst}") };
         rustc_block.push_str(&format!("  --mount=from={name}{mount}{rw} \\\n"));
+    }
+    // Sources of the crates it depends on that export macros, where they were built from, for a
+    // rustc that reads them when it can (see `Challenge::ReadsMacrosSources`): that changes what
+    // it makes.
+    let reads_macros_sources = green.answers().yes(Challenge::ReadsMacrosSources);
+    for dep in mds.iter().filter(|dep| reads_macros_sources && dep.may_export_macros()) {
+        let Some(dep_code) = dep.code_stage() else { continue };
+        for (src, dst, swappity) in dep_code.mounts() {
+            let dst = green.paths.rewrite(&dst);
+            let true = dsts.insert(dst.clone()) else { continue };
+            let src = src.as_deref().map(|src| format!(",src={src}")).unwrap_or_default();
+            let mount =
+                if swappity { format!(",dst={dst}{src}") } else { format!("{src},dst={dst}") };
+            rustc_block.push_str(&format!("  --mount=from={}{mount} \\\n", dep_code.name()));
+        }
     }
     for NamedMount { name, mount } in md.externs() {
         let located = locate_path(
@@ -231,6 +250,13 @@ async fn do_wrap_rustc(
 
     let compacted =
         md.do_build(&green, &md_path, &containerfile_path, &mds, &out_stage, &out_dir).await?;
+    if reads_macros_sources && md.exports_macros == Some(true) && !rw.is_empty() {
+        // Crates using its macros would see its sources without what its build script wrote there
+        bail!(
+            "{pkg_name}'s sources are writable and export macros: rustc reads macros' sources when \
+             compiling crates that use them, which would not see what its build script wrote there"
+        )
+    }
 
     if let Some(incremental) = incremental {
         let (built_from, contexts) = md.build_inputs(&containerfile_path, compacted.as_ref());

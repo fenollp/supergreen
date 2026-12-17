@@ -85,6 +85,11 @@ pub(crate) struct Md {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     deps: Vec<MdId>,
 
+    /// Whether its code holds `#[macro_export]`s: crates depending on it then see its sources, as
+    /// rustc reads them when it can (see `wrap::rustc`). Unknown (eg. not yet built) counts as yes.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) exports_macros: Option<bool>,
+
     ///
 
     /// Set when executing a build script (not when building it): contains its `$OUT_DIR`
@@ -161,6 +166,7 @@ impl From<MdId> for Md {
 
             externs: BTreeSet::new(),
             deps: vec![],
+            exports_macros: None,
             buildrs_runs: BTreeSet::new(),
             writes_to: None,
             out_dir_mounts: BTreeSet::new(),
@@ -180,6 +186,12 @@ impl From<MdId> for Md {
 impl Md {
     pub(crate) fn build_script_writes_to(&mut self, to: Utf8PathBuf) {
         self.writes_to = Some(to);
+    }
+
+    /// Whether crates depending on this may need its sources: when it may export macros
+    #[must_use]
+    pub(crate) fn may_export_macros(&self) -> bool {
+        !self.is_buildrs_run() && self.exports_macros != Some(false)
     }
 
     /// Whether this is about executing a build script (not building it)
@@ -301,6 +313,7 @@ impl Md {
                 writes: vec![],
                 stdout: vec![],
                 stderr: vec![],
+                exports_macros: None, // Told by what it wrote
                 ..md.clone()
             };
             toml::to_string(&built).ok()
@@ -828,6 +841,7 @@ fn only_results_of_the_same_recipe_are_the_same() {
     built.writes.push("deps/libx-711ba64e1183a234.rlib".into());
     built.stdout.push("warning: x".to_owned());
     let _ = built.rustc_envs.insert("X".to_owned(), "1".to_owned());
+    built.exports_macros = Some(false);
     let built = toml::to_string(&built).unwrap();
     assert_eq!(md.recipe_change(&built), None, "what building wrote is no part of the recipe");
 
@@ -959,6 +973,7 @@ fn md_ser() {
         this: 0x711ba64e1183a234.into(),
         externs: [NamedMount { name: rust.clone(), mount: "blop".into() }].into(),
         deps: [0x81529f4c2380d9ec.into(), 0x88a4324b2aff6db9.into()].into(),
+        exports_macros: Some(false),
         buildrs_runs: [0xa2ba26818f759606.into()].into(),
         writes_to: None,
         out_dir_mounts: [].into(),
@@ -991,6 +1006,7 @@ deps = [
     "81529f4c2380d9ec",
     "88a4324b2aff6db9",
 ]
+exports_macros = false
 buildrs_runs = ["a2ba26818f759606"]
 recipe = "c0ffee"
 writes = [
