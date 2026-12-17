@@ -48,7 +48,7 @@ pub(crate) async fn wrap_rustc(
     info!("building for target: {:?}", st.target);
 
     if green.runner.is_none() {
-        if green.paths.reuse_out(mdid, &st.out_dir).await? {
+        if green.keeps_results() && green.paths.reuse_out(mdid, &st.out_dir).await? {
             return Ok(());
         }
         fallback.await?;
