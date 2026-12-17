@@ -494,7 +494,7 @@ RUN rustc --crate-name crate
 # FOO=1 \
 #   docker build . <THIS_FILE
 
-## stamp = 2
+## stamp = [..]
 ## this = "0101010101010101"
 ##
 ## [[stages]]
