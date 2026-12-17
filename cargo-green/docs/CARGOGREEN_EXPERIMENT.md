@@ -38,6 +38,13 @@ that they make the same), and results would get reused without them.
     `-Cincremental=<random path>`, making for different bits, busting cache.
   - See <https://doc.rust-lang.org/cargo/reference/config.html#buildincremental>
 
+* `norwsources`:
+  - Build scripts can't write into their crate's sources: these get mounted read-only.
+  - Helps find the build scripts that write there: they fail.
+  - When disabled: build scripts can write there, as on the host, but what they write gets
+    thrown away once they're done. (`rustc`s that build scripts call may write temp files there.)
+  - See [cargo#9455](https://github.com/rust-lang/cargo/issues/9455) about making them read-only.
+
 * `repro`:
   - Try and test for builds hermeticity and reproducibility.
   - See <https://docs.docker.com/reference/cli/docker/buildx/build/#no-cache-filter>
