@@ -87,6 +87,7 @@ ADD --chown=0:0 --unpack --checksum=sha256:e962c7641008ac010fa60a7dfdc1712449f29
   https://static.crates.io/crates/libc/libc-0.2.48.crate /
 FROM rust-6853e2b39c0bcf17 AS dep-x-libc-0.2.48-aa58489f3f8378dc
 WORKDIR /target/release/build/libc-aa58489f3f8378dc
+WORKDIR $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/libc-0.2.48
 RUN --network=none \
   --mount=from=cratesio-libc-0.2.48,src=/libc-0.2.48,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/libc-0.2.48 \
   <<'EOR'
@@ -105,11 +106,11 @@ export \
   CARGO_PKG_VERSION_PRE= \
   CARGOGREEN=1
 rustc --cap-lints=warn --cfg'=feature="default"' --cfg'=feature="use_std"' --color=never --crate-name=build_script_build --crate-type=bin --emit=dep-info,link --out-dir=/target/release/build/libc-aa58489f3f8378dc -Ccodegen-units=1 -Cextra-filename=-aa58489f3f8378dc -Cmetadata=aa58489f3f8378dc -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/libc-0.2.48/build.rs \
-  1>../1 2>../2 || echo $? >../_
-if [ -e ./build_script_build-aa58489f3f8378dc ]; then
-  mv ./build_script_build-aa58489f3f8378dc ./_build_script_build-aa58489f3f8378dc
-  printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >./build_script_build-aa58489f3f8378dc
-  chmod +x ./build_script_build-aa58489f3f8378dc
+  1>/target/release/build/libc-aa58489f3f8378dc/../1 2>/target/release/build/libc-aa58489f3f8378dc/../2 || echo $? >/target/release/build/libc-aa58489f3f8378dc/../_
+if [ -e /target/release/build/libc-aa58489f3f8378dc/build_script_build-aa58489f3f8378dc ]; then
+  mv /target/release/build/libc-aa58489f3f8378dc/build_script_build-aa58489f3f8378dc /target/release/build/libc-aa58489f3f8378dc/_build_script_build-aa58489f3f8378dc
+  printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >/target/release/build/libc-aa58489f3f8378dc/build_script_build-aa58489f3f8378dc
+  chmod +x /target/release/build/libc-aa58489f3f8378dc/build_script_build-aa58489f3f8378dc
 fi
 EOR
 FROM scratch AS out-aa58489f3f8378dc
@@ -165,6 +166,7 @@ COPY --link --parents --from=run-z-libc-0.2.48-5d43481845bc6817 /target/release/
 
 FROM rust-6853e2b39c0bcf17 AS dep-n-libc-0.2.48-271e6b34e585122e
 WORKDIR /target/release/deps
+WORKDIR $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/libc-0.2.48
 RUN --network=none \
   --mount=from=cratesio-libc-0.2.48,src=/libc-0.2.48,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/libc-0.2.48 \
   --mount=from=out-5d43481845bc6817,src=/out,dst=/target/release/build/libc-5d43481845bc6817/out \
@@ -185,7 +187,7 @@ export \
   OUT_DIR=/target/release/build/libc-5d43481845bc6817/out \
   CARGOGREEN=1
 rustc --cap-lints=warn --cfg=core_cvoid --cfg'=feature="default"' --cfg'=feature="use_std"' --color=never --crate-name=libc --crate-type=lib --emit=dep-info,link --out-dir=/target/release/deps -Ccodegen-units=1 -Cextra-filename=-271e6b34e585122e -Cmetadata=271e6b34e585122e -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/libc-0.2.48/src/lib.rs \
-  1>../1 2>../2 || echo $? >../_
+  1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
 FROM scratch AS out-271e6b34e585122e
 COPY --link --parents --from=dep-n-libc-0.2.48-271e6b34e585122e /target/release/./deps /target/release/./[_12] /
@@ -195,6 +197,7 @@ ADD --chown=0:0 --unpack --checksum=sha256:082bb9b28e00d3c9d39cc03e64ce4cea0f1bb
   https://static.crates.io/crates/cfg-if/cfg-if-0.1.6.crate /
 FROM rust-6853e2b39c0bcf17 AS dep-n-cfg-if-0.1.6-52ca71bdaa52fbcf
 WORKDIR /target/release/deps
+WORKDIR $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/cfg-if-0.1.6
 RUN --network=none \
   --mount=from=cratesio-cfg-if-0.1.6,src=/cfg-if-0.1.6,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/cfg-if-0.1.6 \
   <<'EOR'
@@ -215,7 +218,7 @@ item that gets emitted.
   CARGO_PKG_VERSION_PRE= \
   CARGOGREEN=1
 rustc --cap-lints=warn --color=never --crate-name=cfg_if --crate-type=lib --emit=dep-info,link --out-dir=/target/release/deps -Ccodegen-units=1 -Cextra-filename=-52ca71bdaa52fbcf -Cmetadata=52ca71bdaa52fbcf -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/cfg-if-0.1.6/src/lib.rs \
-  1>../1 2>../2 || echo $? >../_
+  1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
 FROM scratch AS out-52ca71bdaa52fbcf
 COPY --link --parents --from=dep-n-cfg-if-0.1.6-52ca71bdaa52fbcf /target/release/./deps /target/release/./[_12] /
@@ -225,6 +228,7 @@ ADD --chown=0:0 --unpack --checksum=sha256:228047a76f468627ca71776ecdebd732a3423
   https://static.crates.io/crates/bitflags/bitflags-1.0.4.crate /
 FROM rust-6853e2b39c0bcf17 AS dep-n-bitflags-1.0.4-a2c3b9c1a117463a
 WORKDIR /target/release/deps
+WORKDIR $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/bitflags-1.0.4
 RUN --network=none \
   --mount=from=cratesio-bitflags-1.0.4,src=/bitflags-1.0.4,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/bitflags-1.0.4 \
   <<'EOR'
@@ -243,7 +247,7 @@ export \
   CARGO_PKG_VERSION_PRE= \
   CARGOGREEN=1
 rustc --cap-lints=warn --cfg'=feature="default"' --color=never --crate-name=bitflags --crate-type=lib --emit=dep-info,link --out-dir=/target/release/deps -Ccodegen-units=1 -Cextra-filename=-a2c3b9c1a117463a -Cmetadata=a2c3b9c1a117463a -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/bitflags-1.0.4/src/lib.rs \
-  1>../1 2>../2 || echo $? >../_
+  1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
 FROM scratch AS out-a2c3b9c1a117463a
 COPY --link --parents --from=dep-n-bitflags-1.0.4-a2c3b9c1a117463a /target/release/./deps /target/release/./[_12] /
@@ -253,6 +257,7 @@ ADD --chown=0:0 --unpack --checksum=sha256:6a02e4885ed3bc0f2de90ea6dd45ebcbb66da
   https://static.crates.io/crates/void/void-1.0.2.crate /
 FROM rust-6853e2b39c0bcf17 AS dep-n-void-1.0.2-afb66502322e3795
 WORKDIR /target/release/deps
+WORKDIR $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/void-1.0.2
 RUN --network=none \
   --mount=from=cratesio-void-1.0.2,src=/void-1.0.2,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/void-1.0.2 \
   <<'EOR'
@@ -270,7 +275,7 @@ export \
   CARGO_PKG_VERSION_PRE= \
   CARGOGREEN=1
 rustc --cap-lints=warn --cfg'=feature="default"' --cfg'=feature="std"' --color=never --crate-name=void --crate-type=lib --emit=dep-info,link --out-dir=/target/release/deps -Ccodegen-units=1 -Cextra-filename=-afb66502322e3795 -Cmetadata=afb66502322e3795 -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/void-1.0.2/src/lib.rs \
-  1>../1 2>../2 || echo $? >../_
+  1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
 FROM scratch AS out-afb66502322e3795
 COPY --link --parents --from=dep-n-void-1.0.2-afb66502322e3795 /target/release/./deps /target/release/./[_12] /
@@ -280,6 +285,7 @@ ADD --chown=0:0 --unpack --checksum=sha256:d37e713a259ff641624b6cb20e3b12b295231
   https://static.crates.io/crates/nix/nix-0.11.0.crate /
 FROM rust-6853e2b39c0bcf17 AS dep-x-nix-0.11.0-5045067bf17357b5
 WORKDIR /target/release/build/nix-5045067bf17357b5
+WORKDIR $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/nix-0.11.0
 RUN --network=none \
   --mount=from=cratesio-nix-0.11.0,src=/nix-0.11.0,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/nix-0.11.0 \
   <<'EOR'
@@ -297,11 +303,11 @@ export \
   CARGO_PKG_VERSION_PRE= \
   CARGOGREEN=1
 rustc --cap-lints=warn --color=never --crate-name=build_script_build --crate-type=bin --emit=dep-info,link --out-dir=/target/release/build/nix-5045067bf17357b5 -Ccodegen-units=1 -Cextra-filename=-5045067bf17357b5 -Cmetadata=5045067bf17357b5 -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/nix-0.11.0/build.rs \
-  1>../1 2>../2 || echo $? >../_
-if [ -e ./build_script_build-5045067bf17357b5 ]; then
-  mv ./build_script_build-5045067bf17357b5 ./_build_script_build-5045067bf17357b5
-  printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >./build_script_build-5045067bf17357b5
-  chmod +x ./build_script_build-5045067bf17357b5
+  1>/target/release/build/nix-5045067bf17357b5/../1 2>/target/release/build/nix-5045067bf17357b5/../2 || echo $? >/target/release/build/nix-5045067bf17357b5/../_
+if [ -e /target/release/build/nix-5045067bf17357b5/build_script_build-5045067bf17357b5 ]; then
+  mv /target/release/build/nix-5045067bf17357b5/build_script_build-5045067bf17357b5 /target/release/build/nix-5045067bf17357b5/_build_script_build-5045067bf17357b5
+  printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >/target/release/build/nix-5045067bf17357b5/build_script_build-5045067bf17357b5
+  chmod +x /target/release/build/nix-5045067bf17357b5/build_script_build-5045067bf17357b5
 fi
 EOR
 FROM scratch AS out-5045067bf17357b5
@@ -354,12 +360,13 @@ COPY --link --parents --from=run-z-nix-0.11.0-2cc612823545f349 /target/release/b
 
 FROM rust-6853e2b39c0bcf17 AS dep-n-nix-0.11.0-c6b6c0b35deb7df0
 WORKDIR /target/release/deps
+WORKDIR $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/nix-0.11.0
 RUN --network=none \
   --mount=from=cratesio-nix-0.11.0,src=/nix-0.11.0,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/nix-0.11.0 \
-  --mount=from=out-a2c3b9c1a117463a,dst=libbitflags-a2c3b9c1a117463a.rlib,src=/deps/libbitflags-a2c3b9c1a117463a.rlib \
-  --mount=from=out-52ca71bdaa52fbcf,dst=libcfg_if-52ca71bdaa52fbcf.rlib,src=/deps/libcfg_if-52ca71bdaa52fbcf.rlib \
-  --mount=from=out-271e6b34e585122e,dst=liblibc-271e6b34e585122e.rlib,src=/deps/liblibc-271e6b34e585122e.rlib \
-  --mount=from=out-afb66502322e3795,dst=libvoid-afb66502322e3795.rlib,src=/deps/libvoid-afb66502322e3795.rlib \
+  --mount=from=out-a2c3b9c1a117463a,dst=/target/release/deps/libbitflags-a2c3b9c1a117463a.rlib,src=/deps/libbitflags-a2c3b9c1a117463a.rlib \
+  --mount=from=out-52ca71bdaa52fbcf,dst=/target/release/deps/libcfg_if-52ca71bdaa52fbcf.rlib,src=/deps/libcfg_if-52ca71bdaa52fbcf.rlib \
+  --mount=from=out-271e6b34e585122e,dst=/target/release/deps/liblibc-271e6b34e585122e.rlib,src=/deps/liblibc-271e6b34e585122e.rlib \
+  --mount=from=out-afb66502322e3795,dst=/target/release/deps/libvoid-afb66502322e3795.rlib,src=/deps/libvoid-afb66502322e3795.rlib \
   --mount=from=out-2cc612823545f349,src=/out,dst=/target/release/build/nix-2cc612823545f349/out \
   <<'EOR'
 export \
@@ -377,7 +384,7 @@ export \
   OUT_DIR=/target/release/build/nix-2cc612823545f349/out \
   CARGOGREEN=1
 rustc --cap-lints=warn --color=never --crate-name=nix --crate-type=lib --emit=dep-info,link --extern=bitflags=/target/release/deps/libbitflags-a2c3b9c1a117463a.rlib --extern=cfg_if=/target/release/deps/libcfg_if-52ca71bdaa52fbcf.rlib --extern=libc=/target/release/deps/liblibc-271e6b34e585122e.rlib --extern=void=/target/release/deps/libvoid-afb66502322e3795.rlib --out-dir=/target/release/deps -Ccodegen-units=1 -Cextra-filename=-c6b6c0b35deb7df0 -Cmetadata=c6b6c0b35deb7df0 -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/nix-0.11.0/src/lib.rs \
-  1>../1 2>../2 || echo $? >../_
+  1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
 FROM scratch AS out-c6b6c0b35deb7df0
 COPY --link --parents --from=dep-n-nix-0.11.0-c6b6c0b35deb7df0 /target/release/./deps /target/release/./[_12] /
@@ -387,13 +394,14 @@ ADD --chown=0:0 --unpack --checksum=sha256:630391922b1b893692c6334369ff528dcc3a9
   https://static.crates.io/crates/ctrlc/ctrlc-3.1.1.crate /
 FROM rust-6853e2b39c0bcf17 AS dep-n-ctrlc-3.1.1-012d4a0a6a9ba3f3
 WORKDIR /target/release/deps
+WORKDIR $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/ctrlc-3.1.1
 RUN --network=none \
   --mount=from=cratesio-ctrlc-3.1.1,src=/ctrlc-3.1.1,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/ctrlc-3.1.1 \
-  --mount=from=out-a2c3b9c1a117463a,dst=libbitflags-a2c3b9c1a117463a.rlib,src=/deps/libbitflags-a2c3b9c1a117463a.rlib \
-  --mount=from=out-52ca71bdaa52fbcf,dst=libcfg_if-52ca71bdaa52fbcf.rlib,src=/deps/libcfg_if-52ca71bdaa52fbcf.rlib \
-  --mount=from=out-271e6b34e585122e,dst=liblibc-271e6b34e585122e.rlib,src=/deps/liblibc-271e6b34e585122e.rlib \
-  --mount=from=out-c6b6c0b35deb7df0,dst=libnix-c6b6c0b35deb7df0.rlib,src=/deps/libnix-c6b6c0b35deb7df0.rlib \
-  --mount=from=out-afb66502322e3795,dst=libvoid-afb66502322e3795.rlib,src=/deps/libvoid-afb66502322e3795.rlib \
+  --mount=from=out-a2c3b9c1a117463a,dst=/target/release/deps/libbitflags-a2c3b9c1a117463a.rlib,src=/deps/libbitflags-a2c3b9c1a117463a.rlib \
+  --mount=from=out-52ca71bdaa52fbcf,dst=/target/release/deps/libcfg_if-52ca71bdaa52fbcf.rlib,src=/deps/libcfg_if-52ca71bdaa52fbcf.rlib \
+  --mount=from=out-271e6b34e585122e,dst=/target/release/deps/liblibc-271e6b34e585122e.rlib,src=/deps/liblibc-271e6b34e585122e.rlib \
+  --mount=from=out-c6b6c0b35deb7df0,dst=/target/release/deps/libnix-c6b6c0b35deb7df0.rlib,src=/deps/libnix-c6b6c0b35deb7df0.rlib \
+  --mount=from=out-afb66502322e3795,dst=/target/release/deps/libvoid-afb66502322e3795.rlib,src=/deps/libvoid-afb66502322e3795.rlib \
   <<'EOR'
 export \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/ctrlc-3.1.1 \
@@ -409,7 +417,7 @@ export \
   CARGO_PKG_VERSION_PRE= \
   CARGOGREEN=1
 rustc --cap-lints=warn --color=never --crate-name=ctrlc --crate-type=lib --emit=dep-info,link --extern=nix=/target/release/deps/libnix-c6b6c0b35deb7df0.rlib --out-dir=/target/release/deps -Ccodegen-units=1 -Cextra-filename=-012d4a0a6a9ba3f3 -Cmetadata=012d4a0a6a9ba3f3 -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/ctrlc-3.1.1/src/lib.rs \
-  1>../1 2>../2 || echo $? >../_
+  1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
 FROM scratch AS out-012d4a0a6a9ba3f3
 COPY --link --parents --from=dep-n-ctrlc-3.1.1-012d4a0a6a9ba3f3 /target/release/./deps /target/release/./[_12] /
@@ -419,9 +427,10 @@ ADD --chown=0:0 --unpack --checksum=sha256:1a23f0ed30a54abaa0c7e83b1d2d87ada7c3c
   https://static.crates.io/crates/num_cpus/num_cpus-1.10.0.crate /
 FROM rust-6853e2b39c0bcf17 AS dep-n-num_cpus-1.10.0-0949f3c4e66231c8
 WORKDIR /target/release/deps
+WORKDIR $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/num_cpus-1.10.0
 RUN --network=none \
   --mount=from=cratesio-num_cpus-1.10.0,src=/num_cpus-1.10.0,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/num_cpus-1.10.0 \
-  --mount=from=out-271e6b34e585122e,dst=liblibc-271e6b34e585122e.rlib,src=/deps/liblibc-271e6b34e585122e.rlib \
+  --mount=from=out-271e6b34e585122e,dst=/target/release/deps/liblibc-271e6b34e585122e.rlib,src=/deps/liblibc-271e6b34e585122e.rlib \
   <<'EOR'
 export \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/num_cpus-1.10.0 \
@@ -437,7 +446,7 @@ export \
   CARGO_PKG_VERSION_PRE= \
   CARGOGREEN=1
 rustc --cap-lints=warn --color=never --crate-name=num_cpus --crate-type=lib --emit=dep-info,link --extern=libc=/target/release/deps/liblibc-271e6b34e585122e.rlib --out-dir=/target/release/deps -Ccodegen-units=1 -Cextra-filename=-0949f3c4e66231c8 -Cmetadata=0949f3c4e66231c8 -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/num_cpus-1.10.0/src/lib.rs \
-  1>../1 2>../2 || echo $? >../_
+  1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
 FROM scratch AS out-0949f3c4e66231c8
 COPY --link --parents --from=dep-n-num_cpus-1.10.0-0949f3c4e66231c8 /target/release/./deps /target/release/./[_12] /
@@ -447,9 +456,10 @@ ADD --chown=0:0 --unpack --checksum=sha256:382810877fe448991dfc7f0dd6e3ae5d58088
   https://static.crates.io/crates/unreachable/unreachable-1.0.0.crate /
 FROM rust-6853e2b39c0bcf17 AS dep-n-unreachable-1.0.0-12b40f32da623831
 WORKDIR /target/release/deps
+WORKDIR $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/unreachable-1.0.0
 RUN --network=none \
   --mount=from=cratesio-unreachable-1.0.0,src=/unreachable-1.0.0,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/unreachable-1.0.0 \
-  --mount=from=out-afb66502322e3795,dst=libvoid-afb66502322e3795.rlib,src=/deps/libvoid-afb66502322e3795.rlib \
+  --mount=from=out-afb66502322e3795,dst=/target/release/deps/libvoid-afb66502322e3795.rlib,src=/deps/libvoid-afb66502322e3795.rlib \
   <<'EOR'
 export \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/unreachable-1.0.0 \
@@ -465,7 +475,7 @@ export \
   CARGO_PKG_VERSION_PRE= \
   CARGOGREEN=1
 rustc --cap-lints=warn --color=never --crate-name=unreachable --crate-type=lib --emit=dep-info,link --extern=void=/target/release/deps/libvoid-afb66502322e3795.rlib --out-dir=/target/release/deps -Ccodegen-units=1 -Cextra-filename=-12b40f32da623831 -Cmetadata=12b40f32da623831 -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/unreachable-1.0.0/src/lib.rs \
-  1>../1 2>../2 || echo $? >../_
+  1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
 FROM scratch AS out-12b40f32da623831
 COPY --link --parents --from=dep-n-unreachable-1.0.0-12b40f32da623831 /target/release/./deps /target/release/./[_12] /
@@ -475,6 +485,7 @@ ADD --chown=0:0 --unpack --checksum=sha256:a374c89b9db55895453a74c1e38861d9deec0
   https://static.crates.io/crates/lazy_static/lazy_static-1.2.0.crate /
 FROM rust-6853e2b39c0bcf17 AS dep-n-lazy_static-1.2.0-297f321e65e0331b
 WORKDIR /target/release/deps
+WORKDIR $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/lazy_static-1.2.0
 RUN --network=none \
   --mount=from=cratesio-lazy_static-1.2.0,src=/lazy_static-1.2.0,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/lazy_static-1.2.0 \
   <<'EOR'
@@ -492,7 +503,7 @@ export \
   CARGO_PKG_VERSION_PRE= \
   CARGOGREEN=1
 rustc --cap-lints=warn --color=never --crate-name=lazy_static --crate-type=lib --emit=dep-info,link --out-dir=/target/release/deps -Ccodegen-units=1 -Cextra-filename=-297f321e65e0331b -Cmetadata=297f321e65e0331b -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/lazy_static-1.2.0/src/lib.rs \
-  1>../1 2>../2 || echo $? >../_
+  1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
 FROM scratch AS out-297f321e65e0331b
 COPY --link --parents --from=dep-n-lazy_static-1.2.0-297f321e65e0331b /target/release/./deps /target/release/./[_12] /
@@ -502,10 +513,11 @@ ADD --chown=0:0 --unpack --checksum=sha256:88aea073965ab29f6edb5493faf96ad662fb1
   https://static.crates.io/crates/smallvec/smallvec-0.6.8.crate /
 FROM rust-6853e2b39c0bcf17 AS dep-n-smallvec-0.6.8-7a50fc6daa4bd253
 WORKDIR /target/release/deps
+WORKDIR $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/smallvec-0.6.8
 RUN --network=none \
   --mount=from=cratesio-smallvec-0.6.8,src=/smallvec-0.6.8,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/smallvec-0.6.8 \
-  --mount=from=out-12b40f32da623831,dst=libunreachable-12b40f32da623831.rlib,src=/deps/libunreachable-12b40f32da623831.rlib \
-  --mount=from=out-afb66502322e3795,dst=libvoid-afb66502322e3795.rlib,src=/deps/libvoid-afb66502322e3795.rlib \
+  --mount=from=out-12b40f32da623831,dst=/target/release/deps/libunreachable-12b40f32da623831.rlib,src=/deps/libunreachable-12b40f32da623831.rlib \
+  --mount=from=out-afb66502322e3795,dst=/target/release/deps/libvoid-afb66502322e3795.rlib,src=/deps/libvoid-afb66502322e3795.rlib \
   <<'EOR'
 export \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/smallvec-0.6.8 \
@@ -521,7 +533,7 @@ export \
   CARGO_PKG_VERSION_PRE= \
   CARGOGREEN=1
 rustc --cap-lints=warn --cfg'=feature="default"' --cfg'=feature="std"' --color=never --crate-name=smallvec --crate-type=lib --emit=dep-info,link --extern=unreachable=/target/release/deps/libunreachable-12b40f32da623831.rlib --out-dir=/target/release/deps -Ccodegen-units=1 -Cextra-filename=-7a50fc6daa4bd253 -Cmetadata=7a50fc6daa4bd253 -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/smallvec-0.6.8/lib.rs \
-  1>../1 2>../2 || echo $? >../_
+  1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
 FROM scratch AS out-7a50fc6daa4bd253
 COPY --link --parents --from=dep-n-smallvec-0.6.8-7a50fc6daa4bd253 /target/release/./deps /target/release/./[_12] /
@@ -531,10 +543,11 @@ ADD --chown=0:0 --unpack --checksum=sha256:f8306fcef4a7b563b76b7dd949ca48f52bc11
   https://static.crates.io/crates/crossbeam-utils/crossbeam-utils-0.6.5.crate /
 FROM rust-6853e2b39c0bcf17 AS dep-n-crossbeam-utils-0.6.5-d6bba018b8caf5c8
 WORKDIR /target/release/deps
+WORKDIR $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/crossbeam-utils-0.6.5
 RUN --network=none \
   --mount=from=cratesio-crossbeam-utils-0.6.5,src=/crossbeam-utils-0.6.5,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/crossbeam-utils-0.6.5 \
-  --mount=from=out-52ca71bdaa52fbcf,dst=libcfg_if-52ca71bdaa52fbcf.rlib,src=/deps/libcfg_if-52ca71bdaa52fbcf.rlib \
-  --mount=from=out-297f321e65e0331b,dst=liblazy_static-297f321e65e0331b.rlib,src=/deps/liblazy_static-297f321e65e0331b.rlib \
+  --mount=from=out-52ca71bdaa52fbcf,dst=/target/release/deps/libcfg_if-52ca71bdaa52fbcf.rlib,src=/deps/libcfg_if-52ca71bdaa52fbcf.rlib \
+  --mount=from=out-297f321e65e0331b,dst=/target/release/deps/liblazy_static-297f321e65e0331b.rlib,src=/deps/liblazy_static-297f321e65e0331b.rlib \
   <<'EOR'
 export \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/crossbeam-utils-0.6.5 \
@@ -550,7 +563,7 @@ export \
   CARGO_PKG_VERSION_PRE= \
   CARGOGREEN=1
 rustc --cap-lints=warn --cfg'=feature="default"' --cfg'=feature="lazy_static"' --cfg'=feature="std"' --color=never --crate-name=crossbeam_utils --crate-type=lib --emit=dep-info,link --extern=cfg_if=/target/release/deps/libcfg_if-52ca71bdaa52fbcf.rlib --extern=lazy_static=/target/release/deps/liblazy_static-297f321e65e0331b.rlib --out-dir=/target/release/deps -Ccodegen-units=1 -Cextra-filename=-d6bba018b8caf5c8 -Cmetadata=d6bba018b8caf5c8 -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/crossbeam-utils-0.6.5/src/lib.rs \
-  1>../1 2>../2 || echo $? >../_
+  1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
 FROM scratch AS out-d6bba018b8caf5c8
 COPY --link --parents --from=dep-n-crossbeam-utils-0.6.5-d6bba018b8caf5c8 /target/release/./deps /target/release/./[_12] /
@@ -560,14 +573,15 @@ ADD --chown=0:0 --unpack --checksum=sha256:0f0ed1a4de2235cabda8558ff5840bffb97fc
   https://static.crates.io/crates/crossbeam-channel/crossbeam-channel-0.3.8.crate /
 FROM rust-6853e2b39c0bcf17 AS dep-n-crossbeam-channel-0.3.8-0afff5b336909569
 WORKDIR /target/release/deps
+WORKDIR $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/crossbeam-channel-0.3.8
 RUN --network=none \
   --mount=from=cratesio-crossbeam-channel-0.3.8,src=/crossbeam-channel-0.3.8,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/crossbeam-channel-0.3.8 \
-  --mount=from=out-52ca71bdaa52fbcf,dst=libcfg_if-52ca71bdaa52fbcf.rlib,src=/deps/libcfg_if-52ca71bdaa52fbcf.rlib \
-  --mount=from=out-d6bba018b8caf5c8,dst=libcrossbeam_utils-d6bba018b8caf5c8.rlib,src=/deps/libcrossbeam_utils-d6bba018b8caf5c8.rlib \
-  --mount=from=out-297f321e65e0331b,dst=liblazy_static-297f321e65e0331b.rlib,src=/deps/liblazy_static-297f321e65e0331b.rlib \
-  --mount=from=out-7a50fc6daa4bd253,dst=libsmallvec-7a50fc6daa4bd253.rlib,src=/deps/libsmallvec-7a50fc6daa4bd253.rlib \
-  --mount=from=out-12b40f32da623831,dst=libunreachable-12b40f32da623831.rlib,src=/deps/libunreachable-12b40f32da623831.rlib \
-  --mount=from=out-afb66502322e3795,dst=libvoid-afb66502322e3795.rlib,src=/deps/libvoid-afb66502322e3795.rlib \
+  --mount=from=out-52ca71bdaa52fbcf,dst=/target/release/deps/libcfg_if-52ca71bdaa52fbcf.rlib,src=/deps/libcfg_if-52ca71bdaa52fbcf.rlib \
+  --mount=from=out-d6bba018b8caf5c8,dst=/target/release/deps/libcrossbeam_utils-d6bba018b8caf5c8.rlib,src=/deps/libcrossbeam_utils-d6bba018b8caf5c8.rlib \
+  --mount=from=out-297f321e65e0331b,dst=/target/release/deps/liblazy_static-297f321e65e0331b.rlib,src=/deps/liblazy_static-297f321e65e0331b.rlib \
+  --mount=from=out-7a50fc6daa4bd253,dst=/target/release/deps/libsmallvec-7a50fc6daa4bd253.rlib,src=/deps/libsmallvec-7a50fc6daa4bd253.rlib \
+  --mount=from=out-12b40f32da623831,dst=/target/release/deps/libunreachable-12b40f32da623831.rlib,src=/deps/libunreachable-12b40f32da623831.rlib \
+  --mount=from=out-afb66502322e3795,dst=/target/release/deps/libvoid-afb66502322e3795.rlib,src=/deps/libvoid-afb66502322e3795.rlib \
   <<'EOR'
 export \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/crossbeam-channel-0.3.8 \
@@ -583,7 +597,7 @@ export \
   CARGO_PKG_VERSION_PRE= \
   CARGOGREEN=1
 rustc --cap-lints=warn --color=never --crate-name=crossbeam_channel --crate-type=lib --emit=dep-info,link --extern=crossbeam_utils=/target/release/deps/libcrossbeam_utils-d6bba018b8caf5c8.rlib --extern=smallvec=/target/release/deps/libsmallvec-7a50fc6daa4bd253.rlib --out-dir=/target/release/deps -Ccodegen-units=1 -Cextra-filename=-0afff5b336909569 -Cmetadata=0afff5b336909569 -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/crossbeam-channel-0.3.8/src/lib.rs \
-  1>../1 2>../2 || echo $? >../_
+  1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
 FROM scratch AS out-0afff5b336909569
 COPY --link --parents --from=dep-n-crossbeam-channel-0.3.8-0afff5b336909569 /target/release/./deps /target/release/./[_12] /
@@ -593,6 +607,7 @@ ADD --chown=0:0 --unpack --checksum=sha256:ee49baf6cb617b853aa8d93bf420db2383fab
   https://static.crates.io/crates/ansi_term/ansi_term-0.11.0.crate /
 FROM rust-6853e2b39c0bcf17 AS dep-n-ansi_term-0.11.0-12899878a4d2ece4
 WORKDIR /target/release/deps
+WORKDIR $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/ansi_term-0.11.0
 RUN --network=none \
   --mount=from=cratesio-ansi_term-0.11.0,src=/ansi_term-0.11.0,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/ansi_term-0.11.0 \
   <<'EOR'
@@ -610,7 +625,7 @@ export \
   CARGO_PKG_VERSION_PRE= \
   CARGOGREEN=1
 rustc --cap-lints=warn --color=never --crate-name=ansi_term --crate-type=lib --emit=dep-info,link --out-dir=/target/release/deps -Ccodegen-units=1 -Cextra-filename=-12899878a4d2ece4 -Cmetadata=12899878a4d2ece4 -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/ansi_term-0.11.0/src/lib.rs \
-  1>../1 2>../2 || echo $? >../_
+  1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
 FROM scratch AS out-12899878a4d2ece4
 COPY --link --parents --from=dep-n-ansi_term-0.11.0-12899878a4d2ece4 /target/release/./deps /target/release/./[_12] /
@@ -620,9 +635,10 @@ ADD --chown=0:0 --unpack --checksum=sha256:e9938fd8c379393454f73ec4c9c5b40f3d833
   https://static.crates.io/crates/lscolors/lscolors-0.5.0.crate /
 FROM rust-6853e2b39c0bcf17 AS dep-n-lscolors-0.5.0-19fb54cfb5938772
 WORKDIR /target/release/deps
+WORKDIR $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/lscolors-0.5.0
 RUN --network=none \
   --mount=from=cratesio-lscolors-0.5.0,src=/lscolors-0.5.0,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/lscolors-0.5.0 \
-  --mount=from=out-12899878a4d2ece4,dst=libansi_term-12899878a4d2ece4.rlib,src=/deps/libansi_term-12899878a4d2ece4.rlib \
+  --mount=from=out-12899878a4d2ece4,dst=/target/release/deps/libansi_term-12899878a4d2ece4.rlib,src=/deps/libansi_term-12899878a4d2ece4.rlib \
   <<'EOR'
 export \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/lscolors-0.5.0 \
@@ -638,7 +654,7 @@ export \
   CARGO_PKG_VERSION_PRE= \
   CARGOGREEN=1
 rustc --cap-lints=warn --cfg'=feature="ansi_term"' --cfg'=feature="default"' --color=never --crate-name=lscolors --crate-type=lib --edition=2018 --emit=dep-info,link --extern=ansi_term=/target/release/deps/libansi_term-12899878a4d2ece4.rlib --out-dir=/target/release/deps -Ccodegen-units=1 -Cextra-filename=-19fb54cfb5938772 -Cmetadata=19fb54cfb5938772 -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/lscolors-0.5.0/src/lib.rs \
-  1>../1 2>../2 || echo $? >../_
+  1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
 FROM scratch AS out-19fb54cfb5938772
 COPY --link --parents --from=dep-n-lscolors-0.5.0-19fb54cfb5938772 /target/release/./deps /target/release/./[_12] /
@@ -648,9 +664,10 @@ ADD --chown=0:0 --unpack --checksum=sha256:9e5b9a66db815dcfd2da92db4711064570825
   https://static.crates.io/crates/term_size/term_size-0.3.1.crate /
 FROM rust-6853e2b39c0bcf17 AS dep-n-term_size-0.3.1-1ca306ebd0101a5b
 WORKDIR /target/release/deps
+WORKDIR $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/term_size-0.3.1
 RUN --network=none \
   --mount=from=cratesio-term_size-0.3.1,src=/term_size-0.3.1,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/term_size-0.3.1 \
-  --mount=from=out-271e6b34e585122e,dst=liblibc-271e6b34e585122e.rlib,src=/deps/liblibc-271e6b34e585122e.rlib \
+  --mount=from=out-271e6b34e585122e,dst=/target/release/deps/liblibc-271e6b34e585122e.rlib,src=/deps/liblibc-271e6b34e585122e.rlib \
   <<'EOR'
 export \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/term_size-0.3.1 \
@@ -666,7 +683,7 @@ export \
   CARGO_PKG_VERSION_PRE= \
   CARGOGREEN=1
 rustc --cap-lints=warn --cfg'=feature="default"' --color=never --crate-name=term_size --crate-type=lib --emit=dep-info,link --extern=libc=/target/release/deps/liblibc-271e6b34e585122e.rlib --out-dir=/target/release/deps -Ccodegen-units=1 -Cextra-filename=-1ca306ebd0101a5b -Cmetadata=1ca306ebd0101a5b -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/term_size-0.3.1/src/lib.rs \
-  1>../1 2>../2 || echo $? >../_
+  1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
 FROM scratch AS out-1ca306ebd0101a5b
 COPY --link --parents --from=dep-n-term_size-0.3.1-1ca306ebd0101a5b /target/release/./deps /target/release/./[_12] /
@@ -676,9 +693,10 @@ ADD --chown=0:0 --unpack --checksum=sha256:c6b53e329000edc2b34dbe8545fd20e55a333
   https://static.crates.io/crates/thread_local/thread_local-0.3.6.crate /
 FROM rust-6853e2b39c0bcf17 AS dep-n-thread_local-0.3.6-217a046e66f7ea3a
 WORKDIR /target/release/deps
+WORKDIR $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/thread_local-0.3.6
 RUN --network=none \
   --mount=from=cratesio-thread_local-0.3.6,src=/thread_local-0.3.6,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/thread_local-0.3.6 \
-  --mount=from=out-297f321e65e0331b,dst=liblazy_static-297f321e65e0331b.rlib,src=/deps/liblazy_static-297f321e65e0331b.rlib \
+  --mount=from=out-297f321e65e0331b,dst=/target/release/deps/liblazy_static-297f321e65e0331b.rlib,src=/deps/liblazy_static-297f321e65e0331b.rlib \
   <<'EOR'
 export \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/thread_local-0.3.6 \
@@ -694,7 +712,7 @@ export \
   CARGO_PKG_VERSION_PRE= \
   CARGOGREEN=1
 rustc --cap-lints=warn --color=never --crate-name=thread_local --crate-type=lib --emit=dep-info,link --extern=lazy_static=/target/release/deps/liblazy_static-297f321e65e0331b.rlib --out-dir=/target/release/deps -Ccodegen-units=1 -Cextra-filename=-217a046e66f7ea3a -Cmetadata=217a046e66f7ea3a -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/thread_local-0.3.6/src/lib.rs \
-  1>../1 2>../2 || echo $? >../_
+  1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
 FROM scratch AS out-217a046e66f7ea3a
 COPY --link --parents --from=dep-n-thread_local-0.3.6-217a046e66f7ea3a /target/release/./deps /target/release/./[_12] /
@@ -704,6 +722,7 @@ ADD --chown=0:0 --unpack --checksum=sha256:882386231c45df4700b275c7ff55b6f369878
   https://static.crates.io/crates/unicode-width/unicode-width-0.1.5.crate /
 FROM rust-6853e2b39c0bcf17 AS dep-n-unicode-width-0.1.5-c239bdf5fe9034d6
 WORKDIR /target/release/deps
+WORKDIR $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/unicode-width-0.1.5
 RUN --network=none \
   --mount=from=cratesio-unicode-width-0.1.5,src=/unicode-width-0.1.5,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/unicode-width-0.1.5 \
   <<'EOR'
@@ -723,7 +742,7 @@ according to Unicode Standard Annex #11 rules.
   CARGO_PKG_VERSION_PRE= \
   CARGOGREEN=1
 rustc --cap-lints=warn --cfg'=feature="default"' --color=never --crate-name=unicode_width --crate-type=lib --emit=dep-info,link --out-dir=/target/release/deps -Ccodegen-units=1 -Cextra-filename=-c239bdf5fe9034d6 -Cmetadata=c239bdf5fe9034d6 -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/unicode-width-0.1.5/src/lib.rs \
-  1>../1 2>../2 || echo $? >../_
+  1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
 FROM scratch AS out-c239bdf5fe9034d6
 COPY --link --parents --from=dep-n-unicode-width-0.1.5-c239bdf5fe9034d6 /target/release/./deps /target/release/./[_12] /
@@ -733,11 +752,12 @@ ADD --chown=0:0 --unpack --checksum=sha256:307686869c93e71f94da64286f9a9524c0f30
   https://static.crates.io/crates/textwrap/textwrap-0.10.0.crate /
 FROM rust-6853e2b39c0bcf17 AS dep-n-textwrap-0.10.0-23f46e798fb1dbc6
 WORKDIR /target/release/deps
+WORKDIR $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/textwrap-0.10.0
 RUN --network=none \
   --mount=from=cratesio-textwrap-0.10.0,src=/textwrap-0.10.0,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/textwrap-0.10.0 \
-  --mount=from=out-271e6b34e585122e,dst=liblibc-271e6b34e585122e.rlib,src=/deps/liblibc-271e6b34e585122e.rlib \
-  --mount=from=out-1ca306ebd0101a5b,dst=libterm_size-1ca306ebd0101a5b.rlib,src=/deps/libterm_size-1ca306ebd0101a5b.rlib \
-  --mount=from=out-c239bdf5fe9034d6,dst=libunicode_width-c239bdf5fe9034d6.rlib,src=/deps/libunicode_width-c239bdf5fe9034d6.rlib \
+  --mount=from=out-271e6b34e585122e,dst=/target/release/deps/liblibc-271e6b34e585122e.rlib,src=/deps/liblibc-271e6b34e585122e.rlib \
+  --mount=from=out-1ca306ebd0101a5b,dst=/target/release/deps/libterm_size-1ca306ebd0101a5b.rlib,src=/deps/libterm_size-1ca306ebd0101a5b.rlib \
+  --mount=from=out-c239bdf5fe9034d6,dst=/target/release/deps/libunicode_width-c239bdf5fe9034d6.rlib,src=/deps/libunicode_width-c239bdf5fe9034d6.rlib \
   <<'EOR'
 export \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/textwrap-0.10.0 \
@@ -759,7 +779,7 @@ and handle Unicode characters correctly.
   CARGO_PKG_VERSION_PRE= \
   CARGOGREEN=1
 rustc --cap-lints=warn --cfg'=feature="term_size"' --color=never --crate-name=textwrap --crate-type=lib --emit=dep-info,link --extern=term_size=/target/release/deps/libterm_size-1ca306ebd0101a5b.rlib --extern=unicode_width=/target/release/deps/libunicode_width-c239bdf5fe9034d6.rlib --out-dir=/target/release/deps -Ccodegen-units=1 -Cextra-filename=-23f46e798fb1dbc6 -Cmetadata=23f46e798fb1dbc6 -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/textwrap-0.10.0/src/lib.rs \
-  1>../1 2>../2 || echo $? >../_
+  1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
 FROM scratch AS out-23f46e798fb1dbc6
 COPY --link --parents --from=dep-n-textwrap-0.10.0-23f46e798fb1dbc6 /target/release/./deps /target/release/./[_12] /
@@ -769,6 +789,7 @@ ADD --chown=0:0 --unpack --checksum=sha256:2fad85553e09a6f881f739c29f0b00b0f0135
   https://static.crates.io/crates/fnv/fnv-1.0.6.crate /
 FROM rust-6853e2b39c0bcf17 AS dep-n-fnv-1.0.6-2e0a46a26ec292cb
 WORKDIR /target/release/deps
+WORKDIR $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/fnv-1.0.6
 RUN --network=none \
   --mount=from=cratesio-fnv-1.0.6,src=/fnv-1.0.6,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/fnv-1.0.6 \
   <<'EOR'
@@ -786,7 +807,7 @@ export \
   CARGO_PKG_VERSION_PRE= \
   CARGOGREEN=1
 rustc --cap-lints=warn --color=never --crate-name=fnv --crate-type=lib --emit=dep-info,link --out-dir=/target/release/deps -Ccodegen-units=1 -Cextra-filename=-2e0a46a26ec292cb -Cmetadata=2e0a46a26ec292cb -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/fnv-1.0.6/lib.rs \
-  1>../1 2>../2 || echo $? >../_
+  1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
 FROM scratch AS out-2e0a46a26ec292cb
 COPY --link --parents --from=dep-n-fnv-1.0.6-2e0a46a26ec292cb /target/release/./deps /target/release/./[_12] /
@@ -796,6 +817,7 @@ ADD --chown=0:0 --unpack --checksum=sha256:2efc7bc57c883d4a4d6e3246905283d8dae95
   https://static.crates.io/crates/memchr/memchr-2.2.0.crate /
 FROM rust-6853e2b39c0bcf17 AS dep-x-memchr-2.2.0-933e01796159dc51
 WORKDIR /target/release/build/memchr-933e01796159dc51
+WORKDIR $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/memchr-2.2.0
 RUN --network=none \
   --mount=from=cratesio-memchr-2.2.0,src=/memchr-2.2.0,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/memchr-2.2.0 \
   <<'EOR'
@@ -813,11 +835,11 @@ export \
   CARGO_PKG_VERSION_PRE= \
   CARGOGREEN=1
 rustc --cap-lints=warn --cfg'=feature="default"' --cfg'=feature="use_std"' --color=never --crate-name=build_script_build --crate-type=bin --emit=dep-info,link --out-dir=/target/release/build/memchr-933e01796159dc51 -Ccodegen-units=1 -Cextra-filename=-933e01796159dc51 -Cmetadata=933e01796159dc51 -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/memchr-2.2.0/build.rs \
-  1>../1 2>../2 || echo $? >../_
-if [ -e ./build_script_build-933e01796159dc51 ]; then
-  mv ./build_script_build-933e01796159dc51 ./_build_script_build-933e01796159dc51
-  printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >./build_script_build-933e01796159dc51
-  chmod +x ./build_script_build-933e01796159dc51
+  1>/target/release/build/memchr-933e01796159dc51/../1 2>/target/release/build/memchr-933e01796159dc51/../2 || echo $? >/target/release/build/memchr-933e01796159dc51/../_
+if [ -e /target/release/build/memchr-933e01796159dc51/build_script_build-933e01796159dc51 ]; then
+  mv /target/release/build/memchr-933e01796159dc51/build_script_build-933e01796159dc51 /target/release/build/memchr-933e01796159dc51/_build_script_build-933e01796159dc51
+  printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >/target/release/build/memchr-933e01796159dc51/build_script_build-933e01796159dc51
+  chmod +x /target/release/build/memchr-933e01796159dc51/build_script_build-933e01796159dc51
 fi
 EOR
 FROM scratch AS out-933e01796159dc51
@@ -872,6 +894,7 @@ COPY --link --parents --from=run-z-memchr-2.2.0-836ff84f177edb50 /target/release
 
 FROM rust-6853e2b39c0bcf17 AS dep-n-memchr-2.2.0-f1ccdce966d96e91
 WORKDIR /target/release/deps
+WORKDIR $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/memchr-2.2.0
 RUN --network=none \
   --mount=from=cratesio-memchr-2.2.0,src=/memchr-2.2.0,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/memchr-2.2.0 \
   --mount=from=out-836ff84f177edb50,src=/out,dst=/target/release/build/memchr-836ff84f177edb50/out \
@@ -891,7 +914,7 @@ export \
   OUT_DIR=/target/release/build/memchr-836ff84f177edb50/out \
   CARGOGREEN=1
 rustc --cap-lints=warn --cfg'=feature="default"' --cfg'=feature="use_std"' --cfg=memchr_runtime_avx --cfg=memchr_runtime_simd --cfg=memchr_runtime_sse2 --cfg=memchr_runtime_sse42 --color=never --crate-name=memchr --crate-type=lib --emit=dep-info,link --out-dir=/target/release/deps -Ccodegen-units=1 -Cextra-filename=-f1ccdce966d96e91 -Cmetadata=f1ccdce966d96e91 -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/memchr-2.2.0/src/lib.rs \
-  1>../1 2>../2 || echo $? >../_
+  1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
 FROM scratch AS out-f1ccdce966d96e91
 COPY --link --parents --from=dep-n-memchr-2.2.0-f1ccdce966d96e91 /target/release/./deps /target/release/./[_12] /
@@ -901,9 +924,10 @@ ADD --chown=0:0 --unpack --checksum=sha256:1e9a933f4e58658d7b12defcf96dc5c720f20
   https://static.crates.io/crates/aho-corasick/aho-corasick-0.6.9.crate /
 FROM rust-6853e2b39c0bcf17 AS dep-n-aho-corasick-0.6.9-3956534c143f8691
 WORKDIR /target/release/deps
+WORKDIR $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/aho-corasick-0.6.9
 RUN --network=none \
   --mount=from=cratesio-aho-corasick-0.6.9,src=/aho-corasick-0.6.9,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/aho-corasick-0.6.9 \
-  --mount=from=out-f1ccdce966d96e91,dst=libmemchr-f1ccdce966d96e91.rlib,src=/deps/libmemchr-f1ccdce966d96e91.rlib \
+  --mount=from=out-f1ccdce966d96e91,dst=/target/release/deps/libmemchr-f1ccdce966d96e91.rlib,src=/deps/libmemchr-f1ccdce966d96e91.rlib \
   <<'EOR'
 export \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/aho-corasick-0.6.9 \
@@ -919,7 +943,7 @@ export \
   CARGO_PKG_VERSION_PRE= \
   CARGOGREEN=1
 rustc --cap-lints=warn --color=never --crate-name=aho_corasick --crate-type=lib --emit=dep-info,link --extern=memchr=/target/release/deps/libmemchr-f1ccdce966d96e91.rlib --out-dir=/target/release/deps -Ccodegen-units=1 -Cextra-filename=-3956534c143f8691 -Cmetadata=3956534c143f8691 -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/aho-corasick-0.6.9/src/lib.rs \
-  1>../1 2>../2 || echo $? >../_
+  1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
 FROM scratch AS out-3956534c143f8691
 COPY --link --parents --from=dep-n-aho-corasick-0.6.9-3956534c143f8691 /target/release/./deps /target/release/./[_12] /
@@ -929,6 +953,7 @@ ADD --chown=0:0 --unpack --checksum=sha256:8f20c4be53a8a1ff4c1f1b2bd14570d2f6346
   https://static.crates.io/crates/same-file/same-file-1.0.4.crate /
 FROM rust-6853e2b39c0bcf17 AS dep-n-same-file-1.0.4-4a07ea809f63b3b3
 WORKDIR /target/release/deps
+WORKDIR $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/same-file-1.0.4
 RUN --network=none \
   --mount=from=cratesio-same-file-1.0.4,src=/same-file-1.0.4,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/same-file-1.0.4 \
   <<'EOR'
@@ -947,7 +972,7 @@ export \
   CARGO_PKG_VERSION_PRE= \
   CARGOGREEN=1
 rustc --cap-lints=warn --color=never --crate-name=same_file --crate-type=lib --emit=dep-info,link --out-dir=/target/release/deps -Ccodegen-units=1 -Cextra-filename=-4a07ea809f63b3b3 -Cmetadata=4a07ea809f63b3b3 -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/same-file-1.0.4/src/lib.rs \
-  1>../1 2>../2 || echo $? >../_
+  1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
 FROM scratch AS out-4a07ea809f63b3b3
 COPY --link --parents --from=dep-n-same-file-1.0.4-4a07ea809f63b3b3 /target/release/./deps /target/release/./[_12] /
@@ -957,6 +982,7 @@ ADD --chown=0:0 --unpack --checksum=sha256:535c204ee4d8434478593480b8f86ab45ec9a
   https://static.crates.io/crates/ucd-util/ucd-util-0.1.3.crate /
 FROM rust-6853e2b39c0bcf17 AS dep-n-ucd-util-0.1.3-a13eb4e86e2f64fb
 WORKDIR /target/release/deps
+WORKDIR $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/ucd-util-0.1.3
 RUN --network=none \
   --mount=from=cratesio-ucd-util-0.1.3,src=/ucd-util-0.1.3,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/ucd-util-0.1.3 \
   <<'EOR'
@@ -975,7 +1001,7 @@ export \
   CARGO_PKG_VERSION_PRE= \
   CARGOGREEN=1
 rustc --cap-lints=warn --color=never --crate-name=ucd_util --crate-type=lib --emit=dep-info,link --out-dir=/target/release/deps -Ccodegen-units=1 -Cextra-filename=-a13eb4e86e2f64fb -Cmetadata=a13eb4e86e2f64fb -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/ucd-util-0.1.3/src/lib.rs \
-  1>../1 2>../2 || echo $? >../_
+  1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
 FROM scratch AS out-a13eb4e86e2f64fb
 COPY --link --parents --from=dep-n-ucd-util-0.1.3-a13eb4e86e2f64fb /target/release/./deps /target/release/./[_12] /
@@ -985,9 +1011,10 @@ ADD --chown=0:0 --unpack --checksum=sha256:8c2f35eedad5295fdf00a63d7d4b238135723
   https://static.crates.io/crates/regex-syntax/regex-syntax-0.6.5.crate /
 FROM rust-6853e2b39c0bcf17 AS dep-n-regex-syntax-0.6.5-4be1653ecb0a209f
 WORKDIR /target/release/deps
+WORKDIR $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/regex-syntax-0.6.5
 RUN --network=none \
   --mount=from=cratesio-regex-syntax-0.6.5,src=/regex-syntax-0.6.5,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/regex-syntax-0.6.5 \
-  --mount=from=out-a13eb4e86e2f64fb,dst=libucd_util-a13eb4e86e2f64fb.rlib,src=/deps/libucd_util-a13eb4e86e2f64fb.rlib \
+  --mount=from=out-a13eb4e86e2f64fb,dst=/target/release/deps/libucd_util-a13eb4e86e2f64fb.rlib,src=/deps/libucd_util-a13eb4e86e2f64fb.rlib \
   <<'EOR'
 export \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/regex-syntax-0.6.5 \
@@ -1003,7 +1030,7 @@ export \
   CARGO_PKG_VERSION_PRE= \
   CARGOGREEN=1
 rustc --cap-lints=warn --color=never --crate-name=regex_syntax --crate-type=lib --emit=dep-info,link --extern=ucd_util=/target/release/deps/libucd_util-a13eb4e86e2f64fb.rlib --out-dir=/target/release/deps -Ccodegen-units=1 -Cextra-filename=-4be1653ecb0a209f -Cmetadata=4be1653ecb0a209f -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/regex-syntax-0.6.5/src/lib.rs \
-  1>../1 2>../2 || echo $? >../_
+  1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
 FROM scratch AS out-4be1653ecb0a209f
 COPY --link --parents --from=dep-n-regex-syntax-0.6.5-4be1653ecb0a209f /target/release/./deps /target/release/./[_12] /
@@ -1013,6 +1040,7 @@ ADD --chown=0:0 --unpack --checksum=sha256:796f7e48bef87609f7ade7e06495a87d5cd06
   https://static.crates.io/crates/utf8-ranges/utf8-ranges-1.0.2.crate /
 FROM rust-6853e2b39c0bcf17 AS dep-n-utf8-ranges-1.0.2-b35f4c8d5056dc89
 WORKDIR /target/release/deps
+WORKDIR $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/utf8-ranges-1.0.2
 RUN --network=none \
   --mount=from=cratesio-utf8-ranges-1.0.2,src=/utf8-ranges-1.0.2,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/utf8-ranges-1.0.2 \
   <<'EOR'
@@ -1030,7 +1058,7 @@ export \
   CARGO_PKG_VERSION_PRE= \
   CARGOGREEN=1
 rustc --cap-lints=warn --color=never --crate-name=utf8_ranges --crate-type=lib --emit=dep-info,link --out-dir=/target/release/deps -Ccodegen-units=1 -Cextra-filename=-b35f4c8d5056dc89 -Cmetadata=b35f4c8d5056dc89 -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/utf8-ranges-1.0.2/src/lib.rs \
-  1>../1 2>../2 || echo $? >../_
+  1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
 FROM scratch AS out-b35f4c8d5056dc89
 COPY --link --parents --from=dep-n-utf8-ranges-1.0.2-b35f4c8d5056dc89 /target/release/./deps /target/release/./[_12] /
@@ -1040,6 +1068,7 @@ ADD --chown=0:0 --unpack --checksum=sha256:37e7cbbd370869ce2e8dff25c7018702d10b2
   https://static.crates.io/crates/regex/regex-1.1.0.crate /
 FROM rust-6853e2b39c0bcf17 AS dep-x-regex-1.1.0-68a8bece7fc7737e
 WORKDIR /target/release/build/regex-68a8bece7fc7737e
+WORKDIR $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/regex-1.1.0
 RUN --network=none \
   --mount=from=cratesio-regex-1.1.0,src=/regex-1.1.0,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/regex-1.1.0 \
   <<'EOR'
@@ -1059,11 +1088,11 @@ finite automata and guarantees linear time matching on all inputs.
   CARGO_PKG_VERSION_PRE= \
   CARGOGREEN=1
 rustc --cap-lints=warn --cfg'=feature="default"' --cfg'=feature="use_std"' --color=never --crate-name=build_script_build --crate-type=bin --emit=dep-info,link --out-dir=/target/release/build/regex-68a8bece7fc7737e -Ccodegen-units=1 -Cextra-filename=-68a8bece7fc7737e -Cmetadata=68a8bece7fc7737e -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/regex-1.1.0/build.rs \
-  1>../1 2>../2 || echo $? >../_
-if [ -e ./build_script_build-68a8bece7fc7737e ]; then
-  mv ./build_script_build-68a8bece7fc7737e ./_build_script_build-68a8bece7fc7737e
-  printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >./build_script_build-68a8bece7fc7737e
-  chmod +x ./build_script_build-68a8bece7fc7737e
+  1>/target/release/build/regex-68a8bece7fc7737e/../1 2>/target/release/build/regex-68a8bece7fc7737e/../2 || echo $? >/target/release/build/regex-68a8bece7fc7737e/../_
+if [ -e /target/release/build/regex-68a8bece7fc7737e/build_script_build-68a8bece7fc7737e ]; then
+  mv /target/release/build/regex-68a8bece7fc7737e/build_script_build-68a8bece7fc7737e /target/release/build/regex-68a8bece7fc7737e/_build_script_build-68a8bece7fc7737e
+  printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >/target/release/build/regex-68a8bece7fc7737e/build_script_build-68a8bece7fc7737e
+  chmod +x /target/release/build/regex-68a8bece7fc7737e/build_script_build-68a8bece7fc7737e
 fi
 EOR
 FROM scratch AS out-68a8bece7fc7737e
@@ -1120,15 +1149,16 @@ COPY --link --parents --from=run-z-regex-1.1.0-7883b37cc79acb16 /target/release/
 
 FROM rust-6853e2b39c0bcf17 AS dep-n-regex-1.1.0-aad520a6238d731f
 WORKDIR /target/release/deps
+WORKDIR $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/regex-1.1.0
 RUN --network=none \
   --mount=from=cratesio-regex-1.1.0,src=/regex-1.1.0,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/regex-1.1.0 \
-  --mount=from=out-3956534c143f8691,dst=libaho_corasick-3956534c143f8691.rlib,src=/deps/libaho_corasick-3956534c143f8691.rlib \
-  --mount=from=out-297f321e65e0331b,dst=liblazy_static-297f321e65e0331b.rlib,src=/deps/liblazy_static-297f321e65e0331b.rlib \
-  --mount=from=out-f1ccdce966d96e91,dst=libmemchr-f1ccdce966d96e91.rlib,src=/deps/libmemchr-f1ccdce966d96e91.rlib \
-  --mount=from=out-4be1653ecb0a209f,dst=libregex_syntax-4be1653ecb0a209f.rlib,src=/deps/libregex_syntax-4be1653ecb0a209f.rlib \
-  --mount=from=out-217a046e66f7ea3a,dst=libthread_local-217a046e66f7ea3a.rlib,src=/deps/libthread_local-217a046e66f7ea3a.rlib \
-  --mount=from=out-a13eb4e86e2f64fb,dst=libucd_util-a13eb4e86e2f64fb.rlib,src=/deps/libucd_util-a13eb4e86e2f64fb.rlib \
-  --mount=from=out-b35f4c8d5056dc89,dst=libutf8_ranges-b35f4c8d5056dc89.rlib,src=/deps/libutf8_ranges-b35f4c8d5056dc89.rlib \
+  --mount=from=out-3956534c143f8691,dst=/target/release/deps/libaho_corasick-3956534c143f8691.rlib,src=/deps/libaho_corasick-3956534c143f8691.rlib \
+  --mount=from=out-297f321e65e0331b,dst=/target/release/deps/liblazy_static-297f321e65e0331b.rlib,src=/deps/liblazy_static-297f321e65e0331b.rlib \
+  --mount=from=out-f1ccdce966d96e91,dst=/target/release/deps/libmemchr-f1ccdce966d96e91.rlib,src=/deps/libmemchr-f1ccdce966d96e91.rlib \
+  --mount=from=out-4be1653ecb0a209f,dst=/target/release/deps/libregex_syntax-4be1653ecb0a209f.rlib,src=/deps/libregex_syntax-4be1653ecb0a209f.rlib \
+  --mount=from=out-217a046e66f7ea3a,dst=/target/release/deps/libthread_local-217a046e66f7ea3a.rlib,src=/deps/libthread_local-217a046e66f7ea3a.rlib \
+  --mount=from=out-a13eb4e86e2f64fb,dst=/target/release/deps/libucd_util-a13eb4e86e2f64fb.rlib,src=/deps/libucd_util-a13eb4e86e2f64fb.rlib \
+  --mount=from=out-b35f4c8d5056dc89,dst=/target/release/deps/libutf8_ranges-b35f4c8d5056dc89.rlib,src=/deps/libutf8_ranges-b35f4c8d5056dc89.rlib \
   --mount=from=out-7883b37cc79acb16,src=/out,dst=/target/release/build/regex-7883b37cc79acb16/out \
   <<'EOR'
 export \
@@ -1148,7 +1178,7 @@ finite automata and guarantees linear time matching on all inputs.
   OUT_DIR=/target/release/build/regex-7883b37cc79acb16/out \
   CARGOGREEN=1
 rustc --cap-lints=warn --cfg'=feature="default"' --cfg'=feature="use_std"' --cfg=regex_runtime_teddy_avx2 --cfg=regex_runtime_teddy_ssse3 --color=never --crate-name=regex --crate-type=lib --emit=dep-info,link --extern=aho_corasick=/target/release/deps/libaho_corasick-3956534c143f8691.rlib --extern=memchr=/target/release/deps/libmemchr-f1ccdce966d96e91.rlib --extern=regex_syntax=/target/release/deps/libregex_syntax-4be1653ecb0a209f.rlib --extern=thread_local=/target/release/deps/libthread_local-217a046e66f7ea3a.rlib --extern=utf8_ranges=/target/release/deps/libutf8_ranges-b35f4c8d5056dc89.rlib --out-dir=/target/release/deps -Ccodegen-units=1 -Cextra-filename=-aad520a6238d731f -Cmetadata=aad520a6238d731f -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/regex-1.1.0/src/lib.rs \
-  1>../1 2>../2 || echo $? >../_
+  1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
 FROM scratch AS out-aad520a6238d731f
 COPY --link --parents --from=dep-n-regex-1.1.0-aad520a6238d731f /target/release/./deps /target/release/./[_12] /
@@ -1158,9 +1188,10 @@ ADD --chown=0:0 --unpack --checksum=sha256:c84ec4b527950aa83a329754b01dbe3f58361
   https://static.crates.io/crates/log/log-0.4.6.crate /
 FROM rust-6853e2b39c0bcf17 AS dep-n-log-0.4.6-e866bca77dfcee88
 WORKDIR /target/release/deps
+WORKDIR $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/log-0.4.6
 RUN --network=none \
   --mount=from=cratesio-log-0.4.6,src=/log-0.4.6,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/log-0.4.6 \
-  --mount=from=out-52ca71bdaa52fbcf,dst=libcfg_if-52ca71bdaa52fbcf.rlib,src=/deps/libcfg_if-52ca71bdaa52fbcf.rlib \
+  --mount=from=out-52ca71bdaa52fbcf,dst=/target/release/deps/libcfg_if-52ca71bdaa52fbcf.rlib,src=/deps/libcfg_if-52ca71bdaa52fbcf.rlib \
   <<'EOR'
 export \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/log-0.4.6 \
@@ -1177,7 +1208,7 @@ export \
   CARGO_PKG_VERSION_PRE= \
   CARGOGREEN=1
 rustc --cap-lints=warn --color=never --crate-name=log --crate-type=lib --emit=dep-info,link --extern=cfg_if=/target/release/deps/libcfg_if-52ca71bdaa52fbcf.rlib --out-dir=/target/release/deps -Ccodegen-units=1 -Cextra-filename=-e866bca77dfcee88 -Cmetadata=e866bca77dfcee88 -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/log-0.4.6/src/lib.rs \
-  1>../1 2>../2 || echo $? >../_
+  1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
 FROM scratch AS out-e866bca77dfcee88
 COPY --link --parents --from=dep-n-log-0.4.6-e866bca77dfcee88 /target/release/./deps /target/release/./[_12] /
@@ -1187,19 +1218,20 @@ ADD --chown=0:0 --unpack --checksum=sha256:4743617a7464bbda3c8aec8558ff2f9429047
   https://static.crates.io/crates/globset/globset-0.4.2.crate /
 FROM rust-6853e2b39c0bcf17 AS dep-n-globset-0.4.2-9d860df55c17b006
 WORKDIR /target/release/deps
+WORKDIR $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/globset-0.4.2
 RUN --network=none \
   --mount=from=cratesio-globset-0.4.2,src=/globset-0.4.2,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/globset-0.4.2 \
-  --mount=from=out-3956534c143f8691,dst=libaho_corasick-3956534c143f8691.rlib,src=/deps/libaho_corasick-3956534c143f8691.rlib \
-  --mount=from=out-52ca71bdaa52fbcf,dst=libcfg_if-52ca71bdaa52fbcf.rlib,src=/deps/libcfg_if-52ca71bdaa52fbcf.rlib \
-  --mount=from=out-2e0a46a26ec292cb,dst=libfnv-2e0a46a26ec292cb.rlib,src=/deps/libfnv-2e0a46a26ec292cb.rlib \
-  --mount=from=out-297f321e65e0331b,dst=liblazy_static-297f321e65e0331b.rlib,src=/deps/liblazy_static-297f321e65e0331b.rlib \
-  --mount=from=out-e866bca77dfcee88,dst=liblog-e866bca77dfcee88.rlib,src=/deps/liblog-e866bca77dfcee88.rlib \
-  --mount=from=out-f1ccdce966d96e91,dst=libmemchr-f1ccdce966d96e91.rlib,src=/deps/libmemchr-f1ccdce966d96e91.rlib \
-  --mount=from=out-aad520a6238d731f,dst=libregex-aad520a6238d731f.rlib,src=/deps/libregex-aad520a6238d731f.rlib \
-  --mount=from=out-4be1653ecb0a209f,dst=libregex_syntax-4be1653ecb0a209f.rlib,src=/deps/libregex_syntax-4be1653ecb0a209f.rlib \
-  --mount=from=out-217a046e66f7ea3a,dst=libthread_local-217a046e66f7ea3a.rlib,src=/deps/libthread_local-217a046e66f7ea3a.rlib \
-  --mount=from=out-a13eb4e86e2f64fb,dst=libucd_util-a13eb4e86e2f64fb.rlib,src=/deps/libucd_util-a13eb4e86e2f64fb.rlib \
-  --mount=from=out-b35f4c8d5056dc89,dst=libutf8_ranges-b35f4c8d5056dc89.rlib,src=/deps/libutf8_ranges-b35f4c8d5056dc89.rlib \
+  --mount=from=out-3956534c143f8691,dst=/target/release/deps/libaho_corasick-3956534c143f8691.rlib,src=/deps/libaho_corasick-3956534c143f8691.rlib \
+  --mount=from=out-52ca71bdaa52fbcf,dst=/target/release/deps/libcfg_if-52ca71bdaa52fbcf.rlib,src=/deps/libcfg_if-52ca71bdaa52fbcf.rlib \
+  --mount=from=out-2e0a46a26ec292cb,dst=/target/release/deps/libfnv-2e0a46a26ec292cb.rlib,src=/deps/libfnv-2e0a46a26ec292cb.rlib \
+  --mount=from=out-297f321e65e0331b,dst=/target/release/deps/liblazy_static-297f321e65e0331b.rlib,src=/deps/liblazy_static-297f321e65e0331b.rlib \
+  --mount=from=out-e866bca77dfcee88,dst=/target/release/deps/liblog-e866bca77dfcee88.rlib,src=/deps/liblog-e866bca77dfcee88.rlib \
+  --mount=from=out-f1ccdce966d96e91,dst=/target/release/deps/libmemchr-f1ccdce966d96e91.rlib,src=/deps/libmemchr-f1ccdce966d96e91.rlib \
+  --mount=from=out-aad520a6238d731f,dst=/target/release/deps/libregex-aad520a6238d731f.rlib,src=/deps/libregex-aad520a6238d731f.rlib \
+  --mount=from=out-4be1653ecb0a209f,dst=/target/release/deps/libregex_syntax-4be1653ecb0a209f.rlib,src=/deps/libregex_syntax-4be1653ecb0a209f.rlib \
+  --mount=from=out-217a046e66f7ea3a,dst=/target/release/deps/libthread_local-217a046e66f7ea3a.rlib,src=/deps/libthread_local-217a046e66f7ea3a.rlib \
+  --mount=from=out-a13eb4e86e2f64fb,dst=/target/release/deps/libucd_util-a13eb4e86e2f64fb.rlib,src=/deps/libucd_util-a13eb4e86e2f64fb.rlib \
+  --mount=from=out-b35f4c8d5056dc89,dst=/target/release/deps/libutf8_ranges-b35f4c8d5056dc89.rlib,src=/deps/libutf8_ranges-b35f4c8d5056dc89.rlib \
   <<'EOR'
 export \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/globset-0.4.2 \
@@ -1218,7 +1250,7 @@ simultaneously, and returning all of the globs that matched.
   CARGO_PKG_VERSION_PRE= \
   CARGOGREEN=1
 rustc --cap-lints=warn --color=never --crate-name=globset --crate-type=lib --emit=dep-info,link --extern=aho_corasick=/target/release/deps/libaho_corasick-3956534c143f8691.rlib --extern=fnv=/target/release/deps/libfnv-2e0a46a26ec292cb.rlib --extern=log=/target/release/deps/liblog-e866bca77dfcee88.rlib --extern=memchr=/target/release/deps/libmemchr-f1ccdce966d96e91.rlib --extern=regex=/target/release/deps/libregex-aad520a6238d731f.rlib --out-dir=/target/release/deps -Ccodegen-units=1 -Cextra-filename=-9d860df55c17b006 -Cmetadata=9d860df55c17b006 -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/globset-0.4.2/src/lib.rs \
-  1>../1 2>../2 || echo $? >../_
+  1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
 FROM scratch AS out-9d860df55c17b006
 COPY --link --parents --from=dep-n-globset-0.4.2-9d860df55c17b006 /target/release/./deps /target/release/./[_12] /
@@ -1228,9 +1260,10 @@ ADD --chown=0:0 --unpack --checksum=sha256:9d9d7ed3431229a144296213105a390676cc4
   https://static.crates.io/crates/walkdir/walkdir-2.2.7.crate /
 FROM rust-6853e2b39c0bcf17 AS dep-n-walkdir-2.2.7-f39daeff85b77154
 WORKDIR /target/release/deps
+WORKDIR $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/walkdir-2.2.7
 RUN --network=none \
   --mount=from=cratesio-walkdir-2.2.7,src=/walkdir-2.2.7,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/walkdir-2.2.7 \
-  --mount=from=out-4a07ea809f63b3b3,dst=libsame_file-4a07ea809f63b3b3.rlib,src=/deps/libsame_file-4a07ea809f63b3b3.rlib \
+  --mount=from=out-4a07ea809f63b3b3,dst=/target/release/deps/libsame_file-4a07ea809f63b3b3.rlib,src=/deps/libsame_file-4a07ea809f63b3b3.rlib \
   <<'EOR'
 export \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/walkdir-2.2.7 \
@@ -1246,7 +1279,7 @@ export \
   CARGO_PKG_VERSION_PRE= \
   CARGOGREEN=1
 rustc --cap-lints=warn --color=never --crate-name=walkdir --crate-type=lib --emit=dep-info,link --extern=same_file=/target/release/deps/libsame_file-4a07ea809f63b3b3.rlib --out-dir=/target/release/deps -Ccodegen-units=1 -Cextra-filename=-f39daeff85b77154 -Cmetadata=f39daeff85b77154 -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/walkdir-2.2.7/src/lib.rs \
-  1>../1 2>../2 || echo $? >../_
+  1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
 FROM scratch AS out-f39daeff85b77154
 COPY --link --parents --from=dep-n-walkdir-2.2.7-f39daeff85b77154 /target/release/./deps /target/release/./[_12] /
@@ -1256,27 +1289,28 @@ ADD --chown=0:0 --unpack --checksum=sha256:ad03ca67dc12474ecd91fdb94d758cbd20cb4
   https://static.crates.io/crates/ignore/ignore-0.4.6.crate /
 FROM rust-6853e2b39c0bcf17 AS dep-n-ignore-0.4.6-27ed26e4e6ebd8b0
 WORKDIR /target/release/deps
+WORKDIR $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/ignore-0.4.6
 RUN --network=none \
   --mount=from=cratesio-ignore-0.4.6,src=/ignore-0.4.6,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/ignore-0.4.6 \
-  --mount=from=out-3956534c143f8691,dst=libaho_corasick-3956534c143f8691.rlib,src=/deps/libaho_corasick-3956534c143f8691.rlib \
-  --mount=from=out-52ca71bdaa52fbcf,dst=libcfg_if-52ca71bdaa52fbcf.rlib,src=/deps/libcfg_if-52ca71bdaa52fbcf.rlib \
-  --mount=from=out-0afff5b336909569,dst=libcrossbeam_channel-0afff5b336909569.rlib,src=/deps/libcrossbeam_channel-0afff5b336909569.rlib \
-  --mount=from=out-d6bba018b8caf5c8,dst=libcrossbeam_utils-d6bba018b8caf5c8.rlib,src=/deps/libcrossbeam_utils-d6bba018b8caf5c8.rlib \
-  --mount=from=out-2e0a46a26ec292cb,dst=libfnv-2e0a46a26ec292cb.rlib,src=/deps/libfnv-2e0a46a26ec292cb.rlib \
-  --mount=from=out-9d860df55c17b006,dst=libglobset-9d860df55c17b006.rlib,src=/deps/libglobset-9d860df55c17b006.rlib \
-  --mount=from=out-297f321e65e0331b,dst=liblazy_static-297f321e65e0331b.rlib,src=/deps/liblazy_static-297f321e65e0331b.rlib \
-  --mount=from=out-e866bca77dfcee88,dst=liblog-e866bca77dfcee88.rlib,src=/deps/liblog-e866bca77dfcee88.rlib \
-  --mount=from=out-f1ccdce966d96e91,dst=libmemchr-f1ccdce966d96e91.rlib,src=/deps/libmemchr-f1ccdce966d96e91.rlib \
-  --mount=from=out-aad520a6238d731f,dst=libregex-aad520a6238d731f.rlib,src=/deps/libregex-aad520a6238d731f.rlib \
-  --mount=from=out-4be1653ecb0a209f,dst=libregex_syntax-4be1653ecb0a209f.rlib,src=/deps/libregex_syntax-4be1653ecb0a209f.rlib \
-  --mount=from=out-4a07ea809f63b3b3,dst=libsame_file-4a07ea809f63b3b3.rlib,src=/deps/libsame_file-4a07ea809f63b3b3.rlib \
-  --mount=from=out-7a50fc6daa4bd253,dst=libsmallvec-7a50fc6daa4bd253.rlib,src=/deps/libsmallvec-7a50fc6daa4bd253.rlib \
-  --mount=from=out-217a046e66f7ea3a,dst=libthread_local-217a046e66f7ea3a.rlib,src=/deps/libthread_local-217a046e66f7ea3a.rlib \
-  --mount=from=out-a13eb4e86e2f64fb,dst=libucd_util-a13eb4e86e2f64fb.rlib,src=/deps/libucd_util-a13eb4e86e2f64fb.rlib \
-  --mount=from=out-12b40f32da623831,dst=libunreachable-12b40f32da623831.rlib,src=/deps/libunreachable-12b40f32da623831.rlib \
-  --mount=from=out-b35f4c8d5056dc89,dst=libutf8_ranges-b35f4c8d5056dc89.rlib,src=/deps/libutf8_ranges-b35f4c8d5056dc89.rlib \
-  --mount=from=out-afb66502322e3795,dst=libvoid-afb66502322e3795.rlib,src=/deps/libvoid-afb66502322e3795.rlib \
-  --mount=from=out-f39daeff85b77154,dst=libwalkdir-f39daeff85b77154.rlib,src=/deps/libwalkdir-f39daeff85b77154.rlib \
+  --mount=from=out-3956534c143f8691,dst=/target/release/deps/libaho_corasick-3956534c143f8691.rlib,src=/deps/libaho_corasick-3956534c143f8691.rlib \
+  --mount=from=out-52ca71bdaa52fbcf,dst=/target/release/deps/libcfg_if-52ca71bdaa52fbcf.rlib,src=/deps/libcfg_if-52ca71bdaa52fbcf.rlib \
+  --mount=from=out-0afff5b336909569,dst=/target/release/deps/libcrossbeam_channel-0afff5b336909569.rlib,src=/deps/libcrossbeam_channel-0afff5b336909569.rlib \
+  --mount=from=out-d6bba018b8caf5c8,dst=/target/release/deps/libcrossbeam_utils-d6bba018b8caf5c8.rlib,src=/deps/libcrossbeam_utils-d6bba018b8caf5c8.rlib \
+  --mount=from=out-2e0a46a26ec292cb,dst=/target/release/deps/libfnv-2e0a46a26ec292cb.rlib,src=/deps/libfnv-2e0a46a26ec292cb.rlib \
+  --mount=from=out-9d860df55c17b006,dst=/target/release/deps/libglobset-9d860df55c17b006.rlib,src=/deps/libglobset-9d860df55c17b006.rlib \
+  --mount=from=out-297f321e65e0331b,dst=/target/release/deps/liblazy_static-297f321e65e0331b.rlib,src=/deps/liblazy_static-297f321e65e0331b.rlib \
+  --mount=from=out-e866bca77dfcee88,dst=/target/release/deps/liblog-e866bca77dfcee88.rlib,src=/deps/liblog-e866bca77dfcee88.rlib \
+  --mount=from=out-f1ccdce966d96e91,dst=/target/release/deps/libmemchr-f1ccdce966d96e91.rlib,src=/deps/libmemchr-f1ccdce966d96e91.rlib \
+  --mount=from=out-aad520a6238d731f,dst=/target/release/deps/libregex-aad520a6238d731f.rlib,src=/deps/libregex-aad520a6238d731f.rlib \
+  --mount=from=out-4be1653ecb0a209f,dst=/target/release/deps/libregex_syntax-4be1653ecb0a209f.rlib,src=/deps/libregex_syntax-4be1653ecb0a209f.rlib \
+  --mount=from=out-4a07ea809f63b3b3,dst=/target/release/deps/libsame_file-4a07ea809f63b3b3.rlib,src=/deps/libsame_file-4a07ea809f63b3b3.rlib \
+  --mount=from=out-7a50fc6daa4bd253,dst=/target/release/deps/libsmallvec-7a50fc6daa4bd253.rlib,src=/deps/libsmallvec-7a50fc6daa4bd253.rlib \
+  --mount=from=out-217a046e66f7ea3a,dst=/target/release/deps/libthread_local-217a046e66f7ea3a.rlib,src=/deps/libthread_local-217a046e66f7ea3a.rlib \
+  --mount=from=out-a13eb4e86e2f64fb,dst=/target/release/deps/libucd_util-a13eb4e86e2f64fb.rlib,src=/deps/libucd_util-a13eb4e86e2f64fb.rlib \
+  --mount=from=out-12b40f32da623831,dst=/target/release/deps/libunreachable-12b40f32da623831.rlib,src=/deps/libunreachable-12b40f32da623831.rlib \
+  --mount=from=out-b35f4c8d5056dc89,dst=/target/release/deps/libutf8_ranges-b35f4c8d5056dc89.rlib,src=/deps/libutf8_ranges-b35f4c8d5056dc89.rlib \
+  --mount=from=out-afb66502322e3795,dst=/target/release/deps/libvoid-afb66502322e3795.rlib,src=/deps/libvoid-afb66502322e3795.rlib \
+  --mount=from=out-f39daeff85b77154,dst=/target/release/deps/libwalkdir-f39daeff85b77154.rlib,src=/deps/libwalkdir-f39daeff85b77154.rlib \
   <<'EOR'
 export \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/ignore-0.4.6 \
@@ -1294,7 +1328,7 @@ against file paths.
   CARGO_PKG_VERSION_PRE= \
   CARGOGREEN=1
 rustc --cap-lints=warn --color=never --crate-name=ignore --crate-type=lib --emit=dep-info,link --extern=crossbeam_channel=/target/release/deps/libcrossbeam_channel-0afff5b336909569.rlib --extern=globset=/target/release/deps/libglobset-9d860df55c17b006.rlib --extern=lazy_static=/target/release/deps/liblazy_static-297f321e65e0331b.rlib --extern=log=/target/release/deps/liblog-e866bca77dfcee88.rlib --extern=memchr=/target/release/deps/libmemchr-f1ccdce966d96e91.rlib --extern=regex=/target/release/deps/libregex-aad520a6238d731f.rlib --extern=same_file=/target/release/deps/libsame_file-4a07ea809f63b3b3.rlib --extern=thread_local=/target/release/deps/libthread_local-217a046e66f7ea3a.rlib --extern=walkdir=/target/release/deps/libwalkdir-f39daeff85b77154.rlib --out-dir=/target/release/deps -Ccodegen-units=1 -Cextra-filename=-27ed26e4e6ebd8b0 -Cmetadata=27ed26e4e6ebd8b0 -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/ignore-0.4.6/src/lib.rs \
-  1>../1 2>../2 || echo $? >../_
+  1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
 FROM scratch AS out-27ed26e4e6ebd8b0
 COPY --link --parents --from=dep-n-ignore-0.4.6-27ed26e4e6ebd8b0 /target/release/./deps /target/release/./[_12] /
@@ -1304,6 +1338,7 @@ ADD --chown=0:0 --unpack --checksum=sha256:9274b940887ce9addde99c4eee6b5c44cc494
   https://static.crates.io/crates/quick-error/quick-error-1.2.2.crate /
 FROM rust-6853e2b39c0bcf17 AS dep-n-quick-error-1.2.2-8eb0d045a9ae8823
 WORKDIR /target/release/deps
+WORKDIR $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/quick-error-1.2.2
 RUN --network=none \
   --mount=from=cratesio-quick-error-1.2.2,src=/quick-error-1.2.2,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/quick-error-1.2.2 \
   <<'EOR'
@@ -1322,7 +1357,7 @@ export \
   CARGO_PKG_VERSION_PRE= \
   CARGOGREEN=1
 rustc --cap-lints=warn --color=never --crate-name=quick_error --crate-type=lib --emit=dep-info,link --out-dir=/target/release/deps -Ccodegen-units=1 -Cextra-filename=-8eb0d045a9ae8823 -Cmetadata=8eb0d045a9ae8823 -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/quick-error-1.2.2/src/lib.rs \
-  1>../1 2>../2 || echo $? >../_
+  1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
 FROM scratch AS out-8eb0d045a9ae8823
 COPY --link --parents --from=dep-n-quick-error-1.2.2-8eb0d045a9ae8823 /target/release/./deps /target/release/./[_12] /
@@ -1332,9 +1367,10 @@ ADD --chown=0:0 --unpack --checksum=sha256:3ca7e5f2e110db35f93b837c81797f3714500
   https://static.crates.io/crates/humantime/humantime-1.2.0.crate /
 FROM rust-6853e2b39c0bcf17 AS dep-n-humantime-1.2.0-3b33de45f0a4ea81
 WORKDIR /target/release/deps
+WORKDIR $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/humantime-1.2.0
 RUN --network=none \
   --mount=from=cratesio-humantime-1.2.0,src=/humantime-1.2.0,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/humantime-1.2.0 \
-  --mount=from=out-8eb0d045a9ae8823,dst=libquick_error-8eb0d045a9ae8823.rlib,src=/deps/libquick_error-8eb0d045a9ae8823.rlib \
+  --mount=from=out-8eb0d045a9ae8823,dst=/target/release/deps/libquick_error-8eb0d045a9ae8823.rlib,src=/deps/libquick_error-8eb0d045a9ae8823.rlib \
   <<'EOR'
 export \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/humantime-1.2.0 \
@@ -1351,7 +1387,7 @@ export \
   CARGO_PKG_VERSION_PRE= \
   CARGOGREEN=1
 rustc --cap-lints=warn --color=never --crate-name=humantime --crate-type=lib --emit=dep-info,link --extern=quick_error=/target/release/deps/libquick_error-8eb0d045a9ae8823.rlib --out-dir=/target/release/deps -Ccodegen-units=1 -Cextra-filename=-3b33de45f0a4ea81 -Cmetadata=3b33de45f0a4ea81 -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/humantime-1.2.0/src/lib.rs \
-  1>../1 2>../2 || echo $? >../_
+  1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
 FROM scratch AS out-3b33de45f0a4ea81
 COPY --link --parents --from=dep-n-humantime-1.2.0-3b33de45f0a4ea81 /target/release/./deps /target/release/./[_12] /
@@ -1361,6 +1397,7 @@ ADD --chown=0:0 --unpack --checksum=sha256:05c78687fb1a80548ae3250346c3db86a80a7
   https://static.crates.io/crates/vec_map/vec_map-0.8.1.crate /
 FROM rust-6853e2b39c0bcf17 AS dep-n-vec_map-0.8.1-5308c39b20b5f3c1
 WORKDIR /target/release/deps
+WORKDIR $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/vec_map-0.8.1
 RUN --network=none \
   --mount=from=cratesio-vec_map-0.8.1,src=/vec_map-0.8.1,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/vec_map-0.8.1 \
   <<'EOR'
@@ -1378,7 +1415,7 @@ export \
   CARGO_PKG_VERSION_PRE= \
   CARGOGREEN=1
 rustc --cap-lints=warn --color=never --crate-name=vec_map --crate-type=lib --emit=dep-info,link --out-dir=/target/release/deps -Ccodegen-units=1 -Cextra-filename=-5308c39b20b5f3c1 -Cmetadata=5308c39b20b5f3c1 -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/vec_map-0.8.1/src/lib.rs \
-  1>../1 2>../2 || echo $? >../_
+  1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
 FROM scratch AS out-5308c39b20b5f3c1
 COPY --link --parents --from=dep-n-vec_map-0.8.1-5308c39b20b5f3c1 /target/release/./deps /target/release/./[_12] /
@@ -1388,9 +1425,10 @@ ADD --chown=0:0 --unpack --checksum=sha256:9a7d5b8723950951411ee34d271d99dddcc20
   https://static.crates.io/crates/atty/atty-0.2.11.crate /
 FROM rust-6853e2b39c0bcf17 AS dep-n-atty-0.2.11-96e97e71e6378e4c
 WORKDIR /target/release/deps
+WORKDIR $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/atty-0.2.11
 RUN --network=none \
   --mount=from=cratesio-atty-0.2.11,src=/atty-0.2.11,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/atty-0.2.11 \
-  --mount=from=out-271e6b34e585122e,dst=liblibc-271e6b34e585122e.rlib,src=/deps/liblibc-271e6b34e585122e.rlib \
+  --mount=from=out-271e6b34e585122e,dst=/target/release/deps/liblibc-271e6b34e585122e.rlib,src=/deps/liblibc-271e6b34e585122e.rlib \
   <<'EOR'
 export \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/atty-0.2.11 \
@@ -1406,7 +1444,7 @@ export \
   CARGO_PKG_VERSION_PRE= \
   CARGOGREEN=1
 rustc --cap-lints=warn --color=never --crate-name=atty --crate-type=lib --emit=dep-info,link --extern=libc=/target/release/deps/liblibc-271e6b34e585122e.rlib --out-dir=/target/release/deps -Ccodegen-units=1 -Cextra-filename=-96e97e71e6378e4c -Cmetadata=96e97e71e6378e4c -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/atty-0.2.11/src/lib.rs \
-  1>../1 2>../2 || echo $? >../_
+  1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
 FROM scratch AS out-96e97e71e6378e4c
 COPY --link --parents --from=dep-n-atty-0.2.11-96e97e71e6378e4c /target/release/./deps /target/release/./[_12] /
@@ -1416,6 +1454,7 @@ ADD --chown=0:0 --unpack --checksum=sha256:bb4f380125926a99e52bc279241539c018323
   https://static.crates.io/crates/strsim/strsim-0.7.0.crate /
 FROM rust-6853e2b39c0bcf17 AS dep-n-strsim-0.7.0-d6d341d6f68d925d
 WORKDIR /target/release/deps
+WORKDIR $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/strsim-0.7.0
 RUN --network=none \
   --mount=from=cratesio-strsim-0.7.0,src=/strsim-0.7.0,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/strsim-0.7.0 \
   <<'EOR'
@@ -1435,7 +1474,7 @@ Includes Hamming, Levenshtein, OSA, Damerau-Levenshtein, Jaro, and Jaro-Winkler.
   CARGO_PKG_VERSION_PRE= \
   CARGOGREEN=1
 rustc --cap-lints=warn --color=never --crate-name=strsim --crate-type=lib --emit=dep-info,link --out-dir=/target/release/deps -Ccodegen-units=1 -Cextra-filename=-d6d341d6f68d925d -Cmetadata=d6d341d6f68d925d -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/strsim-0.7.0/src/lib.rs \
-  1>../1 2>../2 || echo $? >../_
+  1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
 FROM scratch AS out-d6d341d6f68d925d
 COPY --link --parents --from=dep-n-strsim-0.7.0-d6d341d6f68d925d /target/release/./deps /target/release/./[_12] /
@@ -1445,17 +1484,18 @@ ADD --chown=0:0 --unpack --checksum=sha256:b957d88f4b6a63b9d70d5f454ac8011819c6e
   https://static.crates.io/crates/clap/clap-2.32.0.crate /
 FROM rust-6853e2b39c0bcf17 AS dep-n-clap-2.32.0-6eaf8b1c3c2aea05
 WORKDIR /target/release/deps
+WORKDIR $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/clap-2.32.0
 RUN --network=none \
   --mount=from=cratesio-clap-2.32.0,src=/clap-2.32.0,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/clap-2.32.0 \
-  --mount=from=out-12899878a4d2ece4,dst=libansi_term-12899878a4d2ece4.rlib,src=/deps/libansi_term-12899878a4d2ece4.rlib \
-  --mount=from=out-96e97e71e6378e4c,dst=libatty-96e97e71e6378e4c.rlib,src=/deps/libatty-96e97e71e6378e4c.rlib \
-  --mount=from=out-a2c3b9c1a117463a,dst=libbitflags-a2c3b9c1a117463a.rlib,src=/deps/libbitflags-a2c3b9c1a117463a.rlib \
-  --mount=from=out-271e6b34e585122e,dst=liblibc-271e6b34e585122e.rlib,src=/deps/liblibc-271e6b34e585122e.rlib \
-  --mount=from=out-d6d341d6f68d925d,dst=libstrsim-d6d341d6f68d925d.rlib,src=/deps/libstrsim-d6d341d6f68d925d.rlib \
-  --mount=from=out-1ca306ebd0101a5b,dst=libterm_size-1ca306ebd0101a5b.rlib,src=/deps/libterm_size-1ca306ebd0101a5b.rlib \
-  --mount=from=out-23f46e798fb1dbc6,dst=libtextwrap-23f46e798fb1dbc6.rlib,src=/deps/libtextwrap-23f46e798fb1dbc6.rlib \
-  --mount=from=out-c239bdf5fe9034d6,dst=libunicode_width-c239bdf5fe9034d6.rlib,src=/deps/libunicode_width-c239bdf5fe9034d6.rlib \
-  --mount=from=out-5308c39b20b5f3c1,dst=libvec_map-5308c39b20b5f3c1.rlib,src=/deps/libvec_map-5308c39b20b5f3c1.rlib \
+  --mount=from=out-12899878a4d2ece4,dst=/target/release/deps/libansi_term-12899878a4d2ece4.rlib,src=/deps/libansi_term-12899878a4d2ece4.rlib \
+  --mount=from=out-96e97e71e6378e4c,dst=/target/release/deps/libatty-96e97e71e6378e4c.rlib,src=/deps/libatty-96e97e71e6378e4c.rlib \
+  --mount=from=out-a2c3b9c1a117463a,dst=/target/release/deps/libbitflags-a2c3b9c1a117463a.rlib,src=/deps/libbitflags-a2c3b9c1a117463a.rlib \
+  --mount=from=out-271e6b34e585122e,dst=/target/release/deps/liblibc-271e6b34e585122e.rlib,src=/deps/liblibc-271e6b34e585122e.rlib \
+  --mount=from=out-d6d341d6f68d925d,dst=/target/release/deps/libstrsim-d6d341d6f68d925d.rlib,src=/deps/libstrsim-d6d341d6f68d925d.rlib \
+  --mount=from=out-1ca306ebd0101a5b,dst=/target/release/deps/libterm_size-1ca306ebd0101a5b.rlib,src=/deps/libterm_size-1ca306ebd0101a5b.rlib \
+  --mount=from=out-23f46e798fb1dbc6,dst=/target/release/deps/libtextwrap-23f46e798fb1dbc6.rlib,src=/deps/libtextwrap-23f46e798fb1dbc6.rlib \
+  --mount=from=out-c239bdf5fe9034d6,dst=/target/release/deps/libunicode_width-c239bdf5fe9034d6.rlib,src=/deps/libunicode_width-c239bdf5fe9034d6.rlib \
+  --mount=from=out-5308c39b20b5f3c1,dst=/target/release/deps/libvec_map-5308c39b20b5f3c1.rlib,src=/deps/libvec_map-5308c39b20b5f3c1.rlib \
   <<'EOR'
 export \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/clap-2.32.0 \
@@ -1472,7 +1512,7 @@ export \
   CARGO_PKG_VERSION_PRE= \
   CARGOGREEN=1
 rustc --cap-lints=warn --cfg'=feature="ansi_term"' --cfg'=feature="atty"' --cfg'=feature="color"' --cfg'=feature="default"' --cfg'=feature="strsim"' --cfg'=feature="suggestions"' --cfg'=feature="term_size"' --cfg'=feature="textwrap"' --cfg'=feature="vec_map"' --cfg'=feature="wrap_help"' --color=never --crate-name=clap --crate-type=lib --emit=dep-info,link --extern=ansi_term=/target/release/deps/libansi_term-12899878a4d2ece4.rlib --extern=atty=/target/release/deps/libatty-96e97e71e6378e4c.rlib --extern=bitflags=/target/release/deps/libbitflags-a2c3b9c1a117463a.rlib --extern=strsim=/target/release/deps/libstrsim-d6d341d6f68d925d.rlib --extern=term_size=/target/release/deps/libterm_size-1ca306ebd0101a5b.rlib --extern=textwrap=/target/release/deps/libtextwrap-23f46e798fb1dbc6.rlib --extern=unicode_width=/target/release/deps/libunicode_width-c239bdf5fe9034d6.rlib --extern=vec_map=/target/release/deps/libvec_map-5308c39b20b5f3c1.rlib --out-dir=/target/release/deps -Ccodegen-units=1 -Cextra-filename=-6eaf8b1c3c2aea05 -Cmetadata=6eaf8b1c3c2aea05 -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/clap-2.32.0/src/lib.rs \
-  1>../1 2>../2 || echo $? >../_
+  1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
 FROM scratch AS out-6eaf8b1c3c2aea05
 COPY --link --parents --from=dep-n-clap-2.32.0-6eaf8b1c3c2aea05 /target/release/./deps /target/release/./[_12] /
@@ -1482,6 +1522,7 @@ ADD --chown=0:0 --unpack --checksum=sha256:914b1a6776c4c929a602fafd8bc742e06365d
   https://static.crates.io/crates/version_check/version_check-0.1.5.crate /
 FROM rust-6853e2b39c0bcf17 AS dep-n-version_check-0.1.5-f417e1bd9cc5e632
 WORKDIR /target/release/deps
+WORKDIR $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/version_check-0.1.5
 RUN --network=none \
   --mount=from=cratesio-version_check-0.1.5,src=/version_check-0.1.5,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/version_check-0.1.5 \
   <<'EOR'
@@ -1499,7 +1540,7 @@ export \
   CARGO_PKG_VERSION_PRE= \
   CARGOGREEN=1
 rustc --cap-lints=warn --color=never --crate-name=version_check --crate-type=lib --emit=dep-info,link --out-dir=/target/release/deps -Ccodegen-units=1 -Cextra-filename=-f417e1bd9cc5e632 -Cmetadata=f417e1bd9cc5e632 -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/version_check-0.1.5/src/lib.rs \
-  1>../1 2>../2 || echo $? >../_
+  1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
 FROM scratch AS out-f417e1bd9cc5e632
 COPY --link --parents --from=dep-n-version_check-0.1.5-f417e1bd9cc5e632 /target/release/./deps /target/release/./[_12] /

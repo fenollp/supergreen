@@ -87,6 +87,7 @@ ADD --chown=0:0 --unpack --checksum=sha256:cc627f471c528ff0c4a49e1d5e60450c8f646
   https://static.crates.io/crates/home/home-0.5.12.crate /
 FROM rust-c25b631001c36c5e AS dep-n-home-0.5.12-384d1fb2cc99fe82
 WORKDIR /target/release/deps
+WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/home-0.5.12
 RUN --network=none \
   --mount=from=cratesio-home-0.5.12,src=/home-0.5.12,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/home-0.5.12 \
   <<'EOR'
@@ -110,7 +111,7 @@ export \
   CARGO_PKG_VERSION_PRE= \
   CARGOGREEN=1
 rustc --cap-lints=warn --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values())' --crate-name=home --crate-type=lib --edition=2024 --emit=dep-info,metadata,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cembed-bitcode=no -Cextra-filename=-384d1fb2cc99fe82 -Cmetadata=d460d6dbb31b5662 -Copt-level=3 -Cstrip=debuginfo -Ldependency=/target/release/deps -Aclippy::all -Wclippy::correctness -Wclippy::self_named_module_files -Wrust_2018_idioms -Arustdoc::private_intra_doc_links -Wclippy::print_stdout -Wclippy::print_stderr -Wclippy::disallowed_methods -Wclippy::dbg_macro $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/home-0.5.12/src/lib.rs \
-  1>../1 2>../2 || echo $? >../_
+  1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
 FROM scratch AS out-384d1fb2cc99fe82
 COPY --link --parents --from=dep-n-home-0.5.12-384d1fb2cc99fe82 /target/release/./deps /target/release/./[_12] /
@@ -120,6 +121,7 @@ ADD --chown=0:0 --unpack --checksum=sha256:34080505efa8e45a4b816c349525ebe327cea
   https://static.crates.io/crates/log/log-0.4.28.crate /
 FROM rust-c25b631001c36c5e AS dep-n-log-0.4.28-5d1f965d123fc9a9
 WORKDIR /target/release/deps
+WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/log-0.4.28
 RUN --network=none \
   --mount=from=cratesio-log-0.4.28,src=/log-0.4.28,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/log-0.4.28 \
   <<'EOR'
@@ -144,7 +146,7 @@ export \
   CARGO_PKG_VERSION_PRE= \
   CARGOGREEN=1
 rustc --cap-lints=warn --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("kv", "kv_serde", "kv_std", "kv_sval", "kv_unstable", "kv_unstable_serde", "kv_unstable_std", "kv_unstable_sval", "max_level_debug", "max_level_error", "max_level_info", "max_level_off", "max_level_trace", "max_level_warn", "release_max_level_debug", "release_max_level_error", "release_max_level_info", "release_max_level_off", "release_max_level_trace", "release_max_level_warn", "serde", "std", "sval", "sval_ref", "value-bag"))' --crate-name=log --crate-type=lib --edition=2021 --emit=dep-info,metadata,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cembed-bitcode=no -Cextra-filename=-5d1f965d123fc9a9 -Cmetadata=3a636708568b7ad5 -Copt-level=3 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/log-0.4.28/src/lib.rs \
-  1>../1 2>../2 || echo $? >../_
+  1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
 FROM scratch AS out-5d1f965d123fc9a9
 COPY --link --parents --from=dep-n-log-0.4.28-5d1f965d123fc9a9 /target/release/./deps /target/release/./[_12] /
@@ -154,9 +156,10 @@ ADD --chown=0:0 --unpack --checksum=sha256:d0e1ac5fde8d43c34139135df8ea9ee946539
   https://static.crates.io/crates/os_info/os_info-3.12.0.crate /
 FROM rust-c25b631001c36c5e AS dep-n-os_info-3.12.0-99e1b74dcbc37d10
 WORKDIR /target/release/deps
+WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/os_info-3.12.0
 RUN --network=none \
   --mount=from=cratesio-os_info-3.12.0,src=/os_info-3.12.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/os_info-3.12.0 \
-  --mount=from=out-5d1f965d123fc9a9,dst=liblog-5d1f965d123fc9a9.rmeta,src=/deps/liblog-5d1f965d123fc9a9.rmeta \
+  --mount=from=out-5d1f965d123fc9a9,dst=/target/release/deps/liblog-5d1f965d123fc9a9.rmeta,src=/deps/liblog-5d1f965d123fc9a9.rmeta \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=os_info \
@@ -178,7 +181,7 @@ export \
   CARGO_PKG_VERSION_PRE= \
   CARGOGREEN=1
 rustc --cap-lints=warn --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("default", "serde"))' --crate-name=os_info --crate-type=lib --edition=2018 --emit=dep-info,metadata,link --error-format=json --extern=log=/target/release/deps/liblog-5d1f965d123fc9a9.rmeta --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cembed-bitcode=no -Cextra-filename=-99e1b74dcbc37d10 -Cmetadata=ec909762153503be -Copt-level=3 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/os_info-3.12.0/src/lib.rs \
-  1>../1 2>../2 || echo $? >../_
+  1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
 FROM scratch AS out-99e1b74dcbc37d10
 COPY --link --parents --from=dep-n-os_info-3.12.0-99e1b74dcbc37d10 /target/release/./deps /target/release/./[_12] /
@@ -188,6 +191,7 @@ ADD --chown=0:0 --unpack --checksum=sha256:a23eb6b1614318a8071c9b2521f36b424b2c8
   https://static.crates.io/crates/anyhow/anyhow-1.0.100.crate /
 FROM rust-c25b631001c36c5e AS dep-x-anyhow-1.0.100-91b05701e1d73726
 WORKDIR /target/release/build/anyhow-91b05701e1d73726
+WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/anyhow-1.0.100
 RUN --network=none \
   --mount=from=cratesio-anyhow-1.0.100,src=/anyhow-1.0.100,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/anyhow-1.0.100 \
   <<'EOR'
@@ -211,11 +215,11 @@ export \
   CARGO_PKG_VERSION_PRE= \
   CARGOGREEN=1
 rustc --cap-lints=warn --cfg'=feature="default"' --cfg'=feature="std"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("backtrace", "default", "std"))' --crate-name=build_script_build --crate-type=bin --edition=2018 --emit=dep-info,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/build/anyhow-91b05701e1d73726 -Cdebug-assertions=off -Cembed-bitcode=no -Cextra-filename=-91b05701e1d73726 -Cmetadata=2fdc977a0e8ecd40 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/anyhow-1.0.100/build.rs \
-  1>../1 2>../2 || echo $? >../_
-if [ -e ./build_script_build-91b05701e1d73726 ]; then
-  mv ./build_script_build-91b05701e1d73726 ./_build_script_build-91b05701e1d73726
-  printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >./build_script_build-91b05701e1d73726
-  chmod +x ./build_script_build-91b05701e1d73726
+  1>/target/release/build/anyhow-91b05701e1d73726/../1 2>/target/release/build/anyhow-91b05701e1d73726/../2 || echo $? >/target/release/build/anyhow-91b05701e1d73726/../_
+if [ -e /target/release/build/anyhow-91b05701e1d73726/build_script_build-91b05701e1d73726 ]; then
+  mv /target/release/build/anyhow-91b05701e1d73726/build_script_build-91b05701e1d73726 /target/release/build/anyhow-91b05701e1d73726/_build_script_build-91b05701e1d73726
+  printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >/target/release/build/anyhow-91b05701e1d73726/build_script_build-91b05701e1d73726
+  chmod +x /target/release/build/anyhow-91b05701e1d73726/build_script_build-91b05701e1d73726
 fi
 EOR
 FROM scratch AS out-91b05701e1d73726
@@ -278,6 +282,7 @@ COPY --link --parents --from=run-z-anyhow-1.0.100-ea3acd71b93ec71d /target/relea
 
 FROM rust-c25b631001c36c5e AS dep-n-anyhow-1.0.100-aa9a328f978a9bce
 WORKDIR /target/release/deps
+WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/anyhow-1.0.100
 RUN --network=none \
   --mount=from=cratesio-anyhow-1.0.100,src=/anyhow-1.0.100,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/anyhow-1.0.100 \
   --mount=from=out-ea3acd71b93ec71d,src=/out,dst=/target/release/build/anyhow-ea3acd71b93ec71d/out \
@@ -303,7 +308,7 @@ export \
   OUT_DIR=/target/release/build/anyhow-ea3acd71b93ec71d/out \
   CARGOGREEN=1
 rustc --cap-lints=warn --cfg'=feature="default"' --cfg'=feature="std"' --cfg=std_backtrace --check-cfg'=cfg(anyhow_build_probe)' --check-cfg'=cfg(anyhow_nightly_testing)' --check-cfg'=cfg(anyhow_no_clippy_format_args)' --check-cfg'=cfg(anyhow_no_core_error)' --check-cfg'=cfg(anyhow_no_core_unwind_safe)' --check-cfg'=cfg(anyhow_no_fmt_arguments_as_str)' --check-cfg'=cfg(anyhow_no_ptr_addr_of)' --check-cfg'=cfg(anyhow_no_unsafe_op_in_unsafe_fn_lint)' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(error_generic_member_access)' --check-cfg'=cfg(feature, values("backtrace", "default", "std"))' --check-cfg'=cfg(std_backtrace)' --crate-name=anyhow --crate-type=lib --edition=2018 --emit=dep-info,metadata,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cembed-bitcode=no -Cextra-filename=-aa9a328f978a9bce -Cmetadata=54f1560743bab69d -Copt-level=3 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/anyhow-1.0.100/src/lib.rs \
-  1>../1 2>../2 || echo $? >../_
+  1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
 FROM scratch AS out-aa9a328f978a9bce
 COPY --link --parents --from=dep-n-anyhow-1.0.100-aa9a328f978a9bce /target/release/./deps /target/release/./[_12] /
@@ -313,6 +318,7 @@ ADD --chown=0:0 --unpack --checksum=sha256:07485e9dd5ec9dfb861681b98ef64ea1593a5
   https://static.crates.io/crates/kani-verifier/kani-verifier-0.66.0.crate /
 FROM rust-c25b631001c36c5e AS dep-x-kani-verifier-0.66.0-7e1b6cb68fd0f475
 WORKDIR /target/release/build/kani-verifier-7e1b6cb68fd0f475
+WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/kani-verifier-0.66.0
 RUN --network=none \
   --mount=from=cratesio-kani-verifier-0.66.0,src=/kani-verifier-0.66.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/kani-verifier-0.66.0 \
   <<'EOR'
@@ -337,11 +343,11 @@ export \
   CARGO_PRIMARY_PACKAGE=1 \
   CARGOGREEN=1
 rustc --cap-lints=warn --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values())' --crate-name=build_script_build --crate-type=bin --edition=2024 --emit=dep-info,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/build/kani-verifier-7e1b6cb68fd0f475 -Cdebug-assertions=off -Cembed-bitcode=no -Cextra-filename=-7e1b6cb68fd0f475 -Cmetadata=ad41e54c4ee43c20 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/kani-verifier-0.66.0/build.rs \
-  1>../1 2>../2 || echo $? >../_
-if [ -e ./build_script_build-7e1b6cb68fd0f475 ]; then
-  mv ./build_script_build-7e1b6cb68fd0f475 ./_build_script_build-7e1b6cb68fd0f475
-  printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >./build_script_build-7e1b6cb68fd0f475
-  chmod +x ./build_script_build-7e1b6cb68fd0f475
+  1>/target/release/build/kani-verifier-7e1b6cb68fd0f475/../1 2>/target/release/build/kani-verifier-7e1b6cb68fd0f475/../2 || echo $? >/target/release/build/kani-verifier-7e1b6cb68fd0f475/../_
+if [ -e /target/release/build/kani-verifier-7e1b6cb68fd0f475/build_script_build-7e1b6cb68fd0f475 ]; then
+  mv /target/release/build/kani-verifier-7e1b6cb68fd0f475/build_script_build-7e1b6cb68fd0f475 /target/release/build/kani-verifier-7e1b6cb68fd0f475/_build_script_build-7e1b6cb68fd0f475
+  printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >/target/release/build/kani-verifier-7e1b6cb68fd0f475/build_script_build-7e1b6cb68fd0f475
+  chmod +x /target/release/build/kani-verifier-7e1b6cb68fd0f475/build_script_build-7e1b6cb68fd0f475
 fi
 EOR
 FROM scratch AS out-7e1b6cb68fd0f475
@@ -402,12 +408,13 @@ COPY --link --parents --from=run-z-kani-verifier-0.66.0-737549d94e13a8a8 /target
 
 FROM rust-c25b631001c36c5e AS dep-n-kani-verifier-0.66.0-e96a45def5cfa65b
 WORKDIR /target/release/deps
+WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/kani-verifier-0.66.0
 RUN --network=none \
   --mount=from=cratesio-kani-verifier-0.66.0,src=/kani-verifier-0.66.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/kani-verifier-0.66.0 \
-  --mount=from=out-aa9a328f978a9bce,dst=libanyhow-aa9a328f978a9bce.rmeta,src=/deps/libanyhow-aa9a328f978a9bce.rmeta \
-  --mount=from=out-384d1fb2cc99fe82,dst=libhome-384d1fb2cc99fe82.rmeta,src=/deps/libhome-384d1fb2cc99fe82.rmeta \
-  --mount=from=out-5d1f965d123fc9a9,dst=liblog-5d1f965d123fc9a9.rmeta,src=/deps/liblog-5d1f965d123fc9a9.rmeta \
-  --mount=from=out-99e1b74dcbc37d10,dst=libos_info-99e1b74dcbc37d10.rmeta,src=/deps/libos_info-99e1b74dcbc37d10.rmeta \
+  --mount=from=out-aa9a328f978a9bce,dst=/target/release/deps/libanyhow-aa9a328f978a9bce.rmeta,src=/deps/libanyhow-aa9a328f978a9bce.rmeta \
+  --mount=from=out-384d1fb2cc99fe82,dst=/target/release/deps/libhome-384d1fb2cc99fe82.rmeta,src=/deps/libhome-384d1fb2cc99fe82.rmeta \
+  --mount=from=out-5d1f965d123fc9a9,dst=/target/release/deps/liblog-5d1f965d123fc9a9.rmeta,src=/deps/liblog-5d1f965d123fc9a9.rmeta \
+  --mount=from=out-99e1b74dcbc37d10,dst=/target/release/deps/libos_info-99e1b74dcbc37d10.rmeta,src=/deps/libos_info-99e1b74dcbc37d10.rmeta \
   --mount=from=out-737549d94e13a8a8,src=/out,dst=/target/release/build/kani-verifier-737549d94e13a8a8/out \
   <<'EOR'
 export \
@@ -433,20 +440,21 @@ export \
   TARGET=x86_64-unknown-linux-gnu \
   CARGOGREEN=1
 rustc --cap-lints=warn --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values())' --crate-name=kani_verifier --crate-type=lib --edition=2024 --emit=dep-info,metadata,link --error-format=json --extern=anyhow=/target/release/deps/libanyhow-aa9a328f978a9bce.rmeta --extern=home=/target/release/deps/libhome-384d1fb2cc99fe82.rmeta --extern=os_info=/target/release/deps/libos_info-99e1b74dcbc37d10.rmeta --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cembed-bitcode=no -Cextra-filename=-e96a45def5cfa65b -Cmetadata=2533c2a0d7f56930 -Copt-level=3 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/kani-verifier-0.66.0/src/lib.rs \
-  1>../1 2>../2 || echo $? >../_
+  1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
 FROM scratch AS out-e96a45def5cfa65b
 COPY --link --parents --from=dep-n-kani-verifier-0.66.0-e96a45def5cfa65b /target/release/./deps /target/release/./[_12] /
 
 FROM rust-c25b631001c36c5e AS dep-n-kani-verifier-0.66.0-6f5a7c02543c0528
 WORKDIR /target/release/deps
+WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/kani-verifier-0.66.0
 RUN --network=none \
   --mount=from=cratesio-kani-verifier-0.66.0,src=/kani-verifier-0.66.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/kani-verifier-0.66.0 \
-  --mount=from=out-aa9a328f978a9bce,dst=libanyhow-aa9a328f978a9bce.rlib,src=/deps/libanyhow-aa9a328f978a9bce.rlib \
-  --mount=from=out-384d1fb2cc99fe82,dst=libhome-384d1fb2cc99fe82.rlib,src=/deps/libhome-384d1fb2cc99fe82.rlib \
-  --mount=from=out-e96a45def5cfa65b,dst=libkani_verifier-e96a45def5cfa65b.rlib,src=/deps/libkani_verifier-e96a45def5cfa65b.rlib \
-  --mount=from=out-5d1f965d123fc9a9,dst=liblog-5d1f965d123fc9a9.rlib,src=/deps/liblog-5d1f965d123fc9a9.rlib \
-  --mount=from=out-99e1b74dcbc37d10,dst=libos_info-99e1b74dcbc37d10.rlib,src=/deps/libos_info-99e1b74dcbc37d10.rlib \
+  --mount=from=out-aa9a328f978a9bce,dst=/target/release/deps/libanyhow-aa9a328f978a9bce.rlib,src=/deps/libanyhow-aa9a328f978a9bce.rlib \
+  --mount=from=out-384d1fb2cc99fe82,dst=/target/release/deps/libhome-384d1fb2cc99fe82.rlib,src=/deps/libhome-384d1fb2cc99fe82.rlib \
+  --mount=from=out-e96a45def5cfa65b,dst=/target/release/deps/libkani_verifier-e96a45def5cfa65b.rlib,src=/deps/libkani_verifier-e96a45def5cfa65b.rlib \
+  --mount=from=out-5d1f965d123fc9a9,dst=/target/release/deps/liblog-5d1f965d123fc9a9.rlib,src=/deps/liblog-5d1f965d123fc9a9.rlib \
+  --mount=from=out-99e1b74dcbc37d10,dst=/target/release/deps/libos_info-99e1b74dcbc37d10.rlib,src=/deps/libos_info-99e1b74dcbc37d10.rlib \
   --mount=from=out-737549d94e13a8a8,src=/out,dst=/target/release/build/kani-verifier-737549d94e13a8a8/out \
   <<'EOR'
 export \
@@ -473,20 +481,21 @@ export \
   TARGET=x86_64-unknown-linux-gnu \
   CARGOGREEN=1
 rustc --cap-lints=warn --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values())' --crate-name=cargo_kani --crate-type=bin --edition=2024 --emit=dep-info,link --error-format=json --extern=anyhow=/target/release/deps/libanyhow-aa9a328f978a9bce.rlib --extern=home=/target/release/deps/libhome-384d1fb2cc99fe82.rlib --extern=kani_verifier=/target/release/deps/libkani_verifier-e96a45def5cfa65b.rlib --extern=os_info=/target/release/deps/libos_info-99e1b74dcbc37d10.rlib --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cembed-bitcode=no -Cextra-filename=-6f5a7c02543c0528 -Cmetadata=95f8fffcfcf4512f -Copt-level=3 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/kani-verifier-0.66.0/src/bin/cargo_kani.rs \
-  1>../1 2>../2 || echo $? >../_
+  1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
 FROM scratch AS out-6f5a7c02543c0528
 COPY --link --parents --from=dep-n-kani-verifier-0.66.0-6f5a7c02543c0528 /target/release/./deps /target/release/./[_12] /
 
 FROM rust-c25b631001c36c5e AS dep-n-kani-verifier-0.66.0-f8d1c9c1dc64a136
 WORKDIR /target/release/deps
+WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/kani-verifier-0.66.0
 RUN --network=none \
   --mount=from=cratesio-kani-verifier-0.66.0,src=/kani-verifier-0.66.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/kani-verifier-0.66.0 \
-  --mount=from=out-aa9a328f978a9bce,dst=libanyhow-aa9a328f978a9bce.rlib,src=/deps/libanyhow-aa9a328f978a9bce.rlib \
-  --mount=from=out-384d1fb2cc99fe82,dst=libhome-384d1fb2cc99fe82.rlib,src=/deps/libhome-384d1fb2cc99fe82.rlib \
-  --mount=from=out-e96a45def5cfa65b,dst=libkani_verifier-e96a45def5cfa65b.rlib,src=/deps/libkani_verifier-e96a45def5cfa65b.rlib \
-  --mount=from=out-5d1f965d123fc9a9,dst=liblog-5d1f965d123fc9a9.rlib,src=/deps/liblog-5d1f965d123fc9a9.rlib \
-  --mount=from=out-99e1b74dcbc37d10,dst=libos_info-99e1b74dcbc37d10.rlib,src=/deps/libos_info-99e1b74dcbc37d10.rlib \
+  --mount=from=out-aa9a328f978a9bce,dst=/target/release/deps/libanyhow-aa9a328f978a9bce.rlib,src=/deps/libanyhow-aa9a328f978a9bce.rlib \
+  --mount=from=out-384d1fb2cc99fe82,dst=/target/release/deps/libhome-384d1fb2cc99fe82.rlib,src=/deps/libhome-384d1fb2cc99fe82.rlib \
+  --mount=from=out-e96a45def5cfa65b,dst=/target/release/deps/libkani_verifier-e96a45def5cfa65b.rlib,src=/deps/libkani_verifier-e96a45def5cfa65b.rlib \
+  --mount=from=out-5d1f965d123fc9a9,dst=/target/release/deps/liblog-5d1f965d123fc9a9.rlib,src=/deps/liblog-5d1f965d123fc9a9.rlib \
+  --mount=from=out-99e1b74dcbc37d10,dst=/target/release/deps/libos_info-99e1b74dcbc37d10.rlib,src=/deps/libos_info-99e1b74dcbc37d10.rlib \
   --mount=from=out-737549d94e13a8a8,src=/out,dst=/target/release/build/kani-verifier-737549d94e13a8a8/out \
   <<'EOR'
 export \
@@ -513,7 +522,7 @@ export \
   TARGET=x86_64-unknown-linux-gnu \
   CARGOGREEN=1
 rustc --cap-lints=warn --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values())' --crate-name=kani --crate-type=bin --edition=2024 --emit=dep-info,link --error-format=json --extern=anyhow=/target/release/deps/libanyhow-aa9a328f978a9bce.rlib --extern=home=/target/release/deps/libhome-384d1fb2cc99fe82.rlib --extern=kani_verifier=/target/release/deps/libkani_verifier-e96a45def5cfa65b.rlib --extern=os_info=/target/release/deps/libos_info-99e1b74dcbc37d10.rlib --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cembed-bitcode=no -Cextra-filename=-f8d1c9c1dc64a136 -Cmetadata=fbea0f474857a067 -Copt-level=3 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/kani-verifier-0.66.0/src/bin/kani.rs \
-  1>../1 2>../2 || echo $? >../_
+  1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
 FROM scratch AS out-f8d1c9c1dc64a136
 COPY --link --parents --from=dep-n-kani-verifier-0.66.0-f8d1c9c1dc64a136 /target/release/./deps /target/release/./[_12] /

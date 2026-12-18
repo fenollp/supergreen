@@ -96,6 +96,7 @@ ADD --chown=0:0 --unpack --checksum=sha256:ca718471876992059f251e33aafc334346ada
   https://static.crates.io/crates/unicode-width/unicode-width-0.2.3.crate /
 FROM rust-204b27562fb2d14e AS dep-n-unicode-width-0.2.3-24984f39434f7b19
 WORKDIR /target/wasm32-wasip1/release/deps
+WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/unicode-width-0.2.3
 RUN --network=none \
   --mount=from=cratesio-unicode-width-0.2.3,src=/unicode-width-0.2.3,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/unicode-width-0.2.3 \
   <<'EOR'
@@ -121,7 +122,7 @@ according to Unicode Standard Annex #11 rules.
   CARGO_PKG_VERSION_PRE= \
   CARGOGREEN=1
 rustc --cap-lints=warn --cfg'=feature="cjk"' --cfg'=feature="default"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("cjk", "core", "default", "no_std", "rustc-dep-of-std", "std"))' --crate-name=unicode_width --crate-type=lib --edition=2021 --emit=dep-info,metadata,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/wasm32-wasip1/release/deps --target=wasm32-wasip1 -Cembed-bitcode=no -Cextra-filename=-24984f39434f7b19 -Cmetadata=b57b9ab28e41faed -Copt-level=3 -Cstrip=debuginfo -Ldependency=/target/wasm32-wasip1/release/deps -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/unicode-width-0.2.3/src/lib.rs \
-  1>../1 2>../2 || echo $? >../_
+  1>/target/wasm32-wasip1/release/1 2>/target/wasm32-wasip1/release/2 || echo $? >/target/wasm32-wasip1/release/_
 EOR
 FROM scratch AS out-24984f39434f7b19
 COPY --link --parents --from=dep-n-unicode-width-0.2.3-24984f39434f7b19 /target/wasm32-wasip1/release/./deps /target/wasm32-wasip1/release/./[_12] /
@@ -131,6 +132,7 @@ ADD --chown=0:0 --unpack --checksum=sha256:3ded4057c258ba199e2d26386d3af3780957e
   https://static.crates.io/crates/bitflags/bitflags-2.13.2.crate /
 FROM rust-204b27562fb2d14e AS dep-n-bitflags-2.13.2-7f02604465049f8d
 WORKDIR /target/wasm32-wasip1/release/deps
+WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/bitflags-2.13.2
 RUN --network=none \
   --mount=from=cratesio-bitflags-2.13.2,src=/bitflags-2.13.2,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/bitflags-2.13.2 \
   <<'EOR'
@@ -155,7 +157,7 @@ export \
   CARGO_PKG_VERSION_PRE= \
   CARGOGREEN=1
 rustc --cap-lints=warn --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("arbitrary", "bytemuck", "example_generated", "serde", "serde_core", "std"))' --crate-name=bitflags --crate-type=lib --edition=2021 --emit=dep-info,metadata,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/wasm32-wasip1/release/deps --target=wasm32-wasip1 -Cembed-bitcode=no -Cextra-filename=-7f02604465049f8d -Cmetadata=f7f615a093c08c8f -Copt-level=3 -Cstrip=debuginfo -Ldependency=/target/wasm32-wasip1/release/deps -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/bitflags-2.13.2/src/lib.rs \
-  1>../1 2>../2 || echo $? >../_
+  1>/target/wasm32-wasip1/release/1 2>/target/wasm32-wasip1/release/2 || echo $? >/target/wasm32-wasip1/release/_
 EOR
 FROM scratch AS out-7f02604465049f8d
 COPY --link --parents --from=dep-n-bitflags-2.13.2-7f02604465049f8d /target/wasm32-wasip1/release/./deps /target/wasm32-wasip1/release/./[_12] /
@@ -165,9 +167,10 @@ ADD --chown=0:0 --unpack --checksum=sha256:cfe4fbac503b8d1f88e6676011885f34b7174
   https://static.crates.io/crates/getopts/getopts-0.2.24.crate /
 FROM rust-204b27562fb2d14e AS dep-n-getopts-0.2.24-85e60e53206f4bbb
 WORKDIR /target/wasm32-wasip1/release/deps
+WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/getopts-0.2.24
 RUN --network=none \
   --mount=from=cratesio-getopts-0.2.24,src=/getopts-0.2.24,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/getopts-0.2.24 \
-  --mount=from=out-24984f39434f7b19,dst=libunicode_width-24984f39434f7b19.rmeta,src=/deps/libunicode_width-24984f39434f7b19.rmeta \
+  --mount=from=out-24984f39434f7b19,dst=/target/wasm32-wasip1/release/deps/libunicode_width-24984f39434f7b19.rmeta,src=/deps/libunicode_width-24984f39434f7b19.rmeta \
   <<'EOR'
 export \
   CARGO_CRATE_NAME=getopts \
@@ -189,7 +192,7 @@ export \
   CARGO_PKG_VERSION_PRE= \
   CARGOGREEN=1
 rustc --cap-lints=warn --cfg'=feature="default"' --cfg'=feature="unicode"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("core", "default", "rustc-dep-of-std", "std", "unicode"))' --crate-name=getopts --crate-type=lib --edition=2021 --emit=dep-info,metadata,link --error-format=json --extern=unicode_width=/target/wasm32-wasip1/release/deps/libunicode_width-24984f39434f7b19.rmeta --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/wasm32-wasip1/release/deps --target=wasm32-wasip1 -Cembed-bitcode=no -Cextra-filename=-85e60e53206f4bbb -Cmetadata=36d240d0f0345609 -Copt-level=3 -Cstrip=debuginfo -Ldependency=/target/wasm32-wasip1/release/deps -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/getopts-0.2.24/src/lib.rs \
-  1>../1 2>../2 || echo $? >../_
+  1>/target/wasm32-wasip1/release/1 2>/target/wasm32-wasip1/release/2 || echo $? >/target/wasm32-wasip1/release/_
 EOR
 FROM scratch AS out-85e60e53206f4bbb
 COPY --link --parents --from=dep-n-getopts-0.2.24-85e60e53206f4bbb /target/wasm32-wasip1/release/./deps /target/wasm32-wasip1/release/./[_12] /
@@ -199,6 +202,7 @@ ADD --chown=0:0 --unpack --checksum=sha256:cf8baf1c55e62ffcace7a9f06f4bd9cd3f0c4
   https://static.crates.io/crates/memchr/memchr-2.8.3.crate /
 FROM rust-204b27562fb2d14e AS dep-n-memchr-2.8.3-861d7e4febf44455
 WORKDIR /target/wasm32-wasip1/release/deps
+WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/memchr-2.8.3
 RUN --network=none \
   --mount=from=cratesio-memchr-2.8.3,src=/memchr-2.8.3,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/memchr-2.8.3 \
   <<'EOR'
@@ -224,7 +228,7 @@ export \
   CARGO_PKG_VERSION_PRE= \
   CARGOGREEN=1
 rustc --cap-lints=warn --cfg'=feature="alloc"' --cfg'=feature="default"' --cfg'=feature="std"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("alloc", "core", "default", "libc", "logging", "rustc-dep-of-std", "std", "use_std"))' --crate-name=memchr --crate-type=lib --edition=2021 --emit=dep-info,metadata,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/wasm32-wasip1/release/deps --target=wasm32-wasip1 -Cembed-bitcode=no -Cextra-filename=-861d7e4febf44455 -Cmetadata=2347eea8b29d442b -Copt-level=3 -Cstrip=debuginfo -Ldependency=/target/wasm32-wasip1/release/deps -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/memchr-2.8.3/src/lib.rs \
-  1>../1 2>../2 || echo $? >../_
+  1>/target/wasm32-wasip1/release/1 2>/target/wasm32-wasip1/release/2 || echo $? >/target/wasm32-wasip1/release/_
 EOR
 FROM scratch AS out-861d7e4febf44455
 COPY --link --parents --from=dep-n-memchr-2.8.3-861d7e4febf44455 /target/wasm32-wasip1/release/./deps /target/wasm32-wasip1/release/./[_12] /
@@ -234,6 +238,7 @@ ADD --chown=0:0 --unpack --checksum=sha256:357cc3acc6a036009fd6c973ed009037c732d
   https://static.crates.io/crates/unicase/unicase-2.10.0.crate /
 FROM rust-204b27562fb2d14e AS dep-n-unicase-2.10.0-ce5cfa1f90a27892
 WORKDIR /target/wasm32-wasip1/release/deps
+WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/unicase-2.10.0
 RUN --network=none \
   --mount=from=cratesio-unicase-2.10.0,src=/unicase-2.10.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/unicase-2.10.0 \
   <<'EOR'
@@ -257,7 +262,7 @@ export \
   CARGO_PKG_VERSION_PRE= \
   CARGOGREEN=1
 rustc --cap-lints=warn --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("nightly"))' --crate-name=unicase --crate-type=lib --edition=2018 --emit=dep-info,metadata,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/wasm32-wasip1/release/deps --target=wasm32-wasip1 -Cembed-bitcode=no -Cextra-filename=-ce5cfa1f90a27892 -Cmetadata=79156eac062ae4c7 -Copt-level=3 -Cstrip=debuginfo -Ldependency=/target/wasm32-wasip1/release/deps -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/unicase-2.10.0/src/lib.rs \
-  1>../1 2>../2 || echo $? >../_
+  1>/target/wasm32-wasip1/release/1 2>/target/wasm32-wasip1/release/2 || echo $? >/target/wasm32-wasip1/release/_
 EOR
 FROM scratch AS out-ce5cfa1f90a27892
 COPY --link --parents --from=dep-n-unicase-2.10.0-ce5cfa1f90a27892 /target/wasm32-wasip1/release/./deps /target/wasm32-wasip1/release/./[_12] /
@@ -267,6 +272,7 @@ ADD --chown=0:0 --unpack --checksum=sha256:007d8adb5ddab6f8e3f491ac63566a7d5002c
   https://static.crates.io/crates/pulldown-cmark-escape/pulldown-cmark-escape-0.11.0.crate /
 FROM rust-204b27562fb2d14e AS dep-n-pulldown-cmark-escape-0.11.0-cf8e0cef9528b240
 WORKDIR /target/wasm32-wasip1/release/deps
+WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/pulldown-cmark-escape-0.11.0
 RUN --network=none \
   --mount=from=cratesio-pulldown-cmark-escape-0.11.0,src=/pulldown-cmark-escape-0.11.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/pulldown-cmark-escape-0.11.0 \
   <<'EOR'
@@ -290,7 +296,7 @@ export \
   CARGO_PKG_VERSION_PRE= \
   CARGOGREEN=1
 rustc --cap-lints=warn --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("simd"))' --crate-name=pulldown_cmark_escape --crate-type=lib --edition=2021 --emit=dep-info,metadata,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/wasm32-wasip1/release/deps --target=wasm32-wasip1 -Cembed-bitcode=no -Cextra-filename=-cf8e0cef9528b240 -Cmetadata=b08fc5db2c010988 -Copt-level=3 -Cstrip=debuginfo -Ldependency=/target/wasm32-wasip1/release/deps -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/pulldown-cmark-escape-0.11.0/src/lib.rs \
-  1>../1 2>../2 || echo $? >../_
+  1>/target/wasm32-wasip1/release/1 2>/target/wasm32-wasip1/release/2 || echo $? >/target/wasm32-wasip1/release/_
 EOR
 FROM scratch AS out-cf8e0cef9528b240
 COPY --link --parents --from=dep-n-pulldown-cmark-escape-0.11.0-cf8e0cef9528b240 /target/wasm32-wasip1/release/./deps /target/wasm32-wasip1/release/./[_12] /
@@ -377,6 +383,7 @@ ADD --chown=0:0 --unpack --checksum=sha256:3db2be46835f013dd3f4fa7f5f7402c537787
   https://static.crates.io/crates/pulldown-cmark/pulldown-cmark-0.13.6.crate /
 FROM rust-c25b631001c36c5e AS dep-x-pulldown-cmark-0.13.6-c1eae137e4295b63
 WORKDIR /target/release/build/pulldown-cmark-c1eae137e4295b63
+WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/pulldown-cmark-0.13.6
 RUN --network=none \
   --mount=from=cratesio-pulldown-cmark-0.13.6,src=/pulldown-cmark-0.13.6,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/pulldown-cmark-0.13.6 \
   <<'EOR'
@@ -401,11 +408,11 @@ export \
   CARGO_PRIMARY_PACKAGE=1 \
   CARGOGREEN=1
 rustc --cap-lints=warn --cfg'=feature="default"' --cfg'=feature="getopts"' --cfg'=feature="html"' --cfg'=feature="pulldown-cmark-escape"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("default", "gen-tests", "getopts", "html", "pulldown-cmark-escape", "serde", "simd"))' --check-cfg'=cfg(rustbuild)' --crate-name=build_script_build --crate-type=bin --edition=2021 --emit=dep-info,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/build/pulldown-cmark-c1eae137e4295b63 -Cdebug-assertions=off -Cembed-bitcode=no -Cextra-filename=-c1eae137e4295b63 -Cmetadata=679aebc7046ff031 -Cstrip=debuginfo -Ldependency=/target/release/deps -Wunexpected_cfgs $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/pulldown-cmark-0.13.6/build.rs \
-  1>../1 2>../2 || echo $? >../_
-if [ -e ./build_script_build-c1eae137e4295b63 ]; then
-  mv ./build_script_build-c1eae137e4295b63 ./_build_script_build-c1eae137e4295b63
-  printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >./build_script_build-c1eae137e4295b63
-  chmod +x ./build_script_build-c1eae137e4295b63
+  1>/target/release/build/pulldown-cmark-c1eae137e4295b63/../1 2>/target/release/build/pulldown-cmark-c1eae137e4295b63/../2 || echo $? >/target/release/build/pulldown-cmark-c1eae137e4295b63/../_
+if [ -e /target/release/build/pulldown-cmark-c1eae137e4295b63/build_script_build-c1eae137e4295b63 ]; then
+  mv /target/release/build/pulldown-cmark-c1eae137e4295b63/build_script_build-c1eae137e4295b63 /target/release/build/pulldown-cmark-c1eae137e4295b63/_build_script_build-c1eae137e4295b63
+  printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >/target/release/build/pulldown-cmark-c1eae137e4295b63/build_script_build-c1eae137e4295b63
+  chmod +x /target/release/build/pulldown-cmark-c1eae137e4295b63/build_script_build-c1eae137e4295b63
 fi
 EOR
 FROM scratch AS out-c1eae137e4295b63
@@ -469,14 +476,15 @@ COPY --link --parents --from=run-z-pulldown-cmark-0.13.6-120d0566fb86c3d5 /targe
 
 FROM rust-204b27562fb2d14e AS dep-n-pulldown-cmark-0.13.6-67e7b859f8f1d20d
 WORKDIR /target/wasm32-wasip1/release/deps
+WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/pulldown-cmark-0.13.6
 RUN --network=none \
   --mount=from=cratesio-pulldown-cmark-0.13.6,src=/pulldown-cmark-0.13.6,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/pulldown-cmark-0.13.6 \
-  --mount=from=out-7f02604465049f8d,dst=libbitflags-7f02604465049f8d.rmeta,src=/deps/libbitflags-7f02604465049f8d.rmeta \
-  --mount=from=out-85e60e53206f4bbb,dst=libgetopts-85e60e53206f4bbb.rmeta,src=/deps/libgetopts-85e60e53206f4bbb.rmeta \
-  --mount=from=out-861d7e4febf44455,dst=libmemchr-861d7e4febf44455.rmeta,src=/deps/libmemchr-861d7e4febf44455.rmeta \
-  --mount=from=out-cf8e0cef9528b240,dst=libpulldown_cmark_escape-cf8e0cef9528b240.rmeta,src=/deps/libpulldown_cmark_escape-cf8e0cef9528b240.rmeta \
-  --mount=from=out-ce5cfa1f90a27892,dst=libunicase-ce5cfa1f90a27892.rmeta,src=/deps/libunicase-ce5cfa1f90a27892.rmeta \
-  --mount=from=out-24984f39434f7b19,dst=libunicode_width-24984f39434f7b19.rmeta,src=/deps/libunicode_width-24984f39434f7b19.rmeta \
+  --mount=from=out-7f02604465049f8d,dst=/target/wasm32-wasip1/release/deps/libbitflags-7f02604465049f8d.rmeta,src=/deps/libbitflags-7f02604465049f8d.rmeta \
+  --mount=from=out-85e60e53206f4bbb,dst=/target/wasm32-wasip1/release/deps/libgetopts-85e60e53206f4bbb.rmeta,src=/deps/libgetopts-85e60e53206f4bbb.rmeta \
+  --mount=from=out-861d7e4febf44455,dst=/target/wasm32-wasip1/release/deps/libmemchr-861d7e4febf44455.rmeta,src=/deps/libmemchr-861d7e4febf44455.rmeta \
+  --mount=from=out-cf8e0cef9528b240,dst=/target/wasm32-wasip1/release/deps/libpulldown_cmark_escape-cf8e0cef9528b240.rmeta,src=/deps/libpulldown_cmark_escape-cf8e0cef9528b240.rmeta \
+  --mount=from=out-ce5cfa1f90a27892,dst=/target/wasm32-wasip1/release/deps/libunicase-ce5cfa1f90a27892.rmeta,src=/deps/libunicase-ce5cfa1f90a27892.rmeta \
+  --mount=from=out-24984f39434f7b19,dst=/target/wasm32-wasip1/release/deps/libunicode_width-24984f39434f7b19.rmeta,src=/deps/libunicode_width-24984f39434f7b19.rmeta \
   --mount=from=out-120d0566fb86c3d5,src=/out,dst=/target/wasm32-wasip1/release/build/pulldown-cmark-120d0566fb86c3d5/out \
   <<'EOR'
 export \
@@ -501,22 +509,23 @@ export \
   OUT_DIR=/target/wasm32-wasip1/release/build/pulldown-cmark-120d0566fb86c3d5/out \
   CARGOGREEN=1
 rustc --cap-lints=warn --cfg'=feature="default"' --cfg'=feature="getopts"' --cfg'=feature="html"' --cfg'=feature="pulldown-cmark-escape"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("default", "gen-tests", "getopts", "html", "pulldown-cmark-escape", "serde", "simd"))' --check-cfg'=cfg(rustbuild)' --crate-name=pulldown_cmark --crate-type=lib --edition=2021 --emit=dep-info,metadata,link --error-format=json --extern=bitflags=/target/wasm32-wasip1/release/deps/libbitflags-7f02604465049f8d.rmeta --extern=getopts=/target/wasm32-wasip1/release/deps/libgetopts-85e60e53206f4bbb.rmeta --extern=memchr=/target/wasm32-wasip1/release/deps/libmemchr-861d7e4febf44455.rmeta --extern=pulldown_cmark_escape=/target/wasm32-wasip1/release/deps/libpulldown_cmark_escape-cf8e0cef9528b240.rmeta --extern=unicase=/target/wasm32-wasip1/release/deps/libunicase-ce5cfa1f90a27892.rmeta --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/wasm32-wasip1/release/deps --target=wasm32-wasip1 -Cembed-bitcode=no -Cextra-filename=-67e7b859f8f1d20d -Cmetadata=31e3effc41b3662a -Copt-level=3 -Cstrip=debuginfo -Ldependency=/target/wasm32-wasip1/release/deps -Ldependency=/target/release/deps -Wunexpected_cfgs $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/pulldown-cmark-0.13.6/src/lib.rs \
-  1>../1 2>../2 || echo $? >../_
+  1>/target/wasm32-wasip1/release/1 2>/target/wasm32-wasip1/release/2 || echo $? >/target/wasm32-wasip1/release/_
 EOR
 FROM scratch AS out-67e7b859f8f1d20d
 COPY --link --parents --from=dep-n-pulldown-cmark-0.13.6-67e7b859f8f1d20d /target/wasm32-wasip1/release/./deps /target/wasm32-wasip1/release/./[_12] /
 
 FROM rust-204b27562fb2d14e AS dep-n-pulldown-cmark-0.13.6-78a4e82cd19097a4
 WORKDIR /target/wasm32-wasip1/release/deps
+WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/pulldown-cmark-0.13.6
 RUN --network=none \
   --mount=from=cratesio-pulldown-cmark-0.13.6,src=/pulldown-cmark-0.13.6,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/pulldown-cmark-0.13.6 \
-  --mount=from=out-7f02604465049f8d,dst=libbitflags-7f02604465049f8d.rlib,src=/deps/libbitflags-7f02604465049f8d.rlib \
-  --mount=from=out-85e60e53206f4bbb,dst=libgetopts-85e60e53206f4bbb.rlib,src=/deps/libgetopts-85e60e53206f4bbb.rlib \
-  --mount=from=out-861d7e4febf44455,dst=libmemchr-861d7e4febf44455.rlib,src=/deps/libmemchr-861d7e4febf44455.rlib \
-  --mount=from=out-67e7b859f8f1d20d,dst=libpulldown_cmark-67e7b859f8f1d20d.rlib,src=/deps/libpulldown_cmark-67e7b859f8f1d20d.rlib \
-  --mount=from=out-cf8e0cef9528b240,dst=libpulldown_cmark_escape-cf8e0cef9528b240.rlib,src=/deps/libpulldown_cmark_escape-cf8e0cef9528b240.rlib \
-  --mount=from=out-ce5cfa1f90a27892,dst=libunicase-ce5cfa1f90a27892.rlib,src=/deps/libunicase-ce5cfa1f90a27892.rlib \
-  --mount=from=out-24984f39434f7b19,dst=libunicode_width-24984f39434f7b19.rlib,src=/deps/libunicode_width-24984f39434f7b19.rlib \
+  --mount=from=out-7f02604465049f8d,dst=/target/wasm32-wasip1/release/deps/libbitflags-7f02604465049f8d.rlib,src=/deps/libbitflags-7f02604465049f8d.rlib \
+  --mount=from=out-85e60e53206f4bbb,dst=/target/wasm32-wasip1/release/deps/libgetopts-85e60e53206f4bbb.rlib,src=/deps/libgetopts-85e60e53206f4bbb.rlib \
+  --mount=from=out-861d7e4febf44455,dst=/target/wasm32-wasip1/release/deps/libmemchr-861d7e4febf44455.rlib,src=/deps/libmemchr-861d7e4febf44455.rlib \
+  --mount=from=out-67e7b859f8f1d20d,dst=/target/wasm32-wasip1/release/deps/libpulldown_cmark-67e7b859f8f1d20d.rlib,src=/deps/libpulldown_cmark-67e7b859f8f1d20d.rlib \
+  --mount=from=out-cf8e0cef9528b240,dst=/target/wasm32-wasip1/release/deps/libpulldown_cmark_escape-cf8e0cef9528b240.rlib,src=/deps/libpulldown_cmark_escape-cf8e0cef9528b240.rlib \
+  --mount=from=out-ce5cfa1f90a27892,dst=/target/wasm32-wasip1/release/deps/libunicase-ce5cfa1f90a27892.rlib,src=/deps/libunicase-ce5cfa1f90a27892.rlib \
+  --mount=from=out-24984f39434f7b19,dst=/target/wasm32-wasip1/release/deps/libunicode_width-24984f39434f7b19.rlib,src=/deps/libunicode_width-24984f39434f7b19.rlib \
   --mount=from=out-120d0566fb86c3d5,src=/out,dst=/target/wasm32-wasip1/release/build/pulldown-cmark-120d0566fb86c3d5/out \
   <<'EOR'
 export \
@@ -542,7 +551,7 @@ export \
   OUT_DIR=/target/wasm32-wasip1/release/build/pulldown-cmark-120d0566fb86c3d5/out \
   CARGOGREEN=1
 rustc --cap-lints=warn --cfg'=feature="default"' --cfg'=feature="getopts"' --cfg'=feature="html"' --cfg'=feature="pulldown-cmark-escape"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("default", "gen-tests", "getopts", "html", "pulldown-cmark-escape", "serde", "simd"))' --check-cfg'=cfg(rustbuild)' --crate-name=pulldown_cmark --crate-type=bin --edition=2021 --emit=dep-info,link --error-format=json --extern=bitflags=/target/wasm32-wasip1/release/deps/libbitflags-7f02604465049f8d.rlib --extern=getopts=/target/wasm32-wasip1/release/deps/libgetopts-85e60e53206f4bbb.rlib --extern=memchr=/target/wasm32-wasip1/release/deps/libmemchr-861d7e4febf44455.rlib --extern=pulldown_cmark=/target/wasm32-wasip1/release/deps/libpulldown_cmark-67e7b859f8f1d20d.rlib --extern=pulldown_cmark_escape=/target/wasm32-wasip1/release/deps/libpulldown_cmark_escape-cf8e0cef9528b240.rlib --extern=unicase=/target/wasm32-wasip1/release/deps/libunicase-ce5cfa1f90a27892.rlib --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/wasm32-wasip1/release/deps --target=wasm32-wasip1 -Cembed-bitcode=no -Cextra-filename=-78a4e82cd19097a4 -Cmetadata=51959278f1d977a7 -Copt-level=3 -Cstrip=debuginfo -Ldependency=/target/wasm32-wasip1/release/deps -Ldependency=/target/release/deps -Wunexpected_cfgs $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/pulldown-cmark-0.13.6/src/main.rs \
-  1>../1 2>../2 || echo $? >../_
+  1>/target/wasm32-wasip1/release/1 2>/target/wasm32-wasip1/release/2 || echo $? >/target/wasm32-wasip1/release/_
 EOR
 FROM scratch AS out-78a4e82cd19097a4
 COPY --link --parents --from=dep-n-pulldown-cmark-0.13.6-78a4e82cd19097a4 /target/wasm32-wasip1/release/./deps /target/wasm32-wasip1/release/./[_12] /
