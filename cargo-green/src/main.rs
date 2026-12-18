@@ -135,14 +135,16 @@ Unset {RUSTC_WRAPPER}={wrapper:?} then run e.g. `cargo green build` (instead of 
         // SAFETY: environment access only happens in single-threaded code.
         unsafe { env::set_var(CARGOGREEN!(), "1") };
 
-        let exe = env.get(CARGOGREEN_EXECUTEBUILDSCRIPT!()).cloned();
+        let args: Vec<_> = args.collect();
         green.env = env; // Refresh
 
         return block_on(async {
             green.paths.hold_lifeline().await;
 
-            // Dance to wrap build script execution: we patched the build.rs to call us back through here.
-            if let Some(exe) = exe {
+            // Dance to wrap build script execution: their stand-ins call us back through here.
+            // Cargo calls its wrapper with rustc's path then at least one argument: a lone
+            // argument is the stand-in's path, which the kernel passes on.
+            if let [exe] = &args[..] {
                 return wrap::exec_build_script(green, exe.into()).await.map(|()| true);
             }
 

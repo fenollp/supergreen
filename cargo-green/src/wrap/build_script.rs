@@ -25,6 +25,9 @@ pub(crate) fn is_buildrs_executable(name: &str) -> bool {
 
 /// Only when rustc did produce the executable: else its own error is what's to be reported.
 ///
+/// In its place goes a stand-in, for cargo to run: no shell (eg. dash) gets in between, as these
+/// drop environment variables that aren't shell names, eg. tauri's `$DEP_TAURI_CORE:WINDOW_…`.
+///
 /// TODO: one trick even further: pull a quine: a Shell script that calls to PKG
 ///       but still manages to embed the whole compiled build script. Thus leaving
 ///       only one file.
@@ -36,11 +39,10 @@ pub(crate) fn exe_dance(mdid: MdId, crate_name: &str, out_dir: &Utf8Path) -> Str
         "
 if [ -e {exe} ]; then
   mv {exe} {out_dir}/_{crate_name}-{mdid}
-  printf '#!/bin/sh\\nenv {var}=$0 {PKG}\\n' >{exe}
+  printf '#!/usr/bin/env {PKG}\\n' >{exe}
   chmod +x {exe}
 fi
 ",
-        var = CARGOGREEN_EXECUTEBUILDSCRIPT!(),
         exe = format!("{out_dir}/{crate_name}-{mdid}"),
     )[1..]
         .to_owned()
@@ -60,7 +62,6 @@ async fn exec_locally(exe: &Utf8Path, previous_mdid: MdId) -> Result<()> {
         .kill_on_drop(true)
         // Lets the build script call $RUSTC_WRAPPER (eg. autocfg) without tripping over our re-entry
         .env_remove(CARGOGREEN!())
-        .env_remove(CARGOGREEN_EXECUTEBUILDSCRIPT!())
         .spawn()
         .map_err(|e| anyhow!("Failed to spawn {real}: {e}"))?
         .wait()
@@ -585,5 +586,46 @@ mod are_you_there_target_its_me_build_rs {
             .map(|(k, v)| (k.to_owned(), v.to_owned()))
             .collect();
         assert_eq!(Green { env, ..Default::default() }.buildrs_target(), expected);
+    }
+}
+
+#[cfg(test)]
+mod stand_in {
+    use std::{env, fs, os::unix::fs::PermissionsExt, process::Command};
+
+    use camino::Utf8PathBuf;
+
+    use super::exe_dance;
+    use crate::md::MdId;
+
+    /// What `exe_dance` leaves for cargo to run is a build script cargo-green gets told of, with
+    /// all of the environment cargo set: tauri's `$DEP_*` names hold colons, which dash drops.
+    #[test]
+    fn hands_cargo_green_the_build_script_and_every_variable() {
+        let dir: Utf8PathBuf = env::temp_dir().try_into().unwrap();
+        let dir = dir.join(format!("cargo-green-stand-in-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        let mdid = MdId::new("-2f938e044e3f79bf");
+        let exe = dir.join(format!("build_script_build-{mdid}"));
+        fs::write(&exe, "the compiled build script").unwrap();
+        // A `cargo-green` that says what it got (bash keeps these variables, as `env` does)
+        let fake = dir.join("cargo-green");
+        fs::write(&fake, "#!/bin/bash\nprintf 'arg %s\\n' \"$@\"\n/usr/bin/env\n").unwrap();
+        fs::set_permissions(&fake, fs::Permissions::from_mode(0o755)).unwrap();
+
+        let dance = exe_dance(mdid, "build_script_build", &dir);
+        let danced = Command::new("sh").args(["-c", &dance]).status().unwrap();
+
+        let colon = "DEP_TAURI_CORE:WINDOW__CORE_PLUGIN___PERMISSION_FILES_PATH";
+        let out = Command::new(&exe).env_clear().env("PATH", &dir).env(colon, "x").output();
+        let real = dir.join(format!("_build_script_build-{mdid}"));
+        let real_is_kept = fs::read_to_string(&real);
+        fs::remove_dir_all(&dir).unwrap();
+        assert!(danced.success());
+        assert_eq!(real_is_kept.unwrap(), "the compiled build script");
+        let out = String::from_utf8(out.unwrap().stdout).unwrap();
+        assert!(out.lines().any(|l| l == format!("arg {exe}")), "{out}");
+        assert!(out.lines().any(|l| l == format!("{colon}=x")), "{out}");
     }
 }
