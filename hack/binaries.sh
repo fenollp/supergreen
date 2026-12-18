@@ -206,15 +206,12 @@ declare -a nvs oks nvs_args toolchain
 ((i+=1)); nvs[i]=nydus@master;                 oks[i]=ok; nvs_args[i]='--git https://github.com/dragonflyoss/nydus.git --rev=6f990faa110ad37d829d4305bd6ee7b27bd6f7ff -F cli nydus' # Pinned 2026/12/04. Its only binary requires its cli feature
 ((i+=1)); nvs[i]=symphonia-play@master;        oks[i]=ok; nvs_args[i]='--git https://github.com/pdeljanov/Symphonia.git --rev=512451e5b6bd9ed3d558b2876bd18106c5e48ac8 symphonia-play' # Pinned 2026/12/01
 ((i+=1)); nvs[i]=charon@main;                  oks[i]=ok; nvs_args[i]='--git https://github.com/AeneasVerif/charon.git --rev=ee838658f900745d4534d29b11ebe0f6017810d8 charon'; toolchain[i]='nightly-2026-06-01' # Pinned 2026/12/10: its last commit on that nightly
+((i+=1)); nvs[i]=songrec@0.8.4;                oks[i]=Ok; nvs_args[i]='--no-default-features -F gui,ffmpeg,pulse,mpris' # Its build script writes into its sources: builds since they may (2026/12/18)
+((i+=1)); nvs[i]=duplicate-checker@2.1.0;      oks[i]=ok; nvs_args[i]='' # Its build script writes into its sources: builds since they may (2026/12/18)
 
 # From TODO.md too: these fail, each with why then what (2026/12/09)
 ((i+=1)); nvs[i]=cargo-bpf@2.3.0;              oks[i]=ko; nvs_args[i]='--no-default-features -F command-line,llvm13' # Its default llvm12 feature refuses Rust >= 1.56
 # Builds on Debian 12 (bindgen 0.59 needs libclang < 16, llvm-sys 130 needs LLVM >= 13): kept for when cargo-green overrides and resolves base images again
-((i+=1)); nvs[i]=songrec@0.8.4;                oks[i]=ko; nvs_args[i]='--no-default-features -F gui,ffmpeg,pulse,mpris'
-# Its build script writes assets/tray_icon.raw into its sources, which cargo-green mounts read-only (as for rapidraw)
-# (a Debian forky base for libadwaita >= 1.8, plus rustfmt for its `cargo fmt`, get it this far)
-#   thread 'main' (7) panicked at songrec-0.8.4/build.rs:91:56:
-#   called `Result::unwrap()` on an `Err` value: Os { code: 30, kind: ReadOnlyFilesystem, message: "Read-only file system" }
 ((i+=1)); nvs[i]=cargo-wdk@0.2.0;              oks[i]=ko; nvs_args[i]=''
 # Builds for Windows only: windows-future's bindings are cfg'd out on Linux
 #   error[E0425]: cannot find function `marshaler` in module `windows_core::imp`
@@ -236,10 +233,6 @@ declare -a nvs oks nvs_args toolchain
 #     version 0.4.1 is yanked
 #     version 0.4.2 is yanked
 #   required by package `abscissa v0.0.6`      ... which satisfies dependency `abscissa = "^0.0.6"` of package `canister v0.1.0`
-((i+=1)); nvs[i]=duplicate-checker@2.1.0;      oks[i]=ko; nvs_args[i]=''
-# Its build script writes shell completions (.bash_completion.d/, .zfunc/) into its sources, which cargo-green mounts read-only (as for rapidraw)
-#   thread 'main' (7) panicked at duplicate-checker-2.1.0/build.rs:10:27:
-#   called `Result::unwrap()` on an `Err` value: Os { code: 30, kind: ReadOnlyFilesystem, message: "Read-only file system" }
 ((i+=1)); nvs[i]=muid@0.1.11;                  oks[i]=ko; nvs_args[i]=''; toolchain[i]='nightly-2020-09-11' # Published 2020/09/11
 # Uses `#![feature]`. Its .crate ships no Cargo.lock: that old cargo picks today's deps, too new for it. `cargo install` fails the same
 # (also, cargo then did not know `name@version`: as `--version=0.1.11 muid`)
