@@ -11,7 +11,7 @@ pub(crate) struct Paths {
     #[doc(hidden)]
     pub(crate) cargo_home: Utf8PathBuf,
 
-    /// The workspace's root: where cargo runs `rustc` on local code from, `/work` in containers.
+    /// The workspace's root: where cargo runs `rustc` on local code from, `/cargo-green` in containers.
     ///
     /// Except for `cargo install` without `--path`: there's no local code then, and no workspace
     /// yet: it's the dir cargo was run from.
