@@ -51,27 +51,8 @@ declare -a nvs oks nvs_args toolchain
 
 # GTK+3
 ((i+=1)); nvs[i]=rapidraw@main;               oks[i]=ko; nvs_args[i]='--git https://github.com/CyberTimon/RapidRAW.git --tag=v1.4.6 RapidRAW' # Pinned 2025/12/04
-# Compiling rawler v0.7.1 (/home/pete/.cargo/git/checkouts/rapidraw-23a119d7e5f78018/b0c070f/src-tauri/rawler/rawler)
-# Calling  git config --get remote.origin.url
-# Error: Failed getting repository origin url:
-# error: could not compile `rawler` (build script)
-#==> no gwd + no error
-
-#===> lets recurse up
-# Calling  git config --get remote.origin.url in Some("/home/pete/.cargo/git/checkouts/rapidraw-23a119d7e5f78018/b0c070f/src-tauri/rawler/rawler")
-# Calling  git config --get remote.origin.url in Some("/home/pete/.cargo/git/checkouts/rapidraw-23a119d7e5f78018/b0c070f/src-tauri/rawler")
-# Calling  git config --get remote.origin.url in Some("/home/pete/.cargo/git/checkouts/rapidraw-23a119d7e5f78018/b0c070f/src-tauri")
-# Using runner /usr/bin/docker
-#====> we find main repo
-
-#=====> it actually uses that first one as submodule
-#     b0c070f main λ cat .gitmodules
-# [submodule "src-tauri/rawler"]
-# 	path = src-tauri/rawler
-# 	url = https://github.com/CyberTimon/RapidRAW-DngLab
-#      b0c070f main λ pwd
-# /home/pete/.cargo/git/checkouts/rapidraw-23a119d7e5f78018/b0c070f
-#========> patch all this up together
+# Its build script downloads onnxruntime (network) into its sources ($CARGO_MANIFEST_DIR/resources).
+# RapidRAW, crate 1073 of 1073: failed to solve: ResourceExhausted: trying to send message larger than max (18582190 vs. 16777216)
 
 ((i+=1)); nvs[i]=privaxy@main;                oks[i]=Ok; nvs_args[i]='--git https://github.com/Barre/privaxy.git --rev=5dad688538bc7397d71d1c9cfd9d9d53bcf68032'
 
@@ -369,7 +350,7 @@ bin_envs() {
     pbcli@*) envvars+=(CARGOGREEN_ADD_APT='make,perl'); envvars+=(CARGOGREEN_EXPERIMENT='buildscriptsources,finalpathnonprimary') ;; # openssl-src's sources are read by openssl-sys' build script
     privaxy@*) envvars+=(CARGOGREEN_ADD_APT='build-essential,libayatana-appindicator3-dev,libgtk-3-dev,librsvg2-dev,libsoup2.4-dev,libssl-dev(>=3.5),pkg-config') ; envvars+=(CARGOGREEN_EXPERIMENT='buildscriptsources,finalpathnonprimary') ;; # openssl-src's sources are read by openssl-sys' build script
     pyrefly@*) envvars+=(CARGOGREEN_ADD_APT='make') ;;
-    rapidraw@*) envvars+=(CARGOGREEN_ADD_APT='g++,libgtk-3-dev,libjavascriptcoregtk-4.1-dev,libsoup-3.0-dev,libssl-dev=3.5.5-1~deb13u2,libwebkit2gtk-4.1-dev') ;;
+    rapidraw@*) envvars+=(CARGOGREEN_ADD_APT='g++,libgtk-3-dev,libjavascriptcoregtk-4.1-dev,libsoup-3.0-dev,libssl-dev(>=3.5),libwebkit2gtk-4.1-dev'); envvars+=(ORT_STRATEGY=system); envvars+=(CARGOGREEN_SET_ENVS=ORT_STRATEGY); envvars+=(CARGOGREEN_PKG_RAPIDRAW_NETWORK=true) ;; # ort (load-dynamic) otherwise downloads onnxruntime 1.16.0, now a 404
     rqbit@*) envvars+=(CARGOGREEN_ADD_APT='libssl-dev,npm,pkg-config'); envvars+=(CARGOGREEN_PKG_LIBRQBIT_NETWORK=true); envvars+=(CARGOGREEN_PKG_LIBRQBIT_WRITABLE=true) ;; # Its build.rs runs `npm install` then `npm run build` in its sources, for the webui feature
     rublk@*) envvars+=(CARGOGREEN_ADD_APT='libclang-dev') ;;
     sccache@*) envvars+=(CARGOGREEN_ADD_APT='libssl-dev(>=3.5),pkg-config,zlib1g-dev') ;;
