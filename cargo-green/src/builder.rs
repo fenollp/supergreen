@@ -406,27 +406,29 @@ Try `docker buildx inspect --bootstrap {name}`
         let builders = self.list_builders().await?;
         let builder = find_builder(name, &builders);
         info!("found builder {builder:?}");
-        let pooled = self.pool.as_ref().map(|Pooled { var, .. }| var.as_str());
+        // Owned: kept along creating it, which changes `self`
+        let pooled = self.pool.as_ref().map(|Pooled { var, .. }| var.clone());
+        let pooled = pooled.as_deref();
         let proxies = self.builder_proxies(&ours, remote);
-        let image = self.builder.image.as_ref();
-        let wanted = Wanted { name, managed, ours: &ours, image, reserve, proxies };
+        let image = self.builder.image.clone();
+        let wanted = Wanted { name, managed, ours: &ours, image: image.as_ref(), reserve, proxies };
         let reserved = builder.and_then(BuildxBuilder::gc_policy).map(|rule| rule.reserved_space);
         let keeping = keeping(reserve, reserved);
         let (chosen, advice) = wanted.setup(builder, pooled)?;
-        let Wanted { proxies, .. } = wanted;
         for msg in advice {
             eprintln!("{msg}");
         }
+        let (proxies, made) = (&wanted.proxies, Some((&wanted, pooled)));
         match chosen {
             Setup::Use => {}
             Setup::Create => {
                 let prepared = self.prepare_builder(name, &ours, proxies, keeping).await?;
-                self.create_builder(prepared).await?;
+                self.create_builder_as(prepared, made).await?;
             }
             Setup::Recreate => {
                 let prepared = self.prepare_builder(name, &ours, proxies, keeping).await?;
                 self.remove_builder(name, true).await?;
-                self.create_builder(prepared).await?;
+                self.create_builder_as(prepared, made).await?;
             }
             Setup::Grow => {
                 let prepared = match self.prepare_builder(name, &ours, proxies, keeping).await {
@@ -434,7 +436,7 @@ Try `docker buildx inspect --bootstrap {name}`
                     Err(e) => Err(e),
                 };
                 match prepared {
-                    Ok(prepared) => self.create_builder(prepared).await?,
+                    Ok(prepared) => self.create_builder_as(prepared, made).await?,
                     // Not worth losing the cache over
                     Err(e) => warn!("not growing builder {name:?}: {e}"),
                 }
@@ -502,7 +504,7 @@ Try `docker buildx inspect --bootstrap {name}`
             bail!("Builder {name:?} already exists")
         }
         let proxies = self.builder_proxies(&ours, remote);
-        let prepared = self.prepare_builder(&name, &ours, proxies, reserve).await?;
+        let prepared = self.prepare_builder(&name, &ours, &proxies, reserve).await?;
         self.create_builder(prepared).await
     }
 
@@ -512,7 +514,7 @@ Try `docker buildx inspect --bootstrap {name}`
         &self,
         name: &str,
         ours: &Managed,
-        proxies: Proxies,
+        proxies: &Proxies,
         reserve: Option<u64>,
     ) -> Result<Prepared> {
         if let Some(args) = ours.remote_args(name) {
@@ -575,7 +577,7 @@ Try `docker buildx inspect --bootstrap {name}`
         };
 
         let host_network = hosts.iter().any(|domain| is_local(domain));
-        let args = container_args(name, cfg.as_deref(), host_network, &img, &proxies);
+        let args = container_args(name, cfg.as_deref(), host_network, &img, proxies);
         self.ensure_pulled(&img).await?;
         Ok(Prepared { args, cfg, img: Some(img) })
     }
@@ -598,8 +600,18 @@ Try `docker buildx inspect --bootstrap {name}`
     }
 
     pub(crate) async fn create_builder(&mut self, prepared: Prepared) -> Result<()> {
+        self.create_builder_as(prepared, None).await
+    }
+
+    /// Creates the builder `prepared` is for. Given what is `wanted` of it, a builder of that name
+    /// created meanwhile (eg. by a concurrent `cargo green`) does as well, should it match.
+    async fn create_builder_as(
+        &mut self,
+        prepared: Prepared,
+        wanted: Option<(&Wanted<'_>, Option<&str>)>,
+    ) -> Result<()> {
         let Prepared { args, cfg, img } = prepared;
-        self.create_builder_with(args).await?;
+        self.create_builder_with(args, wanted).await?;
 
         if let Some(cfg) = cfg {
             let _ = fs()
@@ -613,9 +625,16 @@ Try `docker buildx inspect --bootstrap {name}`
         Ok(())
     }
 
-    async fn create_builder_with(&self, args: impl IntoIterator<Item: AsRef<OsStr>>) -> Result<()> {
+    async fn create_builder_with(
+        &self,
+        args: impl IntoIterator<Item: AsRef<OsStr>>,
+        wanted: Option<(&Wanted<'_>, Option<&str>)>,
+    ) -> Result<()> {
+        fn exists(stderr: &str) -> bool {
+            stderr.contains("existing instance") && stderr.contains("but no append mode")
+        }
         fn builder_transient_error(stderr: &str) -> Result<anyhow::Error> {
-            if stderr.contains("existing instance") && stderr.contains("but no append mode") {
+            if exists(stderr) {
                 return Ok(anyhow!("A builder with the same name already exists..."));
             }
             if stderr.contains(" context deadline exceeded ") {
@@ -636,6 +655,13 @@ Try `docker buildx inspect --bootstrap {name}`
                 break;
             }
             let stderr = String::from_utf8_lossy(&stderr);
+            if exists(&stderr)
+                && let Some((wanted, pooled)) = wanted
+                && self.existing_is(wanted, pooled).await?
+            {
+                info!("builder {:?} got created meanwhile, as wanted", wanted.name);
+                break;
+            }
             if retrier.continues() {
                 retrier.backoff("build", builder_transient_error(&stderr)?).await;
                 continue;
@@ -648,6 +674,25 @@ Try `docker buildx inspect --bootstrap {name}`
         }
 
         Ok(())
+    }
+
+    /// Whether the existing builder of that name is as `wanted`, once it has started: another
+    /// process may be creating it at the same time.
+    async fn existing_is(
+        &self,
+        wanted @ Wanted { name, .. }: &Wanted<'_>,
+        pooled: Option<&str>,
+    ) -> Result<bool> {
+        let mut cmd = self.cmd()?;
+        cmd.args(["buildx", "inspect", "--bootstrap", name]);
+        let (started, _, stderr) = cmd.exec().await?;
+        if !started {
+            info!("builder {name:?} did not start: {}", String::from_utf8_lossy(&stderr));
+            return Ok(false);
+        }
+        let builders = self.list_builders().await?;
+        let (chosen, _) = wanted.setup(find_builder(name, &builders), pooled)?;
+        Ok(chosen == Setup::Use)
     }
 
     async fn try_removing_builder(&self, name: &str, keep_state: bool) -> Result<()> {
@@ -1444,5 +1489,125 @@ mod room_to_grow {
 
         assert_eq!(setup, expected);
         assert_eq!(advice.is_empty(), managed && setup == Setup::Use, "{advice:?}");
+    }
+}
+
+#[cfg(test)]
+mod created_meanwhile {
+    use std::{env, fs, os::unix::fs::PermissionsExt, process};
+
+    use camino::Utf8PathBuf;
+    use futures::future::join;
+    use rustls::crypto::aws_lc_rs::default_provider;
+    use tokio::runtime::Runtime;
+
+    use super::{Managed, Proxies, Wanted};
+    use crate::{
+        green::Green,
+        runner::FAKE_EXECUTABLE,
+        sys::{
+            Sys,
+            fake::{FakeImages, images::DigestSource::Remote},
+        },
+    };
+
+    const DIGEST: &str = "sha256:aaaa352fd5e1907ea2b934eb1023f217c5ae087992eb59fde121dce9c9ff21e0";
+
+    /// A `docker` whose buildx keeps builders in `state`, and takes a while creating one: time for
+    /// another process to find none and create it too. Starting one waits for its creation.
+    fn fake_docker(state: &Utf8PathBuf) -> Utf8PathBuf {
+        let script = format!(
+            r#"#!/bin/sh
+PATH=/usr/bin:/bin
+state={state}
+case "$1 $2" in
+  'buildx ls') cat "$state"/*.json 2>/dev/null; exit 0 ;;
+  'buildx create')
+    while [ $# -gt 0 ]; do [ "$1" = --name ] && name=$2; shift; done
+    sleep 1
+    if ! mkdir "$state/$name.d" 2>/dev/null; then
+      echo "ERROR: existing instance for \"$name\" but no append mode, specify the node name to make changes for existing instances" >&2
+      exit 1
+    fi
+    echo "$name" >>"$state/created"
+    printf '{{"Driver":"docker-container","Name":"%s","Nodes":[{{"Endpoint":"unix:///var/run/docker.sock","Version":"v99.0.0"}}]}}\n' "$name" >"$state/$name.json"
+    exit 0 ;;
+  'buildx inspect')
+    name=$4
+    while [ ! -e "$state/$name.json" ]; do sleep 0.1; done
+    exit 0 ;;
+  'image inspect') exit 0 ;;
+esac
+echo "unexpected: $*" >&2
+exit 2
+"#
+        );
+        let docker = state.join("docker");
+        fs::write(&docker, script).unwrap();
+        fs::set_permissions(&docker, fs::Permissions::from_mode(0o755)).unwrap();
+        docker
+    }
+
+    /// A fresh `state` for this test's fake `docker`, which it then runs.
+    fn fake_state(test: &str) -> Utf8PathBuf {
+        let state: Utf8PathBuf = env::temp_dir().try_into().unwrap();
+        let state = state.join(format!("cargo-green-{test}-{}", process::id()));
+        let _ = fs::remove_dir_all(&state);
+        fs::create_dir_all(&state).unwrap();
+        FAKE_EXECUTABLE.set(Some(Box::leak(Box::new(fake_docker(&state)))));
+        state
+    }
+
+    fn runtime() -> Runtime {
+        tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap()
+    }
+
+    #[test]
+    fn concurrent_setups_use_the_one_builder_created() {
+        let state = fake_state("concurrent-setups");
+        let images = FakeImages::with_sources([(Remote, DIGEST)]);
+        let _guard = Sys::install(Sys { images, ..Sys::fake() });
+        let _ = default_provider().install_default(); // As main does, for registries' HTTP client
+
+        let (mut a, mut b) = (Green::default(), Green::default());
+        let (a_set, b_set) = runtime().block_on(join(
+            a.maybe_setup_builder(None, None, None),
+            b.maybe_setup_builder(None, None, None),
+        ));
+
+        let created = fs::read_to_string(state.join("created")).unwrap();
+        fs::remove_dir_all(&state).unwrap();
+        a_set.unwrap();
+        b_set.unwrap();
+        assert_eq!(created.lines().count(), 1, "{created}");
+        assert_eq!(a.builder.name, b.builder.name);
+    }
+
+    /// Only a builder as wanted is one to use: another gets created again.
+    #[test_case::test_case("v99.0.0" => true; "as wanted")]
+    #[test_case::test_case("v0.1.0" => false; "too old")]
+    fn the_existing_builder_is_used_when_as_wanted(version: &str) -> bool {
+        let state = fake_state(&format!("existing-{version}"));
+        fs::write(
+            state.join("b.json"),
+            format!(
+                r#"{{"Driver":"docker-container","Name":"b","Nodes":[{{"Version":"{version}"}}]}}"#
+            ),
+        )
+        .unwrap();
+        let _guard = Sys::install(Sys::fake());
+
+        let ours = Managed::default();
+        let wanted = Wanted {
+            name: "b",
+            managed: true,
+            ours: &ours,
+            image: None,
+            reserve: None,
+            proxies: Proxies::default(),
+        };
+        let is = runtime().block_on(Green::default().existing_is(&wanted, None)).unwrap();
+        fs::remove_dir_all(&state).unwrap();
+        is
     }
 }
