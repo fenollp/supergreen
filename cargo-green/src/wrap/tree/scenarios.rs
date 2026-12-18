@@ -275,7 +275,7 @@ NUM_TRAITS_PROBED = "1"
     );
 }
 
-/// Local code comes from a build context, remapped under `/work`; the recipe ends with the
+/// Local code comes from a build context, remapped under `/cargo-green`; the recipe ends with the
 /// artifacts to extract.
 #[test]
 fn a_local_crate_on_top() {
@@ -288,16 +288,16 @@ fn a_local_crate_on_top() {
         snapbox::str![[r#"
 FROM rust-548bc4362232b1e5 AS dep-n-mycrate-0.1.0-5555555555555555
 WORKDIR /target/debug/deps
-WORKDIR /work
+WORKDIR /cargo-green
 RUN --network=none \
-  --mount=from=cwd-5555555555555555,dst=/work/Cargo.toml,src=/Cargo.toml \
-  --mount=from=cwd-5555555555555555,dst=/work/src,src=/src \
+  --mount=from=cwd-5555555555555555,dst=/cargo-green/Cargo.toml,src=/Cargo.toml \
+  --mount=from=cwd-5555555555555555,dst=/cargo-green/src,src=/src \
   --mount=from=out-4444444444444444,dst=/target/debug/deps/libnum_traits-4444444444444444.rlib,src=/deps/libnum_traits-4444444444444444.rlib \
   --mount=from=out-3333333333333333,src=/out,dst=/target/debug/build/num-traits-3333333333333333/out \
   <<'EOR'
 env \
   CARGO_CRATE_NAME=mycrate \
-  CARGO_MANIFEST_DIR=/work \
+  CARGO_MANIFEST_DIR=/cargo-green \
   CARGO_PKG_NAME=mycrate \
   CARGO_PKG_VERSION=0.1.0 \
   CARGOGREEN=1 \
@@ -425,7 +425,7 @@ fn mds_as_comments() {
 }
 
 /// The packages being worked on that use snapbox get `$CARGO_RUSTC_CURRENT_DIR`, as cargo
-/// stopped setting it, for snapbox to find their sources: under `/work`.
+/// stopped setting it, for snapbox to find their sources: under `/cargo-green`.
 #[test]
 fn snapbox_users_find_their_sources() {
     let snapbox_user = |primary: bool| {
@@ -435,7 +435,7 @@ fn snapbox_users_find_their_sources() {
         let mycrate = t.bin(MYCRATE, vec![ext("snapbox", "bbbb000000000001", "rlib")], vars);
         envs(&mycrate, "dep-n-mycrate")
     };
-    assert!(snapbox_user(true).contains("\n  CARGO_RUSTC_CURRENT_DIR=/work \\\n"));
+    assert!(snapbox_user(true).contains("\n  CARGO_RUSTC_CURRENT_DIR=/cargo-green \\\n"));
     assert!(!snapbox_user(false).contains("CARGO_RUSTC_CURRENT_DIR"));
 }
 
@@ -1257,7 +1257,7 @@ fn rustc_diagnostics_reach_cargo_with_host_paths() {
         crate_types: &["bin"],
         stderr: &[
             r#"{"$message_type":"artifact","artifact":"/target/debug/deps/mycrate-5555555555555555","emit":"link"}"#,
-            r#"{"$message_type":"diagnostic","message":"unused variable: `x`","spans":[{"file_name":"/work/src/main.rs"}],"rendered":"warning: unused variable: `x`\n --> /work/src/main.rs:1:13\n"}"#,
+            r#"{"$message_type":"diagnostic","message":"unused variable: `x`","spans":[{"file_name":"/cargo-green/src/main.rs"}],"rendered":"warning: unused variable: `x`\n --> /cargo-green/src/main.rs:1:13\n"}"#,
             r#"{"$message_type":"diagnostic","message":"in a dependency","spans":[{"file_name":"/usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/memchr-2.7.4/src/lib.rs"}]}"#,
         ],
         ..Default::default()

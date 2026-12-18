@@ -1288,7 +1288,7 @@ fn rerun_if_changed_only_on_host_paths() {
             ("rerun-if-changed=//usr/share/wayland-protocols/a.xml", false),
             ("rerun-if-changed=/usr/include/b.h", false),
             ("rerun-if-changed=src/c.c", true),
-            ("rerun-if-changed=/work/d.c", true),
+            ("rerun-if-changed=/cargo-green/d.c", true),
             ("rerun-if-changed=/target/release/build/e/out/f", true),
             ("rerun-if-changed=/usr/local/cargo/git/checkouts/g", true),
             ("rustc-link-search=/usr/lib", true),

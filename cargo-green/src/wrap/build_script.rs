@@ -453,8 +453,8 @@ mod a_build_script_run {
             ..Default::default()
         });
         let run = stage(&run, "run-z-mycrate");
-        assert!(run.contains("\nWORKDIR /work\n"), "{run}");
-        assert!(run.contains(",dst=/work/build.rs,src=/build.rs,rw \\\n"), "{run}");
+        assert!(run.contains("\nWORKDIR /cargo-green\n"), "{run}");
+        assert!(run.contains(",dst=/cargo-green/build.rs,src=/build.rs,rw \\\n"), "{run}");
     }
 
     #[test]
