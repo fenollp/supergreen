@@ -8,6 +8,13 @@ use crate::{proxies::PROXY_VARS, redact::Vars};
 
 pub(crate) const RUNNERS: &[Runner] = &[Runner::Docker, Runner::Podman, Runner::None];
 
+#[cfg(test)]
+thread_local! {
+    /// What runs in place of the runner, for the test on this thread
+    pub(crate) static FAKE_EXECUTABLE: std::cell::Cell<Option<&'static Utf8PathBuf>> =
+        const { std::cell::Cell::new(None) };
+}
+
 #[derive(Debug, Copy, Clone, Default, Serialize, Deserialize, Eq, PartialEq)]
 #[serde(rename_all = "kebab-case")]
 pub(crate) enum Runner {
@@ -59,6 +66,11 @@ impl Runner {
 
     /// Resolve to an executable binary.
     pub(crate) fn executable(&self) -> Result<&'static Utf8PathBuf> {
+        #[cfg(test)]
+        if let Some(exe) = FAKE_EXECUTABLE.get() {
+            return Ok(exe);
+        }
+
         static EXE: OnceLock<Utf8PathBuf> = OnceLock::new();
         if let Some(exe) = EXE.get() {
             return Ok(exe);

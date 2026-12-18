@@ -276,7 +276,7 @@ impl Green {
         let Some(name) = self.builder.name.clone() else { return Ok(()) };
         let ours = self.managed(remote);
         let proxies = self.builder_proxies(&ours, remote);
-        let prepared = self.prepare_builder(&name, &ours, proxies, reserve_for(self)).await?;
+        let prepared = self.prepare_builder(&name, &ours, &proxies, reserve_for(self)).await?;
         self.remove_builder(&name, keep_state).await?;
         self.create_builder(prepared).await?;
         println!("{}", self.inspect_builder().await?);
