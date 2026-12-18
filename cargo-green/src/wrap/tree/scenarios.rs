@@ -30,12 +30,12 @@ WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/autocfg-1.0.1
 RUN --network=none \
   --mount=from=cratesio-autocfg-1.0.1,src=/autocfg-1.0.1,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/autocfg-1.0.1 \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=autocfg \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/autocfg-1.0.1 \
   CARGO_PKG_NAME=autocfg \
   CARGO_PKG_VERSION=1.0.1 \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --crate-name=autocfg --crate-type=lib --edition=2015 --emit=dep-info,metadata,link --out-dir=/target/debug/deps -Cextra-filename=-1111111111111111 -Ldependency=/target/debug/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/autocfg-1.0.1/src/lib.rs \
   1>/target/debug/1 2>/target/debug/2 || echo $? >/target/debug/_
 EOR
@@ -77,17 +77,17 @@ RUN --network=none \
   --mount=from=cratesio-num-traits-0.2.14,src=/num-traits-0.2.14,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/num-traits-0.2.14 \
   --mount=from=out-1111111111111111,dst=/target/debug/deps/libautocfg-1111111111111111.rlib,src=/deps/libautocfg-1111111111111111.rlib \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=build_script_build \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/num-traits-0.2.14 \
   CARGO_PKG_NAME=num-traits \
   CARGO_PKG_VERSION=0.2.14 \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --crate-name=build_script_build --crate-type=bin --edition=2015 --emit=dep-info,link --extern=autocfg=/target/debug/deps/libautocfg-1111111111111111.rlib --out-dir=/target/debug/build/num-traits-2222222222222222 -Cextra-filename=-2222222222222222 -Ldependency=/target/debug/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/num-traits-0.2.14/build.rs \
   …
 if [ -e /target/debug/build/num-traits-2222222222222222/build_script_build-2222222222222222 ]; then
   mv /target/debug/build/num-traits-2222222222222222/build_script_build-2222222222222222 /target/debug/build/num-traits-2222222222222222/_build_script_build-2222222222222222
-  printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >/target/debug/build/num-traits-2222222222222222/build_script_build-2222222222222222
+  printf '#!/usr/bin/env cargo-green\n' >/target/debug/build/num-traits-2222222222222222/build_script_build-2222222222222222
   chmod +x /target/debug/build/num-traits-2222222222222222/build_script_build-2222222222222222
 fi
 EOR
@@ -134,14 +134,14 @@ RUN --network=none \
   --mount=from=out-2222222222222222,src=/num-traits-2222222222222222/_build_script_build-2222222222222222,dst=/target/debug/build/num-traits-2222222222222222/build-script-build \
   --mount=from=cratesio-num-traits-0.2.14,src=/num-traits-0.2.14,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/num-traits-0.2.14,rw \
   <<'EOR'
-export \
+env \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/num-traits-0.2.14 \
   CARGO_PKG_NAME=num-traits \
   CARGO_PKG_VERSION=0.2.14 \
   NUM_JOBS=1 \
   OUT_DIR=/target/debug/build/num-traits-3333333333333333/out \
   TARGET=x86_64-unknown-linux-gnu \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 /target/debug/build/num-traits-2222222222222222/build-script-build \
   …
 EOR
@@ -189,14 +189,14 @@ COPY --link --from=cratesio-num-traits-0.2.14 /num-traits-0.2.14 $CARGO_HOME/reg
 RUN --network=none \
   --mount=from=out-2222222222222222,src=/num-traits-2222222222222222/_build_script_build-2222222222222222,dst=/target/debug/build/num-traits-2222222222222222/build-script-build \
   <<'EOR'
-export \
+env \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/num-traits-0.2.14 \
   CARGO_PKG_NAME=num-traits \
   CARGO_PKG_VERSION=0.2.14 \
   NUM_JOBS=1 \
   OUT_DIR=/target/debug/build/num-traits-3333333333333333/out \
   TARGET=x86_64-unknown-linux-gnu \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 /target/debug/build/num-traits-2222222222222222/build-script-build \
   …
 EOR
@@ -233,14 +233,14 @@ RUN --network=none \
   --mount=from=cratesio-num-traits-0.2.14,src=/num-traits-0.2.14,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/num-traits-0.2.14 \
   --mount=from=out-3333333333333333,src=/out,dst=/target/debug/build/num-traits-3333333333333333/out \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=num_traits \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/num-traits-0.2.14 \
   CARGO_PKG_NAME=num-traits \
   CARGO_PKG_VERSION=0.2.14 \
   OUT_DIR=/target/debug/build/num-traits-3333333333333333/out \
   NUM_TRAITS_PROBED=1 \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cfg=has_i128 --crate-name=num_traits --crate-type=lib --edition=2015 --emit=dep-info,metadata,link --out-dir=/target/debug/deps -Cextra-filename=-4444444444444444 -Ldependency=/target/debug/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/num-traits-0.2.14/src/lib.rs \
   …
 EOR
@@ -295,12 +295,12 @@ RUN --network=none \
   --mount=from=out-4444444444444444,dst=/target/debug/deps/libnum_traits-4444444444444444.rlib,src=/deps/libnum_traits-4444444444444444.rlib \
   --mount=from=out-3333333333333333,src=/out,dst=/target/debug/build/num-traits-3333333333333333/out \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=mycrate \
   CARGO_MANIFEST_DIR=/work \
   CARGO_PKG_NAME=mycrate \
   CARGO_PKG_VERSION=0.1.0 \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --crate-name=mycrate --crate-type=bin --edition=2021 --emit=dep-info,link --extern=num_traits=/target/debug/deps/libnum_traits-4444444444444444.rlib --out-dir=/target/debug/deps -Cextra-filename=-5555555555555555 -Ldependency=/target/debug/deps src/main.rs \
   …
 EOR
@@ -526,12 +526,12 @@ RUN --network=none \
   --mount=from=out-2a2a2a2a2a2a2a2a,dst=/target/debug/deps/libproc_macro2-2a2a2a2a2a2a2a2a.rlib,src=/deps/libproc_macro2-2a2a2a2a2a2a2a2a.rlib \
   --mount=from=out-2b2b2b2b2b2b2b2b,dst=/target/debug/deps/libquote-2b2b2b2b2b2b2b2b.rlib,src=/deps/libquote-2b2b2b2b2b2b2b2b.rlib \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=serde_derive \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde_derive-1.0.219 \
   CARGO_PKG_NAME=serde_derive \
   CARGO_PKG_VERSION=1.0.219 \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --crate-name=serde_derive --crate-type=proc-macro --edition=2021 --emit=dep-info,link --extern=proc_macro --extern=proc_macro2=/target/debug/deps/libproc_macro2-2a2a2a2a2a2a2a2a.rlib --extern=quote=/target/debug/deps/libquote-2b2b2b2b2b2b2b2b.rlib --out-dir=/target/debug/deps -Cextra-filename=-2d2d2d2d2d2d2d2d -Cprefer-dynamic -Ldependency=/target/debug/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde_derive-1.0.219/src/lib.rs \
   …
 EOR
@@ -617,7 +617,7 @@ fn env_precedence() {
     assert_snapshots_eq!(
         envs(&num_traits, "dep-n-num-traits"),
         snapbox::str![[r#"
-export \
+env \
   CARGO_CRATE_NAME=num_traits \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/num-traits-0.2.14 \
   CARGO_PKG_NAME=num-traits \
@@ -627,7 +627,7 @@ export \
   FROM_BOTH=script \
   SET_ONLY=ff4e \
   EMPTY= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 
 "#]]
     );
@@ -648,7 +648,7 @@ fn rustc_env_values() {
     assert_snapshots_eq!(
         envs(&t.num_traits(), "dep-n-num-traits"),
         snapbox::str![[r#"
-export \
+env \
   CARGO_CRATE_NAME=num_traits \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/num-traits-0.2.14 \
   CARGO_PKG_NAME=num-traits \
@@ -656,7 +656,7 @@ export \
   OUT_DIR=/target/debug/build/num-traits-3333333333333333/out \
   CFG_CARGO_FEATURES='["arch", "default"]' \
   TYPENUM_BUILD_CONSTS=/target/debug/build/num-traits-3333333333333333/out/consts.rs \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 
 "#]]
     );
@@ -683,14 +683,14 @@ fn only_the_primary_package_writes_the_recipe() {
     assert_snapshots_eq!(
         envs(&primary, "dep-n-buildxargs"),
         snapbox::str![[r#"
-export \
+env \
   CARGO_BIN_NAME=buildxargs \
   CARGO_CRATE_NAME=buildxargs \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/buildxargs-1.4.0 \
   CARGO_PKG_NAME=buildxargs \
   CARGO_PKG_VERSION=1.4.0 \
   CARGO_PRIMARY_PACKAGE=1 \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 
 "#]]
     );
@@ -911,14 +911,14 @@ RUN --network=none \
   --mount=from=out-4a4a4a4a4a4a4a4a,src=/anyhow-4a4a4a4a4a4a4a4a/_build_script_build-4a4a4a4a4a4a4a4a,dst=/target/debug/build/anyhow-4a4a4a4a4a4a4a4a/build-script-build \
   --mount=from=cratesio-anyhow-1.0.100,src=/anyhow-1.0.100,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/anyhow-1.0.100,rw \
   <<'EOR'
-export \
+env \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/anyhow-1.0.100 \
   CARGO_PKG_NAME=anyhow \
   CARGO_PKG_VERSION=1.0.100 \
   HOST=x86_64-unknown-linux-gnu \
   OUT_DIR=/target/armv7-unknown-linux-musleabihf/debug/build/anyhow-4b4b4b4b4b4b4b4b/out \
   TARGET=armv7-unknown-linux-musleabihf \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 /target/debug/build/anyhow-4a4a4a4a4a4a4a4a/build-script-build \
   …
 EOR
@@ -980,17 +980,17 @@ WORKDIR $CARGO_HOME/git/checkouts/remarkable-tools-9f4e9942cc4e93a3/268a3ad
 RUN --network=none \
   --mount=from=checkout-remarkable-tools-9f4e9942cc4e93a3-268a3ad78f33f306d308d1b1372d655215e160b2,dst=$CARGO_HOME/git/checkouts/remarkable-tools-9f4e9942cc4e93a3/268a3ad \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=build_script_build \
   CARGO_MANIFEST_DIR=$CARGO_HOME/git/checkouts/remarkable-tools-9f4e9942cc4e93a3/268a3ad/pb \
   CARGO_PKG_NAME=pb \
   CARGO_PKG_VERSION=0.5.0 \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --crate-name=build_script_build --crate-type=bin --edition=2021 --emit=dep-info,link --out-dir=/target/debug/build/pb-5a5a5a5a5a5a5a5a -Cextra-filename=-5a5a5a5a5a5a5a5a -Ldependency=/target/debug/deps pb/build.rs \
   …
 if [ -e /target/debug/build/pb-5a5a5a5a5a5a5a5a/build_script_build-5a5a5a5a5a5a5a5a ]; then
   mv /target/debug/build/pb-5a5a5a5a5a5a5a5a/build_script_build-5a5a5a5a5a5a5a5a /target/debug/build/pb-5a5a5a5a5a5a5a5a/_build_script_build-5a5a5a5a5a5a5a5a
-  printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >/target/debug/build/pb-5a5a5a5a5a5a5a5a/build_script_build-5a5a5a5a5a5a5a5a
+  printf '#!/usr/bin/env cargo-green\n' >/target/debug/build/pb-5a5a5a5a5a5a5a5a/build_script_build-5a5a5a5a5a5a5a5a
   chmod +x /target/debug/build/pb-5a5a5a5a5a5a5a5a/build_script_build-5a5a5a5a5a5a5a5a
 fi
 EOR
@@ -1010,12 +1010,12 @@ RUN --network=none \
   --mount=from=out-5a5a5a5a5a5a5a5a,src=/pb-5a5a5a5a5a5a5a5a/_build_script_build-5a5a5a5a5a5a5a5a,dst=/target/debug/build/pb-5a5a5a5a5a5a5a5a/build-script-build \
   --mount=from=checkout-remarkable-tools-9f4e9942cc4e93a3-268a3ad78f33f306d308d1b1372d655215e160b2,dst=$CARGO_HOME/git/checkouts/remarkable-tools-9f4e9942cc4e93a3/268a3ad,rw \
   <<'EOR'
-export \
+env \
   CARGO_MANIFEST_DIR=$CARGO_HOME/git/checkouts/remarkable-tools-9f4e9942cc4e93a3/268a3ad/pb \
   CARGO_PKG_NAME=pb \
   CARGO_PKG_VERSION=0.5.0 \
   OUT_DIR=/target/debug/build/pb-5b5b5b5b5b5b5b5b/out \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 /target/debug/build/pb-5a5a5a5a5a5a5a5a/build-script-build \
   …
 EOR
@@ -1042,13 +1042,13 @@ RUN --network=none \
   --mount=from=checkout-remarkable-tools-9f4e9942cc4e93a3-268a3ad78f33f306d308d1b1372d655215e160b2,dst=$CARGO_HOME/git/checkouts/remarkable-tools-9f4e9942cc4e93a3/268a3ad \
   --mount=from=out-5b5b5b5b5b5b5b5b,src=/out,dst=/target/debug/build/pb-5b5b5b5b5b5b5b5b/out \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=pb \
   CARGO_MANIFEST_DIR=$CARGO_HOME/git/checkouts/remarkable-tools-9f4e9942cc4e93a3/268a3ad/pb \
   CARGO_PKG_NAME=pb \
   CARGO_PKG_VERSION=0.5.0 \
   OUT_DIR=/target/debug/build/pb-5b5b5b5b5b5b5b5b/out \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --crate-name=pb --crate-type=lib --edition=2021 --emit=dep-info,metadata,link --out-dir=/target/debug/deps -Cextra-filename=-5c5c5c5c5c5c5c5c -Ldependency=/target/debug/deps pb/src/lib.rs \
   …
 EOR
@@ -1142,13 +1142,13 @@ fn the_primary_package_s_build_script() {
     assert_snapshots_eq!(
         envs(&built, "dep-x-alacritty"),
         snapbox::str![[r#"
-export \
+env \
   CARGO_CRATE_NAME=build_script_build \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/alacritty-0.17.0 \
   CARGO_PKG_NAME=alacritty \
   CARGO_PKG_VERSION=0.17.0 \
   CARGO_PRIMARY_PACKAGE=1 \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 
 "#]]
     );

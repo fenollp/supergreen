@@ -526,11 +526,11 @@ pub(crate) fn brief(block: &str) -> String {
     out
 }
 
-/// The `export …` lines of the stage starting with `name`, up to the command they run:
+/// The `env …` lines of the stage starting with `name`, up to the command they run:
 /// `rustc` or a build script (an absolute path).
 pub(crate) fn envs(containerfile: &str, name: &str) -> String {
     let command = |l: &str| l.starts_with("rustc ") || l.starts_with('/');
-    let lines = stage(containerfile, name).lines().skip_while(|l| *l != "export \\");
+    let lines = stage(containerfile, name).lines().skip_while(|l| *l != "env \\");
     lines.take_while(|l| !command(l)).map(|l| format!("{l}\n")).collect()
 }
 

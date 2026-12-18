@@ -19,7 +19,7 @@ use crate::{
     stats::{BuildStats, ms_since},
     wrap::{
         build_script::{exe_dance, is_buildrs_executable},
-        envs::fmap_env,
+        envs::{fmap_env, safeify},
     },
 };
 
@@ -38,14 +38,16 @@ impl Md {
         bitrepro: bool,
     ) -> Result<()> {
         block.push_str("  <<'EOR'\n");
-        block.push_str("export \\\n");
+        // `env` rather than `export`: it takes any name (eg. tauri's `$DEP_TAURI_CORE:WINDOW_…`)
+        block.push_str("env \\\n");
 
         let mut set: HashSet<_> = [CARGO!(), "RUSTC", RUSTUP_TOOLCHAIN!()].into();
         macro_rules! export_env {
             ($var:expr, $val:expr) => {{
                 let just = set.insert($var);
                 if just {
-                    block.push_str(&format!("  {}={} \\\n", $var, paths.rewrite_env($val)?));
+                    let (var, val) = (safeify($var)?, paths.rewrite_env($val)?);
+                    block.push_str(&format!("  {var}={val} \\\n"));
                 }
                 just
             }};
@@ -96,7 +98,7 @@ impl Md {
             }
         }
 
-        block.push_str(&format!("  {}=1\n", CARGOGREEN!())); // Exports terminator
+        block.push_str(&format!("  {}=1 \\\n", CARGOGREEN!())); // Terminates the variables
 
         let out_dir = paths.rewrite_target_dir(out_dir);
         let outdir_stdio = format!("{out_dir}/..").replace("/out/..", "").replace("/deps/..", "");
@@ -322,7 +324,7 @@ fn touch_what_run_wrote(
 
 #[cfg(test)]
 mod do_build {
-    use std::sync::Arc;
+    use std::{process::Command, sync::Arc};
 
     use anyhow::anyhow;
     use camino::Utf8Path;
@@ -422,6 +424,49 @@ FROM rust-7298ec5d11aecc1d AS dep-n-mycrate-0.1.0
             assert!(!md.contains(" RUSTFLAGS="), "{md}");
             assert_eq!(md.contains("CARGO_ENCODED_RUSTFLAGS= "), buildrs, "{md}");
         }
+    }
+
+    /// Cargo passes on `$DEP_<LINKS>_<KEY>` whatever `<KEY>` is: tauri's hold colons, which
+    /// shells' `export` rejects. Each still reaches the build script.
+    #[test]
+    fn variables_that_are_not_shell_names_reach_the_call() {
+        let paths = Paths {
+            wroot: WROOT!("").into(),
+            cargo_home: "/home/u/.cargo".into(),
+            host_target_dir: Some(WROOT!("/target").into()),
+            ..Default::default()
+        };
+        let colon = "DEP_TAURI_CORE:WINDOW__CORE_PLUGIN___PERMISSION_FILES_PATH";
+        let env = crate::redact::Vars::from([(colon, "a b"), ("DEP_Z_ROOT", "z")]);
+        let mut md: Md = MdId::from(0x3333333333333333_u64).into();
+        md.push_block(&Stage::new(X86_64), "FROM rust AS rust-7298ec5d11aecc1d");
+        md.build_script_writes_to("/target/debug/build/mycrate-3333333333333333/out".into());
+        let stage = Stage::new("run-z-mycrate-0.1.0-3333333333333333");
+        let call = "env";
+        let out_dir = WROOT!("/target/debug/build/mycrate-3333333333333333/out").into();
+        md.call_block(
+            (&stage, String::new()),
+            None,
+            &paths,
+            false,
+            &[],
+            &env,
+            call,
+            out_dir,
+            false,
+        )
+        .unwrap();
+        let md = md.to_string_pretty().unwrap();
+
+        // The RUN's script, up to the redirection of the call's stdio
+        let script = md.split_once("<<'EOR'\n").unwrap().1.split_once("\n  1>").unwrap().0;
+        let script = script.trim_end_matches(" \\");
+        let out = Command::new("sh").args(["-c", script]).env_clear().output().unwrap();
+        assert!(out.status.success(), "{}\n{script}", String::from_utf8_lossy(&out.stderr));
+        let vars = String::from_utf8(out.stdout).unwrap();
+        let mut vars: Vec<_> = vars.lines().filter(|l| !l.starts_with("PWD=")).collect();
+        vars.sort_unstable();
+        assert_eq!(vars, ["CARGOGREEN=1", &format!("{colon}=a b"), "DEP_Z_ROOT=z"]);
     }
 
     #[test]

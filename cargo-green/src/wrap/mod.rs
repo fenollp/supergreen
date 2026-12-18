@@ -1,5 +1,3 @@
-use std::env;
-
 use anyhow::{Result, anyhow, bail};
 use camino::Utf8PathBuf;
 use tokio::process::Command;
@@ -30,10 +28,10 @@ pub(crate) use rustc::wrap_rustc;
 pub(crate) async fn rustc(
     green: Green,
     arg0: String,
-    args: env::Args,
+    args: Vec<String>,
     pwd: Utf8PathBuf,
 ) -> Result<()> {
-    let args = expand_argfiles(&pwd, args.collect())?;
+    let args = expand_argfiles(&pwd, args)?;
     let argz: Vec<&str> = args.iter().take(3).map(AsRef::as_ref).collect();
 
     let argv = |times| args.iter().skip(times).cloned().collect();

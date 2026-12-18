@@ -136,8 +136,10 @@ fn call(name: &str, block: &str, blocks: &[(String, String)]) -> (Call, Vec<Stri
     let script = run.split_once("<<'EOR'\n").unwrap().1.split("\n  1>").next().unwrap();
     let script = script.trim_end().trim_end_matches('\\');
     let words = shell_words(&script.replace("\\\n", "")).unwrap();
-    assert_eq!(words[0], "export", "{name}");
-    let at = 1 + words[1..].iter().take_while(|w| re!(r"^[A-Z][A-Z0-9_]*=").is_match(w)).count();
+    // Older recipes `export` variables then run the call: newer ones go through `env`
+    assert!(["export", "env"].contains(&words[0].as_str()), "{name}");
+    let assigns = words[1..].iter().take_while(|w| re!(r"^[A-Za-z_][^=/ ]*=").is_match(w)).count();
+    let at = 1 + assigns;
     let all: Vec<(&str, String)> =
         words[1..at].iter().filter_map(|w| w.split_once('=')).map(|(k, v)| (k, host(v))).collect();
     let passed =
