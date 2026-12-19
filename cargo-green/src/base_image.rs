@@ -146,7 +146,7 @@ impl Green {
 
     /// What the Rust base is made of, when building for `target`
     pub(crate) fn rust_base_spec(&self, target: Option<&str>) -> RustBaseSpec {
-        let Pinned { name, host } = self.base.toolchain.as_ref().expect("BUG: no toolchain");
+        let Pinned { name, host, .. } = self.base.toolchain.as_ref().expect("BUG: no toolchain");
         RustBaseSpec {
             toolchain: name.clone(),
             host: host.clone(),

@@ -170,10 +170,7 @@ impl Pinned {
     /// Finds the URLs to download and their checksums, off the manifest the host's rustup
     /// installed this toolchain with (having checked it against the dist server's checksum).
     pub(crate) fn dist(&self, components: &[String], rustup_home: &Utf8Path) -> Result<Dist> {
-        let path = rustup_home
-            .join("toolchains")
-            .join(&self.name)
-            .join("lib/rustlib/multirust-channel-manifest.toml");
+        let path = self.rustlib(rustup_home).join("multirust-channel-manifest.toml");
         let manifest =
             fs().read_to_string(&path).map_err(|e| anyhow!("Failed reading {path}: {e}"))?;
         dist_of(&manifest, components).map_err(|e| anyhow!("Failed parsing manifest {path}: {e}"))
@@ -182,7 +179,7 @@ impl Pinned {
     /// Those of [`BUILDS_WITH`] the host's toolchain has: builds should have them too.
     #[must_use]
     pub(crate) fn installed_that_build(&self, rustup_home: &Utf8Path) -> Vec<String> {
-        let path = rustup_home.join("toolchains").join(&self.name).join("lib/rustlib/components");
+        let path = self.rustlib(rustup_home).join("components");
         let Ok(txt) = fs().read_to_string(&path) else { return vec![] };
         installed_that_build(&txt, &self.host)
     }
