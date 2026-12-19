@@ -1515,6 +1515,9 @@ mod created_meanwhile {
 
     /// A `docker` whose buildx keeps builders in `state`, and takes a while creating one: time for
     /// another process to find none and create it too. Starting one waits for its creation.
+    ///
+    /// Only one creation wins, through the shell's noclobber (`O_EXCL`): not `mkdir`, as uutils'
+    /// (eg. Ubuntu 26.04's) lets two racing ones both succeed.
     fn fake_docker(state: &Utf8PathBuf) -> Utf8PathBuf {
         let script = format!(
             r#"#!/bin/sh
@@ -1525,7 +1528,7 @@ case "$1 $2" in
   'buildx create')
     while [ $# -gt 0 ]; do [ "$1" = --name ] && name=$2; shift; done
     sleep 1
-    if ! mkdir "$state/$name.d" 2>/dev/null; then
+    if ! (set -C; : >"$state/$name.lock") 2>/dev/null; then
       echo "ERROR: existing instance for \"$name\" but no append mode, specify the node name to make changes for existing instances" >&2
       exit 1
     fi
