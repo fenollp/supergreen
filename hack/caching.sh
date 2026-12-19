@@ -1,5 +1,8 @@
 #!/usr/bin/env -S bash -eu
 set -o pipefail
+# Checks fail silently (eg. `[[ $a = $b ]]`): say which one, all the way up to the part that ran it
+set -o errtrace
+trap 'echo "FAILED: line $LINENO: $BASH_COMMAND" >&2' ERR
 
 # Usage:        $0           #=> baseline build, then all other parts, concurrently
 # Usage:        $0 <part>..  #=> baseline build, then only these parts
