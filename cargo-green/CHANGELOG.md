@@ -7,6 +7,148 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.29.0](https://github.com/fenollp/supergreen/compare/v0.28.0...v0.29.0) - 2026-12-19
+
+### Added
+
+- *(md)* stamp 3, as md.toml's [set_envs] changes meaning next: older target dirs get cleared; snapshots no longer spell stamps out
+- *(base)* install the host toolchain's rust-src and rustc-dev, as they change what rustc builds
+- *(pkg)* compile a crate with writable sources with what its build script wrote there, copying them into its run
+- *(pkg)* add a writable setting, mounting some crates' sources rw, for build scripts that write into theirs
+- *(config)* read settings from $CARGOGREEN_TOML, TOML or a path to some, in place of Cargo.toml ones: for when cargo green install-ing
+- *(pkg)* settings per package as [package.metadata.green.pkg.<expr>], which $CARGOGREEN_PKG_<NAME>[_<VERSION>]_<SETTING> variables override
+- *(config)* inherit settings of [workspace.metadata.green] that say workspace = true, as cargo members do
+- *(supergreen)* env, doc and show-rust-base take --manifest-path, as cargo's own subcommands do
+- *(config)* only warn of unknown settings, as cargo does of unused manifest keys: settings of newer versions do not fail older ones
+- *(upkeep)* while long builds run, remove a few bad or long unused results, from a random sample leaning to the oldest
+- *(doctor)* check that ADD --unpack reads all of a result we wrote, both of its zstd frames
+- *(results)* put md.toml's own digest and size in the head, for what's read of it alone to be checked, and a signed head to vouch for it
+- *(results)* compress md.toml in a zstd frame of its own, its offset in the head, for it to read without decompressing the rest
+- only warn when previous stages' steps ran again: experiment rerunsfail, to fail, replaces rerunswarn
+- *(clean)* have --dry-run check all results, warning about unusable ones
+- *(clean)* `cargo green clean` also removes results, stats, sockets, logs and builders; --dry-run lists these
+- *(runner)* CARGOGREEN_RUNNER=none ignores env telling where to build, rather than erroring
+- *(ci)* [**breaking**] lower the minimum rust version to 1.33, building fd-find with it
+- *(base)* fetch toolchains' archives from $RUSTUP_DIST_SERVER through a build arg, so mirrors keep Containerfiles and cache hits the same
+- *(base)* fail when the toolchain's archives can't be pinned, rather than have rustup-init install it online
+- *(doctor)* check that archives ADD --unpack'ed then COPY'd keep their files' mtimes, as bases rely on
+- *(base)* install toolchains without rustup nor network: ADD --unpack their archives by checksum, then COPY them into place
+- *(doctor)* check that proxy settings aren't cache keys: BuildKit leaves these build args out of them
+- *(builder)* hand the user's proxy settings to the managed builder's daemon, re-creating it (keeping its cache) when they change
+- *(runner)* forward proxy settings in lowercase too, and keep them all out of recipes' build command
+- *(doctor)* check that an ADD --checksum's cache key ignores its URL, so fetching from a mirror keeps cache hits
+- *(stats)* count crates compiled on the host, with no runner, in the report
+- *(install)* let $CARGOGREEN_DEPS_NETWORK grant network with cargo green install, warning it can't be checked
+- warn when $CARGO_INCREMENTAL=0 overrides an explicit ask for incremental compilation, when building code one may be editing
+- *(base)* install OS packages before rustup-init, so toolchains share that layer
+- *(fetch)* prebuild git dependencies too
+- prebuild the base of each --target, from cargo green fetch and before building
+- *(wrap)* build for the target on a base with its std, and for the host on one without
+- add experiment rerunswarn, to only warn when previous stages' steps ran again
+- start results with their tarball's digest and size, checked when extracting, as is disk space
+- fail saying so when the Containerfile is too big for BuildKit, and drop CI's log checks for that
+- size managed builders' cache after the lockfile, and warn when about to be cleaned
+- *(doctor)* check $PATH, which now only builds fail on
+- show errors the way cargo shows its own, with Green.error
+- *(fetch)* check dependency settings once fetched
+- *(cache)* export registry caches as OCI image manifests
+- write dependency settings as name@version or name:requirement, in TOML keys too
+- [**breaking**] drop supergreen sync, rename sync data to sync-data
+- fail when $PATH leads to another cargo-green
+- fail early when dependency settings match no package of Cargo.lock
+- support granting network access to select dependencies
+- run rustc and build scripts without network
+- make it a BUG when too much follows a result tarball's entries
+- compress results as they arrive, without spooling them to disk
+- cargo green update: twice if it moved flaky dependencies
+- `cargo-green --version` exits 0
+
+### Fixed
+
+- *(wrap)* pass build scripts every variable cargo sets, eg. tauri's $DEP_* whose names hold colons: no shell in between on the host, env rather than export in RUNs
+- *(builder)* use the builder another process created meanwhile when it is as wanted, rather than trying to create it again until failing
+- *(wrap)* run rustc where cargo does, crates.io crates' and incremental builds' too: what rustc writes and what proc macros read depend on it
+- *(md)* keep apart what a crate sets (set_envs) and what its build script printed (rustc_envs), for crates' md.toml to keep the variables they get
+- *(build_script)* mount the sources build scripts run in writable, as they are on the host: rustc makes temp dirs there, e.g. for rustix's probes
+- *(wrap)* run as is what rustc reads from stdin, as build scripts' probes (e.g. autocfg's) do through $RUSTC_WRAPPER with no runner
+- *(remote)* build TLS configs with the aws-lc-rs provider, as rustls 0.23.49 deprecates ClientConfig::builder
+- *(final)* be careful not to mention version in test fixtures
+- *(final)* the final stage holds every binary built, not whichever got built last, the same way each run
+- *(results)* remove bad stored results when met, and replace those of other versions, for builds to store good ones
+- have the plugin print wrappers' warnings, once the build is over: cargo would show these again on each later build
+- *(results)* never store results of local code, nor of crates built on some, as their names stay the same across edits: they'd be replayed stale
+- *(checkouts)* read the repository from FETCH_HEADs of old cargos (eg. 1.33), who fetch all branches and tags
+- sandbox all that old cargos (eg. 1.33) build: they put --edition before --crate-name and set no $CARGO_CRATE_NAME, so some ran on the host
+- keep proxy settings out of Containerfiles (and their passwords, and cache misses), handing them as build args to RUNs with network access
+- *(runner)* keep passwords (eg. of proxies) out of the log of settings passed through
+- *(builder)* fetch all that re-creating the builder needs before removing it, so failing to (eg. offline) leaves it be
+- *(final)* name installed binaries after their target, as cargo does (eg. jxl_cli), not their crate name dashed
+- *(buildrs)* never let cargo watch files only the image has (e.g. /usr/share/wayland-protocols/...), as it would rerun that build script every time
+- mount with src= everywhere, not source=: shorter Containerfiles
+- *(rustc)* mount externs relative to WORKDIR (with src=) for shorter Containerfiles
+- *(checkouts)* find git dependencies' repository from their checkout's root, as a crate may be in a submodule
+- *(deps)* switch rustls crypto provider from ring to aws-lc-rs
+- *(build_script)* tell build scripts by their build_script_ prefix, as cargo names them after their file
+- *(buildrs)* bubble up actual build script error
+- set CARGO_INCREMENTAL=0 unless the incremental experiment is on
+- *(wrap)* never pass $CARGO_INCREMENTAL, as cargo already turns it into rustc's -C incremental
+- *(checkouts)* name checkout stages after their repository, for its members to share one
+- *(prebuild)* fetch crates ahead of time when there are 127 or fewer of them
+- *(checkouts)* add git dependencies at the commit checked out, not at what FETCH_HEAD last said
+- only read settings off --manifest-path or the workspace root, not off a dir named like --package
+- map the workspace root to /work, not the dir cargo was run from
+- tag the target dirs we create, as cargo would
+- never send the target dir as part of a crate's sources
+- only say a build was retried when it was, and how many times
+- retry the transient runner failures in a missed case
+- read the runner's error only once its build's tasks are done
+- *(lockfile)* fall back on the workspace's lockfile, not a member's
+- *(results)* reuse results of silent runs
+- *(cratesio)* unpack crates as 0:0, as cargo does, so rootless runners can
+
+### Other
+
+- find what cargo was pointed at in workspace.rs, and read settings before cargo_green::main, not in it
+- move notes commented out of Cargo.toml files into TODO.md
+- *(coloring)* rename Green::error to fail: it's for what we're stopping on
+- *(results)* tell results from other files apart from extracting them
+- *(base)* a toolchain installed from its archives has the same files as when rustup-init installs it, when docker is around
+- *(envs)* name proxy settings by their macros, and sort these all case-insensitively
+- *(envs)* name env vars by their macros
+- *(README)* install with --locked, suggesting it for the best cache hits
+- *(doctor)* move ContextDir to build_context.rs
+- *(base)* pick how the toolchain gets installed apart from the base's block
+- *(stats)* one file per struct, under stats/
+- *(README)* add a Security section
+- *(README)* add a Working offline section
+- *(base_image)* Green.base also holds the toolchain and the Rust base made of it
+- *(fake)* FakeFs::file takes bytes, so tests write results through it
+- drop what's left of base-image-inline
+- *(stage)* name stages through Stage methods only, try_new being private and Stage::new for tests
+- *(base_image)* Green::rust_base_spec, with a baseline() of packages for every base
+- *(tree)* plain fields for the build script name and checkouts, mutated through &mut Tree
+- *(md)* Rust bases as Md stages, appended the way other stages get appended
+- *(progress)* one match arm per base stage name
+- use the names of actual Rust bases
+- pass the Rust base stage as Green.rust_base, named rust-<hash> of its text
+- *(deps)* unmatched settings are told whether set in TOML or env
+- *(main)* back to one match arm per subcommand, update checking dependency settings too
+- *(main)* resolve the workspace and read its manifest and lockfile in one place
+- *(README)* give crate version expressions their own section
+- *(lockfile)* a CargoLock type, and finding the workspace in its own module
+- rename Paths.cwd to Paths.wroot, what it has become
+- gather dependency settings under deps/, ready for more of them
+- *(lockfile)* gather tests in their module
+- *(main)* check $PATH and install settings before handling update
+- find RUN instructions whatever their flags
+- hash with sha2 alone, dropping sha256
+- *(lockfile)* drop needless async
+- *(set-envs)* listed variables reach every crate, even when set but empty
+- how set_envs empty values round trip, and what invalidates results on generated crate graphs
+- use wildcard imports for proptest's prelude
+- *(deps)* Bump proptest from 1.11.0 to 1.12.0
+- pin the rustup toolchain to a release: stable to x.y.z, beta and nightly to a date
+
 ## [0.28.0](https://github.com/fenollp/supergreen/compare/v0.27.0...v0.28.0) - 2026-11-19
 
 ### Added
