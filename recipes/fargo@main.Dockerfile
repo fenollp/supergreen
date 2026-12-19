@@ -91,7 +91,7 @@ WORKDIR $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/libc-0.2.62
 RUN --network=none \
   --mount=from=cratesio-libc-0.2.62,src=/libc-0.2.62,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/libc-0.2.62 \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=build_script_build \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/libc-0.2.62 \
   CARGO_PKG_AUTHORS=The' Rust Project Developers' \
@@ -109,12 +109,12 @@ export \
   CARGO_PKG_VERSION_MINOR=2 \
   CARGO_PKG_VERSION_PATCH=62 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="default"' --cfg'=feature="std"' --crate-name=build_script_build --crate-type=bin --edition=2015 --emit=dep-info,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/build/libc-33081aa27758f9a7 -Cdebug-assertions=off -Cembed-bitcode=no -Cextra-filename=-33081aa27758f9a7 -Cmetadata=33081aa27758f9a7 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/libc-0.2.62/build.rs \
   1>/target/release/build/libc-33081aa27758f9a7/../1 2>/target/release/build/libc-33081aa27758f9a7/../2 || echo $? >/target/release/build/libc-33081aa27758f9a7/../_
 if [ -e /target/release/build/libc-33081aa27758f9a7/build_script_build-33081aa27758f9a7 ]; then
   mv /target/release/build/libc-33081aa27758f9a7/build_script_build-33081aa27758f9a7 /target/release/build/libc-33081aa27758f9a7/_build_script_build-33081aa27758f9a7
-  printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >/target/release/build/libc-33081aa27758f9a7/build_script_build-33081aa27758f9a7
+  printf '#!/usr/bin/env cargo-green\n' >/target/release/build/libc-33081aa27758f9a7/build_script_build-33081aa27758f9a7
   chmod +x /target/release/build/libc-33081aa27758f9a7/build_script_build-33081aa27758f9a7
 fi
 EOR
@@ -128,7 +128,7 @@ RUN --network=none \
   --mount=from=out-33081aa27758f9a7,src=/libc-33081aa27758f9a7/_build_script_build-33081aa27758f9a7,dst=/target/release/build/libc-33081aa27758f9a7/build-script-build \
   --mount=from=cratesio-libc-0.2.62,src=/libc-0.2.62,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/libc-0.2.62,rw \
   <<'EOR'
-export \
+env \
   CARGO_CFG_PANIC=unwind \
   CARGO_CFG_TARGET_ABI= \
   CARGO_CFG_TARGET_ARCH=x86_64 \
@@ -168,7 +168,7 @@ export \
   PROFILE=release \
   RUSTDOC=$RUSTUP_HOME/toolchains/1.78.0-x86_64-unknown-linux-gnu/bin/rustdoc \
   TARGET=x86_64-unknown-linux-gnu \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 /target/release/build/libc-33081aa27758f9a7/build-script-build \
   1>/target/release/build/libc-232a509ac553fc03/1 2>/target/release/build/libc-232a509ac553fc03/2 || echo $? >/target/release/build/libc-232a509ac553fc03/_
 EOR
@@ -182,7 +182,7 @@ RUN --network=none \
   --mount=from=cratesio-libc-0.2.62,src=/libc-0.2.62,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/libc-0.2.62 \
   --mount=from=out-232a509ac553fc03,src=/out,dst=/target/release/build/libc-232a509ac553fc03/out \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=libc \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/libc-0.2.62 \
   CARGO_PKG_AUTHORS=The' Rust Project Developers' \
@@ -201,7 +201,7 @@ export \
   CARGO_PKG_VERSION_PATCH=62 \
   CARGO_PKG_VERSION_PRE= \
   OUT_DIR=/target/release/build/libc-232a509ac553fc03/out \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="default"' --cfg'=feature="std"' --cfg=freebsd11 --cfg=libc_align --cfg=libc_const_size_of --cfg=libc_core_cvoid --cfg=libc_packedN --cfg=libc_priv_mod_use --cfg=libc_union --crate-name=libc --crate-type=lib --edition=2015 --emit=dep-info,metadata,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cembed-bitcode=no -Cextra-filename=-55169cb2a684e71e -Cmetadata=55169cb2a684e71e -Copt-level=3 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/libc-0.2.62/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -218,7 +218,7 @@ RUN --network=none \
   --mount=from=cratesio-inotify-sys-0.1.3,src=/inotify-sys-0.1.3,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/inotify-sys-0.1.3 \
   --mount=from=out-55169cb2a684e71e,dst=/target/release/deps/liblibc-55169cb2a684e71e.rmeta,src=/deps/liblibc-55169cb2a684e71e.rmeta \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=inotify_sys \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/inotify-sys-0.1.3 \
   CARGO_PKG_AUTHORS=Hanno' Braun <hb@hannobraun.de>' \
@@ -235,7 +235,7 @@ export \
   CARGO_PKG_VERSION_MINOR=1 \
   CARGO_PKG_VERSION_PATCH=3 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --crate-name=inotify_sys --crate-type=lib --edition=2015 --emit=dep-info,metadata,link --error-format=json --extern=libc=/target/release/deps/liblibc-55169cb2a684e71e.rmeta --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cembed-bitcode=no -Cextra-filename=-0033cead7f519cfb -Cmetadata=0033cead7f519cfb -Copt-level=3 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/inotify-sys-0.1.3/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -251,7 +251,7 @@ WORKDIR $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/vec_map-0.8.1
 RUN --network=none \
   --mount=from=cratesio-vec_map-0.8.1,src=/vec_map-0.8.1,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/vec_map-0.8.1 \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=vec_map \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/vec_map-0.8.1 \
   CARGO_PKG_AUTHORS=Alex' Crichton <alex@alexcrichton.com>:Jorge Aparicio <japaricious@gmail.com>:Alexis Beingessner <a.beingessner@gmail.com>:Brian Anderson <>:tbu- <>:Manish Goregaokar <>:Aaron Turon <aturon@mozilla.com>:Adolfo Ochagavía <>:Niko Matsakis <>:Steven Fackler <>:Chase Southwood <csouth3@illinois.edu>:Eduard Burtescu <>:Florian Wilkens <>:Félix Raimundo <>:Tibor Benke <>:Markus Siemens <markus@m-siemens.de>:Josh Branchaud <jbranchaud@gmail.com>:Huon Wilson <dbau.pp@gmail.com>:Corey Farwell <coref@rwell.org>:Aaron Liblong <>:Nick Cameron <nrc@ncameron.org>:Patrick Walton <pcwalton@mimiga.net>:Felix S Klock II <>:Andrew Paseltiner <apaseltiner@gmail.com>:Sean McArthur <sean.monstar@gmail.com>:Vadim Petrochenkov <>' \
@@ -268,7 +268,7 @@ export \
   CARGO_PKG_VERSION_MINOR=8 \
   CARGO_PKG_VERSION_PATCH=1 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --crate-name=vec_map --crate-type=lib --edition=2015 --emit=dep-info,metadata,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cembed-bitcode=no -Cextra-filename=-093c0820fde96a5f -Cmetadata=093c0820fde96a5f -Copt-level=3 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/vec_map-0.8.1/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -284,7 +284,7 @@ WORKDIR $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/ryu-1.0.2
 RUN --network=none \
   --mount=from=cratesio-ryu-1.0.2,src=/ryu-1.0.2,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/ryu-1.0.2 \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=build_script_build \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/ryu-1.0.2 \
   CARGO_PKG_AUTHORS=David' Tolnay <dtolnay@gmail.com>' \
@@ -301,12 +301,12 @@ export \
   CARGO_PKG_VERSION_MINOR=0 \
   CARGO_PKG_VERSION_PATCH=2 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --crate-name=build_script_build --crate-type=bin --edition=2015 --emit=dep-info,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/build/ryu-6825b2b04294d9fe -Cdebug-assertions=off -Cembed-bitcode=no -Cextra-filename=-6825b2b04294d9fe -Cmetadata=6825b2b04294d9fe -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/ryu-1.0.2/build.rs \
   1>/target/release/build/ryu-6825b2b04294d9fe/../1 2>/target/release/build/ryu-6825b2b04294d9fe/../2 || echo $? >/target/release/build/ryu-6825b2b04294d9fe/../_
 if [ -e /target/release/build/ryu-6825b2b04294d9fe/build_script_build-6825b2b04294d9fe ]; then
   mv /target/release/build/ryu-6825b2b04294d9fe/build_script_build-6825b2b04294d9fe /target/release/build/ryu-6825b2b04294d9fe/_build_script_build-6825b2b04294d9fe
-  printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >/target/release/build/ryu-6825b2b04294d9fe/build_script_build-6825b2b04294d9fe
+  printf '#!/usr/bin/env cargo-green\n' >/target/release/build/ryu-6825b2b04294d9fe/build_script_build-6825b2b04294d9fe
   chmod +x /target/release/build/ryu-6825b2b04294d9fe/build_script_build-6825b2b04294d9fe
 fi
 EOR
@@ -320,7 +320,7 @@ RUN --network=none \
   --mount=from=out-6825b2b04294d9fe,src=/ryu-6825b2b04294d9fe/_build_script_build-6825b2b04294d9fe,dst=/target/release/build/ryu-6825b2b04294d9fe/build-script-build \
   --mount=from=cratesio-ryu-1.0.2,src=/ryu-1.0.2,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/ryu-1.0.2,rw \
   <<'EOR'
-export \
+env \
   CARGO_CFG_PANIC=unwind \
   CARGO_CFG_TARGET_ABI= \
   CARGO_CFG_TARGET_ARCH=x86_64 \
@@ -357,7 +357,7 @@ export \
   PROFILE=release \
   RUSTDOC=$RUSTUP_HOME/toolchains/1.78.0-x86_64-unknown-linux-gnu/bin/rustdoc \
   TARGET=x86_64-unknown-linux-gnu \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 /target/release/build/ryu-6825b2b04294d9fe/build-script-build \
   1>/target/release/build/ryu-6e0bd2b9b8eb57ab/1 2>/target/release/build/ryu-6e0bd2b9b8eb57ab/2 || echo $? >/target/release/build/ryu-6e0bd2b9b8eb57ab/_
 EOR
@@ -371,7 +371,7 @@ RUN --network=none \
   --mount=from=cratesio-ryu-1.0.2,src=/ryu-1.0.2,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/ryu-1.0.2 \
   --mount=from=out-6e0bd2b9b8eb57ab,src=/out,dst=/target/release/build/ryu-6e0bd2b9b8eb57ab/out \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=ryu \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/ryu-1.0.2 \
   CARGO_PKG_AUTHORS=David' Tolnay <dtolnay@gmail.com>' \
@@ -389,7 +389,7 @@ export \
   CARGO_PKG_VERSION_PATCH=2 \
   CARGO_PKG_VERSION_PRE= \
   OUT_DIR=/target/release/build/ryu-6e0bd2b9b8eb57ab/out \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg=integer128 --cfg=maybe_uninit --cfg=must_use_return --crate-name=ryu --crate-type=lib --edition=2015 --emit=dep-info,metadata,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cembed-bitcode=no -Cextra-filename=-1600393a3f15a7f3 -Cmetadata=1600393a3f15a7f3 -Copt-level=3 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/ryu-1.0.2/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -405,7 +405,7 @@ WORKDIR $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/memchr-2.3.3
 RUN --network=none \
   --mount=from=cratesio-memchr-2.3.3,src=/memchr-2.3.3,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/memchr-2.3.3 \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=build_script_build \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/memchr-2.3.3 \
   CARGO_PKG_AUTHORS=Andrew' Gallant <jamslam@gmail.com>:bluss' \
@@ -422,12 +422,12 @@ export \
   CARGO_PKG_VERSION_MINOR=3 \
   CARGO_PKG_VERSION_PATCH=3 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="default"' --cfg'=feature="std"' --cfg'=feature="use_std"' --crate-name=build_script_build --crate-type=bin --edition=2015 --emit=dep-info,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/build/memchr-d537d0e263bfe5e3 -Cdebug-assertions=off -Cembed-bitcode=no -Cextra-filename=-d537d0e263bfe5e3 -Cmetadata=d537d0e263bfe5e3 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/memchr-2.3.3/build.rs \
   1>/target/release/build/memchr-d537d0e263bfe5e3/../1 2>/target/release/build/memchr-d537d0e263bfe5e3/../2 || echo $? >/target/release/build/memchr-d537d0e263bfe5e3/../_
 if [ -e /target/release/build/memchr-d537d0e263bfe5e3/build_script_build-d537d0e263bfe5e3 ]; then
   mv /target/release/build/memchr-d537d0e263bfe5e3/build_script_build-d537d0e263bfe5e3 /target/release/build/memchr-d537d0e263bfe5e3/_build_script_build-d537d0e263bfe5e3
-  printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >/target/release/build/memchr-d537d0e263bfe5e3/build_script_build-d537d0e263bfe5e3
+  printf '#!/usr/bin/env cargo-green\n' >/target/release/build/memchr-d537d0e263bfe5e3/build_script_build-d537d0e263bfe5e3
   chmod +x /target/release/build/memchr-d537d0e263bfe5e3/build_script_build-d537d0e263bfe5e3
 fi
 EOR
@@ -441,7 +441,7 @@ RUN --network=none \
   --mount=from=out-d537d0e263bfe5e3,src=/memchr-d537d0e263bfe5e3/_build_script_build-d537d0e263bfe5e3,dst=/target/release/build/memchr-d537d0e263bfe5e3/build-script-build \
   --mount=from=cratesio-memchr-2.3.3,src=/memchr-2.3.3,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/memchr-2.3.3,rw \
   <<'EOR'
-export \
+env \
   CARGO_CFG_PANIC=unwind \
   CARGO_CFG_TARGET_ABI= \
   CARGO_CFG_TARGET_ARCH=x86_64 \
@@ -481,7 +481,7 @@ export \
   PROFILE=release \
   RUSTDOC=$RUSTUP_HOME/toolchains/1.78.0-x86_64-unknown-linux-gnu/bin/rustdoc \
   TARGET=x86_64-unknown-linux-gnu \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 /target/release/build/memchr-d537d0e263bfe5e3/build-script-build \
   1>/target/release/build/memchr-5650c778315e352f/1 2>/target/release/build/memchr-5650c778315e352f/2 || echo $? >/target/release/build/memchr-5650c778315e352f/_
 EOR
@@ -495,7 +495,7 @@ RUN --network=none \
   --mount=from=cratesio-memchr-2.3.3,src=/memchr-2.3.3,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/memchr-2.3.3 \
   --mount=from=out-5650c778315e352f,src=/out,dst=/target/release/build/memchr-5650c778315e352f/out \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=memchr \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/memchr-2.3.3 \
   CARGO_PKG_AUTHORS=Andrew' Gallant <jamslam@gmail.com>:bluss' \
@@ -513,7 +513,7 @@ export \
   CARGO_PKG_VERSION_PATCH=3 \
   CARGO_PKG_VERSION_PRE= \
   OUT_DIR=/target/release/build/memchr-5650c778315e352f/out \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="default"' --cfg'=feature="std"' --cfg'=feature="use_std"' --cfg=memchr_runtime_avx --cfg=memchr_runtime_simd --cfg=memchr_runtime_sse2 --cfg=memchr_runtime_sse42 --crate-name=memchr --crate-type=lib --edition=2015 --emit=dep-info,metadata,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cembed-bitcode=no -Cextra-filename=-475850c7c1acea40 -Cmetadata=475850c7c1acea40 -Copt-level=3 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/memchr-2.3.3/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -530,7 +530,7 @@ RUN --network=none \
   --mount=from=cratesio-aho-corasick-0.7.10,src=/aho-corasick-0.7.10,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/aho-corasick-0.7.10 \
   --mount=from=out-475850c7c1acea40,dst=/target/release/deps/libmemchr-475850c7c1acea40.rmeta,src=/deps/libmemchr-475850c7c1acea40.rmeta \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=aho_corasick \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/aho-corasick-0.7.10 \
   CARGO_PKG_AUTHORS=Andrew' Gallant <jamslam@gmail.com>' \
@@ -547,7 +547,7 @@ export \
   CARGO_PKG_VERSION_MINOR=7 \
   CARGO_PKG_VERSION_PATCH=10 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="default"' --cfg'=feature="std"' --crate-name=aho_corasick --crate-type=lib --edition=2015 --emit=dep-info,metadata,link --error-format=json --extern=memchr=/target/release/deps/libmemchr-475850c7c1acea40.rmeta --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cembed-bitcode=no -Cextra-filename=-25e41794a09418a9 -Cmetadata=25e41794a09418a9 -Copt-level=3 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/aho-corasick-0.7.10/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -563,7 +563,7 @@ WORKDIR $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/unicode-xid-0.
 RUN --network=none \
   --mount=from=cratesio-unicode-xid-0.2.0,src=/unicode-xid-0.2.0,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/unicode-xid-0.2.0 \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=unicode_xid \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/unicode-xid-0.2.0 \
   CARGO_PKG_AUTHORS=erick.tryzelaar' <erick.tryzelaar@gmail.com>:kwantam <kwantam@gmail.com>' \
@@ -583,7 +583,7 @@ Unicode Standard Annex #31.
   CARGO_PKG_VERSION_MINOR=2 \
   CARGO_PKG_VERSION_PATCH=0 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="default"' --crate-name=unicode_xid --crate-type=lib --edition=2015 --emit=dep-info,metadata,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cdebug-assertions=off -Cembed-bitcode=no -Cextra-filename=-aa1f5a02744ace29 -Cmetadata=aa1f5a02744ace29 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/unicode-xid-0.2.0/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -599,7 +599,7 @@ WORKDIR $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/proc-macro2-1.
 RUN --network=none \
   --mount=from=cratesio-proc-macro2-1.0.5,src=/proc-macro2-1.0.5,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/proc-macro2-1.0.5 \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=build_script_build \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/proc-macro2-1.0.5 \
   CARGO_PKG_AUTHORS=Alex' Crichton <alex@alexcrichton.com>' \
@@ -619,12 +619,12 @@ unstable API.
   CARGO_PKG_VERSION_MINOR=0 \
   CARGO_PKG_VERSION_PATCH=5 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="default"' --cfg'=feature="proc-macro"' --crate-name=build_script_build --crate-type=bin --edition=2018 --emit=dep-info,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/build/proc-macro2-6aedc5b50f10ff6a -Cdebug-assertions=off -Cembed-bitcode=no -Cextra-filename=-6aedc5b50f10ff6a -Cmetadata=6aedc5b50f10ff6a -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/proc-macro2-1.0.5/build.rs \
   1>/target/release/build/proc-macro2-6aedc5b50f10ff6a/../1 2>/target/release/build/proc-macro2-6aedc5b50f10ff6a/../2 || echo $? >/target/release/build/proc-macro2-6aedc5b50f10ff6a/../_
 if [ -e /target/release/build/proc-macro2-6aedc5b50f10ff6a/build_script_build-6aedc5b50f10ff6a ]; then
   mv /target/release/build/proc-macro2-6aedc5b50f10ff6a/build_script_build-6aedc5b50f10ff6a /target/release/build/proc-macro2-6aedc5b50f10ff6a/_build_script_build-6aedc5b50f10ff6a
-  printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >/target/release/build/proc-macro2-6aedc5b50f10ff6a/build_script_build-6aedc5b50f10ff6a
+  printf '#!/usr/bin/env cargo-green\n' >/target/release/build/proc-macro2-6aedc5b50f10ff6a/build_script_build-6aedc5b50f10ff6a
   chmod +x /target/release/build/proc-macro2-6aedc5b50f10ff6a/build_script_build-6aedc5b50f10ff6a
 fi
 EOR
@@ -638,7 +638,7 @@ RUN --network=none \
   --mount=from=out-6aedc5b50f10ff6a,src=/proc-macro2-6aedc5b50f10ff6a/_build_script_build-6aedc5b50f10ff6a,dst=/target/release/build/proc-macro2-6aedc5b50f10ff6a/build-script-build \
   --mount=from=cratesio-proc-macro2-1.0.5,src=/proc-macro2-1.0.5,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/proc-macro2-1.0.5,rw \
   <<'EOR'
-export \
+env \
   CARGO_CFG_PANIC=unwind \
   CARGO_CFG_TARGET_ABI= \
   CARGO_CFG_TARGET_ARCH=x86_64 \
@@ -680,7 +680,7 @@ unstable API.
   PROFILE=release \
   RUSTDOC=$RUSTUP_HOME/toolchains/1.78.0-x86_64-unknown-linux-gnu/bin/rustdoc \
   TARGET=x86_64-unknown-linux-gnu \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 /target/release/build/proc-macro2-6aedc5b50f10ff6a/build-script-build \
   1>/target/release/build/proc-macro2-adcb893410991ca6/1 2>/target/release/build/proc-macro2-adcb893410991ca6/2 || echo $? >/target/release/build/proc-macro2-adcb893410991ca6/_
 EOR
@@ -695,7 +695,7 @@ RUN --network=none \
   --mount=from=out-aa1f5a02744ace29,dst=/target/release/deps/libunicode_xid-aa1f5a02744ace29.rmeta,src=/deps/libunicode_xid-aa1f5a02744ace29.rmeta \
   --mount=from=out-adcb893410991ca6,src=/out,dst=/target/release/build/proc-macro2-adcb893410991ca6/out \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=proc_macro2 \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/proc-macro2-1.0.5 \
   CARGO_PKG_AUTHORS=Alex' Crichton <alex@alexcrichton.com>' \
@@ -716,7 +716,7 @@ unstable API.
   CARGO_PKG_VERSION_PATCH=5 \
   CARGO_PKG_VERSION_PRE= \
   OUT_DIR=/target/release/build/proc-macro2-adcb893410991ca6/out \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="default"' --cfg'=feature="proc-macro"' --cfg=use_proc_macro --cfg=wrap_proc_macro --crate-name=proc_macro2 --crate-type=lib --edition=2018 --emit=dep-info,metadata,link --error-format=json --extern=unicode_xid=/target/release/deps/libunicode_xid-aa1f5a02744ace29.rmeta --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cdebug-assertions=off -Cembed-bitcode=no -Cextra-filename=-e931cb2e7e46c766 -Cmetadata=e931cb2e7e46c766 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/proc-macro2-1.0.5/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -734,7 +734,7 @@ RUN --network=none \
   --mount=from=out-e931cb2e7e46c766,dst=/target/release/deps/libproc_macro2-e931cb2e7e46c766.rmeta,src=/deps/libproc_macro2-e931cb2e7e46c766.rmeta \
   --mount=from=out-aa1f5a02744ace29,dst=/target/release/deps/libunicode_xid-aa1f5a02744ace29.rmeta,src=/deps/libunicode_xid-aa1f5a02744ace29.rmeta \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=quote \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/quote-1.0.2 \
   CARGO_PKG_AUTHORS=David' Tolnay <dtolnay@gmail.com>' \
@@ -751,7 +751,7 @@ export \
   CARGO_PKG_VERSION_MINOR=0 \
   CARGO_PKG_VERSION_PATCH=2 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="default"' --cfg'=feature="proc-macro"' --crate-name=quote --crate-type=lib --edition=2018 --emit=dep-info,metadata,link --error-format=json --extern=proc_macro2=/target/release/deps/libproc_macro2-e931cb2e7e46c766.rmeta --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cdebug-assertions=off -Cembed-bitcode=no -Cextra-filename=-b1a4d6c6debddef3 -Cmetadata=b1a4d6c6debddef3 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/quote-1.0.2/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -767,7 +767,7 @@ WORKDIR $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/syn-1.0.5
 RUN --network=none \
   --mount=from=cratesio-syn-1.0.5,src=/syn-1.0.5,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/syn-1.0.5 \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=build_script_build \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/syn-1.0.5 \
   CARGO_PKG_AUTHORS=David' Tolnay <dtolnay@gmail.com>' \
@@ -784,12 +784,12 @@ export \
   CARGO_PKG_VERSION_MINOR=0 \
   CARGO_PKG_VERSION_PATCH=5 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="clone-impls"' --cfg'=feature="default"' --cfg'=feature="derive"' --cfg'=feature="full"' --cfg'=feature="parsing"' --cfg'=feature="printing"' --cfg'=feature="proc-macro"' --cfg'=feature="quote"' --cfg'=feature="visit"' --crate-name=build_script_build --crate-type=bin --edition=2018 --emit=dep-info,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/build/syn-8732e7092d0157ab -Cdebug-assertions=off -Cembed-bitcode=no -Cextra-filename=-8732e7092d0157ab -Cmetadata=8732e7092d0157ab -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/syn-1.0.5/build.rs \
   1>/target/release/build/syn-8732e7092d0157ab/../1 2>/target/release/build/syn-8732e7092d0157ab/../2 || echo $? >/target/release/build/syn-8732e7092d0157ab/../_
 if [ -e /target/release/build/syn-8732e7092d0157ab/build_script_build-8732e7092d0157ab ]; then
   mv /target/release/build/syn-8732e7092d0157ab/build_script_build-8732e7092d0157ab /target/release/build/syn-8732e7092d0157ab/_build_script_build-8732e7092d0157ab
-  printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >/target/release/build/syn-8732e7092d0157ab/build_script_build-8732e7092d0157ab
+  printf '#!/usr/bin/env cargo-green\n' >/target/release/build/syn-8732e7092d0157ab/build_script_build-8732e7092d0157ab
   chmod +x /target/release/build/syn-8732e7092d0157ab/build_script_build-8732e7092d0157ab
 fi
 EOR
@@ -803,7 +803,7 @@ RUN --network=none \
   --mount=from=out-8732e7092d0157ab,src=/syn-8732e7092d0157ab/_build_script_build-8732e7092d0157ab,dst=/target/release/build/syn-8732e7092d0157ab/build-script-build \
   --mount=from=cratesio-syn-1.0.5,src=/syn-1.0.5,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/syn-1.0.5,rw \
   <<'EOR'
-export \
+env \
   CARGO_CFG_PANIC=unwind \
   CARGO_CFG_TARGET_ABI= \
   CARGO_CFG_TARGET_ARCH=x86_64 \
@@ -849,7 +849,7 @@ export \
   PROFILE=release \
   RUSTDOC=$RUSTUP_HOME/toolchains/1.78.0-x86_64-unknown-linux-gnu/bin/rustdoc \
   TARGET=x86_64-unknown-linux-gnu \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 /target/release/build/syn-8732e7092d0157ab/build-script-build \
   1>/target/release/build/syn-be303cf9ad4a875f/1 2>/target/release/build/syn-be303cf9ad4a875f/2 || echo $? >/target/release/build/syn-be303cf9ad4a875f/_
 EOR
@@ -866,7 +866,7 @@ RUN --network=none \
   --mount=from=out-aa1f5a02744ace29,dst=/target/release/deps/libunicode_xid-aa1f5a02744ace29.rmeta,src=/deps/libunicode_xid-aa1f5a02744ace29.rmeta \
   --mount=from=out-be303cf9ad4a875f,src=/out,dst=/target/release/build/syn-be303cf9ad4a875f/out \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=syn \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/syn-1.0.5 \
   CARGO_PKG_AUTHORS=David' Tolnay <dtolnay@gmail.com>' \
@@ -884,7 +884,7 @@ export \
   CARGO_PKG_VERSION_PATCH=5 \
   CARGO_PKG_VERSION_PRE= \
   OUT_DIR=/target/release/build/syn-be303cf9ad4a875f/out \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="clone-impls"' --cfg'=feature="default"' --cfg'=feature="derive"' --cfg'=feature="full"' --cfg'=feature="parsing"' --cfg'=feature="printing"' --cfg'=feature="proc-macro"' --cfg'=feature="quote"' --cfg'=feature="visit"' --cfg=syn_disable_nightly_tests --crate-name=syn --crate-type=lib --edition=2018 --emit=dep-info,metadata,link --error-format=json --extern=proc_macro2=/target/release/deps/libproc_macro2-e931cb2e7e46c766.rmeta --extern=quote=/target/release/deps/libquote-b1a4d6c6debddef3.rmeta --extern=unicode_xid=/target/release/deps/libunicode_xid-aa1f5a02744ace29.rmeta --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cdebug-assertions=off -Cembed-bitcode=no -Cextra-filename=-db006414014cfcc7 -Cmetadata=db006414014cfcc7 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/syn-1.0.5/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -904,7 +904,7 @@ RUN --network=none \
   --mount=from=out-db006414014cfcc7,dst=/target/release/deps/libsyn-db006414014cfcc7.rlib,src=/deps/libsyn-db006414014cfcc7.rlib \
   --mount=from=out-aa1f5a02744ace29,dst=/target/release/deps/libunicode_xid-aa1f5a02744ace29.rlib,src=/deps/libunicode_xid-aa1f5a02744ace29.rlib \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=serde_derive \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/serde_derive-1.0.101 \
   CARGO_PKG_AUTHORS=Erick' Tryzelaar <erick.tryzelaar@gmail.com>:David Tolnay <dtolnay@gmail.com>' \
@@ -921,7 +921,7 @@ export \
   CARGO_PKG_VERSION_MINOR=0 \
   CARGO_PKG_VERSION_PATCH=101 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="default"' --crate-name=serde_derive --crate-type=proc-macro --edition=2015 --emit=dep-info,link --error-format=json --extern=proc_macro --extern=proc_macro2=/target/release/deps/libproc_macro2-e931cb2e7e46c766.rlib --extern=quote=/target/release/deps/libquote-b1a4d6c6debddef3.rlib --extern=syn=/target/release/deps/libsyn-db006414014cfcc7.rlib --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cdebug-assertions=off -Cembed-bitcode=no -Cextra-filename=-296cb14730fc64bc -Cmetadata=296cb14730fc64bc -Cprefer-dynamic -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/serde_derive-1.0.101/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -937,7 +937,7 @@ WORKDIR $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/cfg-if-0.1.10
 RUN --network=none \
   --mount=from=cratesio-cfg-if-0.1.10,src=/cfg-if-0.1.10,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/cfg-if-0.1.10 \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=cfg_if \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/cfg-if-0.1.10 \
   CARGO_PKG_AUTHORS=Alex' Crichton <alex@alexcrichton.com>' \
@@ -957,7 +957,7 @@ item that gets emitted.
   CARGO_PKG_VERSION_MINOR=1 \
   CARGO_PKG_VERSION_PATCH=10 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --crate-name=cfg_if --crate-type=lib --edition=2018 --emit=dep-info,metadata,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cembed-bitcode=no -Cextra-filename=-43f2ecabff188ca0 -Cmetadata=43f2ecabff188ca0 -Copt-level=3 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/cfg-if-0.1.10/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -973,7 +973,7 @@ WORKDIR $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/getrandom-0.1.
 RUN --network=none \
   --mount=from=cratesio-getrandom-0.1.12,src=/getrandom-0.1.12,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/getrandom-0.1.12 \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=build_script_build \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/getrandom-0.1.12 \
   CARGO_PKG_AUTHORS=The' Rand Project Developers' \
@@ -990,12 +990,12 @@ export \
   CARGO_PKG_VERSION_MINOR=1 \
   CARGO_PKG_VERSION_PATCH=12 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="std"' --crate-name=build_script_build --crate-type=bin --edition=2018 --emit=dep-info,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/build/getrandom-5c3a38b6ead36ae7 -Cdebug-assertions=off -Cembed-bitcode=no -Cextra-filename=-5c3a38b6ead36ae7 -Cmetadata=5c3a38b6ead36ae7 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/getrandom-0.1.12/build.rs \
   1>/target/release/build/getrandom-5c3a38b6ead36ae7/../1 2>/target/release/build/getrandom-5c3a38b6ead36ae7/../2 || echo $? >/target/release/build/getrandom-5c3a38b6ead36ae7/../_
 if [ -e /target/release/build/getrandom-5c3a38b6ead36ae7/build_script_build-5c3a38b6ead36ae7 ]; then
   mv /target/release/build/getrandom-5c3a38b6ead36ae7/build_script_build-5c3a38b6ead36ae7 /target/release/build/getrandom-5c3a38b6ead36ae7/_build_script_build-5c3a38b6ead36ae7
-  printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >/target/release/build/getrandom-5c3a38b6ead36ae7/build_script_build-5c3a38b6ead36ae7
+  printf '#!/usr/bin/env cargo-green\n' >/target/release/build/getrandom-5c3a38b6ead36ae7/build_script_build-5c3a38b6ead36ae7
   chmod +x /target/release/build/getrandom-5c3a38b6ead36ae7/build_script_build-5c3a38b6ead36ae7
 fi
 EOR
@@ -1009,7 +1009,7 @@ RUN --network=none \
   --mount=from=out-5c3a38b6ead36ae7,src=/getrandom-5c3a38b6ead36ae7/_build_script_build-5c3a38b6ead36ae7,dst=/target/release/build/getrandom-5c3a38b6ead36ae7/build-script-build \
   --mount=from=cratesio-getrandom-0.1.12,src=/getrandom-0.1.12,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/getrandom-0.1.12,rw \
   <<'EOR'
-export \
+env \
   CARGO_CFG_PANIC=unwind \
   CARGO_CFG_TARGET_ABI= \
   CARGO_CFG_TARGET_ARCH=x86_64 \
@@ -1047,7 +1047,7 @@ export \
   PROFILE=release \
   RUSTDOC=$RUSTUP_HOME/toolchains/1.78.0-x86_64-unknown-linux-gnu/bin/rustdoc \
   TARGET=x86_64-unknown-linux-gnu \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 /target/release/build/getrandom-5c3a38b6ead36ae7/build-script-build \
   1>/target/release/build/getrandom-41ad1728565c06ab/1 2>/target/release/build/getrandom-41ad1728565c06ab/2 || echo $? >/target/release/build/getrandom-41ad1728565c06ab/_
 EOR
@@ -1063,7 +1063,7 @@ RUN --network=none \
   --mount=from=out-55169cb2a684e71e,dst=/target/release/deps/liblibc-55169cb2a684e71e.rmeta,src=/deps/liblibc-55169cb2a684e71e.rmeta \
   --mount=from=out-41ad1728565c06ab,src=/out,dst=/target/release/build/getrandom-41ad1728565c06ab/out \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=getrandom \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/getrandom-0.1.12 \
   CARGO_PKG_AUTHORS=The' Rand Project Developers' \
@@ -1081,7 +1081,7 @@ export \
   CARGO_PKG_VERSION_PATCH=12 \
   CARGO_PKG_VERSION_PRE= \
   OUT_DIR=/target/release/build/getrandom-41ad1728565c06ab/out \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="std"' --crate-name=getrandom --crate-type=lib --edition=2018 --emit=dep-info,metadata,link --error-format=json --extern=cfg_if=/target/release/deps/libcfg_if-43f2ecabff188ca0.rmeta --extern=libc=/target/release/deps/liblibc-55169cb2a684e71e.rmeta --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cembed-bitcode=no -Cextra-filename=-3efc29188b15dae3 -Cmetadata=3efc29188b15dae3 -Copt-level=3 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/getrandom-0.1.12/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -1097,7 +1097,7 @@ WORKDIR $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/lazy_static-1.
 RUN --network=none \
   --mount=from=cratesio-lazy_static-1.4.0,src=/lazy_static-1.4.0,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/lazy_static-1.4.0 \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=lazy_static \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/lazy_static-1.4.0 \
   CARGO_PKG_AUTHORS=Marvin' Löbel <loebel.marvin@gmail.com>' \
@@ -1114,7 +1114,7 @@ export \
   CARGO_PKG_VERSION_MINOR=4 \
   CARGO_PKG_VERSION_PATCH=0 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --crate-name=lazy_static --crate-type=lib --edition=2015 --emit=dep-info,metadata,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cembed-bitcode=no -Cextra-filename=-5c16b50e02d4c972 -Cmetadata=5c16b50e02d4c972 -Copt-level=3 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/lazy_static-1.4.0/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -1130,7 +1130,7 @@ WORKDIR $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/ppv-lite86-0.2
 RUN --network=none \
   --mount=from=cratesio-ppv-lite86-0.2.5,src=/ppv-lite86-0.2.5,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/ppv-lite86-0.2.5 \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=ppv_lite86 \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/ppv-lite86-0.2.5 \
   CARGO_PKG_AUTHORS=The' CryptoCorrosion Contributors' \
@@ -1147,7 +1147,7 @@ export \
   CARGO_PKG_VERSION_MINOR=2 \
   CARGO_PKG_VERSION_PATCH=5 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="default"' --cfg'=feature="simd"' --cfg'=feature="std"' --crate-name=ppv_lite86 --crate-type=lib --edition=2018 --emit=dep-info,metadata,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cembed-bitcode=no -Cextra-filename=-9007b50958f31acd -Cmetadata=9007b50958f31acd -Copt-level=3 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/ppv-lite86-0.2.5/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -1166,7 +1166,7 @@ RUN --network=none \
   --mount=from=out-3efc29188b15dae3,dst=/target/release/deps/libgetrandom-3efc29188b15dae3.rmeta,src=/deps/libgetrandom-3efc29188b15dae3.rmeta \
   --mount=from=out-55169cb2a684e71e,dst=/target/release/deps/liblibc-55169cb2a684e71e.rmeta,src=/deps/liblibc-55169cb2a684e71e.rmeta \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=rand_core \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/rand_core-0.5.1 \
   CARGO_PKG_AUTHORS=The' Rand Project Developers:The Rust Project Developers' \
@@ -1184,7 +1184,7 @@ export \
   CARGO_PKG_VERSION_MINOR=5 \
   CARGO_PKG_VERSION_PATCH=1 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="alloc"' --cfg'=feature="getrandom"' --cfg'=feature="std"' --crate-name=rand_core --crate-type=lib --edition=2018 --emit=dep-info,metadata,link --error-format=json --extern=getrandom=/target/release/deps/libgetrandom-3efc29188b15dae3.rmeta --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cembed-bitcode=no -Cextra-filename=-deb0a468ff39b882 -Cmetadata=deb0a468ff39b882 -Copt-level=3 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/rand_core-0.5.1/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -1202,7 +1202,7 @@ RUN --network=none \
   --mount=from=out-5c16b50e02d4c972,dst=/target/release/deps/liblazy_static-5c16b50e02d4c972.rmeta,src=/deps/liblazy_static-5c16b50e02d4c972.rmeta \
   --mount=from=out-9007b50958f31acd,dst=/target/release/deps/libppv_lite86-9007b50958f31acd.rmeta,src=/deps/libppv_lite86-9007b50958f31acd.rmeta \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=c2_chacha \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/c2-chacha-0.2.2 \
   CARGO_PKG_AUTHORS=The' CryptoCorrosion Contributors' \
@@ -1219,7 +1219,7 @@ export \
   CARGO_PKG_VERSION_MINOR=2 \
   CARGO_PKG_VERSION_PATCH=2 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="lazy_static"' --cfg'=feature="simd"' --cfg'=feature="std"' --crate-name=c2_chacha --crate-type=lib --edition=2018 --emit=dep-info,metadata,link --error-format=json --extern=lazy_static=/target/release/deps/liblazy_static-5c16b50e02d4c972.rmeta --extern=ppv_lite86=/target/release/deps/libppv_lite86-9007b50958f31acd.rmeta --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cembed-bitcode=no -Cextra-filename=-e2794c93b82ecc72 -Cmetadata=e2794c93b82ecc72 -Copt-level=3 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/c2-chacha-0.2.2/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -1242,7 +1242,7 @@ RUN --network=none \
   --mount=from=out-9007b50958f31acd,dst=/target/release/deps/libppv_lite86-9007b50958f31acd.rmeta,src=/deps/libppv_lite86-9007b50958f31acd.rmeta \
   --mount=from=out-deb0a468ff39b882,dst=/target/release/deps/librand_core-deb0a468ff39b882.rmeta,src=/deps/librand_core-deb0a468ff39b882.rmeta \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=rand_chacha \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/rand_chacha-0.2.1 \
   CARGO_PKG_AUTHORS=The' Rand Project Developers:The Rust Project Developers:The CryptoCorrosion Contributors' \
@@ -1260,7 +1260,7 @@ export \
   CARGO_PKG_VERSION_MINOR=2 \
   CARGO_PKG_VERSION_PATCH=1 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="std"' --crate-name=rand_chacha --crate-type=lib --edition=2018 --emit=dep-info,metadata,link --error-format=json --extern=c2_chacha=/target/release/deps/libc2_chacha-e2794c93b82ecc72.rmeta --extern=rand_core=/target/release/deps/librand_core-deb0a468ff39b882.rmeta --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cembed-bitcode=no -Cextra-filename=-9d4a4e956079b238 -Cmetadata=9d4a4e956079b238 -Copt-level=3 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/rand_chacha-0.2.1/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -1284,7 +1284,7 @@ RUN --network=none \
   --mount=from=out-9d4a4e956079b238,dst=/target/release/deps/librand_chacha-9d4a4e956079b238.rmeta,src=/deps/librand_chacha-9d4a4e956079b238.rmeta \
   --mount=from=out-deb0a468ff39b882,dst=/target/release/deps/librand_core-deb0a468ff39b882.rmeta,src=/deps/librand_core-deb0a468ff39b882.rmeta \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=rand \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/rand-0.7.2 \
   CARGO_PKG_AUTHORS=The' Rand Project Developers:The Rust Project Developers' \
@@ -1302,7 +1302,7 @@ export \
   CARGO_PKG_VERSION_MINOR=7 \
   CARGO_PKG_VERSION_PATCH=2 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="alloc"' --cfg'=feature="default"' --cfg'=feature="getrandom"' --cfg'=feature="getrandom_package"' --cfg'=feature="std"' --crate-name=rand --crate-type=lib --edition=2018 --emit=dep-info,metadata,link --error-format=json --extern=getrandom_package=/target/release/deps/libgetrandom-3efc29188b15dae3.rmeta --extern=libc=/target/release/deps/liblibc-55169cb2a684e71e.rmeta --extern=rand_chacha=/target/release/deps/librand_chacha-9d4a4e956079b238.rmeta --extern=rand_core=/target/release/deps/librand_core-deb0a468ff39b882.rmeta --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cembed-bitcode=no -Cextra-filename=-2a4858579bd7b258 -Cmetadata=2a4858579bd7b258 -Copt-level=3 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/rand-0.7.2/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -1319,7 +1319,7 @@ RUN --network=none \
   --mount=from=cratesio-atty-0.2.13,src=/atty-0.2.13,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/atty-0.2.13 \
   --mount=from=out-55169cb2a684e71e,dst=/target/release/deps/liblibc-55169cb2a684e71e.rmeta,src=/deps/liblibc-55169cb2a684e71e.rmeta \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=atty \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/atty-0.2.13 \
   CARGO_PKG_AUTHORS=softprops' <d.tangren@gmail.com>' \
@@ -1336,7 +1336,7 @@ export \
   CARGO_PKG_VERSION_MINOR=2 \
   CARGO_PKG_VERSION_PATCH=13 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --crate-name=atty --crate-type=lib --edition=2015 --emit=dep-info,metadata,link --error-format=json --extern=libc=/target/release/deps/liblibc-55169cb2a684e71e.rmeta --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cembed-bitcode=no -Cextra-filename=-2f9fe92c367b384d -Cmetadata=2f9fe92c367b384d -Copt-level=3 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/atty-0.2.13/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -1354,7 +1354,7 @@ RUN --network=none \
   --mount=from=out-43f2ecabff188ca0,dst=/target/release/deps/libcfg_if-43f2ecabff188ca0.rmeta,src=/deps/libcfg_if-43f2ecabff188ca0.rmeta \
   --mount=from=out-55169cb2a684e71e,dst=/target/release/deps/liblibc-55169cb2a684e71e.rmeta,src=/deps/liblibc-55169cb2a684e71e.rmeta \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=net2 \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/net2-0.2.33 \
   CARGO_PKG_AUTHORS=Alex' Crichton <alex@alexcrichton.com>' \
@@ -1372,7 +1372,7 @@ export \
   CARGO_PKG_VERSION_MINOR=2 \
   CARGO_PKG_VERSION_PATCH=33 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="default"' --cfg'=feature="duration"' --crate-name=net2 --crate-type=lib --edition=2015 --emit=dep-info,metadata,link --error-format=json --extern=cfg_if=/target/release/deps/libcfg_if-43f2ecabff188ca0.rmeta --extern=libc=/target/release/deps/liblibc-55169cb2a684e71e.rmeta --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cembed-bitcode=no -Cextra-filename=-3a95228c53ff7563 -Cmetadata=3a95228c53ff7563 -Copt-level=3 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/net2-0.2.33/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -1389,7 +1389,7 @@ RUN --network=none \
   --mount=from=cratesio-thread_local-1.0.1,src=/thread_local-1.0.1,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/thread_local-1.0.1 \
   --mount=from=out-5c16b50e02d4c972,dst=/target/release/deps/liblazy_static-5c16b50e02d4c972.rmeta,src=/deps/liblazy_static-5c16b50e02d4c972.rmeta \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=thread_local \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/thread_local-1.0.1 \
   CARGO_PKG_AUTHORS=Amanieu' d'\'Antras' <amanieu@gmail.com>' \
@@ -1406,7 +1406,7 @@ export \
   CARGO_PKG_VERSION_MINOR=0 \
   CARGO_PKG_VERSION_PATCH=1 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --crate-name=thread_local --crate-type=lib --edition=2015 --emit=dep-info,metadata,link --error-format=json --extern=lazy_static=/target/release/deps/liblazy_static-5c16b50e02d4c972.rmeta --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cembed-bitcode=no -Cextra-filename=-3c459b721cab4a5e -Cmetadata=3c459b721cab4a5e -Copt-level=3 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/thread_local-1.0.1/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -1422,7 +1422,7 @@ WORKDIR $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/same-file-1.0.
 RUN --network=none \
   --mount=from=cratesio-same-file-1.0.5,src=/same-file-1.0.5,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/same-file-1.0.5 \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=same_file \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/same-file-1.0.5 \
   CARGO_PKG_AUTHORS=Andrew' Gallant <jamslam@gmail.com>' \
@@ -1440,7 +1440,7 @@ export \
   CARGO_PKG_VERSION_MINOR=0 \
   CARGO_PKG_VERSION_PATCH=5 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --crate-name=same_file --crate-type=lib --edition=2015 --emit=dep-info,metadata,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cembed-bitcode=no -Cextra-filename=-e7b913ba06ac4fe1 -Cmetadata=e7b913ba06ac4fe1 -Copt-level=3 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/same-file-1.0.5/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -1457,7 +1457,7 @@ RUN --network=none \
   --mount=from=cratesio-walkdir-2.2.9,src=/walkdir-2.2.9,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/walkdir-2.2.9 \
   --mount=from=out-e7b913ba06ac4fe1,dst=/target/release/deps/libsame_file-e7b913ba06ac4fe1.rmeta,src=/deps/libsame_file-e7b913ba06ac4fe1.rmeta \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=walkdir \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/walkdir-2.2.9 \
   CARGO_PKG_AUTHORS=Andrew' Gallant <jamslam@gmail.com>' \
@@ -1474,7 +1474,7 @@ export \
   CARGO_PKG_VERSION_MINOR=2 \
   CARGO_PKG_VERSION_PATCH=9 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --crate-name=walkdir --crate-type=lib --edition=2015 --emit=dep-info,metadata,link --error-format=json --extern=same_file=/target/release/deps/libsame_file-e7b913ba06ac4fe1.rmeta --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cembed-bitcode=no -Cextra-filename=-457de8049215e690 -Cmetadata=457de8049215e690 -Copt-level=3 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/walkdir-2.2.9/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -1494,7 +1494,7 @@ RUN --network=none \
   --mount=from=out-db006414014cfcc7,dst=/target/release/deps/libsyn-db006414014cfcc7.rmeta,src=/deps/libsyn-db006414014cfcc7.rmeta \
   --mount=from=out-aa1f5a02744ace29,dst=/target/release/deps/libunicode_xid-aa1f5a02744ace29.rmeta,src=/deps/libunicode_xid-aa1f5a02744ace29.rmeta \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=proc_macro_error \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/proc-macro-error-0.2.6 \
   CARGO_PKG_AUTHORS=CreepySkeleton' <creepy-skeleton@yandex.ru>' \
@@ -1511,7 +1511,7 @@ export \
   CARGO_PKG_VERSION_MINOR=2 \
   CARGO_PKG_VERSION_PATCH=6 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --crate-name=proc_macro_error --crate-type=lib --edition=2018 --emit=dep-info,metadata,link --error-format=json --extern=proc_macro2=/target/release/deps/libproc_macro2-e931cb2e7e46c766.rmeta --extern=quote=/target/release/deps/libquote-b1a4d6c6debddef3.rmeta --extern=syn=/target/release/deps/libsyn-db006414014cfcc7.rmeta --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cdebug-assertions=off -Cembed-bitcode=no -Cextra-filename=-78c86f1a5605aef8 -Cmetadata=78c86f1a5605aef8 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/proc-macro-error-0.2.6/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -1527,7 +1527,7 @@ WORKDIR $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/strsim-0.8.0
 RUN --network=none \
   --mount=from=cratesio-strsim-0.8.0,src=/strsim-0.8.0,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/strsim-0.8.0 \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=strsim \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/strsim-0.8.0 \
   CARGO_PKG_AUTHORS=Danny' Guo <dannyguo91@gmail.com>' \
@@ -1546,7 +1546,7 @@ Includes Hamming, Levenshtein, OSA, Damerau-Levenshtein, Jaro, and Jaro-Winkler.
   CARGO_PKG_VERSION_MINOR=8 \
   CARGO_PKG_VERSION_PATCH=0 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --crate-name=strsim --crate-type=lib --edition=2015 --emit=dep-info,metadata,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cembed-bitcode=no -Cextra-filename=-8403c84331a04678 -Cmetadata=8403c84331a04678 -Copt-level=3 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/strsim-0.8.0/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -1562,7 +1562,7 @@ WORKDIR $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/unicode-segmen
 RUN --network=none \
   --mount=from=cratesio-unicode-segmentation-1.3.0,src=/unicode-segmentation-1.3.0,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/unicode-segmentation-1.3.0 \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=unicode_segmentation \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/unicode-segmentation-1.3.0 \
   CARGO_PKG_AUTHORS=kwantam' <kwantam@gmail.com>' \
@@ -1581,7 +1581,7 @@ according to Unicode Standard Annex #29 rules.
   CARGO_PKG_VERSION_MINOR=3 \
   CARGO_PKG_VERSION_PATCH=0 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --crate-name=unicode_segmentation --crate-type=lib --edition=2015 --emit=dep-info,metadata,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cdebug-assertions=off -Cembed-bitcode=no -Cextra-filename=-a4436934b9960b66 -Cmetadata=a4436934b9960b66 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/unicode-segmentation-1.3.0/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -1598,7 +1598,7 @@ RUN --network=none \
   --mount=from=cratesio-heck-0.3.1,src=/heck-0.3.1,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/heck-0.3.1 \
   --mount=from=out-a4436934b9960b66,dst=/target/release/deps/libunicode_segmentation-a4436934b9960b66.rmeta,src=/deps/libunicode_segmentation-a4436934b9960b66.rmeta \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=heck \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/heck-0.3.1 \
   CARGO_PKG_AUTHORS=Without' Boats <woboats@gmail.com>' \
@@ -1615,7 +1615,7 @@ export \
   CARGO_PKG_VERSION_MINOR=3 \
   CARGO_PKG_VERSION_PATCH=1 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --crate-name=heck --crate-type=lib --edition=2015 --emit=dep-info,metadata,link --error-format=json --extern=unicode_segmentation=/target/release/deps/libunicode_segmentation-a4436934b9960b66.rmeta --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cdebug-assertions=off -Cembed-bitcode=no -Cextra-filename=-ae9985e70ed2f9ff -Cmetadata=ae9985e70ed2f9ff -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/heck-0.3.1/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -1631,7 +1631,7 @@ WORKDIR $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/bitflags-1.2.1
 RUN --network=none \
   --mount=from=cratesio-bitflags-1.2.1,src=/bitflags-1.2.1,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/bitflags-1.2.1 \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=build_script_build \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/bitflags-1.2.1 \
   CARGO_PKG_AUTHORS=The' Rust Project Developers' \
@@ -1649,12 +1649,12 @@ export \
   CARGO_PKG_VERSION_MINOR=2 \
   CARGO_PKG_VERSION_PATCH=1 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="default"' --crate-name=build_script_build --crate-type=bin --edition=2015 --emit=dep-info,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/build/bitflags-e70f33c94b53fb47 -Cdebug-assertions=off -Cembed-bitcode=no -Cextra-filename=-e70f33c94b53fb47 -Cmetadata=e70f33c94b53fb47 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/bitflags-1.2.1/build.rs \
   1>/target/release/build/bitflags-e70f33c94b53fb47/../1 2>/target/release/build/bitflags-e70f33c94b53fb47/../2 || echo $? >/target/release/build/bitflags-e70f33c94b53fb47/../_
 if [ -e /target/release/build/bitflags-e70f33c94b53fb47/build_script_build-e70f33c94b53fb47 ]; then
   mv /target/release/build/bitflags-e70f33c94b53fb47/build_script_build-e70f33c94b53fb47 /target/release/build/bitflags-e70f33c94b53fb47/_build_script_build-e70f33c94b53fb47
-  printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >/target/release/build/bitflags-e70f33c94b53fb47/build_script_build-e70f33c94b53fb47
+  printf '#!/usr/bin/env cargo-green\n' >/target/release/build/bitflags-e70f33c94b53fb47/build_script_build-e70f33c94b53fb47
   chmod +x /target/release/build/bitflags-e70f33c94b53fb47/build_script_build-e70f33c94b53fb47
 fi
 EOR
@@ -1668,7 +1668,7 @@ RUN --network=none \
   --mount=from=out-e70f33c94b53fb47,src=/bitflags-e70f33c94b53fb47/_build_script_build-e70f33c94b53fb47,dst=/target/release/build/bitflags-e70f33c94b53fb47/build-script-build \
   --mount=from=cratesio-bitflags-1.2.1,src=/bitflags-1.2.1,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/bitflags-1.2.1,rw \
   <<'EOR'
-export \
+env \
   CARGO_CFG_PANIC=unwind \
   CARGO_CFG_TARGET_ABI= \
   CARGO_CFG_TARGET_ARCH=x86_64 \
@@ -1707,7 +1707,7 @@ export \
   PROFILE=release \
   RUSTDOC=$RUSTUP_HOME/toolchains/1.78.0-x86_64-unknown-linux-gnu/bin/rustdoc \
   TARGET=x86_64-unknown-linux-gnu \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 /target/release/build/bitflags-e70f33c94b53fb47/build-script-build \
   1>/target/release/build/bitflags-89b608b581c2b310/1 2>/target/release/build/bitflags-89b608b581c2b310/2 || echo $? >/target/release/build/bitflags-89b608b581c2b310/_
 EOR
@@ -1721,7 +1721,7 @@ RUN --network=none \
   --mount=from=cratesio-bitflags-1.2.1,src=/bitflags-1.2.1,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/bitflags-1.2.1 \
   --mount=from=out-89b608b581c2b310,src=/out,dst=/target/release/build/bitflags-89b608b581c2b310/out \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=bitflags \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/bitflags-1.2.1 \
   CARGO_PKG_AUTHORS=The' Rust Project Developers' \
@@ -1740,7 +1740,7 @@ export \
   CARGO_PKG_VERSION_PATCH=1 \
   CARGO_PKG_VERSION_PRE= \
   OUT_DIR=/target/release/build/bitflags-89b608b581c2b310/out \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg=bitflags_const_fn --cfg'=feature="default"' --crate-name=bitflags --crate-type=lib --edition=2015 --emit=dep-info,metadata,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cembed-bitcode=no -Cextra-filename=-b57dfcb8ed5e6d6b -Cmetadata=b57dfcb8ed5e6d6b -Copt-level=3 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/bitflags-1.2.1/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -1756,7 +1756,7 @@ WORKDIR $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/unicode-width-
 RUN --network=none \
   --mount=from=cratesio-unicode-width-0.1.6,src=/unicode-width-0.1.6,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/unicode-width-0.1.6 \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=unicode_width \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/unicode-width-0.1.6 \
   CARGO_PKG_AUTHORS=kwantam' <kwantam@gmail.com>' \
@@ -1775,7 +1775,7 @@ according to Unicode Standard Annex #11 rules.
   CARGO_PKG_VERSION_MINOR=1 \
   CARGO_PKG_VERSION_PATCH=6 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="default"' --crate-name=unicode_width --crate-type=lib --edition=2015 --emit=dep-info,metadata,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cembed-bitcode=no -Cextra-filename=-b94f71d3ac27ae26 -Cmetadata=b94f71d3ac27ae26 -Copt-level=3 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/unicode-width-0.1.6/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -1798,7 +1798,7 @@ RUN --network=none \
   --mount=from=out-a4436934b9960b66,dst=/target/release/deps/libunicode_segmentation-a4436934b9960b66.rlib,src=/deps/libunicode_segmentation-a4436934b9960b66.rlib \
   --mount=from=out-aa1f5a02744ace29,dst=/target/release/deps/libunicode_xid-aa1f5a02744ace29.rlib,src=/deps/libunicode_xid-aa1f5a02744ace29.rlib \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=structopt_derive \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/structopt-derive-0.3.3 \
   CARGO_PKG_AUTHORS=Guillaume' Pinot <texitoi@texitoi.eu>' \
@@ -1815,7 +1815,7 @@ export \
   CARGO_PKG_VERSION_MINOR=3 \
   CARGO_PKG_VERSION_PATCH=3 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --crate-name=structopt_derive --crate-type=proc-macro --edition=2018 --emit=dep-info,link --error-format=json --extern=heck=/target/release/deps/libheck-ae9985e70ed2f9ff.rlib --extern=proc_macro --extern=proc_macro2=/target/release/deps/libproc_macro2-e931cb2e7e46c766.rlib --extern=proc_macro_error=/target/release/deps/libproc_macro_error-78c86f1a5605aef8.rlib --extern=quote=/target/release/deps/libquote-b1a4d6c6debddef3.rlib --extern=syn=/target/release/deps/libsyn-db006414014cfcc7.rlib --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cdebug-assertions=off -Cembed-bitcode=no -Cextra-filename=-c02e0873cbec2593 -Cmetadata=c02e0873cbec2593 -Cprefer-dynamic -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/structopt-derive-0.3.3/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -1832,7 +1832,7 @@ RUN --network=none \
   --mount=from=cratesio-textwrap-0.11.0,src=/textwrap-0.11.0,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/textwrap-0.11.0 \
   --mount=from=out-b94f71d3ac27ae26,dst=/target/release/deps/libunicode_width-b94f71d3ac27ae26.rmeta,src=/deps/libunicode_width-b94f71d3ac27ae26.rmeta \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=textwrap \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/textwrap-0.11.0 \
   CARGO_PKG_AUTHORS=Martin' Geisler <martin@geisler.net>' \
@@ -1855,7 +1855,7 @@ and handle Unicode characters correctly.
   CARGO_PKG_VERSION_MINOR=11 \
   CARGO_PKG_VERSION_PATCH=0 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --crate-name=textwrap --crate-type=lib --edition=2015 --emit=dep-info,metadata,link --error-format=json --extern=unicode_width=/target/release/deps/libunicode_width-b94f71d3ac27ae26.rmeta --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cembed-bitcode=no -Cextra-filename=-d5842f73970f339f -Cmetadata=d5842f73970f339f -Copt-level=3 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/textwrap-0.11.0/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -1871,7 +1871,7 @@ WORKDIR $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/ansi_term-0.11
 RUN --network=none \
   --mount=from=cratesio-ansi_term-0.11.0,src=/ansi_term-0.11.0,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/ansi_term-0.11.0 \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=ansi_term \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/ansi_term-0.11.0 \
   CARGO_PKG_AUTHORS=ogham@bsago.me:Ryan' Scheel (Havvy) <ryan.havvy@gmail.com>:Josh Triplett <josh@joshtriplett.org>' \
@@ -1888,7 +1888,7 @@ export \
   CARGO_PKG_VERSION_MINOR=11 \
   CARGO_PKG_VERSION_PATCH=0 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --crate-name=ansi_term --crate-type=lib --edition=2015 --emit=dep-info,metadata,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cembed-bitcode=no -Cextra-filename=-f5eefd696371b08c -Cmetadata=f5eefd696371b08c -Copt-level=3 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/ansi_term-0.11.0/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -1912,7 +1912,7 @@ RUN --network=none \
   --mount=from=out-b94f71d3ac27ae26,dst=/target/release/deps/libunicode_width-b94f71d3ac27ae26.rmeta,src=/deps/libunicode_width-b94f71d3ac27ae26.rmeta \
   --mount=from=out-093c0820fde96a5f,dst=/target/release/deps/libvec_map-093c0820fde96a5f.rmeta,src=/deps/libvec_map-093c0820fde96a5f.rmeta \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=clap \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/clap-2.33.0 \
   CARGO_PKG_AUTHORS=Kevin' K. <kbknapp@gmail.com>' \
@@ -1930,7 +1930,7 @@ export \
   CARGO_PKG_VERSION_MINOR=33 \
   CARGO_PKG_VERSION_PATCH=0 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="ansi_term"' --cfg'=feature="atty"' --cfg'=feature="color"' --cfg'=feature="default"' --cfg'=feature="strsim"' --cfg'=feature="suggestions"' --cfg'=feature="vec_map"' --crate-name=clap --crate-type=lib --edition=2015 --emit=dep-info,metadata,link --error-format=json --extern=ansi_term=/target/release/deps/libansi_term-f5eefd696371b08c.rmeta --extern=atty=/target/release/deps/libatty-2f9fe92c367b384d.rmeta --extern=bitflags=/target/release/deps/libbitflags-b57dfcb8ed5e6d6b.rmeta --extern=strsim=/target/release/deps/libstrsim-8403c84331a04678.rmeta --extern=textwrap=/target/release/deps/libtextwrap-d5842f73970f339f.rmeta --extern=unicode_width=/target/release/deps/libunicode_width-b94f71d3ac27ae26.rmeta --extern=vec_map=/target/release/deps/libvec_map-093c0820fde96a5f.rmeta --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cembed-bitcode=no -Cextra-filename=-c62a840568c4da79 -Cmetadata=c62a840568c4da79 -Copt-level=3 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/clap-2.33.0/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -1963,7 +1963,7 @@ RUN --network=none \
   --mount=from=out-aa1f5a02744ace29,dst=/target/release/deps/libunicode_xid-aa1f5a02744ace29.rmeta,src=/deps/libunicode_xid-aa1f5a02744ace29.rmeta \
   --mount=from=out-093c0820fde96a5f,dst=/target/release/deps/libvec_map-093c0820fde96a5f.rmeta,src=/deps/libvec_map-093c0820fde96a5f.rmeta \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=structopt \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/structopt-0.3.3 \
   CARGO_PKG_AUTHORS=Guillaume' Pinot <texitoi@texitoi.eu>:others' \
@@ -1980,7 +1980,7 @@ export \
   CARGO_PKG_VERSION_MINOR=3 \
   CARGO_PKG_VERSION_PATCH=3 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="default"' --crate-name=structopt --crate-type=lib --edition=2018 --emit=dep-info,metadata,link --error-format=json --extern=clap=/target/release/deps/libclap-c62a840568c4da79.rmeta --extern=structopt_derive=/target/release/deps/libstructopt_derive-c02e0873cbec2593.so --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cembed-bitcode=no -Cextra-filename=-4602dc449eb8847c -Cmetadata=4602dc449eb8847c -Copt-level=3 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/structopt-0.3.3/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -1996,7 +1996,7 @@ WORKDIR $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/log-0.4.8
 RUN --network=none \
   --mount=from=cratesio-log-0.4.8,src=/log-0.4.8,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/log-0.4.8 \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=build_script_build \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/log-0.4.8 \
   CARGO_PKG_AUTHORS=The' Rust Project Developers' \
@@ -2014,12 +2014,12 @@ export \
   CARGO_PKG_VERSION_MINOR=4 \
   CARGO_PKG_VERSION_PATCH=8 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --crate-name=build_script_build --crate-type=bin --edition=2015 --emit=dep-info,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/build/log-6d12495d65dc6fd4 -Cdebug-assertions=off -Cembed-bitcode=no -Cextra-filename=-6d12495d65dc6fd4 -Cmetadata=6d12495d65dc6fd4 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/log-0.4.8/build.rs \
   1>/target/release/build/log-6d12495d65dc6fd4/../1 2>/target/release/build/log-6d12495d65dc6fd4/../2 || echo $? >/target/release/build/log-6d12495d65dc6fd4/../_
 if [ -e /target/release/build/log-6d12495d65dc6fd4/build_script_build-6d12495d65dc6fd4 ]; then
   mv /target/release/build/log-6d12495d65dc6fd4/build_script_build-6d12495d65dc6fd4 /target/release/build/log-6d12495d65dc6fd4/_build_script_build-6d12495d65dc6fd4
-  printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >/target/release/build/log-6d12495d65dc6fd4/build_script_build-6d12495d65dc6fd4
+  printf '#!/usr/bin/env cargo-green\n' >/target/release/build/log-6d12495d65dc6fd4/build_script_build-6d12495d65dc6fd4
   chmod +x /target/release/build/log-6d12495d65dc6fd4/build_script_build-6d12495d65dc6fd4
 fi
 EOR
@@ -2033,7 +2033,7 @@ RUN --network=none \
   --mount=from=out-6d12495d65dc6fd4,src=/log-6d12495d65dc6fd4/_build_script_build-6d12495d65dc6fd4,dst=/target/release/build/log-6d12495d65dc6fd4/build-script-build \
   --mount=from=cratesio-log-0.4.8,src=/log-0.4.8,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/log-0.4.8,rw \
   <<'EOR'
-export \
+env \
   CARGO_CFG_PANIC=unwind \
   CARGO_CFG_TARGET_ABI= \
   CARGO_CFG_TARGET_ARCH=x86_64 \
@@ -2071,7 +2071,7 @@ export \
   PROFILE=release \
   RUSTDOC=$RUSTUP_HOME/toolchains/1.78.0-x86_64-unknown-linux-gnu/bin/rustdoc \
   TARGET=x86_64-unknown-linux-gnu \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 /target/release/build/log-6d12495d65dc6fd4/build-script-build \
   1>/target/release/build/log-655d2f7959212fc8/1 2>/target/release/build/log-655d2f7959212fc8/2 || echo $? >/target/release/build/log-655d2f7959212fc8/_
 EOR
@@ -2086,7 +2086,7 @@ RUN --network=none \
   --mount=from=out-43f2ecabff188ca0,dst=/target/release/deps/libcfg_if-43f2ecabff188ca0.rmeta,src=/deps/libcfg_if-43f2ecabff188ca0.rmeta \
   --mount=from=out-655d2f7959212fc8,src=/out,dst=/target/release/build/log-655d2f7959212fc8/out \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=log \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/log-0.4.8 \
   CARGO_PKG_AUTHORS=The' Rust Project Developers' \
@@ -2105,7 +2105,7 @@ export \
   CARGO_PKG_VERSION_PATCH=8 \
   CARGO_PKG_VERSION_PRE= \
   OUT_DIR=/target/release/build/log-655d2f7959212fc8/out \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg=atomic_cas --crate-name=log --crate-type=lib --edition=2015 --emit=dep-info,metadata,link --error-format=json --extern=cfg_if=/target/release/deps/libcfg_if-43f2ecabff188ca0.rmeta --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cembed-bitcode=no -Cextra-filename=-4e6e7fec9f2fb020 -Cmetadata=4e6e7fec9f2fb020 -Copt-level=3 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/log-0.4.8/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -2121,7 +2121,7 @@ WORKDIR $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/anyhow-1.0.71
 RUN --network=none \
   --mount=from=cratesio-anyhow-1.0.71,src=/anyhow-1.0.71,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/anyhow-1.0.71 \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=build_script_build \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/anyhow-1.0.71 \
   CARGO_PKG_AUTHORS=David' Tolnay <dtolnay@gmail.com>' \
@@ -2138,12 +2138,12 @@ export \
   CARGO_PKG_VERSION_MINOR=0 \
   CARGO_PKG_VERSION_PATCH=71 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="default"' --cfg'=feature="std"' --crate-name=build_script_build --crate-type=bin --edition=2018 --emit=dep-info,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/build/anyhow-78e1ce3a26cfaaf8 -Cdebug-assertions=off -Cembed-bitcode=no -Cextra-filename=-78e1ce3a26cfaaf8 -Cmetadata=78e1ce3a26cfaaf8 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/anyhow-1.0.71/build.rs \
   1>/target/release/build/anyhow-78e1ce3a26cfaaf8/../1 2>/target/release/build/anyhow-78e1ce3a26cfaaf8/../2 || echo $? >/target/release/build/anyhow-78e1ce3a26cfaaf8/../_
 if [ -e /target/release/build/anyhow-78e1ce3a26cfaaf8/build_script_build-78e1ce3a26cfaaf8 ]; then
   mv /target/release/build/anyhow-78e1ce3a26cfaaf8/build_script_build-78e1ce3a26cfaaf8 /target/release/build/anyhow-78e1ce3a26cfaaf8/_build_script_build-78e1ce3a26cfaaf8
-  printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >/target/release/build/anyhow-78e1ce3a26cfaaf8/build_script_build-78e1ce3a26cfaaf8
+  printf '#!/usr/bin/env cargo-green\n' >/target/release/build/anyhow-78e1ce3a26cfaaf8/build_script_build-78e1ce3a26cfaaf8
   chmod +x /target/release/build/anyhow-78e1ce3a26cfaaf8/build_script_build-78e1ce3a26cfaaf8
 fi
 EOR
@@ -2157,7 +2157,7 @@ RUN --network=none \
   --mount=from=out-78e1ce3a26cfaaf8,src=/anyhow-78e1ce3a26cfaaf8/_build_script_build-78e1ce3a26cfaaf8,dst=/target/release/build/anyhow-78e1ce3a26cfaaf8/build-script-build \
   --mount=from=cratesio-anyhow-1.0.71,src=/anyhow-1.0.71,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/anyhow-1.0.71,rw \
   <<'EOR'
-export \
+env \
   CARGO_CFG_PANIC=unwind \
   CARGO_CFG_TARGET_ABI= \
   CARGO_CFG_TARGET_ARCH=x86_64 \
@@ -2196,7 +2196,7 @@ export \
   PROFILE=release \
   RUSTDOC=$RUSTUP_HOME/toolchains/1.78.0-x86_64-unknown-linux-gnu/bin/rustdoc \
   TARGET=x86_64-unknown-linux-gnu \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 /target/release/build/anyhow-78e1ce3a26cfaaf8/build-script-build \
   1>/target/release/build/anyhow-a13696aab1955f02/1 2>/target/release/build/anyhow-a13696aab1955f02/2 || echo $? >/target/release/build/anyhow-a13696aab1955f02/_
 EOR
@@ -2210,7 +2210,7 @@ RUN --network=none \
   --mount=from=cratesio-anyhow-1.0.71,src=/anyhow-1.0.71,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/anyhow-1.0.71 \
   --mount=from=out-a13696aab1955f02,src=/out,dst=/target/release/build/anyhow-a13696aab1955f02/out \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=anyhow \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/anyhow-1.0.71 \
   CARGO_PKG_AUTHORS=David' Tolnay <dtolnay@gmail.com>' \
@@ -2228,7 +2228,7 @@ export \
   CARGO_PKG_VERSION_PATCH=71 \
   CARGO_PKG_VERSION_PRE= \
   OUT_DIR=/target/release/build/anyhow-a13696aab1955f02/out \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="default"' --cfg'=feature="std"' --crate-name=anyhow --crate-type=lib --edition=2018 --emit=dep-info,metadata,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cembed-bitcode=no -Cextra-filename=-60c233e2e47e0580 -Cmetadata=60c233e2e47e0580 -Copt-level=3 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/anyhow-1.0.71/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -2244,7 +2244,7 @@ WORKDIR $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/itoa-0.4.4
 RUN --network=none \
   --mount=from=cratesio-itoa-0.4.4,src=/itoa-0.4.4,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/itoa-0.4.4 \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=itoa \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/itoa-0.4.4 \
   CARGO_PKG_AUTHORS=David' Tolnay <dtolnay@gmail.com>' \
@@ -2261,7 +2261,7 @@ export \
   CARGO_PKG_VERSION_MINOR=4 \
   CARGO_PKG_VERSION_PATCH=4 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="default"' --cfg'=feature="std"' --crate-name=itoa --crate-type=lib --edition=2015 --emit=dep-info,metadata,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cembed-bitcode=no -Cextra-filename=-66c8931e2b5875ae -Cmetadata=66c8931e2b5875ae -Copt-level=3 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/itoa-0.4.4/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -2277,7 +2277,7 @@ WORKDIR $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/serde-1.0.101
 RUN --network=none \
   --mount=from=cratesio-serde-1.0.101,src=/serde-1.0.101,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/serde-1.0.101 \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=build_script_build \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/serde-1.0.101 \
   CARGO_PKG_AUTHORS=Erick' Tryzelaar <erick.tryzelaar@gmail.com>:David Tolnay <dtolnay@gmail.com>' \
@@ -2294,12 +2294,12 @@ export \
   CARGO_PKG_VERSION_MINOR=0 \
   CARGO_PKG_VERSION_PATCH=101 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="default"' --cfg'=feature="derive"' --cfg'=feature="serde_derive"' --cfg'=feature="std"' --crate-name=build_script_build --crate-type=bin --edition=2015 --emit=dep-info,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/build/serde-8bf6b05ad8b5bf73 -Cdebug-assertions=off -Cembed-bitcode=no -Cextra-filename=-8bf6b05ad8b5bf73 -Cmetadata=8bf6b05ad8b5bf73 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/serde-1.0.101/build.rs \
   1>/target/release/build/serde-8bf6b05ad8b5bf73/../1 2>/target/release/build/serde-8bf6b05ad8b5bf73/../2 || echo $? >/target/release/build/serde-8bf6b05ad8b5bf73/../_
 if [ -e /target/release/build/serde-8bf6b05ad8b5bf73/build_script_build-8bf6b05ad8b5bf73 ]; then
   mv /target/release/build/serde-8bf6b05ad8b5bf73/build_script_build-8bf6b05ad8b5bf73 /target/release/build/serde-8bf6b05ad8b5bf73/_build_script_build-8bf6b05ad8b5bf73
-  printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >/target/release/build/serde-8bf6b05ad8b5bf73/build_script_build-8bf6b05ad8b5bf73
+  printf '#!/usr/bin/env cargo-green\n' >/target/release/build/serde-8bf6b05ad8b5bf73/build_script_build-8bf6b05ad8b5bf73
   chmod +x /target/release/build/serde-8bf6b05ad8b5bf73/build_script_build-8bf6b05ad8b5bf73
 fi
 EOR
@@ -2313,7 +2313,7 @@ RUN --network=none \
   --mount=from=out-8bf6b05ad8b5bf73,src=/serde-8bf6b05ad8b5bf73/_build_script_build-8bf6b05ad8b5bf73,dst=/target/release/build/serde-8bf6b05ad8b5bf73/build-script-build \
   --mount=from=cratesio-serde-1.0.101,src=/serde-1.0.101,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/serde-1.0.101,rw \
   <<'EOR'
-export \
+env \
   CARGO_CFG_PANIC=unwind \
   CARGO_CFG_TARGET_ABI= \
   CARGO_CFG_TARGET_ARCH=x86_64 \
@@ -2354,7 +2354,7 @@ export \
   PROFILE=release \
   RUSTDOC=$RUSTUP_HOME/toolchains/1.78.0-x86_64-unknown-linux-gnu/bin/rustdoc \
   TARGET=x86_64-unknown-linux-gnu \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 /target/release/build/serde-8bf6b05ad8b5bf73/build-script-build \
   1>/target/release/build/serde-78b0bf0036fb637d/1 2>/target/release/build/serde-78b0bf0036fb637d/2 || echo $? >/target/release/build/serde-78b0bf0036fb637d/_
 EOR
@@ -2373,7 +2373,7 @@ RUN --network=none \
   --mount=from=out-aa1f5a02744ace29,dst=/target/release/deps/libunicode_xid-aa1f5a02744ace29.rlib,src=/deps/libunicode_xid-aa1f5a02744ace29.rlib \
   --mount=from=out-78b0bf0036fb637d,src=/out,dst=/target/release/build/serde-78b0bf0036fb637d/out \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=serde \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/serde-1.0.101 \
   CARGO_PKG_AUTHORS=Erick' Tryzelaar <erick.tryzelaar@gmail.com>:David Tolnay <dtolnay@gmail.com>' \
@@ -2391,7 +2391,7 @@ export \
   CARGO_PKG_VERSION_PATCH=101 \
   CARGO_PKG_VERSION_PRE= \
   OUT_DIR=/target/release/build/serde-78b0bf0036fb637d/out \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg=core_duration --cfg=core_reverse --cfg=core_try_from --cfg=de_boxed_c_str --cfg=de_rc_dst --cfg'=feature="default"' --cfg'=feature="derive"' --cfg'=feature="serde_derive"' --cfg'=feature="std"' --cfg=integer128 --cfg=num_nonzero --cfg=num_nonzero_signed --cfg=ops_bound --cfg=range_inclusive --cfg=std_atomic --cfg=std_atomic64 --crate-name=serde --crate-type=lib --edition=2015 --emit=dep-info,metadata,link --error-format=json --extern=serde_derive=/target/release/deps/libserde_derive-296cb14730fc64bc.so --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cembed-bitcode=no -Cextra-filename=-7ad4c7caefdd99c7 -Cmetadata=7ad4c7caefdd99c7 -Copt-level=3 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/serde-1.0.101/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -2409,7 +2409,7 @@ RUN --network=none \
   --mount=from=out-43f2ecabff188ca0,dst=/target/release/deps/libcfg_if-43f2ecabff188ca0.rmeta,src=/deps/libcfg_if-43f2ecabff188ca0.rmeta \
   --mount=from=out-55169cb2a684e71e,dst=/target/release/deps/liblibc-55169cb2a684e71e.rmeta,src=/deps/liblibc-55169cb2a684e71e.rmeta \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=filetime \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/filetime-0.2.7 \
   CARGO_PKG_AUTHORS=Alex' Crichton <alex@alexcrichton.com>' \
@@ -2427,7 +2427,7 @@ export \
   CARGO_PKG_VERSION_MINOR=2 \
   CARGO_PKG_VERSION_PATCH=7 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --crate-name=filetime --crate-type=lib --edition=2018 --emit=dep-info,metadata,link --error-format=json --extern=cfg_if=/target/release/deps/libcfg_if-43f2ecabff188ca0.rmeta --extern=libc=/target/release/deps/liblibc-55169cb2a684e71e.rmeta --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cembed-bitcode=no -Cextra-filename=-7dae7f7372f432e2 -Cmetadata=7dae7f7372f432e2 -Copt-level=3 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/filetime-0.2.7/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -2443,7 +2443,7 @@ WORKDIR $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/lazycell-1.2.1
 RUN --network=none \
   --mount=from=cratesio-lazycell-1.2.1,src=/lazycell-1.2.1,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/lazycell-1.2.1 \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=lazycell \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/lazycell-1.2.1 \
   CARGO_PKG_AUTHORS=Alex' Crichton <alex@alexcrichton.com>:Nikita Pekin <contact@nikitapek.in>' \
@@ -2460,7 +2460,7 @@ export \
   CARGO_PKG_VERSION_MINOR=2 \
   CARGO_PKG_VERSION_PATCH=1 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --crate-name=lazycell --crate-type=lib --edition=2015 --emit=dep-info,metadata,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cembed-bitcode=no -Cextra-filename=-818fd4911c9c2262 -Cmetadata=818fd4911c9c2262 -Copt-level=3 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/lazycell-1.2.1/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -2476,7 +2476,7 @@ WORKDIR $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/slab-0.4.2
 RUN --network=none \
   --mount=from=cratesio-slab-0.4.2,src=/slab-0.4.2,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/slab-0.4.2 \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=slab \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/slab-0.4.2 \
   CARGO_PKG_AUTHORS=Carl' Lerche <me@carllerche.com>' \
@@ -2493,7 +2493,7 @@ export \
   CARGO_PKG_VERSION_MINOR=4 \
   CARGO_PKG_VERSION_PATCH=2 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --crate-name=slab --crate-type=lib --edition=2015 --emit=dep-info,metadata,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cembed-bitcode=no -Cextra-filename=-835db9f59bd3713a -Cmetadata=835db9f59bd3713a -Copt-level=3 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/slab-0.4.2/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -2510,7 +2510,7 @@ RUN --network=none \
   --mount=from=cratesio-uname-0.1.1,src=/uname-0.1.1,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/uname-0.1.1 \
   --mount=from=out-55169cb2a684e71e,dst=/target/release/deps/liblibc-55169cb2a684e71e.rmeta,src=/deps/liblibc-55169cb2a684e71e.rmeta \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=uname \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/uname-0.1.1 \
   CARGO_PKG_AUTHORS=Ignacio' Corderi <icorderi@msn.com>' \
@@ -2527,7 +2527,7 @@ export \
   CARGO_PKG_VERSION_MINOR=1 \
   CARGO_PKG_VERSION_PATCH=1 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --crate-name=uname --crate-type=lib --edition=2015 --emit=dep-info,metadata,link --error-format=json --extern=libc=/target/release/deps/liblibc-55169cb2a684e71e.rmeta --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cembed-bitcode=no -Cextra-filename=-87869df3e61c9fcc -Cmetadata=87869df3e61c9fcc -Copt-level=3 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/uname-0.1.1/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -2544,7 +2544,7 @@ RUN --network=none \
   --mount=from=cratesio-iovec-0.1.4,src=/iovec-0.1.4,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/iovec-0.1.4 \
   --mount=from=out-55169cb2a684e71e,dst=/target/release/deps/liblibc-55169cb2a684e71e.rmeta,src=/deps/liblibc-55169cb2a684e71e.rmeta \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=iovec \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/iovec-0.1.4 \
   CARGO_PKG_AUTHORS=Carl' Lerche <me@carllerche.com>' \
@@ -2562,7 +2562,7 @@ export \
   CARGO_PKG_VERSION_MINOR=1 \
   CARGO_PKG_VERSION_PATCH=4 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --crate-name=iovec --crate-type=lib --edition=2015 --emit=dep-info,metadata,link --error-format=json --extern=libc=/target/release/deps/liblibc-55169cb2a684e71e.rmeta --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cembed-bitcode=no -Cextra-filename=-c1aa81f21a68076f -Cmetadata=c1aa81f21a68076f -Copt-level=3 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/iovec-0.1.4/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -2584,7 +2584,7 @@ RUN --network=none \
   --mount=from=out-3a95228c53ff7563,dst=/target/release/deps/libnet2-3a95228c53ff7563.rmeta,src=/deps/libnet2-3a95228c53ff7563.rmeta \
   --mount=from=out-835db9f59bd3713a,dst=/target/release/deps/libslab-835db9f59bd3713a.rmeta,src=/deps/libslab-835db9f59bd3713a.rmeta \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=mio \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/mio-0.6.19 \
   CARGO_PKG_AUTHORS=Carl' Lerche <me@carllerche.com>' \
@@ -2601,7 +2601,7 @@ export \
   CARGO_PKG_VERSION_MINOR=6 \
   CARGO_PKG_VERSION_PATCH=19 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="default"' --cfg'=feature="with-deprecated"' --crate-name=mio --crate-type=lib --edition=2015 --emit=dep-info,metadata,link --error-format=json --extern=iovec=/target/release/deps/libiovec-c1aa81f21a68076f.rmeta --extern=libc=/target/release/deps/liblibc-55169cb2a684e71e.rmeta --extern=log=/target/release/deps/liblog-4e6e7fec9f2fb020.rmeta --extern=net2=/target/release/deps/libnet2-3a95228c53ff7563.rmeta --extern=slab=/target/release/deps/libslab-835db9f59bd3713a.rmeta --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cembed-bitcode=no -Cextra-filename=-985ea8d4d41a147f -Cmetadata=985ea8d4d41a147f -Copt-level=3 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/mio-0.6.19/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -2625,7 +2625,7 @@ RUN --network=none \
   --mount=from=out-3a95228c53ff7563,dst=/target/release/deps/libnet2-3a95228c53ff7563.rmeta,src=/deps/libnet2-3a95228c53ff7563.rmeta \
   --mount=from=out-835db9f59bd3713a,dst=/target/release/deps/libslab-835db9f59bd3713a.rmeta,src=/deps/libslab-835db9f59bd3713a.rmeta \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=mio_extras \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/mio-extras-2.0.5 \
   CARGO_PKG_AUTHORS=Carl' Lerche <me@carllerche.com>:David Hotham' \
@@ -2642,7 +2642,7 @@ export \
   CARGO_PKG_VERSION_MINOR=0 \
   CARGO_PKG_VERSION_PATCH=5 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --crate-name=mio_extras --crate-type=lib --edition=2015 --emit=dep-info,metadata,link --error-format=json --extern=lazycell=/target/release/deps/liblazycell-818fd4911c9c2262.rmeta --extern=log=/target/release/deps/liblog-4e6e7fec9f2fb020.rmeta --extern=mio=/target/release/deps/libmio-985ea8d4d41a147f.rmeta --extern=slab=/target/release/deps/libslab-835db9f59bd3713a.rmeta --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cembed-bitcode=no -Cextra-filename=-b8ed16f5577c7019 -Cmetadata=b8ed16f5577c7019 -Copt-level=3 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/mio-extras-2.0.5/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -2661,7 +2661,7 @@ RUN --network=none \
   --mount=from=out-0033cead7f519cfb,dst=/target/release/deps/libinotify_sys-0033cead7f519cfb.rmeta,src=/deps/libinotify_sys-0033cead7f519cfb.rmeta \
   --mount=from=out-55169cb2a684e71e,dst=/target/release/deps/liblibc-55169cb2a684e71e.rmeta,src=/deps/liblibc-55169cb2a684e71e.rmeta \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=inotify \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/inotify-0.6.1 \
   CARGO_PKG_AUTHORS=Hanno' Braun <mail@hannobraun.de>:Félix Saparelli <me@passcod.name>:Cristian Kubis <cristian.kubis@tsunix.de>:Frank Denis <github@pureftpd.org>' \
@@ -2678,7 +2678,7 @@ export \
   CARGO_PKG_VERSION_MINOR=6 \
   CARGO_PKG_VERSION_PATCH=1 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --crate-name=inotify --crate-type=lib --edition=2015 --emit=dep-info,metadata,link --error-format=json --extern=bitflags=/target/release/deps/libbitflags-b57dfcb8ed5e6d6b.rmeta --extern=inotify_sys=/target/release/deps/libinotify_sys-0033cead7f519cfb.rmeta --extern=libc=/target/release/deps/liblibc-55169cb2a684e71e.rmeta --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cembed-bitcode=no -Cextra-filename=-ea429b33f08fea5c -Cmetadata=ea429b33f08fea5c -Copt-level=3 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/inotify-0.6.1/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -2709,7 +2709,7 @@ RUN --network=none \
   --mount=from=out-835db9f59bd3713a,dst=/target/release/deps/libslab-835db9f59bd3713a.rmeta,src=/deps/libslab-835db9f59bd3713a.rmeta \
   --mount=from=out-457de8049215e690,dst=/target/release/deps/libwalkdir-457de8049215e690.rmeta,src=/deps/libwalkdir-457de8049215e690.rmeta \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=notify \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/notify-4.0.13 \
   CARGO_PKG_AUTHORS=Félix' Saparelli <me@passcod.name>:Jorge Israel Peña <jorge.israel.p@gmail.com>:Michael Maurizi <michael.maurizi@gmail.com>:Pierre Baillet <oct@zoy.org>:Joe Wilm <joe@jwilm.com>:Daniel Faust <hessijames@gmail.com>' \
@@ -2726,7 +2726,7 @@ export \
   CARGO_PKG_VERSION_MINOR=0 \
   CARGO_PKG_VERSION_PATCH=13 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --crate-name=notify --crate-type=lib --edition=2015 --emit=dep-info,metadata,link --error-format=json --extern=bitflags=/target/release/deps/libbitflags-b57dfcb8ed5e6d6b.rmeta --extern=filetime=/target/release/deps/libfiletime-7dae7f7372f432e2.rmeta --extern=inotify=/target/release/deps/libinotify-ea429b33f08fea5c.rmeta --extern=libc=/target/release/deps/liblibc-55169cb2a684e71e.rmeta --extern=mio=/target/release/deps/libmio-985ea8d4d41a147f.rmeta --extern=mio_extras=/target/release/deps/libmio_extras-b8ed16f5577c7019.rmeta --extern=walkdir=/target/release/deps/libwalkdir-457de8049215e690.rmeta --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cembed-bitcode=no -Cextra-filename=-8f91d11e952a47c6 -Cmetadata=8f91d11e952a47c6 -Copt-level=3 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/notify-4.0.13/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -2748,7 +2748,7 @@ RUN --network=none \
   --mount=from=out-db006414014cfcc7,dst=/target/release/deps/libsyn-db006414014cfcc7.rmeta,src=/deps/libsyn-db006414014cfcc7.rmeta \
   --mount=from=out-aa1f5a02744ace29,dst=/target/release/deps/libunicode_xid-aa1f5a02744ace29.rmeta,src=/deps/libunicode_xid-aa1f5a02744ace29.rmeta \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=toml \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/toml-0.5.6 \
   CARGO_PKG_AUTHORS=Alex' Crichton <alex@alexcrichton.com>' \
@@ -2768,7 +2768,7 @@ facilitate deserializing and serializing Rust structures.
   CARGO_PKG_VERSION_MINOR=5 \
   CARGO_PKG_VERSION_PATCH=6 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="default"' --crate-name=toml --crate-type=lib --edition=2018 --emit=dep-info,metadata,link --error-format=json --extern=serde=/target/release/deps/libserde-7ad4c7caefdd99c7.rmeta --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cembed-bitcode=no -Cextra-filename=-9411e0a395a11aed -Cmetadata=9411e0a395a11aed -Copt-level=3 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/toml-0.5.6/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -2784,7 +2784,7 @@ WORKDIR $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/regex-syntax-0
 RUN --network=none \
   --mount=from=cratesio-regex-syntax-0.6.18,src=/regex-syntax-0.6.18,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/regex-syntax-0.6.18 \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=regex_syntax \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/regex-syntax-0.6.18 \
   CARGO_PKG_AUTHORS=The' Rust Project Developers' \
@@ -2801,7 +2801,7 @@ export \
   CARGO_PKG_VERSION_MINOR=6 \
   CARGO_PKG_VERSION_PATCH=18 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="default"' --cfg'=feature="unicode"' --cfg'=feature="unicode-age"' --cfg'=feature="unicode-bool"' --cfg'=feature="unicode-case"' --cfg'=feature="unicode-gencat"' --cfg'=feature="unicode-perl"' --cfg'=feature="unicode-script"' --cfg'=feature="unicode-segment"' --crate-name=regex_syntax --crate-type=lib --edition=2015 --emit=dep-info,metadata,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cembed-bitcode=no -Cextra-filename=-9bb8fd4a60169664 -Cmetadata=9bb8fd4a60169664 -Copt-level=3 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/regex-syntax-0.6.18/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -2817,7 +2817,7 @@ WORKDIR $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/remove_dir_all
 RUN --network=none \
   --mount=from=cratesio-remove_dir_all-0.5.2,src=/remove_dir_all-0.5.2,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/remove_dir_all-0.5.2 \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=remove_dir_all \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/remove_dir_all-0.5.2 \
   CARGO_PKG_AUTHORS=Aaronepower' <theaaronepower@gmail.com>' \
@@ -2834,7 +2834,7 @@ export \
   CARGO_PKG_VERSION_MINOR=5 \
   CARGO_PKG_VERSION_PATCH=2 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --crate-name=remove_dir_all --crate-type=lib --edition=2015 --emit=dep-info,metadata,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cembed-bitcode=no -Cextra-filename=-9ef8e7128335a1cd -Cmetadata=9ef8e7128335a1cd -Copt-level=3 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/remove_dir_all-0.5.2/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -2850,7 +2850,7 @@ WORKDIR $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/either-1.5.3
 RUN --network=none \
   --mount=from=cratesio-either-1.5.3,src=/either-1.5.3,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/either-1.5.3 \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=either \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/either-1.5.3 \
   CARGO_PKG_AUTHORS=bluss \
@@ -2868,7 +2868,7 @@ export \
   CARGO_PKG_VERSION_MINOR=5 \
   CARGO_PKG_VERSION_PATCH=3 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --crate-name=either --crate-type=lib --edition=2015 --emit=dep-info,metadata,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cembed-bitcode=no -Cextra-filename=-fd7e4cdfe13111a1 -Cmetadata=fd7e4cdfe13111a1 -Copt-level=3 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/either-1.5.3/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -2885,7 +2885,7 @@ RUN --network=none \
   --mount=from=cratesio-itertools-0.7.11,src=/itertools-0.7.11,dst=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/itertools-0.7.11 \
   --mount=from=out-fd7e4cdfe13111a1,dst=/target/release/deps/libeither-fd7e4cdfe13111a1.rmeta,src=/deps/libeither-fd7e4cdfe13111a1.rmeta \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=itertools \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/itertools-0.7.11 \
   CARGO_PKG_AUTHORS=bluss \
@@ -2902,7 +2902,7 @@ export \
   CARGO_PKG_VERSION_MINOR=7 \
   CARGO_PKG_VERSION_PATCH=11 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="default"' --cfg'=feature="use_std"' --crate-name=itertools --crate-type=lib --edition=2015 --emit=dep-info,metadata,link --error-format=json --extern=either=/target/release/deps/libeither-fd7e4cdfe13111a1.rmeta --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cembed-bitcode=no -Cextra-filename=-aaffc20c04430dc7 -Cmetadata=aaffc20c04430dc7 -Copt-level=3 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/itertools-0.7.11/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -2923,7 +2923,7 @@ RUN --network=none \
   --mount=from=out-9bb8fd4a60169664,dst=/target/release/deps/libregex_syntax-9bb8fd4a60169664.rmeta,src=/deps/libregex_syntax-9bb8fd4a60169664.rmeta \
   --mount=from=out-3c459b721cab4a5e,dst=/target/release/deps/libthread_local-3c459b721cab4a5e.rmeta,src=/deps/libthread_local-3c459b721cab4a5e.rmeta \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=regex \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/regex-1.3.9 \
   CARGO_PKG_AUTHORS=The' Rust Project Developers' \
@@ -2942,7 +2942,7 @@ finite automata and guarantees linear time matching on all inputs.
   CARGO_PKG_VERSION_MINOR=3 \
   CARGO_PKG_VERSION_PATCH=9 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="aho-corasick"' --cfg'=feature="default"' --cfg'=feature="memchr"' --cfg'=feature="perf"' --cfg'=feature="perf-cache"' --cfg'=feature="perf-dfa"' --cfg'=feature="perf-inline"' --cfg'=feature="perf-literal"' --cfg'=feature="std"' --cfg'=feature="thread_local"' --cfg'=feature="unicode"' --cfg'=feature="unicode-age"' --cfg'=feature="unicode-bool"' --cfg'=feature="unicode-case"' --cfg'=feature="unicode-gencat"' --cfg'=feature="unicode-perl"' --cfg'=feature="unicode-script"' --cfg'=feature="unicode-segment"' --crate-name=regex --crate-type=lib --edition=2015 --emit=dep-info,metadata,link --error-format=json --extern=aho_corasick=/target/release/deps/libaho_corasick-25e41794a09418a9.rmeta --extern=memchr=/target/release/deps/libmemchr-475850c7c1acea40.rmeta --extern=regex_syntax=/target/release/deps/libregex_syntax-9bb8fd4a60169664.rmeta --extern=thread_local=/target/release/deps/libthread_local-3c459b721cab4a5e.rmeta --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cembed-bitcode=no -Cextra-filename=-ad16a17538957f57 -Cmetadata=ad16a17538957f57 -Copt-level=3 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/regex-1.3.9/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -2966,7 +2966,7 @@ RUN --network=none \
   --mount=from=out-db006414014cfcc7,dst=/target/release/deps/libsyn-db006414014cfcc7.rmeta,src=/deps/libsyn-db006414014cfcc7.rmeta \
   --mount=from=out-aa1f5a02744ace29,dst=/target/release/deps/libunicode_xid-aa1f5a02744ace29.rmeta,src=/deps/libunicode_xid-aa1f5a02744ace29.rmeta \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=serde_json \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/serde_json-1.0.41 \
   CARGO_PKG_AUTHORS=Erick' Tryzelaar <erick.tryzelaar@gmail.com>:David Tolnay <dtolnay@gmail.com>' \
@@ -2983,7 +2983,7 @@ export \
   CARGO_PKG_VERSION_MINOR=0 \
   CARGO_PKG_VERSION_PATCH=41 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="default"' --crate-name=serde_json --crate-type=lib --edition=2015 --emit=dep-info,metadata,link --error-format=json --extern=itoa=/target/release/deps/libitoa-66c8931e2b5875ae.rmeta --extern=ryu=/target/release/deps/libryu-1600393a3f15a7f3.rmeta --extern=serde=/target/release/deps/libserde-7ad4c7caefdd99c7.rmeta --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cembed-bitcode=no -Cextra-filename=-b2a7286c1d381250 -Cmetadata=b2a7286c1d381250 -Copt-level=3 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/serde_json-1.0.41/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -3009,7 +3009,7 @@ RUN --network=none \
   --mount=from=out-deb0a468ff39b882,dst=/target/release/deps/librand_core-deb0a468ff39b882.rmeta,src=/deps/librand_core-deb0a468ff39b882.rmeta \
   --mount=from=out-9ef8e7128335a1cd,dst=/target/release/deps/libremove_dir_all-9ef8e7128335a1cd.rmeta,src=/deps/libremove_dir_all-9ef8e7128335a1cd.rmeta \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=tempfile \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/tempfile-3.1.0 \
   CARGO_PKG_AUTHORS=Steven' Allen <steven@stebalien.com>:The Rust Project Developers:Ashley Mannix <ashleymannix@live.com.au>:Jason White <jasonaw0@gmail.com>' \
@@ -3026,7 +3026,7 @@ export \
   CARGO_PKG_VERSION_MINOR=1 \
   CARGO_PKG_VERSION_PATCH=0 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --crate-name=tempfile --crate-type=lib --edition=2018 --emit=dep-info,metadata,link --error-format=json --extern=cfg_if=/target/release/deps/libcfg_if-43f2ecabff188ca0.rmeta --extern=libc=/target/release/deps/liblibc-55169cb2a684e71e.rmeta --extern=rand=/target/release/deps/librand-2a4858579bd7b258.rmeta --extern=remove_dir_all=/target/release/deps/libremove_dir_all-9ef8e7128335a1cd.rmeta --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cembed-bitcode=no -Cextra-filename=-cd35c9ef45d7bd52 -Cmetadata=cd35c9ef45d7bd52 -Copt-level=3 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/tempfile-3.1.0/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -3099,7 +3099,7 @@ RUN --network=none \
   --mount=from=out-457de8049215e690,dst=/target/release/deps/libwalkdir-457de8049215e690.rmeta,src=/deps/libwalkdir-457de8049215e690.rmeta \
   --mount=from=out-a13696aab1955f02,src=/out,dst=/target/release/build/anyhow-a13696aab1955f02/out \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=fargo \
   CARGO_MANIFEST_DIR=$CARGO_HOME/git/checkouts/fargo-358dd6a89f086a46/a7d967b \
   CARGO_PKG_AUTHORS=rust-fuchsia@fuchsia.com \
@@ -3117,7 +3117,7 @@ export \
   CARGO_PKG_VERSION_PATCH=0 \
   CARGO_PKG_VERSION_PRE= \
   CARGO_PRIMARY_PACKAGE=1 \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --crate-name=fargo --crate-type=lib --edition=2018 --emit=dep-info,metadata,link --error-format=json --extern=anyhow=/target/release/deps/libanyhow-60c233e2e47e0580.rmeta --extern=clap=/target/release/deps/libclap-c62a840568c4da79.rmeta --extern=itertools=/target/release/deps/libitertools-aaffc20c04430dc7.rmeta --extern=notify=/target/release/deps/libnotify-8f91d11e952a47c6.rmeta --extern=regex=/target/release/deps/libregex-ad16a17538957f57.rmeta --extern=serde=/target/release/deps/libserde-7ad4c7caefdd99c7.rmeta --extern=serde_derive=/target/release/deps/libserde_derive-296cb14730fc64bc.so --extern=serde_json=/target/release/deps/libserde_json-b2a7286c1d381250.rmeta --extern=structopt=/target/release/deps/libstructopt-4602dc449eb8847c.rmeta --extern=tempfile=/target/release/deps/libtempfile-cd35c9ef45d7bd52.rmeta --extern=toml=/target/release/deps/libtoml-9411e0a395a11aed.rmeta --extern=uname=/target/release/deps/libuname-87869df3e61c9fcc.rmeta --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cembed-bitcode=no -Cextra-filename=-851afae35849944c -Cmetadata=851afae35849944c -Copt-level=3 -Cstrip=debuginfo -Ldependency=/target/release/deps src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -3188,7 +3188,7 @@ RUN --network=none \
   --mount=from=out-457de8049215e690,dst=/target/release/deps/libwalkdir-457de8049215e690.rlib,src=/deps/libwalkdir-457de8049215e690.rlib \
   --mount=from=out-a13696aab1955f02,src=/out,dst=/target/release/build/anyhow-a13696aab1955f02/out \
   <<'EOR'
-export \
+env \
   CARGO_BIN_NAME=fargo \
   CARGO_CRATE_NAME=fargo \
   CARGO_MANIFEST_DIR=$CARGO_HOME/git/checkouts/fargo-358dd6a89f086a46/a7d967b \
@@ -3207,7 +3207,7 @@ export \
   CARGO_PKG_VERSION_PATCH=0 \
   CARGO_PKG_VERSION_PRE= \
   CARGO_PRIMARY_PACKAGE=1 \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --crate-name=fargo --crate-type=bin --edition=2018 --emit=dep-info,link --error-format=json --extern=anyhow=/target/release/deps/libanyhow-60c233e2e47e0580.rlib --extern=clap=/target/release/deps/libclap-c62a840568c4da79.rlib --extern=fargo=/target/release/deps/libfargo-851afae35849944c.rlib --extern=itertools=/target/release/deps/libitertools-aaffc20c04430dc7.rlib --extern=notify=/target/release/deps/libnotify-8f91d11e952a47c6.rlib --extern=regex=/target/release/deps/libregex-ad16a17538957f57.rlib --extern=serde=/target/release/deps/libserde-7ad4c7caefdd99c7.rlib --extern=serde_derive=/target/release/deps/libserde_derive-296cb14730fc64bc.so --extern=serde_json=/target/release/deps/libserde_json-b2a7286c1d381250.rlib --extern=structopt=/target/release/deps/libstructopt-4602dc449eb8847c.rlib --extern=tempfile=/target/release/deps/libtempfile-cd35c9ef45d7bd52.rlib --extern=toml=/target/release/deps/libtoml-9411e0a395a11aed.rlib --extern=uname=/target/release/deps/libuname-87869df3e61c9fcc.rlib --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cembed-bitcode=no -Cextra-filename=-d5b1998ef9166489 -Cmetadata=d5b1998ef9166489 -Copt-level=3 -Cstrip=debuginfo -Ldependency=/target/release/deps src/bin/fargo.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
