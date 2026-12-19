@@ -120,6 +120,22 @@ jobs:
         - {"nv":"tract@0.22.1","sha1":"7a82486293eadacda543e1f6a6f3747cede5a464"}
         - {"nv":"crosvm@main","args":"--git https://github.com/google/crosvm.git --rev=fd7b51fb924df7968e834051382076746cc5e03b crosvm","envs":{"CARGOGREEN_ADD_APT":"clang,g++,gcc,libcap-dev,libclang-dev,libdbus-1-dev,libdrm-dev,libepoxy-dev,libglib2.0-dev,libslirp-dev,libssl-dev,libva-dev,libwayland-dev,libxext-dev,make,meson,nasm,ninja-build,pkg-config,protobuf-compiler,python3,wayland-protocols"},"sha1":"04cdb97bae7ffb3eedbaf636dd47fafa5060393d"}
         - {"nv":"emulator_8086@master","args":"--git https://github.com/YJDoc2/8086-Emulator.git --rev=dc9f831f400cad396f02c750d2b59dc8e8caebc8 emulator_8086","envs":{"CARGOGREEN_PKG_EMULATOR_8086_WRITABLE":"true"},"sha1":"246f87bc66315abb595ab88d1e9c97835fb80719"}
+        - {"nv":"aati@0.12.3","sha1":"f1577fa2281faf9b8f4e64c4f3282e7eebf2af10"}
+        - {"nv":"yayo@0.2.7","sha1":"3e5e1b2d56c12e909ca62a5debfad67bacdf9b70"}
+        - {"nv":"epanet-rs@0.2.3","sha1":"06425fe5575b2e2c4ea3e840051a886da9b812bb"}
+        - {"nv":"cargo-with@0.3.2","sha1":"243292a23424a6368b8f69b4b35ebd10c1786d94"}
+        - {"nv":"awer@master","args":"--git https://github.com/Gnurou/awer.git --rev=5c306664ed9a87e37b86b1cf0ab4206d5fe53317 awer","envs":{"CARGOGREEN_ADD_APT":"libsdl2-dev,pkg-config"},"sha1":"1f34b6571baf3803da750bdc2e8bf44c097e5b8e"}
+        - {"nv":"zizmor@1.33.1","cargo":"cargo +1.99.1","envs":{"CARGOGREEN_ADD_APT":"make"},"sha1":"af8935e5d9c27db9ba9c0601550ea24f53c335da"}
+        - {"nv":"crabz@0.10.1","envs":{"CARGOGREEN_ADD_APT":"cmake,make"},"sha1":"f6a03f164eb84cc10176f21744dd5766c8e136eb"}
+        - {"nv":"lychee@0.24.2","envs":{"CARGOGREEN_ADD_APT":"git"},"sha1":"52a8aa8363874407f59ce41cf16464319d7b0e45"}
+        - {"nv":"cargo@0.101.0","cargo":"cargo +1.99.1","envs":{"CARGOGREEN_ADD_APT":"libssl-dev,pkg-config"},"sha1":"8e20e5ccf9e13ba3bed5adad354e5dc3642e7e66"}
+        - {"nv":"cargo-maelstrom@0.14.0","envs":{"CARGOGREEN_ADD_APT":"libssl-dev,pkg-config","CARGOGREEN_EXPERIMENT":"buildscriptsources,finalpathnonprimary"},"sha1":"bdbe5f12e9179336f73098481c9cfcb2b42eeaf7"}
+        - {"nv":"criu-image-streamer@master","args":"--git https://github.com/checkpoint-restore/criu-image-streamer.git --rev=1bb35f0e86d24db19684d2ee0ed06e633b1c5190 criu-image-streamer","envs":{"CARGOGREEN_ADD_APT":"libprotobuf-dev(=3.21.12-11+deb13u1),protobuf-compiler(=3.21.12-11+deb13u1)"},"sha1":"b7a4c9e461ac02a967b77c9e95dbde8fe237b55e"}
+        - {"nv":"wezterm@main","args":"--git https://github.com/wezterm/wezterm.git --rev=a8bf87e5bcb1135161cb7a86d4e1451ce5c61f38 wezterm","envs":{"CARGOGREEN_ADD_APT":"cmake,g++,libegl1-mesa-dev,libfontconfig1-dev,libssl-dev,libwayland-dev,libx11-xcb-dev,libxcb-ewmh-dev,libxcb-icccm4-dev,libxcb-image0-dev,libxcb-keysyms1-dev,libxcb-randr0-dev,libxcb-render0-dev,libxcb-util-dev,libxcb-xkb-dev,libxkbcommon-dev,libxkbcommon-x11-dev,make,pkg-config,python3","CARGOGREEN_EXPERIMENT":"buildscriptsources,finalpathnonprimary"},"sha1":"a6992c1db78abf95c36f750d4f91711e0b00d71e"}
+        - {"nv":"nydus@master","args":"--git https://github.com/dragonflyoss/nydus.git --rev=6f990faa110ad37d829d4305bd6ee7b27bd6f7ff -F cli nydus","envs":{"CARGOGREEN_ADD_APT":"cmake,make"},"sha1":"4f23f6f12581a6fa658eedeac7b0d786c92f0393"}
+        - {"nv":"symphonia-play@master","args":"--git https://github.com/pdeljanov/Symphonia.git --rev=512451e5b6bd9ed3d558b2876bd18106c5e48ac8 symphonia-play","envs":{"CARGOGREEN_ADD_APT":"libpulse-dev"},"sha1":"2082daa8b666d25d7c9b73664aa3c859608e7e9f"}
+        - {"nv":"charon@main","args":"--git https://github.com/AeneasVerif/charon.git --rev=ee838658f900745d4534d29b11ebe0f6017810d8 charon","cargo":"cargo +nightly-2026-06-01","envs":{"CARGOGREEN_COMPONENTS":"llvm-tools,rust-src,rustc-dev"},"sha1":"26637c0f5905b16dad122dd0f7ffd38696b43a2c"}
+        - {"nv":"duplicate-checker@2.1.0","sha1":"c31645972147e63913e2484c5adcff8676616743"}
         - {"nv":"pulldown-cmark@0.13.6","args":"--target=wasm32-wasip1","sha1":"a8eecd49be1b08b09566c87c669c5fde1437d68a"}
         - {"nv":"marauder@master","args":"--git https://github.com/fenollp/reMarkable-tools.git --bin=whiteboard --tag=v0.6.0 --target=armv7-unknown-linux-musleabihf","envs":{"CARGO_TARGET_ARMV7_UNKNOWN_LINUX_MUSLEABIHF_LINKER":"arm-linux-gnueabihf-gcc","CARGOGREEN_ADD_APT":"gcc-arm-linux-gnueabihf,libc6-dev-armhf-cross,protobuf-compiler(>=3.6)"},"sha1":"d3a97f486a8f5d02449d3ff751a54cd3eef7ca01"}
     env:

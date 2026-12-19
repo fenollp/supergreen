@@ -45,7 +45,6 @@ https://news.ycombinator.com/item?id=44314085
 https://github.com/psviderski/unregistry
 
 registry 
-https://github.com/dragonflyoss/nydus
 
 
 https://depot.dev/dockerfile-explorer
@@ -154,31 +153,10 @@ https://github.com/moby/moby/issues/40319
 
 ---
 
-https://lib.rs/crates/lychee
 https://lib.rs/crates/redbpf
-https://lib.rs/crates/s3m
-https://lib.rs/crates/cargo-resources
-https://lib.rs/crates/rustup-mirror
-https://lib.rs/crates/aati
-https://crates.io/crates/voila
 https://crates.io/crates/slugid
-https://lib.rs/crates/rmd
-https://lib.rs/crates/cratery
-https://lib.rs/crates/hfile
 https://lib.rs/crates/gauth
-https://lib.rs/crates/muid
-https://lib.rs/crates/pbcli
-https://lib.rs/crates/yayo
-https://lib.rs/crates/duplicate-checker
-https://lib.rs/crates/mediafire_rs
-https://lib.rs/crates/pw
 
-https://crates.io/crates/cargo-lambda
-https://crates.io/crates/meilisearch-importer
-https://github.com/wezterm/wezterm
-https://crates.io/crates/cargo-wdk
-https://github.com/AeneasVerif/charon/
-https://github.com/asaaki/wargo
 
 ---
 
@@ -198,16 +176,6 @@ namespace = "default"
 
 https://github.com/moby/buildkit/issues/2120
     cache-from and COPY invalidates all layers instead of only the ones after COPY #2120
-
----
-
-https://github.com/probe-rs/probe-rs
-
----
-
-https://github.com/uutils/coreutils/releases/tag/0.5.0
-
-https://github.com/Gnurou/awer
 
 ---
 
@@ -392,7 +360,6 @@ https://www.ubicloud.com/docs/about/pricing
 
 https://github.com/fredrik-hammar/egui-android-demo
 
-https://github.com/rust-mobile/xbuild
 
 https://github.com/rust-lang/rustup/blob/2d80024a0fe21bd9f082d89f672a471ef638562e/ci/docker/android/Dockerfile
 
@@ -411,30 +378,14 @@ tags allowed!
 
 ---
 
-https://lib.rs/crates/crabz
-
----
-
-https://github.com/stratis-storage/stratisd
-
----
-
 https://git.deuxfleurs.fr/Deuxfleurs/garage
 
-https://crates.io/crates/defaults-rs
 
 ---
 
 https://www.reddit.com/r/rust/s/efgskGd2ag
 
 https://www.reddit.com/r/rust/comments/1pre6pg/rustup_1290_beta_call_for_testing_inside_rust_blog/
-
----
-
-```
-cinstall rqbit --no-default-features -F default-tls,postgres
-+cinstall rqbit --no-default-features -F default-tls,postgres --git https://github.com/ikatson/rqbit --rev 2f725e3
-```
 
 ---
 
@@ -497,15 +448,8 @@ https://github.com/ariel-os/ariel-os
 
 ---
 
-https://github.com/checkpoint-restore/criu-image-streamer
-
----
-
 Distributed build system providing cryptographic proofs-of-reproducibility via Byzantine Fault Tolerant (BFT) consensus
 https://github.com/iqlusioninc/synchronicity?tab=readme-ov-file
-
-Deploy self-contained binaries from GCP Container Registry (gcr.io) as systemd service units
-https://github.com/iqlusioninc/canister
 
 Execute your code on the Rust ecosystem.
 https://github.com/rust-lang/rustwide
@@ -520,19 +464,7 @@ https://github.com/rust-lang/cargo/issues/5931#issuecomment-3482870594
 
 ---
 
-https://github.com/uandere/semwave
-
----
-
 salti@0.5.1
-
----
-
-sudo apt install build-essential libasound2-dev libpulse-dev libgtk-4-dev libsoup-3.0-dev libadwaita-1-dev libdbus-1-dev -y
-cargo install songrec --no-default-features -F gui,ffmpeg,pulse,mpris
-https://github.com/marin-m/SongRec
-https://lib.rs/crates/songrec
-0.6.4
 
 ---
 
@@ -566,7 +498,6 @@ https://github.com/rust-lang/docker-rust/blob/3a5e32f235c2be1989511f9e7a6b48c9cf
 
 https://github.com/googlefonts/fontations/blob/fa64a3d65f68f981a41314b1a3e48c2dbddd55b0/skera/Cargo.toml#L15
 
-https://github.com/pdeljanov/Symphonia/blob/e5313f610d0c0a233c61da51d89c1bca29a85e9e/symphonia-play/Cargo.toml#L2
 
 one day!
 https://chromium.googlesource.com/chromium/src/third_party/rust/+/refs/heads/main
@@ -680,7 +611,6 @@ docker build -o=awawausb https://github.com/ArcaneNibble/awawausb.git
 
 ---
 
-https://crates.io/crates/zizmor
 
 https://crates.io/crates/resonators
 
@@ -688,13 +618,6 @@ https://github.com/ArcaneNibble/awawausb/tree/main/native-stub
 
 https://github.com/matrix-org/matrix-rust-sdk
 
-https://crates.io/crates/epanet-rs
-
-https://github.com/bnjbvr/cargo-machete
-
-https://lib.rs/crates/cargo-sonic
-
-https://lib.rs/crates/cargo-criterion
 
 https://github.com/warpdotdev/warp
 
