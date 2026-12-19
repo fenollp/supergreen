@@ -1,7 +1,7 @@
 use std::str::FromStr;
 
 use anyhow::{Error, Result, anyhow, bail};
-use camino::Utf8Path;
+use camino::{Utf8Path, Utf8PathBuf};
 use log::info;
 use rustup_toolchain_manifest::{Toolchain, toolchain::Channel};
 use serde::{Deserialize, Serialize};
@@ -27,7 +27,8 @@ pub(crate) fn pinned(toolchain: &str, rustup_home: &Utf8Path) -> Result<Pinned> 
     let (Toolchain { channel, date, .. }, host) = Pinned::parse_into(toolchain)?;
 
     if date.is_some() || matches!(channel, Channel::Version(_maj, _min, Some(_patch))) {
-        return Ok(Pinned { name: toolchain.to_owned(), host }); // Both already name one release
+        let (name, installed) = (toolchain.to_owned(), toolchain.to_owned()); // Both already name one release
+        return Ok(Pinned { name, host, installed });
     }
 
     #[derive(Deserialize)]
@@ -48,10 +49,7 @@ pub(crate) fn pinned(toolchain: &str, rustup_home: &Utf8Path) -> Result<Pinned> 
         version: String,
     }
 
-    let path = rustup_home
-        .join("toolchains")
-        .join(toolchain)
-        .join("lib/rustlib/multirust-channel-manifest.toml");
+    let path = rustlib(rustup_home, toolchain).join("multirust-channel-manifest.toml");
     let errf = |w, e: Error| anyhow!("Failed {w} manifest of toolchain {toolchain}: {path}: {e}");
     let manifest = fs().read_to_string(&path).map_err(|e| errf("reading", e.into()))?;
     let Manifest { date, pkg: Pkgs { rust: Rust { version } } } =
@@ -73,7 +71,12 @@ pub(crate) fn pinned(toolchain: &str, rustup_home: &Utf8Path) -> Result<Pinned> 
 
     let name = format!("{pin}-{host}");
     info!("pinning {toolchain} to {name}");
-    Ok(Pinned { name, host })
+    Ok(Pinned { name, host, installed: toolchain.to_owned() })
+}
+
+/// Where rustup keeps what it knows of the toolchain it installed as `installed`
+fn rustlib(rustup_home: &Utf8Path, installed: &str) -> Utf8PathBuf {
+    rustup_home.join("toolchains").join(installed).join("lib/rustlib")
 }
 
 /// A `$RUSTUP_TOOLCHAIN`: the name of an installed toolchain, and the host it runs on.
@@ -88,6 +91,9 @@ pub(crate) struct Pinned {
     pub(crate) name: String,
     /// Eg. `x86_64-unknown-linux-gnu`
     pub(crate) host: String,
+    /// Eg. `stable-x86_64-unknown-linux-gnu`: what rustup installed it as, under
+    /// `$RUSTUP_HOME/toolchains`. Only read on the host, at startup: `name` may not be installed.
+    installed: String,
 }
 
 impl Pinned {
@@ -104,14 +110,23 @@ impl Pinned {
     #[cfg(test)]
     pub(crate) fn parse(toolchain: &str) -> Result<Self> {
         let (_, host) = Self::parse_into(toolchain)?;
-        Ok(Self { name: toolchain.to_owned(), host })
+        Ok(Self { name: toolchain.to_owned(), host, installed: toolchain.to_owned() })
+    }
+
+    /// Where rustup keeps what it knows of this toolchain, on the host
+    #[must_use]
+    pub(crate) fn rustlib(&self, rustup_home: &Utf8Path) -> Utf8PathBuf {
+        rustlib(rustup_home, &self.installed)
     }
 }
 
 #[cfg(test)]
 mod pinning {
     use super::pinned;
-    use crate::sys::{Sys, fake::FakeFs};
+    use crate::{
+        rustup::dist::pinned_archives::MANIFEST,
+        sys::{Sys, fake::FakeFs},
+    };
 
     const HOME: &str = "/home/pete/.rustup";
 
@@ -178,6 +193,32 @@ available = true
             with("beta-x86_64-unknown-linux-gnu", &manifest("2026-08-20", "1.99.0-beta.3")),
             "beta-2026-08-20-x86_64-unknown-linux-gnu"
         );
+    }
+
+    /// Pinned to a release rustup may not have installed under that name: what rustup installed
+    /// still says which archives to get, and which components the host has.
+    #[test]
+    fn a_pinned_channel_is_still_read_where_rustup_installed_it() {
+        let manifest = format!(
+            "{MANIFEST}
+[pkg.rust]
+version = \"1.94.0 (4a4ef493e 2026-03-02)\"
+[pkg.rust.target.x86_64-unknown-linux-gnu]
+available = true
+"
+        );
+        let fs = FakeFs::new();
+        fs.pushd(format!("{HOME}/toolchains/stable-x86_64-unknown-linux-gnu/lib/rustlib"));
+        fs.file("/multirust-channel-manifest.toml", manifest);
+        fs.file("/components", "rustc-x86_64-unknown-linux-gnu\nrust-src\n");
+        fs.popd();
+        let _guard = Sys::install(Sys { fs, ..Sys::fake() });
+
+        let toolchain = pinned("stable-x86_64-unknown-linux-gnu", HOME.into()).unwrap();
+        assert_eq!(toolchain.name, "1.94.0-x86_64-unknown-linux-gnu");
+        assert_eq!(toolchain.installed_that_build(HOME.into()), ["rust-src"]);
+        let dist = toolchain.dist(&[], HOME.into()).unwrap();
+        assert!(dist.pkgs.contains_key("rustc"), "{dist:?}");
     }
 
     #[test]

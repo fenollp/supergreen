@@ -499,7 +499,10 @@ mod test_metadata {
             "rust-base = { stages = [{ stage = \"rust-x\", script = \"FROM x\" }] }",
             "rust-base"
         )]
-        #[test_case::test_case("toolchain = { name = \"x\", host = \"y\" }", "toolchain")]
+        #[test_case::test_case(
+            "toolchain = { name = \"x\", host = \"y\", installed = \"z\" }",
+            "toolchain"
+        )]
         #[test_case::test_case("paths = { cargo-home = \"/x\" }", "paths.cargo-home")]
         #[test_case::test_case("paths = { wroot = \"/x\" }", "paths.wroot")]
         #[test_case::test_case("paths = { host-target-dir = \"/x\" }", "paths.host-target-dir")]
