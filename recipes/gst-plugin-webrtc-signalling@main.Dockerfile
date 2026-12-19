@@ -91,7 +91,7 @@ WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/unicode-ident-
 RUN --network=none \
   --mount=from=cratesio-unicode-ident-1.0.24,src=/unicode-ident-1.0.24,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/unicode-ident-1.0.24 \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=unicode_ident \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/unicode-ident-1.0.24 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/unicode-ident-1.0.24/Cargo.toml \
@@ -109,7 +109,7 @@ export \
   CARGO_PKG_VERSION_MINOR=0 \
   CARGO_PKG_VERSION_PATCH=24 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values())' --crate-name=unicode_ident --crate-type=lib --edition=2021 --emit=dep-info,metadata,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cdebug-assertions=off -Cembed-bitcode=no -Cextra-filename=-435faf03909f29c0 -Cmetadata=9d139c0f483ffc16 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/unicode-ident-1.0.24/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -125,7 +125,7 @@ WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/proc-macro2-1.
 RUN --network=none \
   --mount=from=cratesio-proc-macro2-1.0.106,src=/proc-macro2-1.0.106,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/proc-macro2-1.0.106 \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=build_script_build \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/proc-macro2-1.0.106 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/proc-macro2-1.0.106/Cargo.toml \
@@ -143,12 +143,12 @@ export \
   CARGO_PKG_VERSION_MINOR=0 \
   CARGO_PKG_VERSION_PATCH=106 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="default"' --cfg'=feature="proc-macro"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("default", "nightly", "proc-macro", "span-locations"))' --crate-name=build_script_build --crate-type=bin --edition=2021 --emit=dep-info,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/build/proc-macro2-952279b33099988f -Cdebug-assertions=off -Cembed-bitcode=no -Cextra-filename=-952279b33099988f -Cmetadata=1e50e55a623c7a61 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/proc-macro2-1.0.106/build.rs \
   1>/target/release/build/proc-macro2-952279b33099988f/../1 2>/target/release/build/proc-macro2-952279b33099988f/../2 || echo $? >/target/release/build/proc-macro2-952279b33099988f/../_
 if [ -e /target/release/build/proc-macro2-952279b33099988f/build_script_build-952279b33099988f ]; then
   mv /target/release/build/proc-macro2-952279b33099988f/build_script_build-952279b33099988f /target/release/build/proc-macro2-952279b33099988f/_build_script_build-952279b33099988f
-  printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >/target/release/build/proc-macro2-952279b33099988f/build_script_build-952279b33099988f
+  printf '#!/usr/bin/env cargo-green\n' >/target/release/build/proc-macro2-952279b33099988f/build_script_build-952279b33099988f
   chmod +x /target/release/build/proc-macro2-952279b33099988f/build_script_build-952279b33099988f
 fi
 EOR
@@ -162,7 +162,7 @@ RUN --network=none \
   --mount=from=out-952279b33099988f,src=/proc-macro2-952279b33099988f/_build_script_build-952279b33099988f,dst=/target/release/build/proc-macro2-952279b33099988f/build-script-build \
   --mount=from=cratesio-proc-macro2-1.0.106,src=/proc-macro2-1.0.106,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/proc-macro2-1.0.106,rw \
   <<'EOR'
-export \
+env \
   CARGO_CFG_FEATURE=default,proc-macro \
   CARGO_CFG_PANIC=unwind \
   CARGO_CFG_TARGET_ABI= \
@@ -203,7 +203,7 @@ export \
   PROFILE=release \
   RUSTDOC=$RUSTUP_HOME/toolchains/1.94.0-x86_64-unknown-linux-gnu/bin/rustdoc \
   TARGET=x86_64-unknown-linux-gnu \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 /target/release/build/proc-macro2-952279b33099988f/build-script-build \
   1>/target/release/build/proc-macro2-22d97655036a2cba/1 2>/target/release/build/proc-macro2-22d97655036a2cba/2 || echo $? >/target/release/build/proc-macro2-22d97655036a2cba/_
 EOR
@@ -218,7 +218,7 @@ RUN --network=none \
   --mount=from=out-435faf03909f29c0,dst=/target/release/deps/libunicode_ident-435faf03909f29c0.rmeta,src=/deps/libunicode_ident-435faf03909f29c0.rmeta \
   --mount=from=out-22d97655036a2cba,src=/out,dst=/target/release/build/proc-macro2-22d97655036a2cba/out \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=proc_macro2 \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/proc-macro2-1.0.106 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/proc-macro2-1.0.106/Cargo.toml \
@@ -237,7 +237,7 @@ export \
   CARGO_PKG_VERSION_PATCH=106 \
   CARGO_PKG_VERSION_PRE= \
   OUT_DIR=/target/release/build/proc-macro2-22d97655036a2cba/out \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="default"' --cfg'=feature="proc-macro"' --cfg=proc_macro_span_file --cfg=proc_macro_span_location --cfg=wrap_proc_macro --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("default", "nightly", "proc-macro", "span-locations"))' --check-cfg'=cfg(fuzzing)' --check-cfg'=cfg(no_is_available)' --check-cfg'=cfg(no_literal_byte_character)' --check-cfg'=cfg(no_literal_c_string)' --check-cfg'=cfg(no_source_text)' --check-cfg'=cfg(proc_macro_span)' --check-cfg'=cfg(proc_macro_span_file)' --check-cfg'=cfg(proc_macro_span_location)' --check-cfg'=cfg(procmacro2_backtrace)' --check-cfg'=cfg(procmacro2_build_probe)' --check-cfg'=cfg(procmacro2_nightly_testing)' --check-cfg'=cfg(procmacro2_semver_exempt)' --check-cfg'=cfg(randomize_layout)' --check-cfg'=cfg(span_locations)' --check-cfg'=cfg(super_unstable)' --check-cfg'=cfg(wrap_proc_macro)' --crate-name=proc_macro2 --crate-type=lib --edition=2021 --emit=dep-info,metadata,link --error-format=json --extern=unicode_ident=/target/release/deps/libunicode_ident-435faf03909f29c0.rmeta --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cdebug-assertions=off -Cembed-bitcode=no -Cextra-filename=-db90ca363c77bf8c -Cmetadata=d87135fc1597b72e -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/proc-macro2-1.0.106/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -253,7 +253,7 @@ WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/quote-1.0.44
 RUN --network=none \
   --mount=from=cratesio-quote-1.0.44,src=/quote-1.0.44,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/quote-1.0.44 \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=build_script_build \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/quote-1.0.44 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/quote-1.0.44/Cargo.toml \
@@ -271,12 +271,12 @@ export \
   CARGO_PKG_VERSION_MINOR=0 \
   CARGO_PKG_VERSION_PATCH=44 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="default"' --cfg'=feature="proc-macro"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("default", "proc-macro"))' --crate-name=build_script_build --crate-type=bin --edition=2021 --emit=dep-info,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/build/quote-3b76c20482e18dbc -Cdebug-assertions=off -Cembed-bitcode=no -Cextra-filename=-3b76c20482e18dbc -Cmetadata=5fe8c8304eeaa962 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/quote-1.0.44/build.rs \
   1>/target/release/build/quote-3b76c20482e18dbc/../1 2>/target/release/build/quote-3b76c20482e18dbc/../2 || echo $? >/target/release/build/quote-3b76c20482e18dbc/../_
 if [ -e /target/release/build/quote-3b76c20482e18dbc/build_script_build-3b76c20482e18dbc ]; then
   mv /target/release/build/quote-3b76c20482e18dbc/build_script_build-3b76c20482e18dbc /target/release/build/quote-3b76c20482e18dbc/_build_script_build-3b76c20482e18dbc
-  printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >/target/release/build/quote-3b76c20482e18dbc/build_script_build-3b76c20482e18dbc
+  printf '#!/usr/bin/env cargo-green\n' >/target/release/build/quote-3b76c20482e18dbc/build_script_build-3b76c20482e18dbc
   chmod +x /target/release/build/quote-3b76c20482e18dbc/build_script_build-3b76c20482e18dbc
 fi
 EOR
@@ -290,7 +290,7 @@ RUN --network=none \
   --mount=from=out-3b76c20482e18dbc,src=/quote-3b76c20482e18dbc/_build_script_build-3b76c20482e18dbc,dst=/target/release/build/quote-3b76c20482e18dbc/build-script-build \
   --mount=from=cratesio-quote-1.0.44,src=/quote-1.0.44,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/quote-1.0.44,rw \
   <<'EOR'
-export \
+env \
   CARGO_CFG_FEATURE=default,proc-macro \
   CARGO_CFG_PANIC=unwind \
   CARGO_CFG_TARGET_ABI= \
@@ -331,7 +331,7 @@ export \
   PROFILE=release \
   RUSTDOC=$RUSTUP_HOME/toolchains/1.94.0-x86_64-unknown-linux-gnu/bin/rustdoc \
   TARGET=x86_64-unknown-linux-gnu \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 /target/release/build/quote-3b76c20482e18dbc/build-script-build \
   1>/target/release/build/quote-3dd56c687d355ffc/1 2>/target/release/build/quote-3dd56c687d355ffc/2 || echo $? >/target/release/build/quote-3dd56c687d355ffc/_
 EOR
@@ -347,7 +347,7 @@ RUN --network=none \
   --mount=from=out-435faf03909f29c0,dst=/target/release/deps/libunicode_ident-435faf03909f29c0.rmeta,src=/deps/libunicode_ident-435faf03909f29c0.rmeta \
   --mount=from=out-3dd56c687d355ffc,src=/out,dst=/target/release/build/quote-3dd56c687d355ffc/out \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=quote \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/quote-1.0.44 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/quote-1.0.44/Cargo.toml \
@@ -366,7 +366,7 @@ export \
   CARGO_PKG_VERSION_PATCH=44 \
   CARGO_PKG_VERSION_PRE= \
   OUT_DIR=/target/release/build/quote-3dd56c687d355ffc/out \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="default"' --cfg'=feature="proc-macro"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("default", "proc-macro"))' --check-cfg'=cfg(no_diagnostic_namespace)' --crate-name=quote --crate-type=lib --edition=2021 --emit=dep-info,metadata,link --error-format=json --extern=proc_macro2=/target/release/deps/libproc_macro2-db90ca363c77bf8c.rmeta --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cdebug-assertions=off -Cembed-bitcode=no -Cextra-filename=-2413b98ed3d9868e -Cmetadata=e81d5ec0308adcf0 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/quote-1.0.44/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -385,7 +385,7 @@ RUN --network=none \
   --mount=from=out-2413b98ed3d9868e,dst=/target/release/deps/libquote-2413b98ed3d9868e.rmeta,src=/deps/libquote-2413b98ed3d9868e.rmeta \
   --mount=from=out-435faf03909f29c0,dst=/target/release/deps/libunicode_ident-435faf03909f29c0.rmeta,src=/deps/libunicode_ident-435faf03909f29c0.rmeta \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=syn \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/syn-2.0.117 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/syn-2.0.117/Cargo.toml \
@@ -403,7 +403,7 @@ export \
   CARGO_PKG_VERSION_MINOR=0 \
   CARGO_PKG_VERSION_PATCH=117 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="clone-impls"' --cfg'=feature="default"' --cfg'=feature="derive"' --cfg'=feature="extra-traits"' --cfg'=feature="full"' --cfg'=feature="parsing"' --cfg'=feature="printing"' --cfg'=feature="proc-macro"' --cfg'=feature="visit-mut"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("clone-impls", "default", "derive", "extra-traits", "fold", "full", "parsing", "printing", "proc-macro", "test", "visit", "visit-mut"))' --crate-name=syn --crate-type=lib --edition=2021 --emit=dep-info,metadata,link --error-format=json --extern=proc_macro2=/target/release/deps/libproc_macro2-db90ca363c77bf8c.rmeta --extern=quote=/target/release/deps/libquote-2413b98ed3d9868e.rmeta --extern=unicode_ident=/target/release/deps/libunicode_ident-435faf03909f29c0.rmeta --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cdebug-assertions=off -Cembed-bitcode=no -Cextra-filename=-518e07497527e6cd -Cmetadata=751d720b633fbebf -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/syn-2.0.117/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -423,7 +423,7 @@ RUN --network=none \
   --mount=from=out-518e07497527e6cd,dst=/target/release/deps/libsyn-518e07497527e6cd.rlib,src=/deps/libsyn-518e07497527e6cd.rlib \
   --mount=from=out-435faf03909f29c0,dst=/target/release/deps/libunicode_ident-435faf03909f29c0.rlib,src=/deps/libunicode_ident-435faf03909f29c0.rlib \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=tokio_macros \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/tokio-macros-2.6.0 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/tokio-macros-2.6.0/Cargo.toml \
@@ -442,7 +442,7 @@ export \
   CARGO_PKG_VERSION_MINOR=6 \
   CARGO_PKG_VERSION_PATCH=0 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values())' --check-cfg'=cfg(fuzzing)' --check-cfg'=cfg(loom)' --check-cfg'=cfg(mio_unsupported_force_poll_poll)' --check-cfg'=cfg(target_os, values("cygwin"))' --check-cfg'=cfg(tokio_allow_from_blocking_fd)' --check-cfg'=cfg(tokio_internal_mt_counters)' --check-cfg'=cfg(tokio_no_parking_lot)' --check-cfg'=cfg(tokio_no_tuning_tests)' --check-cfg'=cfg(tokio_unstable)' --crate-name=tokio_macros --crate-type=proc-macro --edition=2021 --emit=dep-info,link --error-format=json --extern=proc_macro --extern=proc_macro2=/target/release/deps/libproc_macro2-db90ca363c77bf8c.rlib --extern=quote=/target/release/deps/libquote-2413b98ed3d9868e.rlib --extern=syn=/target/release/deps/libsyn-518e07497527e6cd.rlib --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cdebug-assertions=off -Cembed-bitcode=no -Cextra-filename=-00167d0e9544e576 -Cmetadata=bbea8cd9e527414c -Cprefer-dynamic -Ldependency=/target/release/deps -Wunexpected_cfgs $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/tokio-macros-2.6.0/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -458,7 +458,7 @@ WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/typenum-1.19.0
 RUN --network=none \
   --mount=from=cratesio-typenum-1.19.0,src=/typenum-1.19.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/typenum-1.19.0 \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=build_script_build \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/typenum-1.19.0 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/typenum-1.19.0/Cargo.toml \
@@ -479,12 +479,12 @@ export \
   CARGO_PKG_VERSION_MINOR=19 \
   CARGO_PKG_VERSION_PATCH=0 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("const-generics", "force_unix_path_separator", "i128", "no_std", "scale-info", "scale_info", "strict"))' --crate-name=build_script_build --crate-type=bin --edition=2018 --emit=dep-info,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/build/typenum-4e1db30f03078643 -Cdebug-assertions=off -Cembed-bitcode=no -Cextra-filename=-4e1db30f03078643 -Cmetadata=78ce922c4d7faed8 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/typenum-1.19.0/build.rs \
   1>/target/release/build/typenum-4e1db30f03078643/../1 2>/target/release/build/typenum-4e1db30f03078643/../2 || echo $? >/target/release/build/typenum-4e1db30f03078643/../_
 if [ -e /target/release/build/typenum-4e1db30f03078643/build_script_build-4e1db30f03078643 ]; then
   mv /target/release/build/typenum-4e1db30f03078643/build_script_build-4e1db30f03078643 /target/release/build/typenum-4e1db30f03078643/_build_script_build-4e1db30f03078643
-  printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >/target/release/build/typenum-4e1db30f03078643/build_script_build-4e1db30f03078643
+  printf '#!/usr/bin/env cargo-green\n' >/target/release/build/typenum-4e1db30f03078643/build_script_build-4e1db30f03078643
   chmod +x /target/release/build/typenum-4e1db30f03078643/build_script_build-4e1db30f03078643
 fi
 EOR
@@ -498,7 +498,7 @@ RUN --network=none \
   --mount=from=out-4e1db30f03078643,src=/typenum-4e1db30f03078643/_build_script_build-4e1db30f03078643,dst=/target/release/build/typenum-4e1db30f03078643/build-script-build \
   --mount=from=cratesio-typenum-1.19.0,src=/typenum-1.19.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/typenum-1.19.0,rw \
   <<'EOR'
-export \
+env \
   CARGO_CFG_FEATURE= \
   CARGO_CFG_PANIC=unwind \
   CARGO_CFG_TARGET_ABI= \
@@ -540,7 +540,7 @@ export \
   PROFILE=release \
   RUSTDOC=$RUSTUP_HOME/toolchains/1.94.0-x86_64-unknown-linux-gnu/bin/rustdoc \
   TARGET=x86_64-unknown-linux-gnu \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 /target/release/build/typenum-4e1db30f03078643/build-script-build \
   1>/target/release/build/typenum-3fd8b1a87d935ad8/1 2>/target/release/build/typenum-3fd8b1a87d935ad8/2 || echo $? >/target/release/build/typenum-3fd8b1a87d935ad8/_
 EOR
@@ -554,7 +554,7 @@ RUN --network=none \
   --mount=from=cratesio-typenum-1.19.0,src=/typenum-1.19.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/typenum-1.19.0 \
   --mount=from=out-3fd8b1a87d935ad8,src=/out,dst=/target/release/build/typenum-3fd8b1a87d935ad8/out \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=typenum \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/typenum-1.19.0 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/typenum-1.19.0/Cargo.toml \
@@ -576,7 +576,7 @@ export \
   CARGO_PKG_VERSION_PATCH=0 \
   CARGO_PKG_VERSION_PRE= \
   OUT_DIR=/target/release/build/typenum-3fd8b1a87d935ad8/out \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("const-generics", "force_unix_path_separator", "i128", "no_std", "scale-info", "scale_info", "strict"))' --crate-name=typenum --crate-type=lib --edition=2018 --emit=dep-info,metadata,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Ccodegen-units=1 -Cdebuginfo=2 -Cextra-filename=-1b06223c0adbd482 -Clinker-plugin-lto -Cmetadata=81b2b71c2a6fb6d5 -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/typenum-1.19.0/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -592,7 +592,7 @@ WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/version_check-
 RUN --network=none \
   --mount=from=cratesio-version_check-0.9.5,src=/version_check-0.9.5,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/version_check-0.9.5 \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=version_check \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/version_check-0.9.5 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/version_check-0.9.5/Cargo.toml \
@@ -610,7 +610,7 @@ export \
   CARGO_PKG_VERSION_MINOR=9 \
   CARGO_PKG_VERSION_PATCH=5 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values())' --crate-name=version_check --crate-type=lib --edition=2015 --emit=dep-info,metadata,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cdebug-assertions=off -Cembed-bitcode=no -Cextra-filename=-3dff702d9a29869d -Cmetadata=5306139ebea73eb9 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/version_check-0.9.5/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -627,7 +627,7 @@ RUN --network=none \
   --mount=from=cratesio-generic-array-0.14.7,src=/generic-array-0.14.7,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/generic-array-0.14.7 \
   --mount=from=out-3dff702d9a29869d,dst=/target/release/deps/libversion_check-3dff702d9a29869d.rlib,src=/deps/libversion_check-3dff702d9a29869d.rlib \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=build_script_build \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/generic-array-0.14.7 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/generic-array-0.14.7/Cargo.toml \
@@ -645,12 +645,12 @@ export \
   CARGO_PKG_VERSION_MINOR=14 \
   CARGO_PKG_VERSION_PATCH=7 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="more_lengths"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("more_lengths", "serde", "zeroize"))' --crate-name=build_script_build --crate-type=bin --edition=2015 --emit=dep-info,link --error-format=json --extern=version_check=/target/release/deps/libversion_check-3dff702d9a29869d.rlib --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/build/generic-array-1fce6b3c766c0022 -Cdebug-assertions=off -Cembed-bitcode=no -Cextra-filename=-1fce6b3c766c0022 -Cmetadata=4a39987880bf7dcd -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/generic-array-0.14.7/build.rs \
   1>/target/release/build/generic-array-1fce6b3c766c0022/../1 2>/target/release/build/generic-array-1fce6b3c766c0022/../2 || echo $? >/target/release/build/generic-array-1fce6b3c766c0022/../_
 if [ -e /target/release/build/generic-array-1fce6b3c766c0022/build_script_build-1fce6b3c766c0022 ]; then
   mv /target/release/build/generic-array-1fce6b3c766c0022/build_script_build-1fce6b3c766c0022 /target/release/build/generic-array-1fce6b3c766c0022/_build_script_build-1fce6b3c766c0022
-  printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >/target/release/build/generic-array-1fce6b3c766c0022/build_script_build-1fce6b3c766c0022
+  printf '#!/usr/bin/env cargo-green\n' >/target/release/build/generic-array-1fce6b3c766c0022/build_script_build-1fce6b3c766c0022
   chmod +x /target/release/build/generic-array-1fce6b3c766c0022/build_script_build-1fce6b3c766c0022
 fi
 EOR
@@ -664,7 +664,7 @@ RUN --network=none \
   --mount=from=out-1fce6b3c766c0022,src=/generic-array-1fce6b3c766c0022/_build_script_build-1fce6b3c766c0022,dst=/target/release/build/generic-array-1fce6b3c766c0022/build-script-build \
   --mount=from=cratesio-generic-array-0.14.7,src=/generic-array-0.14.7,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/generic-array-0.14.7,rw \
   <<'EOR'
-export \
+env \
   CARGO_CFG_FEATURE=more_lengths \
   CARGO_CFG_PANIC=unwind \
   CARGO_CFG_TARGET_ABI= \
@@ -704,7 +704,7 @@ export \
   PROFILE=release \
   RUSTDOC=$RUSTUP_HOME/toolchains/1.94.0-x86_64-unknown-linux-gnu/bin/rustdoc \
   TARGET=x86_64-unknown-linux-gnu \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 /target/release/build/generic-array-1fce6b3c766c0022/build-script-build \
   1>/target/release/build/generic-array-443d99c389f565a4/1 2>/target/release/build/generic-array-443d99c389f565a4/2 || echo $? >/target/release/build/generic-array-443d99c389f565a4/_
 EOR
@@ -720,7 +720,7 @@ RUN --network=none \
   --mount=from=out-443d99c389f565a4,src=/out,dst=/target/release/build/generic-array-443d99c389f565a4/out \
   --mount=from=out-3fd8b1a87d935ad8,src=/out,dst=/target/release/build/typenum-3fd8b1a87d935ad8/out \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=generic_array \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/generic-array-0.14.7 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/generic-array-0.14.7/Cargo.toml \
@@ -739,7 +739,7 @@ export \
   CARGO_PKG_VERSION_PATCH=7 \
   CARGO_PKG_VERSION_PRE= \
   OUT_DIR=/target/release/build/generic-array-443d99c389f565a4/out \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="more_lengths"' --cfg=relaxed_coherence --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("more_lengths", "serde", "zeroize"))' --crate-name=generic_array --crate-type=lib --edition=2015 --emit=dep-info,metadata,link --error-format=json --extern=typenum=/target/release/deps/libtypenum-1b06223c0adbd482.rmeta --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Ccodegen-units=1 -Cdebuginfo=2 -Cextra-filename=-231686e99830c1be -Clinker-plugin-lto -Cmetadata=86393cca520d534c -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/generic-array-0.14.7/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -758,7 +758,7 @@ RUN --network=none \
   --mount=from=out-1b06223c0adbd482,dst=/target/release/deps/libtypenum-1b06223c0adbd482.rmeta,src=/deps/libtypenum-1b06223c0adbd482.rmeta \
   --mount=from=out-3fd8b1a87d935ad8,src=/out,dst=/target/release/build/typenum-3fd8b1a87d935ad8/out \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=block_buffer \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/block-buffer-0.10.4 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/block-buffer-0.10.4/Cargo.toml \
@@ -776,7 +776,7 @@ export \
   CARGO_PKG_VERSION_MINOR=10 \
   CARGO_PKG_VERSION_PATCH=4 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values())' --crate-name=block_buffer --crate-type=lib --edition=2018 --emit=dep-info,metadata,link --error-format=json --extern=generic_array=/target/release/deps/libgeneric_array-231686e99830c1be.rmeta --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Ccodegen-units=1 -Cdebuginfo=2 -Cextra-filename=-015f0e853926e58c -Clinker-plugin-lto -Cmetadata=b4f11431468e4c37 -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/block-buffer-0.10.4/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -792,7 +792,7 @@ WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/futures-sink-0
 RUN --network=none \
   --mount=from=cratesio-futures-sink-0.3.32,src=/futures-sink-0.3.32,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/futures-sink-0.3.32 \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=futures_sink \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/futures-sink-0.3.32 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/futures-sink-0.3.32/Cargo.toml \
@@ -811,7 +811,7 @@ export \
   CARGO_PKG_VERSION_MINOR=3 \
   CARGO_PKG_VERSION_PATCH=32 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="alloc"' --cfg'=feature="std"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("alloc", "default", "std"))' --check-cfg'=cfg(futures_sanitizer)' --crate-name=futures_sink --crate-type=lib --edition=2018 --emit=dep-info,metadata,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Ccodegen-units=1 -Cdebuginfo=2 -Cextra-filename=-151735fda67f32aa -Clinker-plugin-lto -Cmetadata=e414600854e0bb5b -Copt-level=3 -Ldependency=/target/release/deps -Wunreachable_pub -Wunexpected_cfgs -Wsingle_use_lifetimes -Wrust_2018_idioms -Wmissing_debug_implementations $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/futures-sink-0.3.32/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -827,7 +827,7 @@ WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/slab-0.4.12
 RUN --network=none \
   --mount=from=cratesio-slab-0.4.12,src=/slab-0.4.12,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/slab-0.4.12 \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=slab \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/slab-0.4.12 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/slab-0.4.12/Cargo.toml \
@@ -845,7 +845,7 @@ export \
   CARGO_PKG_VERSION_MINOR=4 \
   CARGO_PKG_VERSION_PATCH=12 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="std"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("default", "serde", "std"))' --crate-name=slab --crate-type=lib --edition=2018 --emit=dep-info,metadata,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Ccodegen-units=1 -Cdebuginfo=2 -Cextra-filename=-36c44d712ec0bedc -Clinker-plugin-lto -Cmetadata=65b1afd82246590f -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/slab-0.4.12/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -861,7 +861,7 @@ WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/futures-task-0
 RUN --network=none \
   --mount=from=cratesio-futures-task-0.3.32,src=/futures-task-0.3.32,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/futures-task-0.3.32 \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=futures_task \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/futures-task-0.3.32 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/futures-task-0.3.32/Cargo.toml \
@@ -880,7 +880,7 @@ export \
   CARGO_PKG_VERSION_MINOR=3 \
   CARGO_PKG_VERSION_PATCH=32 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="alloc"' --cfg'=feature="std"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("alloc", "cfg-target-has-atomic", "default", "std", "unstable"))' --check-cfg'=cfg(futures_sanitizer)' --crate-name=futures_task --crate-type=lib --edition=2018 --emit=dep-info,metadata,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Ccodegen-units=1 -Cdebuginfo=2 -Cextra-filename=-537935dcdcb93aa5 -Clinker-plugin-lto -Cmetadata=6d68edcf6def273a -Copt-level=3 -Ldependency=/target/release/deps -Wunreachable_pub -Wunexpected_cfgs -Wsingle_use_lifetimes -Wrust_2018_idioms -Wmissing_debug_implementations $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/futures-task-0.3.32/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -896,7 +896,7 @@ WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/futures-core-0
 RUN --network=none \
   --mount=from=cratesio-futures-core-0.3.32,src=/futures-core-0.3.32,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/futures-core-0.3.32 \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=futures_core \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/futures-core-0.3.32 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/futures-core-0.3.32/Cargo.toml \
@@ -915,7 +915,7 @@ export \
   CARGO_PKG_VERSION_MINOR=3 \
   CARGO_PKG_VERSION_PATCH=32 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="alloc"' --cfg'=feature="std"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("alloc", "cfg-target-has-atomic", "default", "portable-atomic", "std", "unstable"))' --check-cfg'=cfg(futures_sanitizer)' --crate-name=futures_core --crate-type=lib --edition=2018 --emit=dep-info,metadata,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Ccodegen-units=1 -Cdebuginfo=2 -Cextra-filename=-f712849823fec523 -Clinker-plugin-lto -Cmetadata=13abe34ec67f667a -Copt-level=3 -Ldependency=/target/release/deps -Wunreachable_pub -Wunexpected_cfgs -Wsingle_use_lifetimes -Wrust_2018_idioms -Wmissing_debug_implementations $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/futures-core-0.3.32/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -933,7 +933,7 @@ RUN --network=none \
   --mount=from=out-f712849823fec523,dst=/target/release/deps/libfutures_core-f712849823fec523.rmeta,src=/deps/libfutures_core-f712849823fec523.rmeta \
   --mount=from=out-151735fda67f32aa,dst=/target/release/deps/libfutures_sink-151735fda67f32aa.rmeta,src=/deps/libfutures_sink-151735fda67f32aa.rmeta \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=futures_channel \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/futures-channel-0.3.32 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/futures-channel-0.3.32/Cargo.toml \
@@ -952,7 +952,7 @@ export \
   CARGO_PKG_VERSION_MINOR=3 \
   CARGO_PKG_VERSION_PATCH=32 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="alloc"' --cfg'=feature="futures-sink"' --cfg'=feature="sink"' --cfg'=feature="std"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("alloc", "cfg-target-has-atomic", "default", "futures-sink", "sink", "std", "unstable"))' --check-cfg'=cfg(futures_sanitizer)' --crate-name=futures_channel --crate-type=lib --edition=2018 --emit=dep-info,metadata,link --error-format=json --extern=futures_core=/target/release/deps/libfutures_core-f712849823fec523.rmeta --extern=futures_sink=/target/release/deps/libfutures_sink-151735fda67f32aa.rmeta --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Ccodegen-units=1 -Cdebuginfo=2 -Cextra-filename=-7e91f12d92acd84d -Clinker-plugin-lto -Cmetadata=2b350737a6292769 -Copt-level=3 -Ldependency=/target/release/deps -Wunreachable_pub -Wunexpected_cfgs -Wsingle_use_lifetimes -Wrust_2018_idioms -Wmissing_debug_implementations $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/futures-channel-0.3.32/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -968,7 +968,7 @@ WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/futures-io-0.3
 RUN --network=none \
   --mount=from=cratesio-futures-io-0.3.32,src=/futures-io-0.3.32,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/futures-io-0.3.32 \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=futures_io \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/futures-io-0.3.32 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/futures-io-0.3.32/Cargo.toml \
@@ -987,7 +987,7 @@ export \
   CARGO_PKG_VERSION_MINOR=3 \
   CARGO_PKG_VERSION_PATCH=32 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="std"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("default", "std", "unstable"))' --check-cfg'=cfg(futures_sanitizer)' --crate-name=futures_io --crate-type=lib --edition=2018 --emit=dep-info,metadata,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Ccodegen-units=1 -Cdebuginfo=2 -Cextra-filename=-9b505fdc84f07f22 -Clinker-plugin-lto -Cmetadata=d59fed5e30212b2b -Copt-level=3 -Ldependency=/target/release/deps -Wunreachable_pub -Wunexpected_cfgs -Wsingle_use_lifetimes -Wrust_2018_idioms -Wmissing_debug_implementations $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/futures-io-0.3.32/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -1007,7 +1007,7 @@ RUN --network=none \
   --mount=from=out-518e07497527e6cd,dst=/target/release/deps/libsyn-518e07497527e6cd.rlib,src=/deps/libsyn-518e07497527e6cd.rlib \
   --mount=from=out-435faf03909f29c0,dst=/target/release/deps/libunicode_ident-435faf03909f29c0.rlib,src=/deps/libunicode_ident-435faf03909f29c0.rlib \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=futures_macro \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/futures-macro-0.3.32 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/futures-macro-0.3.32/Cargo.toml \
@@ -1026,7 +1026,7 @@ export \
   CARGO_PKG_VERSION_MINOR=3 \
   CARGO_PKG_VERSION_PATCH=32 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values())' --check-cfg'=cfg(futures_sanitizer)' --crate-name=futures_macro --crate-type=proc-macro --edition=2018 --emit=dep-info,link --error-format=json --extern=proc_macro --extern=proc_macro2=/target/release/deps/libproc_macro2-db90ca363c77bf8c.rlib --extern=quote=/target/release/deps/libquote-2413b98ed3d9868e.rlib --extern=syn=/target/release/deps/libsyn-518e07497527e6cd.rlib --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cdebug-assertions=off -Cembed-bitcode=no -Cextra-filename=-acfbd82d790beb05 -Cmetadata=77fbffb76fa5f247 -Cprefer-dynamic -Ldependency=/target/release/deps -Wunreachable_pub -Wunexpected_cfgs -Wsingle_use_lifetimes -Wrust_2018_idioms -Wmissing_debug_implementations $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/futures-macro-0.3.32/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -1042,7 +1042,7 @@ WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/pin-project-li
 RUN --network=none \
   --mount=from=cratesio-pin-project-lite-0.2.17,src=/pin-project-lite-0.2.17,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/pin-project-lite-0.2.17 \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=pin_project_lite \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/pin-project-lite-0.2.17 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/pin-project-lite-0.2.17/Cargo.toml \
@@ -1061,7 +1061,7 @@ export \
   CARGO_PKG_VERSION_MINOR=2 \
   CARGO_PKG_VERSION_PATCH=17 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values())' --crate-name=pin_project_lite --crate-type=lib --edition=2018 --emit=dep-info,metadata,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Ccodegen-units=1 -Cdebuginfo=2 -Cextra-filename=-d5b07740c9ffe925 -Clinker-plugin-lto -Cmetadata=49137179f9358b38 -Copt-level=3 -Ldependency=/target/release/deps -Wclippy::unused_trait_names -Wunreachable_pub -Wunnameable_types -Wunexpected_cfgs -Wclippy::undocumented_unsafe_blocks -Wclippy::transmute_undefined_repr -Wclippy::trailing_empty_array -Wsingle_use_lifetimes -Wrust_2018_idioms -Wclippy::pedantic -Wnon_ascii_idents -Wclippy::inline_asm_x86_att_syntax -Wimproper_ctypes_definitions -Wimproper_ctypes -Wdeprecated_safe -Wclippy::default_union_representation -Wclippy::as_underscore -Wclippy::as_ptr_cast_mut -Wclippy::all -Aclippy::type_complexity -Aclippy::too_many_lines -Aclippy::too_many_arguments -Aclippy::struct_field_names -Aclippy::struct_excessive_bools -Aclippy::single_match_else -Aclippy::single_match -Aclippy::similar_names -Aclippy::range_plus_one -Aclippy::nonminimal_bool -Aclippy::naive_bytecount -Aclippy::module_name_repetitions -Aclippy::missing_errors_doc -Aclippy::manual_range_contains -Aclippy::manual_assert -Aclippy::incompatible_msrv -Aclippy::float_cmp -Aclippy::doc_markdown -Aclippy::declare_interior_mutable_const -Aclippy::collapsible_match -Aclippy::cast_lossless -Aclippy::borrow_as_ptr -Aclippy::bool_assert_comparison $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/pin-project-lite-0.2.17/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -1077,7 +1077,7 @@ WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/memchr-2.8.0
 RUN --network=none \
   --mount=from=cratesio-memchr-2.8.0,src=/memchr-2.8.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/memchr-2.8.0 \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=memchr \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/memchr-2.8.0 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/memchr-2.8.0/Cargo.toml \
@@ -1097,7 +1097,7 @@ export \
   CARGO_PKG_VERSION_MINOR=8 \
   CARGO_PKG_VERSION_PATCH=0 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="alloc"' --cfg'=feature="default"' --cfg'=feature="std"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("alloc", "core", "default", "libc", "logging", "rustc-dep-of-std", "std", "use_std"))' --crate-name=memchr --crate-type=lib --edition=2021 --emit=dep-info,metadata,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Ccodegen-units=1 -Cdebuginfo=2 -Cextra-filename=-e8af96be6322e624 -Clinker-plugin-lto -Cmetadata=3fbd293663d29348 -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/memchr-2.8.0/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -1126,7 +1126,7 @@ RUN --network=none \
   --mount=from=out-518e07497527e6cd,dst=/target/release/deps/libsyn-518e07497527e6cd.rmeta,src=/deps/libsyn-518e07497527e6cd.rmeta \
   --mount=from=out-435faf03909f29c0,dst=/target/release/deps/libunicode_ident-435faf03909f29c0.rmeta,src=/deps/libunicode_ident-435faf03909f29c0.rmeta \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=futures_util \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/futures-util-0.3.32 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/futures-util-0.3.32/Cargo.toml \
@@ -1145,7 +1145,7 @@ export \
   CARGO_PKG_VERSION_MINOR=3 \
   CARGO_PKG_VERSION_PATCH=32 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="alloc"' --cfg'=feature="async-await"' --cfg'=feature="async-await-macro"' --cfg'=feature="channel"' --cfg'=feature="futures-channel"' --cfg'=feature="futures-io"' --cfg'=feature="futures-macro"' --cfg'=feature="futures-sink"' --cfg'=feature="io"' --cfg'=feature="memchr"' --cfg'=feature="sink"' --cfg'=feature="slab"' --cfg'=feature="std"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("alloc", "async-await", "async-await-macro", "bilock", "cfg-target-has-atomic", "channel", "compat", "default", "futures-channel", "futures-io", "futures-macro", "futures-sink", "futures_01", "io", "io-compat", "libc", "memchr", "portable-atomic", "sink", "slab", "spin", "std", "tokio-io", "unstable", "write-all-vectored"))' --check-cfg'=cfg(futures_sanitizer)' --crate-name=futures_util --crate-type=lib --edition=2018 --emit=dep-info,metadata,link --error-format=json --extern=futures_channel=/target/release/deps/libfutures_channel-7e91f12d92acd84d.rmeta --extern=futures_core=/target/release/deps/libfutures_core-f712849823fec523.rmeta --extern=futures_io=/target/release/deps/libfutures_io-9b505fdc84f07f22.rmeta --extern=futures_macro=/target/release/deps/libfutures_macro-acfbd82d790beb05.so --extern=futures_sink=/target/release/deps/libfutures_sink-151735fda67f32aa.rmeta --extern=futures_task=/target/release/deps/libfutures_task-537935dcdcb93aa5.rmeta --extern=memchr=/target/release/deps/libmemchr-e8af96be6322e624.rmeta --extern=pin_project_lite=/target/release/deps/libpin_project_lite-d5b07740c9ffe925.rmeta --extern=slab=/target/release/deps/libslab-36c44d712ec0bedc.rmeta --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Ccodegen-units=1 -Cdebuginfo=2 -Cextra-filename=-0219493983c61b66 -Clinker-plugin-lto -Cmetadata=bf9b4a15d58f6092 -Copt-level=3 -Ldependency=/target/release/deps -Wunreachable_pub -Wunexpected_cfgs -Wsingle_use_lifetimes -Wrust_2018_idioms -Wmissing_debug_implementations $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/futures-util-0.3.32/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -1161,7 +1161,7 @@ WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/libc-0.2.182
 RUN --network=none \
   --mount=from=cratesio-libc-0.2.182,src=/libc-0.2.182,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/libc-0.2.182 \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=build_script_build \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/libc-0.2.182 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/libc-0.2.182/Cargo.toml \
@@ -1179,12 +1179,12 @@ export \
   CARGO_PKG_VERSION_MINOR=2 \
   CARGO_PKG_VERSION_PATCH=182 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="default"' --cfg'=feature="std"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("align", "const-extern-fn", "default", "extra_traits", "rustc-dep-of-std", "rustc-std-workspace-core", "std", "use_std"))' --crate-name=build_script_build --crate-type=bin --edition=2021 --emit=dep-info,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/build/libc-0544c5e82ae30189 -Cdebug-assertions=off -Cembed-bitcode=no -Cextra-filename=-0544c5e82ae30189 -Cmetadata=cad71e02f0b1a0a8 -Ldependency=/target/release/deps -Aclippy::used_underscore_binding -Aunused_qualifications -Wclippy::unnecessary_semicolon -Aclippy::unnecessary_cast -Aclippy::uninlined_format_args -Wclippy::ptr_as_ptr -Aclippy::non_minimal_cfg -Aclippy::missing_safety_doc -Wclippy::map_unwrap_or -Wclippy::manual_assert -Aclippy::identity_op -Wclippy::explicit_iter_loop -Aclippy::expl_impl_clone_on_copy $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/libc-0.2.182/build.rs \
   1>/target/release/build/libc-0544c5e82ae30189/../1 2>/target/release/build/libc-0544c5e82ae30189/../2 || echo $? >/target/release/build/libc-0544c5e82ae30189/../_
 if [ -e /target/release/build/libc-0544c5e82ae30189/build_script_build-0544c5e82ae30189 ]; then
   mv /target/release/build/libc-0544c5e82ae30189/build_script_build-0544c5e82ae30189 /target/release/build/libc-0544c5e82ae30189/_build_script_build-0544c5e82ae30189
-  printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >/target/release/build/libc-0544c5e82ae30189/build_script_build-0544c5e82ae30189
+  printf '#!/usr/bin/env cargo-green\n' >/target/release/build/libc-0544c5e82ae30189/build_script_build-0544c5e82ae30189
   chmod +x /target/release/build/libc-0544c5e82ae30189/build_script_build-0544c5e82ae30189
 fi
 EOR
@@ -1198,7 +1198,7 @@ RUN --network=none \
   --mount=from=out-0544c5e82ae30189,src=/libc-0544c5e82ae30189/_build_script_build-0544c5e82ae30189,dst=/target/release/build/libc-0544c5e82ae30189/build-script-build \
   --mount=from=cratesio-libc-0.2.182,src=/libc-0.2.182,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/libc-0.2.182,rw \
   <<'EOR'
-export \
+env \
   CARGO_CFG_FEATURE=default,std \
   CARGO_CFG_PANIC=unwind \
   CARGO_CFG_TARGET_ABI= \
@@ -1239,7 +1239,7 @@ export \
   PROFILE=release \
   RUSTDOC=$RUSTUP_HOME/toolchains/1.94.0-x86_64-unknown-linux-gnu/bin/rustdoc \
   TARGET=x86_64-unknown-linux-gnu \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 /target/release/build/libc-0544c5e82ae30189/build-script-build \
   1>/target/release/build/libc-7e68773df21519d3/1 2>/target/release/build/libc-7e68773df21519d3/2 || echo $? >/target/release/build/libc-7e68773df21519d3/_
 EOR
@@ -1253,7 +1253,7 @@ RUN --network=none \
   --mount=from=cratesio-libc-0.2.182,src=/libc-0.2.182,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/libc-0.2.182 \
   --mount=from=out-7e68773df21519d3,src=/out,dst=/target/release/build/libc-7e68773df21519d3/out \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=libc \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/libc-0.2.182 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/libc-0.2.182/Cargo.toml \
@@ -1272,7 +1272,7 @@ export \
   CARGO_PKG_VERSION_PATCH=182 \
   CARGO_PKG_VERSION_PRE= \
   OUT_DIR=/target/release/build/libc-7e68773df21519d3/out \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="default"' --cfg'=feature="std"' --cfg=freebsd12 --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(emscripten_old_stat_abi)' --check-cfg'=cfg(espidf_time32)' --check-cfg'=cfg(feature, values("align", "const-extern-fn", "default", "extra_traits", "rustc-dep-of-std", "rustc-std-workspace-core", "std", "use_std"))' --check-cfg'=cfg(freebsd10)' --check-cfg'=cfg(freebsd11)' --check-cfg'=cfg(freebsd12)' --check-cfg'=cfg(freebsd13)' --check-cfg'=cfg(freebsd14)' --check-cfg'=cfg(freebsd15)' --check-cfg'=cfg(gnu_file_offset_bits64)' --check-cfg'=cfg(gnu_time_bits64)' --check-cfg'=cfg(libc_deny_warnings)' --check-cfg'=cfg(linux_time_bits64)' --check-cfg'=cfg(musl32_time64)' --check-cfg'=cfg(musl_v1_2_3)' --check-cfg'=cfg(target_arch,values("loongarch64","mips32r6","mips64r6","csky"))' --check-cfg'=cfg(target_env,values("illumos","wasi","aix","ohos","nto71_iosock","nto80"))' --check-cfg'=cfg(target_os,values("switch","aix","ohos","hurd","rtems","visionos","nuttx","cygwin","qurt"))' --check-cfg'=cfg(vxworks_lt_25_09)' --crate-name=libc --crate-type=lib --edition=2021 --emit=dep-info,metadata,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Ccodegen-units=1 -Cdebuginfo=2 -Cextra-filename=-04e6c2241d972f4e -Clinker-plugin-lto -Cmetadata=abc7369a909812f8 -Copt-level=3 -Ldependency=/target/release/deps -Aclippy::used_underscore_binding -Aunused_qualifications -Wclippy::unnecessary_semicolon -Aclippy::unnecessary_cast -Aclippy::uninlined_format_args -Wclippy::ptr_as_ptr -Aclippy::non_minimal_cfg -Aclippy::missing_safety_doc -Wclippy::map_unwrap_or -Wclippy::manual_assert -Aclippy::identity_op -Wclippy::explicit_iter_loop -Aclippy::expl_impl_clone_on_copy $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/libc-0.2.182/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -1288,7 +1288,7 @@ WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/regex-syntax-0
 RUN --network=none \
   --mount=from=cratesio-regex-syntax-0.8.10,src=/regex-syntax-0.8.10,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/regex-syntax-0.8.10 \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=regex_syntax \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/regex-syntax-0.8.10 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/regex-syntax-0.8.10/Cargo.toml \
@@ -1306,7 +1306,7 @@ export \
   CARGO_PKG_VERSION_MINOR=8 \
   CARGO_PKG_VERSION_PATCH=10 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="std"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(docsrs_regex)' --check-cfg'=cfg(feature, values("arbitrary", "default", "std", "unicode", "unicode-age", "unicode-bool", "unicode-case", "unicode-gencat", "unicode-perl", "unicode-script", "unicode-segment"))' --crate-name=regex_syntax --crate-type=lib --edition=2021 --emit=dep-info,metadata,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Ccodegen-units=1 -Cdebuginfo=2 -Cextra-filename=-059fa71e581d7012 -Clinker-plugin-lto -Cmetadata=ba61328ed099551d -Copt-level=3 -Ldependency=/target/release/deps -Aunexpected_cfgs $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/regex-syntax-0.8.10/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -1322,7 +1322,7 @@ WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/cpufeatures-0.
 RUN --network=none \
   --mount=from=cratesio-cpufeatures-0.2.17,src=/cpufeatures-0.2.17,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/cpufeatures-0.2.17 \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=cpufeatures \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/cpufeatures-0.2.17 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/cpufeatures-0.2.17/Cargo.toml \
@@ -1342,7 +1342,7 @@ with no_std support and support for mobile targets including Android and iOS
   CARGO_PKG_VERSION_MINOR=2 \
   CARGO_PKG_VERSION_PATCH=17 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values())' --crate-name=cpufeatures --crate-type=lib --edition=2018 --emit=dep-info,metadata,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Ccodegen-units=1 -Cdebuginfo=2 -Cextra-filename=-08d8e44b24bc1a56 -Clinker-plugin-lto -Cmetadata=ce423f00580a830e -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/cpufeatures-0.2.17/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -1358,7 +1358,7 @@ WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/cfg-if-1.0.4
 RUN --network=none \
   --mount=from=cratesio-cfg-if-1.0.4,src=/cfg-if-1.0.4,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/cfg-if-1.0.4 \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=cfg_if \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/cfg-if-1.0.4 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/cfg-if-1.0.4/Cargo.toml \
@@ -1379,7 +1379,7 @@ item that gets emitted.
   CARGO_PKG_VERSION_MINOR=0 \
   CARGO_PKG_VERSION_PATCH=4 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("core", "rustc-dep-of-std"))' --crate-name=cfg_if --crate-type=lib --edition=2018 --emit=dep-info,metadata,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Ccodegen-units=1 -Cdebuginfo=2 -Cextra-filename=-12d4e5a3a7546c22 -Clinker-plugin-lto -Cmetadata=a588e4400dd9b730 -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/cfg-if-1.0.4/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -1396,7 +1396,7 @@ RUN --network=none \
   --mount=from=cratesio-thread_local-1.1.9,src=/thread_local-1.1.9,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/thread_local-1.1.9 \
   --mount=from=out-12d4e5a3a7546c22,dst=/target/release/deps/libcfg_if-12d4e5a3a7546c22.rmeta,src=/deps/libcfg_if-12d4e5a3a7546c22.rmeta \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=thread_local \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/thread_local-1.1.9 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/thread_local-1.1.9/Cargo.toml \
@@ -1414,7 +1414,7 @@ export \
   CARGO_PKG_VERSION_MINOR=1 \
   CARGO_PKG_VERSION_PATCH=9 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("nightly"))' --crate-name=thread_local --crate-type=lib --edition=2021 --emit=dep-info,metadata,link --error-format=json --extern=cfg_if=/target/release/deps/libcfg_if-12d4e5a3a7546c22.rmeta --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Ccodegen-units=1 -Cdebuginfo=2 -Cextra-filename=-0ba44e4ca9cba017 -Clinker-plugin-lto -Cmetadata=8855967a378002a7 -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/thread_local-1.1.9/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -1430,7 +1430,7 @@ WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/once_cell-1.21
 RUN --network=none \
   --mount=from=cratesio-once_cell-1.21.3,src=/once_cell-1.21.3,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/once_cell-1.21.3 \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=once_cell \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/once_cell-1.21.3 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/once_cell-1.21.3/Cargo.toml \
@@ -1448,7 +1448,7 @@ export \
   CARGO_PKG_VERSION_MINOR=21 \
   CARGO_PKG_VERSION_PATCH=3 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="alloc"' --cfg'=feature="default"' --cfg'=feature="race"' --cfg'=feature="std"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("alloc", "atomic-polyfill", "critical-section", "default", "parking_lot", "portable-atomic", "race", "std", "unstable"))' --crate-name=once_cell --crate-type=lib --edition=2021 --emit=dep-info,metadata,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Ccodegen-units=1 -Cdebuginfo=2 -Cextra-filename=-dc33f66152668d42 -Clinker-plugin-lto -Cmetadata=a18525954315d018 -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/once_cell-1.21.3/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -1465,7 +1465,7 @@ RUN --network=none \
   --mount=from=cratesio-tracing-core-0.1.36,src=/tracing-core-0.1.36,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/tracing-core-0.1.36 \
   --mount=from=out-dc33f66152668d42,dst=/target/release/deps/libonce_cell-dc33f66152668d42.rmeta,src=/deps/libonce_cell-dc33f66152668d42.rmeta \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=tracing_core \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/tracing-core-0.1.36 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/tracing-core-0.1.36/Cargo.toml \
@@ -1484,7 +1484,7 @@ export \
   CARGO_PKG_VERSION_MINOR=1 \
   CARGO_PKG_VERSION_PATCH=36 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="default"' --cfg'=feature="once_cell"' --cfg'=feature="std"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("default", "once_cell", "std", "valuable"))' --check-cfg'=cfg(flaky_tests)' --check-cfg'=cfg(tracing_unstable)' --check-cfg'=cfg(unsound_local_offset)' --crate-name=tracing_core --crate-type=lib --edition=2018 --emit=dep-info,metadata,link --error-format=json --extern=once_cell=/target/release/deps/libonce_cell-dc33f66152668d42.rmeta --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Ccodegen-units=1 -Cdebuginfo=2 -Cextra-filename=-0d7f00125c7e1c2b -Clinker-plugin-lto -Cmetadata=ebeea8bec8a8f1ac -Copt-level=3 -Ldependency=/target/release/deps -Wunexpected_cfgs $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/tracing-core-0.1.36/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -1500,7 +1500,7 @@ WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/is_terminal_po
 RUN --network=none \
   --mount=from=cratesio-is_terminal_polyfill-1.70.2,src=/is_terminal_polyfill-1.70.2,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/is_terminal_polyfill-1.70.2 \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=is_terminal_polyfill \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/is_terminal_polyfill-1.70.2 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/is_terminal_polyfill-1.70.2/Cargo.toml \
@@ -1518,7 +1518,7 @@ export \
   CARGO_PKG_VERSION_MINOR=70 \
   CARGO_PKG_VERSION_PATCH=2 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="default"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("default"))' --crate-name=is_terminal_polyfill --crate-type=lib --edition=2021 --emit=dep-info,metadata,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Ccodegen-units=1 -Cdebuginfo=2 -Cextra-filename=-0e7b4ebf34588ab1 -Clinker-plugin-lto -Cmetadata=219cfbe5d6ad1ba8 -Copt-level=3 -Ldependency=/target/release/deps -Wclippy::zero_sized_map_values -Wclippy::wildcard_imports -Wclippy::verbose_file_reads -Wunused_qualifications -Wunused_macro_rules -Wunused_lifetimes -Wunsafe_op_in_unsafe_fn -Wunreachable_pub -Wclippy::trait_duplication_in_bounds -Wclippy::todo -Wclippy::string_to_string -Wclippy::string_lit_as_bytes -Wclippy::string_add_assign -Wclippy::string_add -Wclippy::str_to_string -Wclippy::single_match_else -Wclippy::semicolon_if_nothing_returned -Wclippy::self_named_module_files -Wclippy::same_functions_in_if_condition -Wrust_2018_idioms -Wclippy::rest_pat_in_fully_bound_structs -Wclippy::ref_option_ref -Wclippy::redundant_feature_names -Wclippy::rc_mutex -Wclippy::ptr_as_ptr -Wclippy::path_buf_push_overwrite -Wclippy::negative_feature_names -Wclippy::needless_for_each -Wclippy::needless_continue -Wclippy::mutex_integer -Wclippy::mem_forget -Wclippy::match_wildcard_for_single_variants -Wclippy::macro_use_imports -Wclippy::lossy_float_literal -Wclippy::linkedlist -Aclippy::let_and_return -Wclippy::large_types_passed_by_value -Wclippy::large_stack_arrays -Wclippy::large_digit_groups -Wclippy::invalid_upcast_comparisons -Wclippy::infinite_loop -Wclippy::inefficient_to_string -Wclippy::inconsistent_struct_constructor -Wclippy::imprecise_flops -Wclippy::implicit_clone -Aclippy::if_same_then_else -Wclippy::from_iter_instead_of_collect -Wclippy::fn_params_excessive_bools -Wclippy::float_cmp_const -Wclippy::flat_map_option -Wclippy::filter_map_next -Wclippy::fallible_impl_from -Wclippy::explicit_into_iter_loop -Wclippy::explicit_deref_methods -Wclippy::expl_impl_clone_on_copy -Wclippy::enum_glob_use -Wclippy::empty_enum -Wclippy::doc_markdown -Wclippy::debug_assert_with_mut_call -Wclippy::dbg_macro -Wclippy::create_dir -Aclippy::collapsible_else_if -Wclippy::checked_conversions -Aclippy::branches_sharing_code -Aclippy::bool_assert_comparison $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/is_terminal_polyfill-1.70.2/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -1534,7 +1534,7 @@ WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde_core-1.0
 RUN --network=none \
   --mount=from=cratesio-serde_core-1.0.228,src=/serde_core-1.0.228,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde_core-1.0.228 \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=build_script_build \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde_core-1.0.228 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde_core-1.0.228/Cargo.toml \
@@ -1552,12 +1552,12 @@ export \
   CARGO_PKG_VERSION_MINOR=0 \
   CARGO_PKG_VERSION_PATCH=228 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="result"' --cfg'=feature="std"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("alloc", "default", "rc", "result", "std", "unstable"))' --crate-name=build_script_build --crate-type=bin --edition=2021 --emit=dep-info,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/build/serde_core-f55beb60d344ca1d -Cdebug-assertions=off -Cembed-bitcode=no -Cextra-filename=-f55beb60d344ca1d -Cmetadata=af349da532dff993 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde_core-1.0.228/build.rs \
   1>/target/release/build/serde_core-f55beb60d344ca1d/../1 2>/target/release/build/serde_core-f55beb60d344ca1d/../2 || echo $? >/target/release/build/serde_core-f55beb60d344ca1d/../_
 if [ -e /target/release/build/serde_core-f55beb60d344ca1d/build_script_build-f55beb60d344ca1d ]; then
   mv /target/release/build/serde_core-f55beb60d344ca1d/build_script_build-f55beb60d344ca1d /target/release/build/serde_core-f55beb60d344ca1d/_build_script_build-f55beb60d344ca1d
-  printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >/target/release/build/serde_core-f55beb60d344ca1d/build_script_build-f55beb60d344ca1d
+  printf '#!/usr/bin/env cargo-green\n' >/target/release/build/serde_core-f55beb60d344ca1d/build_script_build-f55beb60d344ca1d
   chmod +x /target/release/build/serde_core-f55beb60d344ca1d/build_script_build-f55beb60d344ca1d
 fi
 EOR
@@ -1571,7 +1571,7 @@ RUN --network=none \
   --mount=from=out-f55beb60d344ca1d,src=/serde_core-f55beb60d344ca1d/_build_script_build-f55beb60d344ca1d,dst=/target/release/build/serde_core-f55beb60d344ca1d/build-script-build \
   --mount=from=cratesio-serde_core-1.0.228,src=/serde_core-1.0.228,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde_core-1.0.228,rw \
   <<'EOR'
-export \
+env \
   CARGO_CFG_FEATURE=result,std \
   CARGO_CFG_PANIC=unwind \
   CARGO_CFG_TARGET_ABI= \
@@ -1612,7 +1612,7 @@ export \
   PROFILE=release \
   RUSTDOC=$RUSTUP_HOME/toolchains/1.94.0-x86_64-unknown-linux-gnu/bin/rustdoc \
   TARGET=x86_64-unknown-linux-gnu \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 /target/release/build/serde_core-f55beb60d344ca1d/build-script-build \
   1>/target/release/build/serde_core-d4297430abf9fa7e/1 2>/target/release/build/serde_core-d4297430abf9fa7e/2 || echo $? >/target/release/build/serde_core-d4297430abf9fa7e/_
 EOR
@@ -1626,7 +1626,7 @@ RUN --network=none \
   --mount=from=cratesio-serde_core-1.0.228,src=/serde_core-1.0.228,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde_core-1.0.228 \
   --mount=from=out-d4297430abf9fa7e,src=/out,dst=/target/release/build/serde_core-d4297430abf9fa7e/out \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=serde_core \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde_core-1.0.228 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde_core-1.0.228/Cargo.toml \
@@ -1645,7 +1645,7 @@ export \
   CARGO_PKG_VERSION_PATCH=228 \
   CARGO_PKG_VERSION_PRE= \
   OUT_DIR=/target/release/build/serde_core-d4297430abf9fa7e/out \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="result"' --cfg'=feature="std"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("alloc", "default", "rc", "result", "std", "unstable"))' --check-cfg'=cfg(if_docsrs_then_no_serde_core)' --check-cfg'=cfg(no_core_cstr)' --check-cfg'=cfg(no_core_error)' --check-cfg'=cfg(no_core_net)' --check-cfg'=cfg(no_core_num_saturating)' --check-cfg'=cfg(no_diagnostic_namespace)' --check-cfg'=cfg(no_serde_derive)' --check-cfg'=cfg(no_std_atomic)' --check-cfg'=cfg(no_std_atomic64)' --check-cfg'=cfg(no_target_has_atomic)' --crate-name=serde_core --crate-type=lib --edition=2021 --emit=dep-info,metadata,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Ccodegen-units=1 -Cdebuginfo=2 -Cextra-filename=-2c1d17fdf8fb0455 -Clinker-plugin-lto -Cmetadata=e1582226d8906b81 -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde_core-1.0.228/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -1665,7 +1665,7 @@ RUN --network=none \
   --mount=from=out-518e07497527e6cd,dst=/target/release/deps/libsyn-518e07497527e6cd.rlib,src=/deps/libsyn-518e07497527e6cd.rlib \
   --mount=from=out-435faf03909f29c0,dst=/target/release/deps/libunicode_ident-435faf03909f29c0.rlib,src=/deps/libunicode_ident-435faf03909f29c0.rlib \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=serde_derive \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde_derive-1.0.228 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde_derive-1.0.228/Cargo.toml \
@@ -1683,7 +1683,7 @@ export \
   CARGO_PKG_VERSION_MINOR=0 \
   CARGO_PKG_VERSION_PATCH=228 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="default"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("default", "deserialize_in_place"))' --crate-name=serde_derive --crate-type=proc-macro --edition=2021 --emit=dep-info,link --error-format=json --extern=proc_macro --extern=proc_macro2=/target/release/deps/libproc_macro2-db90ca363c77bf8c.rlib --extern=quote=/target/release/deps/libquote-2413b98ed3d9868e.rlib --extern=syn=/target/release/deps/libsyn-518e07497527e6cd.rlib --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cdebug-assertions=off -Cembed-bitcode=no -Cextra-filename=-d742bed0f2df48ae -Cmetadata=1e586434597eb9a7 -Cprefer-dynamic -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde_derive-1.0.228/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -1699,7 +1699,7 @@ WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.228
 RUN --network=none \
   --mount=from=cratesio-serde-1.0.228,src=/serde-1.0.228,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.228 \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=build_script_build \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.228 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.228/Cargo.toml \
@@ -1717,12 +1717,12 @@ export \
   CARGO_PKG_VERSION_MINOR=0 \
   CARGO_PKG_VERSION_PATCH=228 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="default"' --cfg'=feature="derive"' --cfg'=feature="serde_derive"' --cfg'=feature="std"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("alloc", "default", "derive", "rc", "serde_derive", "std", "unstable"))' --crate-name=build_script_build --crate-type=bin --edition=2021 --emit=dep-info,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/build/serde-1837515e22773d69 -Cdebug-assertions=off -Cembed-bitcode=no -Cextra-filename=-1837515e22773d69 -Cmetadata=8c96859d7dc8e351 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.228/build.rs \
   1>/target/release/build/serde-1837515e22773d69/../1 2>/target/release/build/serde-1837515e22773d69/../2 || echo $? >/target/release/build/serde-1837515e22773d69/../_
 if [ -e /target/release/build/serde-1837515e22773d69/build_script_build-1837515e22773d69 ]; then
   mv /target/release/build/serde-1837515e22773d69/build_script_build-1837515e22773d69 /target/release/build/serde-1837515e22773d69/_build_script_build-1837515e22773d69
-  printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >/target/release/build/serde-1837515e22773d69/build_script_build-1837515e22773d69
+  printf '#!/usr/bin/env cargo-green\n' >/target/release/build/serde-1837515e22773d69/build_script_build-1837515e22773d69
   chmod +x /target/release/build/serde-1837515e22773d69/build_script_build-1837515e22773d69
 fi
 EOR
@@ -1736,7 +1736,7 @@ RUN --network=none \
   --mount=from=out-1837515e22773d69,src=/serde-1837515e22773d69/_build_script_build-1837515e22773d69,dst=/target/release/build/serde-1837515e22773d69/build-script-build \
   --mount=from=cratesio-serde-1.0.228,src=/serde-1.0.228,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.228,rw \
   <<'EOR'
-export \
+env \
   CARGO_CFG_FEATURE=default,derive,serde_derive,std \
   CARGO_CFG_PANIC=unwind \
   CARGO_CFG_TARGET_ABI= \
@@ -1779,7 +1779,7 @@ export \
   PROFILE=release \
   RUSTDOC=$RUSTUP_HOME/toolchains/1.94.0-x86_64-unknown-linux-gnu/bin/rustdoc \
   TARGET=x86_64-unknown-linux-gnu \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 /target/release/build/serde-1837515e22773d69/build-script-build \
   1>/target/release/build/serde-b753e8b2d9dcc7c2/1 2>/target/release/build/serde-b753e8b2d9dcc7c2/2 || echo $? >/target/release/build/serde-b753e8b2d9dcc7c2/_
 EOR
@@ -1800,7 +1800,7 @@ RUN --network=none \
   --mount=from=out-b753e8b2d9dcc7c2,src=/out,dst=/target/release/build/serde-b753e8b2d9dcc7c2/out \
   --mount=from=out-d4297430abf9fa7e,src=/out,dst=/target/release/build/serde_core-d4297430abf9fa7e/out \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=serde \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.228 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.228/Cargo.toml \
@@ -1819,7 +1819,7 @@ export \
   CARGO_PKG_VERSION_PATCH=228 \
   CARGO_PKG_VERSION_PRE= \
   OUT_DIR=/target/release/build/serde-b753e8b2d9dcc7c2/out \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="default"' --cfg'=feature="derive"' --cfg'=feature="serde_derive"' --cfg'=feature="std"' --cfg=if_docsrs_then_no_serde_core --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("alloc", "default", "derive", "rc", "serde_derive", "std", "unstable"))' --check-cfg'=cfg(feature, values("result"))' --check-cfg'=cfg(if_docsrs_then_no_serde_core)' --check-cfg'=cfg(no_core_cstr)' --check-cfg'=cfg(no_core_error)' --check-cfg'=cfg(no_core_net)' --check-cfg'=cfg(no_core_num_saturating)' --check-cfg'=cfg(no_diagnostic_namespace)' --check-cfg'=cfg(no_serde_derive)' --check-cfg'=cfg(no_std_atomic)' --check-cfg'=cfg(no_std_atomic64)' --check-cfg'=cfg(no_target_has_atomic)' --crate-name=serde --crate-type=lib --edition=2021 --emit=dep-info,metadata,link --error-format=json --extern=serde_core=/target/release/deps/libserde_core-2c1d17fdf8fb0455.rmeta --extern=serde_derive=/target/release/deps/libserde_derive-d742bed0f2df48ae.so --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Ccodegen-units=1 -Cdebuginfo=2 -Cextra-filename=-0fac8d6a1bff92c0 -Clinker-plugin-lto -Cmetadata=7aca48320cc91dc3 -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.228/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -1835,7 +1835,7 @@ WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/anyhow-1.0.102
 RUN --network=none \
   --mount=from=cratesio-anyhow-1.0.102,src=/anyhow-1.0.102,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/anyhow-1.0.102 \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=build_script_build \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/anyhow-1.0.102 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/anyhow-1.0.102/Cargo.toml \
@@ -1853,12 +1853,12 @@ export \
   CARGO_PKG_VERSION_MINOR=0 \
   CARGO_PKG_VERSION_PATCH=102 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="default"' --cfg'=feature="std"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("backtrace", "default", "std"))' --crate-name=build_script_build --crate-type=bin --edition=2021 --emit=dep-info,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/build/anyhow-8134761f0429fe9e -Cdebug-assertions=off -Cembed-bitcode=no -Cextra-filename=-8134761f0429fe9e -Cmetadata=228b4180e17c4e73 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/anyhow-1.0.102/build.rs \
   1>/target/release/build/anyhow-8134761f0429fe9e/../1 2>/target/release/build/anyhow-8134761f0429fe9e/../2 || echo $? >/target/release/build/anyhow-8134761f0429fe9e/../_
 if [ -e /target/release/build/anyhow-8134761f0429fe9e/build_script_build-8134761f0429fe9e ]; then
   mv /target/release/build/anyhow-8134761f0429fe9e/build_script_build-8134761f0429fe9e /target/release/build/anyhow-8134761f0429fe9e/_build_script_build-8134761f0429fe9e
-  printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >/target/release/build/anyhow-8134761f0429fe9e/build_script_build-8134761f0429fe9e
+  printf '#!/usr/bin/env cargo-green\n' >/target/release/build/anyhow-8134761f0429fe9e/build_script_build-8134761f0429fe9e
   chmod +x /target/release/build/anyhow-8134761f0429fe9e/build_script_build-8134761f0429fe9e
 fi
 EOR
@@ -1872,7 +1872,7 @@ RUN --network=none \
   --mount=from=out-8134761f0429fe9e,src=/anyhow-8134761f0429fe9e/_build_script_build-8134761f0429fe9e,dst=/target/release/build/anyhow-8134761f0429fe9e/build-script-build \
   --mount=from=cratesio-anyhow-1.0.102,src=/anyhow-1.0.102,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/anyhow-1.0.102,rw \
   <<'EOR'
-export \
+env \
   CARGO_CFG_FEATURE=default,std \
   CARGO_CFG_PANIC=unwind \
   CARGO_CFG_TARGET_ABI= \
@@ -1913,7 +1913,7 @@ export \
   PROFILE=release \
   RUSTDOC=$RUSTUP_HOME/toolchains/1.94.0-x86_64-unknown-linux-gnu/bin/rustdoc \
   TARGET=x86_64-unknown-linux-gnu \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 /target/release/build/anyhow-8134761f0429fe9e/build-script-build \
   1>/target/release/build/anyhow-0640dbcc891cf64c/1 2>/target/release/build/anyhow-0640dbcc891cf64c/2 || echo $? >/target/release/build/anyhow-0640dbcc891cf64c/_
 EOR
@@ -1927,7 +1927,7 @@ RUN --network=none \
   --mount=from=cratesio-anyhow-1.0.102,src=/anyhow-1.0.102,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/anyhow-1.0.102 \
   --mount=from=out-0640dbcc891cf64c,src=/out,dst=/target/release/build/anyhow-0640dbcc891cf64c/out \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=anyhow \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/anyhow-1.0.102 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/anyhow-1.0.102/Cargo.toml \
@@ -1946,7 +1946,7 @@ export \
   CARGO_PKG_VERSION_PATCH=102 \
   CARGO_PKG_VERSION_PRE= \
   OUT_DIR=/target/release/build/anyhow-0640dbcc891cf64c/out \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="default"' --cfg'=feature="std"' --check-cfg'=cfg(anyhow_build_probe)' --check-cfg'=cfg(anyhow_nightly_testing)' --check-cfg'=cfg(anyhow_no_clippy_format_args)' --check-cfg'=cfg(anyhow_no_core_error)' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(error_generic_member_access)' --check-cfg'=cfg(feature, values("backtrace", "default", "std"))' --crate-name=anyhow --crate-type=lib --edition=2021 --emit=dep-info,metadata,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Ccodegen-units=1 -Cdebuginfo=2 -Cextra-filename=-11784bf55abba9c2 -Clinker-plugin-lto -Cmetadata=3eae2326cde7ebda -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/anyhow-1.0.102/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -1962,7 +1962,7 @@ WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/strsim-0.11.1
 RUN --network=none \
   --mount=from=cratesio-strsim-0.11.1,src=/strsim-0.11.1,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/strsim-0.11.1 \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=strsim \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/strsim-0.11.1 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/strsim-0.11.1/Cargo.toml \
@@ -1982,7 +1982,7 @@ OSA, Damerau-Levenshtein, Jaro, Jaro-Winkler, and Sørensen-Dice.
   CARGO_PKG_VERSION_MINOR=11 \
   CARGO_PKG_VERSION_PATCH=1 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values())' --crate-name=strsim --crate-type=lib --edition=2015 --emit=dep-info,metadata,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Ccodegen-units=1 -Cdebuginfo=2 -Cextra-filename=-122c2ab081a8e469 -Clinker-plugin-lto -Cmetadata=94d5682a5c0f6649 -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/strsim-0.11.1/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -1998,7 +1998,7 @@ WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/heck-0.5.0
 RUN --network=none \
   --mount=from=cratesio-heck-0.5.0,src=/heck-0.5.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/heck-0.5.0 \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=heck \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/heck-0.5.0 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/heck-0.5.0/Cargo.toml \
@@ -2016,7 +2016,7 @@ export \
   CARGO_PKG_VERSION_MINOR=5 \
   CARGO_PKG_VERSION_PATCH=0 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values())' --crate-name=heck --crate-type=lib --edition=2021 --emit=dep-info,metadata,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cdebug-assertions=off -Cembed-bitcode=no -Cextra-filename=-788198653f9d7a5f -Cmetadata=22fe68ea4134df65 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/heck-0.5.0/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -2037,7 +2037,7 @@ RUN --network=none \
   --mount=from=out-518e07497527e6cd,dst=/target/release/deps/libsyn-518e07497527e6cd.rlib,src=/deps/libsyn-518e07497527e6cd.rlib \
   --mount=from=out-435faf03909f29c0,dst=/target/release/deps/libunicode_ident-435faf03909f29c0.rlib,src=/deps/libunicode_ident-435faf03909f29c0.rlib \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=clap_derive \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/clap_derive-4.5.55 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/clap_derive-4.5.55/Cargo.toml \
@@ -2055,7 +2055,7 @@ export \
   CARGO_PKG_VERSION_MINOR=5 \
   CARGO_PKG_VERSION_PATCH=55 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="default"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("debug", "default", "deprecated", "raw-deprecated", "unstable-markdown", "unstable-v5"))' --crate-name=clap_derive --crate-type=proc-macro --edition=2021 --emit=dep-info,link --error-format=json --extern=heck=/target/release/deps/libheck-788198653f9d7a5f.rlib --extern=proc_macro --extern=proc_macro2=/target/release/deps/libproc_macro2-db90ca363c77bf8c.rlib --extern=quote=/target/release/deps/libquote-2413b98ed3d9868e.rlib --extern=syn=/target/release/deps/libsyn-518e07497527e6cd.rlib --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cdebug-assertions=off -Cembed-bitcode=no -Cextra-filename=-16e5ff3827abe030 -Cmetadata=0d23534a1dc9d281 -Cprefer-dynamic -Ldependency=/target/release/deps -Wrust_2018_idioms -Wclippy::zero_sized_map_values -Wclippy::verbose_file_reads -Wunused_qualifications -Wunused_macro_rules -Wunused_lifetimes -Wunsafe_op_in_unsafe_fn -Wunreachable_pub -Aunnameable_types -Wclippy::uninlined_format_args -Wclippy::trait_duplication_in_bounds -Wclippy::todo -Wclippy::string_lit_as_bytes -Wclippy::string_add_assign -Wclippy::semicolon_if_nothing_returned -Wclippy::self_named_module_files -Wclippy::same_functions_in_if_condition -Aclippy::result_large_err -Wclippy::rest_pat_in_fully_bound_structs -Wclippy::ref_option_ref -Wclippy::redundant_feature_names -Wclippy::rc_mutex -Wclippy::ptr_as_ptr -Wclippy::path_buf_push_overwrite -Wclippy::negative_feature_names -Wclippy::needless_for_each -Aclippy::needless_continue -Wclippy::mutex_integer -Aclippy::multiple_bound_locations -Wclippy::mem_forget -Wclippy::macro_use_imports -Wclippy::lossy_float_literal -Wclippy::linkedlist -Aclippy::let_and_return -Wclippy::large_types_passed_by_value -Wclippy::large_stack_arrays -Wclippy::large_digit_groups -Wclippy::invalid_upcast_comparisons -Wclippy::infinite_loop -Wclippy::inefficient_to_string -Wclippy::inconsistent_struct_constructor -Wclippy::imprecise_flops -Wclippy::implicit_clone -Aclippy::if_same_then_else -Wclippy::from_iter_instead_of_collect -Wclippy::fn_params_excessive_bools -Wclippy::float_cmp_const -Wclippy::flat_map_option -Wclippy::filter_map_next -Wclippy::fallible_impl_from -Wclippy::explicit_into_iter_loop -Wclippy::explicit_deref_methods -Wclippy::expl_impl_clone_on_copy -Wclippy::enum_glob_use -Wclippy::empty_enums -Wclippy::doc_markdown -Wclippy::debug_assert_with_mut_call -Wclippy::dbg_macro -Wclippy::create_dir -Aclippy::collapsible_else_if -Wclippy::checked_conversions -Aclippy::branches_sharing_code -Aclippy::bool_assert_comparison -Aclippy::blocks_in_conditions -Aclippy::assigning_clones $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/clap_derive-4.5.55/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -2071,7 +2071,7 @@ WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/zerocopy-0.8.4
 RUN --network=none \
   --mount=from=cratesio-zerocopy-0.8.40,src=/zerocopy-0.8.40,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/zerocopy-0.8.40 \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=build_script_build \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/zerocopy-0.8.40 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/zerocopy-0.8.40/Cargo.toml \
@@ -2089,12 +2089,12 @@ export \
   CARGO_PKG_VERSION_MINOR=8 \
   CARGO_PKG_VERSION_PATCH=40 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="simd"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("__internal_use_only_features_that_work_on_stable", "alloc", "derive", "float-nightly", "simd", "simd-nightly", "std", "zerocopy-derive"))' --crate-name=build_script_build --crate-type=bin --edition=2021 --emit=dep-info,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/build/zerocopy-87e75bfc57c0b63a -Cdebug-assertions=off -Cembed-bitcode=no -Cextra-filename=-87e75bfc57c0b63a -Cmetadata=0af5a89b26d04b00 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/zerocopy-0.8.40/build.rs \
   1>/target/release/build/zerocopy-87e75bfc57c0b63a/../1 2>/target/release/build/zerocopy-87e75bfc57c0b63a/../2 || echo $? >/target/release/build/zerocopy-87e75bfc57c0b63a/../_
 if [ -e /target/release/build/zerocopy-87e75bfc57c0b63a/build_script_build-87e75bfc57c0b63a ]; then
   mv /target/release/build/zerocopy-87e75bfc57c0b63a/build_script_build-87e75bfc57c0b63a /target/release/build/zerocopy-87e75bfc57c0b63a/_build_script_build-87e75bfc57c0b63a
-  printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >/target/release/build/zerocopy-87e75bfc57c0b63a/build_script_build-87e75bfc57c0b63a
+  printf '#!/usr/bin/env cargo-green\n' >/target/release/build/zerocopy-87e75bfc57c0b63a/build_script_build-87e75bfc57c0b63a
   chmod +x /target/release/build/zerocopy-87e75bfc57c0b63a/build_script_build-87e75bfc57c0b63a
 fi
 EOR
@@ -2108,7 +2108,7 @@ RUN --network=none \
   --mount=from=out-87e75bfc57c0b63a,src=/zerocopy-87e75bfc57c0b63a/_build_script_build-87e75bfc57c0b63a,dst=/target/release/build/zerocopy-87e75bfc57c0b63a/build-script-build \
   --mount=from=cratesio-zerocopy-0.8.40,src=/zerocopy-0.8.40,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/zerocopy-0.8.40,rw \
   <<'EOR'
-export \
+env \
   CARGO_CFG_FEATURE=simd \
   CARGO_CFG_PANIC=unwind \
   CARGO_CFG_TARGET_ABI= \
@@ -2148,7 +2148,7 @@ export \
   PROFILE=release \
   RUSTDOC=$RUSTUP_HOME/toolchains/1.94.0-x86_64-unknown-linux-gnu/bin/rustdoc \
   TARGET=x86_64-unknown-linux-gnu \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 /target/release/build/zerocopy-87e75bfc57c0b63a/build-script-build \
   1>/target/release/build/zerocopy-8190e9b7abf95b40/1 2>/target/release/build/zerocopy-8190e9b7abf95b40/2 || echo $? >/target/release/build/zerocopy-8190e9b7abf95b40/_
 EOR
@@ -2162,7 +2162,7 @@ RUN --network=none \
   --mount=from=cratesio-zerocopy-0.8.40,src=/zerocopy-0.8.40,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/zerocopy-0.8.40 \
   --mount=from=out-8190e9b7abf95b40,src=/out,dst=/target/release/build/zerocopy-8190e9b7abf95b40/out \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=zerocopy \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/zerocopy-0.8.40 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/zerocopy-0.8.40/Cargo.toml \
@@ -2181,7 +2181,7 @@ export \
   CARGO_PKG_VERSION_PATCH=40 \
   CARGO_PKG_VERSION_PRE= \
   OUT_DIR=/target/release/build/zerocopy-8190e9b7abf95b40/out \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="simd"' --check-cfg'=cfg(__ZEROCOPY_INTERNAL_USE_ONLY_DEV_MODE)' --check-cfg'=cfg(__ZEROCOPY_INTERNAL_USE_ONLY_NIGHTLY_FEATURES_IN_TESTS)' --check-cfg'=cfg(coverage_nightly)' --check-cfg'=cfg(doc_cfg)' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("__internal_use_only_features_that_work_on_stable", "alloc", "derive", "float-nightly", "simd", "simd-nightly", "std", "zerocopy-derive"))' --check-cfg'=cfg(kani)' --check-cfg'=cfg(no_zerocopy_aarch64_simd_1_59_0)' --check-cfg'=cfg(no_zerocopy_core_error_1_81_0)' --check-cfg'=cfg(no_zerocopy_diagnostic_on_unimplemented_1_78_0)' --check-cfg'=cfg(no_zerocopy_generic_bounds_in_const_fn_1_61_0)' --check-cfg'=cfg(no_zerocopy_panic_in_const_and_vec_try_reserve_1_57_0)' --check-cfg'=cfg(no_zerocopy_simd_x86_avx12_1_89_0)' --check-cfg'=cfg(no_zerocopy_target_has_atomics_1_60_0)' --check-cfg'=cfg(rust, values("1.57.0"))' --check-cfg'=cfg(rust, values("1.59.0"))' --check-cfg'=cfg(rust, values("1.60.0"))' --check-cfg'=cfg(rust, values("1.61.0"))' --check-cfg'=cfg(rust, values("1.78.0"))' --check-cfg'=cfg(rust, values("1.81.0"))' --check-cfg'=cfg(rust, values("1.89.0"))' --crate-name=zerocopy --crate-type=lib --edition=2021 --emit=dep-info,metadata,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Ccodegen-units=1 -Cdebuginfo=2 -Cextra-filename=-b0fc13c28eb135d0 -Clinker-plugin-lto -Cmetadata=23a3aada7398874d -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/zerocopy-0.8.40/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -2197,7 +2197,7 @@ WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/getrandom-0.3.
 RUN --network=none \
   --mount=from=cratesio-getrandom-0.3.4,src=/getrandom-0.3.4,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/getrandom-0.3.4 \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=build_script_build \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/getrandom-0.3.4 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/getrandom-0.3.4/Cargo.toml \
@@ -2215,12 +2215,12 @@ export \
   CARGO_PKG_VERSION_MINOR=3 \
   CARGO_PKG_VERSION_PATCH=4 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="std"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("std", "wasm_js"))' --check-cfg'=cfg(getrandom_backend, values("custom", "efi_rng", "rdrand", "rndr", "linux_getrandom", "linux_raw", "wasm_js", "windows_legacy", "unsupported"))' --check-cfg'=cfg(getrandom_msan)' --check-cfg'=cfg(getrandom_test_linux_fallback)' --check-cfg'=cfg(getrandom_test_linux_without_fallback)' --check-cfg'=cfg(getrandom_test_netbsd_fallback)' --check-cfg'=cfg(target_os, values("cygwin"))' --crate-name=build_script_build --crate-type=bin --edition=2021 --emit=dep-info,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/build/getrandom-efc6bfb1db9e073e -Cdebug-assertions=off -Cembed-bitcode=no -Cextra-filename=-efc6bfb1db9e073e -Cmetadata=2fa753d4f5e7e0be -Ldependency=/target/release/deps -Wunexpected_cfgs $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/getrandom-0.3.4/build.rs \
   1>/target/release/build/getrandom-efc6bfb1db9e073e/../1 2>/target/release/build/getrandom-efc6bfb1db9e073e/../2 || echo $? >/target/release/build/getrandom-efc6bfb1db9e073e/../_
 if [ -e /target/release/build/getrandom-efc6bfb1db9e073e/build_script_build-efc6bfb1db9e073e ]; then
   mv /target/release/build/getrandom-efc6bfb1db9e073e/build_script_build-efc6bfb1db9e073e /target/release/build/getrandom-efc6bfb1db9e073e/_build_script_build-efc6bfb1db9e073e
-  printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >/target/release/build/getrandom-efc6bfb1db9e073e/build_script_build-efc6bfb1db9e073e
+  printf '#!/usr/bin/env cargo-green\n' >/target/release/build/getrandom-efc6bfb1db9e073e/build_script_build-efc6bfb1db9e073e
   chmod +x /target/release/build/getrandom-efc6bfb1db9e073e/build_script_build-efc6bfb1db9e073e
 fi
 EOR
@@ -2234,7 +2234,7 @@ RUN --network=none \
   --mount=from=out-efc6bfb1db9e073e,src=/getrandom-efc6bfb1db9e073e/_build_script_build-efc6bfb1db9e073e,dst=/target/release/build/getrandom-efc6bfb1db9e073e/build-script-build \
   --mount=from=cratesio-getrandom-0.3.4,src=/getrandom-0.3.4,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/getrandom-0.3.4,rw \
   <<'EOR'
-export \
+env \
   CARGO_CFG_FEATURE=std \
   CARGO_CFG_PANIC=unwind \
   CARGO_CFG_TARGET_ABI= \
@@ -2274,7 +2274,7 @@ export \
   PROFILE=release \
   RUSTDOC=$RUSTUP_HOME/toolchains/1.94.0-x86_64-unknown-linux-gnu/bin/rustdoc \
   TARGET=x86_64-unknown-linux-gnu \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 /target/release/build/getrandom-efc6bfb1db9e073e/build-script-build \
   1>/target/release/build/getrandom-29697a6b09702a55/1 2>/target/release/build/getrandom-29697a6b09702a55/2 || echo $? >/target/release/build/getrandom-29697a6b09702a55/_
 EOR
@@ -2290,7 +2290,7 @@ RUN --network=none \
   --mount=from=out-04e6c2241d972f4e,dst=/target/release/deps/liblibc-04e6c2241d972f4e.rmeta,src=/deps/liblibc-04e6c2241d972f4e.rmeta \
   --mount=from=out-29697a6b09702a55,src=/out,dst=/target/release/build/getrandom-29697a6b09702a55/out \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=getrandom \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/getrandom-0.3.4 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/getrandom-0.3.4/Cargo.toml \
@@ -2309,7 +2309,7 @@ export \
   CARGO_PKG_VERSION_PATCH=4 \
   CARGO_PKG_VERSION_PRE= \
   OUT_DIR=/target/release/build/getrandom-29697a6b09702a55/out \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="std"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("std", "wasm_js"))' --check-cfg'=cfg(getrandom_backend, values("custom", "efi_rng", "rdrand", "rndr", "linux_getrandom", "linux_raw", "wasm_js", "windows_legacy", "unsupported"))' --check-cfg'=cfg(getrandom_msan)' --check-cfg'=cfg(getrandom_test_linux_fallback)' --check-cfg'=cfg(getrandom_test_linux_without_fallback)' --check-cfg'=cfg(getrandom_test_netbsd_fallback)' --check-cfg'=cfg(target_os, values("cygwin"))' --crate-name=getrandom --crate-type=lib --edition=2021 --emit=dep-info,metadata,link --error-format=json --extern=cfg_if=/target/release/deps/libcfg_if-12d4e5a3a7546c22.rmeta --extern=libc=/target/release/deps/liblibc-04e6c2241d972f4e.rmeta --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Ccodegen-units=1 -Cdebuginfo=2 -Cextra-filename=-b20a9b4229e72c90 -Clinker-plugin-lto -Cmetadata=ad04335c87b9cb4f -Copt-level=3 -Ldependency=/target/release/deps -Wunexpected_cfgs $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/getrandom-0.3.4/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -2328,7 +2328,7 @@ RUN --network=none \
   --mount=from=out-b20a9b4229e72c90,dst=/target/release/deps/libgetrandom-b20a9b4229e72c90.rmeta,src=/deps/libgetrandom-b20a9b4229e72c90.rmeta \
   --mount=from=out-04e6c2241d972f4e,dst=/target/release/deps/liblibc-04e6c2241d972f4e.rmeta,src=/deps/liblibc-04e6c2241d972f4e.rmeta \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=rand_core \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/rand_core-0.9.5 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/rand_core-0.9.5/Cargo.toml \
@@ -2347,7 +2347,7 @@ export \
   CARGO_PKG_VERSION_MINOR=9 \
   CARGO_PKG_VERSION_PATCH=5 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="os_rng"' --cfg'=feature="std"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("os_rng", "serde", "std"))' --crate-name=rand_core --crate-type=lib --edition=2021 --emit=dep-info,metadata,link --error-format=json --extern=getrandom=/target/release/deps/libgetrandom-b20a9b4229e72c90.rmeta --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Ccodegen-units=1 -Cdebuginfo=2 -Cextra-filename=-ed29ab71b0a7c01d -Clinker-plugin-lto -Cmetadata=28c5e0661ea408d0 -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/rand_core-0.9.5/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -2364,7 +2364,7 @@ RUN --network=none \
   --mount=from=cratesio-ppv-lite86-0.2.21,src=/ppv-lite86-0.2.21,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/ppv-lite86-0.2.21 \
   --mount=from=out-b0fc13c28eb135d0,dst=/target/release/deps/libzerocopy-b0fc13c28eb135d0.rmeta,src=/deps/libzerocopy-b0fc13c28eb135d0.rmeta \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=ppv_lite86 \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/ppv-lite86-0.2.21 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/ppv-lite86-0.2.21/Cargo.toml \
@@ -2382,7 +2382,7 @@ export \
   CARGO_PKG_VERSION_MINOR=2 \
   CARGO_PKG_VERSION_PATCH=21 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="simd"' --cfg'=feature="std"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("default", "no_simd", "simd", "std"))' --crate-name=ppv_lite86 --crate-type=lib --edition=2021 --emit=dep-info,metadata,link --error-format=json --extern=zerocopy=/target/release/deps/libzerocopy-b0fc13c28eb135d0.rmeta --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Ccodegen-units=1 -Cdebuginfo=2 -Cextra-filename=-f4688e642a87f4ab -Clinker-plugin-lto -Cmetadata=fdd4827a9b084feb -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/ppv-lite86-0.2.21/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -2404,7 +2404,7 @@ RUN --network=none \
   --mount=from=out-ed29ab71b0a7c01d,dst=/target/release/deps/librand_core-ed29ab71b0a7c01d.rmeta,src=/deps/librand_core-ed29ab71b0a7c01d.rmeta \
   --mount=from=out-b0fc13c28eb135d0,dst=/target/release/deps/libzerocopy-b0fc13c28eb135d0.rmeta,src=/deps/libzerocopy-b0fc13c28eb135d0.rmeta \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=rand_chacha \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/rand_chacha-0.9.0 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/rand_chacha-0.9.0/Cargo.toml \
@@ -2423,7 +2423,7 @@ export \
   CARGO_PKG_VERSION_MINOR=9 \
   CARGO_PKG_VERSION_PATCH=0 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="std"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("default", "os_rng", "serde", "std"))' --crate-name=rand_chacha --crate-type=lib --edition=2021 --emit=dep-info,metadata,link --error-format=json --extern=ppv_lite86=/target/release/deps/libppv_lite86-f4688e642a87f4ab.rmeta --extern=rand_core=/target/release/deps/librand_core-ed29ab71b0a7c01d.rmeta --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Ccodegen-units=1 -Cdebuginfo=2 -Cextra-filename=-9fd8bc3dad04cf22 -Clinker-plugin-lto -Cmetadata=2cf85d8c24832581 -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/rand_chacha-0.9.0/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -2446,7 +2446,7 @@ RUN --network=none \
   --mount=from=out-ed29ab71b0a7c01d,dst=/target/release/deps/librand_core-ed29ab71b0a7c01d.rmeta,src=/deps/librand_core-ed29ab71b0a7c01d.rmeta \
   --mount=from=out-b0fc13c28eb135d0,dst=/target/release/deps/libzerocopy-b0fc13c28eb135d0.rmeta,src=/deps/libzerocopy-b0fc13c28eb135d0.rmeta \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=rand \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/rand-0.9.2 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/rand-0.9.2/Cargo.toml \
@@ -2465,7 +2465,7 @@ export \
   CARGO_PKG_VERSION_MINOR=9 \
   CARGO_PKG_VERSION_PATCH=2 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="alloc"' --cfg'=feature="default"' --cfg'=feature="os_rng"' --cfg'=feature="small_rng"' --cfg'=feature="std"' --cfg'=feature="std_rng"' --cfg'=feature="thread_rng"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("alloc", "default", "log", "nightly", "os_rng", "serde", "simd_support", "small_rng", "std", "std_rng", "thread_rng", "unbiased"))' --crate-name=rand --crate-type=lib --edition=2021 --emit=dep-info,metadata,link --error-format=json --extern=rand_chacha=/target/release/deps/librand_chacha-9fd8bc3dad04cf22.rmeta --extern=rand_core=/target/release/deps/librand_core-ed29ab71b0a7c01d.rmeta --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Ccodegen-units=1 -Cdebuginfo=2 -Cextra-filename=-1888e984c99b9e87 -Clinker-plugin-lto -Cmetadata=6241815101ab9dc4 -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/rand-0.9.2/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -2481,7 +2481,7 @@ WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/lazy_static-1.
 RUN --network=none \
   --mount=from=cratesio-lazy_static-1.5.0,src=/lazy_static-1.5.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/lazy_static-1.5.0 \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=lazy_static \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/lazy_static-1.5.0 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/lazy_static-1.5.0/Cargo.toml \
@@ -2499,7 +2499,7 @@ export \
   CARGO_PKG_VERSION_MINOR=5 \
   CARGO_PKG_VERSION_PATCH=0 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("spin", "spin_no_std"))' --crate-name=lazy_static --crate-type=lib --edition=2015 --emit=dep-info,metadata,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Ccodegen-units=1 -Cdebuginfo=2 -Cextra-filename=-3eed0ea122c0d2c5 -Clinker-plugin-lto -Cmetadata=0e59b4dc878cf7ca -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/lazy_static-1.5.0/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -2515,7 +2515,7 @@ WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/log-0.4.29
 RUN --network=none \
   --mount=from=cratesio-log-0.4.29,src=/log-0.4.29,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/log-0.4.29 \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=log \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/log-0.4.29 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/log-0.4.29/Cargo.toml \
@@ -2534,7 +2534,7 @@ export \
   CARGO_PKG_VERSION_MINOR=4 \
   CARGO_PKG_VERSION_PATCH=29 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="std"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("kv", "kv_serde", "kv_std", "kv_sval", "kv_unstable", "kv_unstable_serde", "kv_unstable_std", "kv_unstable_sval", "max_level_debug", "max_level_error", "max_level_info", "max_level_off", "max_level_trace", "max_level_warn", "release_max_level_debug", "release_max_level_error", "release_max_level_info", "release_max_level_off", "release_max_level_trace", "release_max_level_warn", "serde", "serde_core", "std", "sval", "sval_ref", "value-bag"))' --crate-name=log --crate-type=lib --edition=2021 --emit=dep-info,metadata,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Ccodegen-units=1 -Cdebuginfo=2 -Cextra-filename=-57333970c2b82bdc -Clinker-plugin-lto -Cmetadata=eff77c16cffdae46 -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/log-0.4.29/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -2551,7 +2551,7 @@ RUN --network=none \
   --mount=from=cratesio-regex-automata-0.4.14,src=/regex-automata-0.4.14,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/regex-automata-0.4.14 \
   --mount=from=out-059fa71e581d7012,dst=/target/release/deps/libregex_syntax-059fa71e581d7012.rmeta,src=/deps/libregex_syntax-059fa71e581d7012.rmeta \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=regex_automata \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/regex-automata-0.4.14 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/regex-automata-0.4.14/Cargo.toml \
@@ -2569,7 +2569,7 @@ export \
   CARGO_PKG_VERSION_MINOR=4 \
   CARGO_PKG_VERSION_PATCH=14 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="alloc"' --cfg'=feature="dfa-build"' --cfg'=feature="dfa-search"' --cfg'=feature="nfa-thompson"' --cfg'=feature="std"' --cfg'=feature="syntax"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(docsrs_regex)' --check-cfg'=cfg(feature, values("alloc", "default", "dfa", "dfa-build", "dfa-onepass", "dfa-search", "hybrid", "internal-instrument", "internal-instrument-pikevm", "logging", "meta", "nfa", "nfa-backtrack", "nfa-pikevm", "nfa-thompson", "perf", "perf-inline", "perf-literal", "perf-literal-multisubstring", "perf-literal-substring", "std", "syntax", "unicode", "unicode-age", "unicode-bool", "unicode-case", "unicode-gencat", "unicode-perl", "unicode-script", "unicode-segment", "unicode-word-boundary"))' --crate-name=regex_automata --crate-type=lib --edition=2021 --emit=dep-info,metadata,link --error-format=json --extern=regex_syntax=/target/release/deps/libregex_syntax-059fa71e581d7012.rmeta --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Ccodegen-units=1 -Cdebuginfo=2 -Cextra-filename=-a1d12f34fce265c2 -Clinker-plugin-lto -Cmetadata=c272efdb9585f5e1 -Copt-level=3 -Ldependency=/target/release/deps -Aunexpected_cfgs $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/regex-automata-0.4.14/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -2587,7 +2587,7 @@ RUN --network=none \
   --mount=from=out-a1d12f34fce265c2,dst=/target/release/deps/libregex_automata-a1d12f34fce265c2.rmeta,src=/deps/libregex_automata-a1d12f34fce265c2.rmeta \
   --mount=from=out-059fa71e581d7012,dst=/target/release/deps/libregex_syntax-059fa71e581d7012.rmeta,src=/deps/libregex_syntax-059fa71e581d7012.rmeta \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=matchers \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/matchers-0.2.0 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/matchers-0.2.0/Cargo.toml \
@@ -2606,7 +2606,7 @@ export \
   CARGO_PKG_VERSION_MINOR=2 \
   CARGO_PKG_VERSION_PATCH=0 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("unicode"))' --crate-name=matchers --crate-type=lib --edition=2018 --emit=dep-info,metadata,link --error-format=json --extern=regex_automata=/target/release/deps/libregex_automata-a1d12f34fce265c2.rmeta --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Ccodegen-units=1 -Cdebuginfo=2 -Cextra-filename=-7475898280872009 -Clinker-plugin-lto -Cmetadata=98a742885996ba30 -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/matchers-0.2.0/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -2626,7 +2626,7 @@ RUN --network=none \
   --mount=from=out-518e07497527e6cd,dst=/target/release/deps/libsyn-518e07497527e6cd.rlib,src=/deps/libsyn-518e07497527e6cd.rlib \
   --mount=from=out-435faf03909f29c0,dst=/target/release/deps/libunicode_ident-435faf03909f29c0.rlib,src=/deps/libunicode_ident-435faf03909f29c0.rlib \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=tracing_attributes \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/tracing-attributes-0.1.31 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/tracing-attributes-0.1.31/Cargo.toml \
@@ -2645,7 +2645,7 @@ export \
   CARGO_PKG_VERSION_MINOR=1 \
   CARGO_PKG_VERSION_PATCH=31 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("async-await"))' --check-cfg'=cfg(flaky_tests)' --check-cfg'=cfg(tracing_unstable)' --check-cfg'=cfg(unsound_local_offset)' --crate-name=tracing_attributes --crate-type=proc-macro --edition=2018 --emit=dep-info,link --error-format=json --extern=proc_macro --extern=proc_macro2=/target/release/deps/libproc_macro2-db90ca363c77bf8c.rlib --extern=quote=/target/release/deps/libquote-2413b98ed3d9868e.rlib --extern=syn=/target/release/deps/libsyn-518e07497527e6cd.rlib --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cdebug-assertions=off -Cembed-bitcode=no -Cextra-filename=-a1a39740b34f76ae -Cmetadata=5623735b10a78393 -Cprefer-dynamic -Ldependency=/target/release/deps -Wunexpected_cfgs $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/tracing-attributes-0.1.31/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -2670,7 +2670,7 @@ RUN --network=none \
   --mount=from=out-0d7f00125c7e1c2b,dst=/target/release/deps/libtracing_core-0d7f00125c7e1c2b.rmeta,src=/deps/libtracing_core-0d7f00125c7e1c2b.rmeta \
   --mount=from=out-435faf03909f29c0,dst=/target/release/deps/libunicode_ident-435faf03909f29c0.rmeta,src=/deps/libunicode_ident-435faf03909f29c0.rmeta \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=tracing \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/tracing-0.1.44 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/tracing-0.1.44/Cargo.toml \
@@ -2689,7 +2689,7 @@ export \
   CARGO_PKG_VERSION_MINOR=1 \
   CARGO_PKG_VERSION_PATCH=44 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="attributes"' --cfg'=feature="default"' --cfg'=feature="log"' --cfg'=feature="std"' --cfg'=feature="tracing-attributes"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("async-await", "attributes", "default", "log", "log-always", "max_level_debug", "max_level_error", "max_level_info", "max_level_off", "max_level_trace", "max_level_warn", "release_max_level_debug", "release_max_level_error", "release_max_level_info", "release_max_level_off", "release_max_level_trace", "release_max_level_warn", "std", "tracing-attributes", "valuable"))' --check-cfg'=cfg(flaky_tests)' --check-cfg'=cfg(tracing_unstable)' --check-cfg'=cfg(unsound_local_offset)' --crate-name=tracing --crate-type=lib --edition=2018 --emit=dep-info,metadata,link --error-format=json --extern=log=/target/release/deps/liblog-57333970c2b82bdc.rmeta --extern=pin_project_lite=/target/release/deps/libpin_project_lite-d5b07740c9ffe925.rmeta --extern=tracing_attributes=/target/release/deps/libtracing_attributes-a1a39740b34f76ae.so --extern=tracing_core=/target/release/deps/libtracing_core-0d7f00125c7e1c2b.rmeta --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Ccodegen-units=1 -Cdebuginfo=2 -Cextra-filename=-8e8fb403dfd955e7 -Clinker-plugin-lto -Cmetadata=2bbf36aa9bf24a69 -Copt-level=3 -Ldependency=/target/release/deps -Wunexpected_cfgs $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/tracing-0.1.44/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -2705,7 +2705,7 @@ WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/smallvec-1.15.
 RUN --network=none \
   --mount=from=cratesio-smallvec-1.15.1,src=/smallvec-1.15.1,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/smallvec-1.15.1 \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=smallvec \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/smallvec-1.15.1 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/smallvec-1.15.1/Cargo.toml \
@@ -2723,7 +2723,7 @@ export \
   CARGO_PKG_VERSION_MINOR=15 \
   CARGO_PKG_VERSION_PATCH=1 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("arbitrary", "bincode", "const_generics", "const_new", "debugger_visualizer", "drain_filter", "drain_keep_rest", "impl_bincode", "malloc_size_of", "may_dangle", "serde", "specialization", "union", "unty", "write"))' --crate-name=smallvec --crate-type=lib --edition=2018 --emit=dep-info,metadata,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Ccodegen-units=1 -Cdebuginfo=2 -Cextra-filename=-95406b8ff6edb314 -Clinker-plugin-lto -Cmetadata=9c2c04b6b538daf7 -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/smallvec-1.15.1/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -2742,7 +2742,7 @@ RUN --network=none \
   --mount=from=out-dc33f66152668d42,dst=/target/release/deps/libonce_cell-dc33f66152668d42.rmeta,src=/deps/libonce_cell-dc33f66152668d42.rmeta \
   --mount=from=out-0d7f00125c7e1c2b,dst=/target/release/deps/libtracing_core-0d7f00125c7e1c2b.rmeta,src=/deps/libtracing_core-0d7f00125c7e1c2b.rmeta \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=tracing_log \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/tracing-log-0.2.0 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/tracing-log-0.2.0/Cargo.toml \
@@ -2761,7 +2761,7 @@ export \
   CARGO_PKG_VERSION_MINOR=2 \
   CARGO_PKG_VERSION_PATCH=0 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="default"' --cfg'=feature="log-tracer"' --cfg'=feature="std"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("ahash", "default", "interest-cache", "log-tracer", "lru", "std"))' --crate-name=tracing_log --crate-type=lib --edition=2018 --emit=dep-info,metadata,link --error-format=json --extern=log=/target/release/deps/liblog-57333970c2b82bdc.rmeta --extern=once_cell=/target/release/deps/libonce_cell-dc33f66152668d42.rmeta --extern=tracing_core=/target/release/deps/libtracing_core-0d7f00125c7e1c2b.rmeta --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Ccodegen-units=1 -Cdebuginfo=2 -Cextra-filename=-b6a7efd4f0a33c98 -Clinker-plugin-lto -Cmetadata=49a957dcbe6c85f7 -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/tracing-log-0.2.0/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -2778,7 +2778,7 @@ RUN --network=none \
   --mount=from=cratesio-sharded-slab-0.1.7,src=/sharded-slab-0.1.7,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/sharded-slab-0.1.7 \
   --mount=from=out-3eed0ea122c0d2c5,dst=/target/release/deps/liblazy_static-3eed0ea122c0d2c5.rmeta,src=/deps/liblazy_static-3eed0ea122c0d2c5.rmeta \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=sharded_slab \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/sharded-slab-0.1.7 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/sharded-slab-0.1.7/Cargo.toml \
@@ -2797,7 +2797,7 @@ export \
   CARGO_PKG_VERSION_MINOR=1 \
   CARGO_PKG_VERSION_PATCH=7 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("loom"))' --crate-name=sharded_slab --crate-type=lib --edition=2018 --emit=dep-info,metadata,link --error-format=json --extern=lazy_static=/target/release/deps/liblazy_static-3eed0ea122c0d2c5.rmeta --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Ccodegen-units=1 -Cdebuginfo=2 -Cextra-filename=-c15e3bd33aac418a -Clinker-plugin-lto -Cmetadata=cf3b9f124c40173a -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/sharded-slab-0.1.7/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -2813,7 +2813,7 @@ WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/nu-ansi-term-0
 RUN --network=none \
   --mount=from=cratesio-nu-ansi-term-0.50.3,src=/nu-ansi-term-0.50.3,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/nu-ansi-term-0.50.3 \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=nu_ansi_term \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/nu-ansi-term-0.50.3 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/nu-ansi-term-0.50.3/Cargo.toml \
@@ -2831,7 +2831,7 @@ export \
   CARGO_PKG_VERSION_MINOR=50 \
   CARGO_PKG_VERSION_PATCH=3 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="default"' --cfg'=feature="std"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("default", "derive_serde_style", "gnu_legacy", "serde", "std"))' --crate-name=nu_ansi_term --crate-type=lib --edition=2021 --emit=dep-info,metadata,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Ccodegen-units=1 -Cdebuginfo=2 -Cextra-filename=-c639aa6fe7ea84ae -Clinker-plugin-lto -Cmetadata=52660fc5f7ab0616 -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/nu-ansi-term-0.50.3/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -2867,7 +2867,7 @@ RUN --network=none \
   --mount=from=out-b6a7efd4f0a33c98,dst=/target/release/deps/libtracing_log-b6a7efd4f0a33c98.rmeta,src=/deps/libtracing_log-b6a7efd4f0a33c98.rmeta \
   --mount=from=out-435faf03909f29c0,dst=/target/release/deps/libunicode_ident-435faf03909f29c0.rmeta,src=/deps/libunicode_ident-435faf03909f29c0.rmeta \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=tracing_subscriber \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/tracing-subscriber-0.3.22 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/tracing-subscriber-0.3.22/Cargo.toml \
@@ -2886,7 +2886,7 @@ export \
   CARGO_PKG_VERSION_MINOR=3 \
   CARGO_PKG_VERSION_PATCH=22 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="alloc"' --cfg'=feature="ansi"' --cfg'=feature="default"' --cfg'=feature="env-filter"' --cfg'=feature="fmt"' --cfg'=feature="matchers"' --cfg'=feature="nu-ansi-term"' --cfg'=feature="once_cell"' --cfg'=feature="registry"' --cfg'=feature="sharded-slab"' --cfg'=feature="smallvec"' --cfg'=feature="std"' --cfg'=feature="thread_local"' --cfg'=feature="tracing"' --cfg'=feature="tracing-log"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("alloc", "ansi", "chrono", "default", "env-filter", "fmt", "json", "local-time", "matchers", "nu-ansi-term", "once_cell", "parking_lot", "regex", "registry", "serde", "serde_json", "sharded-slab", "smallvec", "std", "thread_local", "time", "tracing", "tracing-log", "tracing-serde", "valuable", "valuable-serde", "valuable_crate"))' --check-cfg'=cfg(flaky_tests)' --check-cfg'=cfg(tracing_unstable)' --check-cfg'=cfg(unsound_local_offset)' --crate-name=tracing_subscriber --crate-type=lib --edition=2018 --emit=dep-info,metadata,link --error-format=json --extern=matchers=/target/release/deps/libmatchers-7475898280872009.rmeta --extern=nu_ansi_term=/target/release/deps/libnu_ansi_term-c639aa6fe7ea84ae.rmeta --extern=once_cell=/target/release/deps/libonce_cell-dc33f66152668d42.rmeta --extern=regex_automata=/target/release/deps/libregex_automata-a1d12f34fce265c2.rmeta --extern=sharded_slab=/target/release/deps/libsharded_slab-c15e3bd33aac418a.rmeta --extern=smallvec=/target/release/deps/libsmallvec-95406b8ff6edb314.rmeta --extern=thread_local=/target/release/deps/libthread_local-0ba44e4ca9cba017.rmeta --extern=tracing=/target/release/deps/libtracing-8e8fb403dfd955e7.rmeta --extern=tracing_core=/target/release/deps/libtracing_core-0d7f00125c7e1c2b.rmeta --extern=tracing_log=/target/release/deps/libtracing_log-b6a7efd4f0a33c98.rmeta --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Ccodegen-units=1 -Cdebuginfo=2 -Cextra-filename=-29875b3ae0118376 -Clinker-plugin-lto -Cmetadata=b22a3a20fe46e2e4 -Copt-level=3 -Ldependency=/target/release/deps -Wunexpected_cfgs $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/tracing-subscriber-0.3.22/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -2902,7 +2902,7 @@ WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/zmij-1.0.21
 RUN --network=none \
   --mount=from=cratesio-zmij-1.0.21,src=/zmij-1.0.21,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/zmij-1.0.21 \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=build_script_build \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/zmij-1.0.21 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/zmij-1.0.21/Cargo.toml \
@@ -2920,12 +2920,12 @@ export \
   CARGO_PKG_VERSION_MINOR=0 \
   CARGO_PKG_VERSION_PATCH=21 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("no-panic"))' --crate-name=build_script_build --crate-type=bin --edition=2021 --emit=dep-info,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/build/zmij-df9aa0469952e9fc -Cdebug-assertions=off -Cembed-bitcode=no -Cextra-filename=-df9aa0469952e9fc -Cmetadata=fb7381e02639b4e2 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/zmij-1.0.21/build.rs \
   1>/target/release/build/zmij-df9aa0469952e9fc/../1 2>/target/release/build/zmij-df9aa0469952e9fc/../2 || echo $? >/target/release/build/zmij-df9aa0469952e9fc/../_
 if [ -e /target/release/build/zmij-df9aa0469952e9fc/build_script_build-df9aa0469952e9fc ]; then
   mv /target/release/build/zmij-df9aa0469952e9fc/build_script_build-df9aa0469952e9fc /target/release/build/zmij-df9aa0469952e9fc/_build_script_build-df9aa0469952e9fc
-  printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >/target/release/build/zmij-df9aa0469952e9fc/build_script_build-df9aa0469952e9fc
+  printf '#!/usr/bin/env cargo-green\n' >/target/release/build/zmij-df9aa0469952e9fc/build_script_build-df9aa0469952e9fc
   chmod +x /target/release/build/zmij-df9aa0469952e9fc/build_script_build-df9aa0469952e9fc
 fi
 EOR
@@ -2939,7 +2939,7 @@ RUN --network=none \
   --mount=from=out-df9aa0469952e9fc,src=/zmij-df9aa0469952e9fc/_build_script_build-df9aa0469952e9fc,dst=/target/release/build/zmij-df9aa0469952e9fc/build-script-build \
   --mount=from=cratesio-zmij-1.0.21,src=/zmij-1.0.21,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/zmij-1.0.21,rw \
   <<'EOR'
-export \
+env \
   CARGO_CFG_FEATURE= \
   CARGO_CFG_PANIC=unwind \
   CARGO_CFG_TARGET_ABI= \
@@ -2978,7 +2978,7 @@ export \
   PROFILE=release \
   RUSTDOC=$RUSTUP_HOME/toolchains/1.94.0-x86_64-unknown-linux-gnu/bin/rustdoc \
   TARGET=x86_64-unknown-linux-gnu \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 /target/release/build/zmij-df9aa0469952e9fc/build-script-build \
   1>/target/release/build/zmij-444e0d4e1ae6bc17/1 2>/target/release/build/zmij-444e0d4e1ae6bc17/2 || echo $? >/target/release/build/zmij-444e0d4e1ae6bc17/_
 EOR
@@ -2992,7 +2992,7 @@ RUN --network=none \
   --mount=from=cratesio-zmij-1.0.21,src=/zmij-1.0.21,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/zmij-1.0.21 \
   --mount=from=out-444e0d4e1ae6bc17,src=/out,dst=/target/release/build/zmij-444e0d4e1ae6bc17/out \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=zmij \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/zmij-1.0.21 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/zmij-1.0.21/Cargo.toml \
@@ -3011,7 +3011,7 @@ export \
   CARGO_PKG_VERSION_PATCH=21 \
   CARGO_PKG_VERSION_PRE= \
   OUT_DIR=/target/release/build/zmij-444e0d4e1ae6bc17/out \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(exhaustive)' --check-cfg'=cfg(feature, values("no-panic"))' --check-cfg'=cfg(zmij_no_select_unpredictable)' --crate-name=zmij --crate-type=lib --edition=2021 --emit=dep-info,metadata,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Ccodegen-units=1 -Cdebuginfo=2 -Cextra-filename=-29e1e88cf20ca596 -Clinker-plugin-lto -Cmetadata=e2d9911911ac4831 -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/zmij-1.0.21/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -3027,7 +3027,7 @@ WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/anstyle-1.0.13
 RUN --network=none \
   --mount=from=cratesio-anstyle-1.0.13,src=/anstyle-1.0.13,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/anstyle-1.0.13 \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=anstyle \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/anstyle-1.0.13 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/anstyle-1.0.13/Cargo.toml \
@@ -3045,7 +3045,7 @@ export \
   CARGO_PKG_VERSION_MINOR=0 \
   CARGO_PKG_VERSION_PATCH=13 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="default"' --cfg'=feature="std"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("default", "std"))' --crate-name=anstyle --crate-type=lib --edition=2021 --emit=dep-info,metadata,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Ccodegen-units=1 -Cdebuginfo=2 -Cextra-filename=-3595d9f7500dff91 -Clinker-plugin-lto -Cmetadata=632a16949dba604c -Copt-level=3 -Ldependency=/target/release/deps -Wrust_2018_idioms -Wclippy::zero_sized_map_values -Wclippy::wildcard_imports -Wclippy::verbose_file_reads -Wunused_qualifications -Wunused_macro_rules -Wunused_lifetimes -Wunsafe_op_in_unsafe_fn -Wunreachable_pub -Wunnameable_types -Wclippy::uninlined_format_args -Wclippy::trait_duplication_in_bounds -Wclippy::todo -Wclippy::string_to_string -Wclippy::string_lit_as_bytes -Wclippy::string_add_assign -Wclippy::string_add -Wclippy::str_to_string -Wclippy::semicolon_if_nothing_returned -Wclippy::self_named_module_files -Wclippy::same_functions_in_if_condition -Aclippy::result_large_err -Wclippy::rest_pat_in_fully_bound_structs -Wclippy::ref_option_ref -Wclippy::redundant_feature_names -Wclippy::rc_mutex -Wclippy::ptr_as_ptr -Wclippy::path_buf_push_overwrite -Wclippy::negative_feature_names -Wclippy::needless_for_each -Aclippy::needless_continue -Wclippy::mutex_integer -Wclippy::mem_forget -Wclippy::macro_use_imports -Wclippy::lossy_float_literal -Wclippy::linkedlist -Aclippy::let_and_return -Wclippy::large_types_passed_by_value -Wclippy::large_stack_arrays -Wclippy::large_digit_groups -Wclippy::invalid_upcast_comparisons -Wclippy::infinite_loop -Wclippy::inefficient_to_string -Wclippy::inconsistent_struct_constructor -Wclippy::imprecise_flops -Wclippy::implicit_clone -Aclippy::if_same_then_else -Wclippy::from_iter_instead_of_collect -Wclippy::fn_params_excessive_bools -Wclippy::float_cmp_const -Wclippy::flat_map_option -Wclippy::filter_map_next -Wclippy::fallible_impl_from -Wclippy::explicit_into_iter_loop -Wclippy::explicit_deref_methods -Wclippy::expl_impl_clone_on_copy -Wclippy::enum_glob_use -Wclippy::empty_enum -Wclippy::doc_markdown -Wclippy::debug_assert_with_mut_call -Wclippy::dbg_macro -Wclippy::create_dir -Aclippy::collapsible_else_if -Wclippy::checked_conversions -Aclippy::branches_sharing_code -Aclippy::bool_assert_comparison $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/anstyle-1.0.13/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -3061,7 +3061,7 @@ WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/colorchoice-1.
 RUN --network=none \
   --mount=from=cratesio-colorchoice-1.0.4,src=/colorchoice-1.0.4,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/colorchoice-1.0.4 \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=colorchoice \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/colorchoice-1.0.4 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/colorchoice-1.0.4/Cargo.toml \
@@ -3079,7 +3079,7 @@ export \
   CARGO_PKG_VERSION_MINOR=0 \
   CARGO_PKG_VERSION_PATCH=4 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values())' --crate-name=colorchoice --crate-type=lib --edition=2021 --emit=dep-info,metadata,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Ccodegen-units=1 -Cdebuginfo=2 -Cextra-filename=-3819cb4926c26bd3 -Clinker-plugin-lto -Cmetadata=307663937bf96f2a -Copt-level=3 -Ldependency=/target/release/deps -Wrust_2018_idioms -Wclippy::zero_sized_map_values -Wclippy::wildcard_imports -Wclippy::verbose_file_reads -Wunused_qualifications -Wunused_macro_rules -Wunused_lifetimes -Wunsafe_op_in_unsafe_fn -Wunreachable_pub -Wunnameable_types -Wclippy::uninlined_format_args -Wclippy::trait_duplication_in_bounds -Wclippy::todo -Wclippy::string_to_string -Wclippy::string_lit_as_bytes -Wclippy::string_add_assign -Wclippy::string_add -Wclippy::str_to_string -Wclippy::semicolon_if_nothing_returned -Wclippy::self_named_module_files -Wclippy::same_functions_in_if_condition -Aclippy::result_large_err -Wclippy::rest_pat_in_fully_bound_structs -Wclippy::ref_option_ref -Wclippy::redundant_feature_names -Wclippy::rc_mutex -Wclippy::ptr_as_ptr -Wclippy::path_buf_push_overwrite -Wclippy::negative_feature_names -Wclippy::needless_for_each -Aclippy::needless_continue -Wclippy::mutex_integer -Wclippy::mem_forget -Wclippy::macro_use_imports -Wclippy::lossy_float_literal -Wclippy::linkedlist -Aclippy::let_and_return -Wclippy::large_types_passed_by_value -Wclippy::large_stack_arrays -Wclippy::large_digit_groups -Wclippy::invalid_upcast_comparisons -Wclippy::infinite_loop -Wclippy::inefficient_to_string -Wclippy::inconsistent_struct_constructor -Wclippy::imprecise_flops -Wclippy::implicit_clone -Aclippy::if_same_then_else -Wclippy::from_iter_instead_of_collect -Wclippy::fn_params_excessive_bools -Wclippy::float_cmp_const -Wclippy::flat_map_option -Wclippy::filter_map_next -Wclippy::fallible_impl_from -Wclippy::explicit_into_iter_loop -Wclippy::explicit_deref_methods -Wclippy::expl_impl_clone_on_copy -Wclippy::enum_glob_use -Wclippy::empty_enum -Wclippy::doc_markdown -Wclippy::debug_assert_with_mut_call -Wclippy::dbg_macro -Wclippy::create_dir -Aclippy::collapsible_else_if -Wclippy::checked_conversions -Aclippy::branches_sharing_code -Aclippy::bool_assert_comparison $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/colorchoice-1.0.4/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -3095,7 +3095,7 @@ WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/utf8parse-0.2.
 RUN --network=none \
   --mount=from=cratesio-utf8parse-0.2.2,src=/utf8parse-0.2.2,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/utf8parse-0.2.2 \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=utf8parse \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/utf8parse-0.2.2 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/utf8parse-0.2.2/Cargo.toml \
@@ -3113,7 +3113,7 @@ export \
   CARGO_PKG_VERSION_MINOR=2 \
   CARGO_PKG_VERSION_PATCH=2 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="default"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("default", "nightly"))' --crate-name=utf8parse --crate-type=lib --edition=2018 --emit=dep-info,metadata,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Ccodegen-units=1 -Cdebuginfo=2 -Cextra-filename=-401321797ca63341 -Clinker-plugin-lto -Cmetadata=1bfe8750b916457b -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/utf8parse-0.2.2/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -3130,7 +3130,7 @@ RUN --network=none \
   --mount=from=cratesio-anstyle-parse-0.2.7,src=/anstyle-parse-0.2.7,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/anstyle-parse-0.2.7 \
   --mount=from=out-401321797ca63341,dst=/target/release/deps/libutf8parse-401321797ca63341.rmeta,src=/deps/libutf8parse-401321797ca63341.rmeta \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=anstyle_parse \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/anstyle-parse-0.2.7 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/anstyle-parse-0.2.7/Cargo.toml \
@@ -3148,7 +3148,7 @@ export \
   CARGO_PKG_VERSION_MINOR=2 \
   CARGO_PKG_VERSION_PATCH=7 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="default"' --cfg'=feature="utf8"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("core", "default", "utf8"))' --crate-name=anstyle_parse --crate-type=lib --edition=2021 --emit=dep-info,metadata,link --error-format=json --extern=utf8parse=/target/release/deps/libutf8parse-401321797ca63341.rmeta --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Ccodegen-units=1 -Cdebuginfo=2 -Cextra-filename=-3c4e0e82db6ce8cf -Clinker-plugin-lto -Cmetadata=62aae80840100159 -Copt-level=3 -Ldependency=/target/release/deps -Wrust_2018_idioms -Wclippy::zero_sized_map_values -Wclippy::wildcard_imports -Wclippy::verbose_file_reads -Wunused_qualifications -Wunused_macro_rules -Wunused_lifetimes -Wunsafe_op_in_unsafe_fn -Wunreachable_pub -Wunnameable_types -Wclippy::uninlined_format_args -Wclippy::trait_duplication_in_bounds -Wclippy::todo -Wclippy::string_to_string -Wclippy::string_lit_as_bytes -Wclippy::string_add_assign -Wclippy::string_add -Wclippy::str_to_string -Wclippy::semicolon_if_nothing_returned -Wclippy::self_named_module_files -Wclippy::same_functions_in_if_condition -Aclippy::result_large_err -Wclippy::rest_pat_in_fully_bound_structs -Wclippy::ref_option_ref -Wclippy::redundant_feature_names -Wclippy::rc_mutex -Wclippy::ptr_as_ptr -Wclippy::path_buf_push_overwrite -Wclippy::negative_feature_names -Wclippy::needless_for_each -Aclippy::needless_continue -Wclippy::mutex_integer -Wclippy::mem_forget -Wclippy::macro_use_imports -Wclippy::lossy_float_literal -Wclippy::linkedlist -Aclippy::let_and_return -Wclippy::large_types_passed_by_value -Wclippy::large_stack_arrays -Wclippy::large_digit_groups -Wclippy::invalid_upcast_comparisons -Wclippy::infinite_loop -Wclippy::inefficient_to_string -Wclippy::inconsistent_struct_constructor -Wclippy::imprecise_flops -Wclippy::implicit_clone -Aclippy::if_same_then_else -Wclippy::from_iter_instead_of_collect -Wclippy::fn_params_excessive_bools -Wclippy::float_cmp_const -Wclippy::flat_map_option -Wclippy::filter_map_next -Wclippy::fallible_impl_from -Wclippy::explicit_into_iter_loop -Wclippy::explicit_deref_methods -Wclippy::expl_impl_clone_on_copy -Wclippy::enum_glob_use -Wclippy::empty_enum -Wclippy::doc_markdown -Wclippy::debug_assert_with_mut_call -Wclippy::dbg_macro -Wclippy::create_dir -Aclippy::collapsible_else_if -Wclippy::checked_conversions -Aclippy::branches_sharing_code -Aclippy::bool_assert_comparison $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/anstyle-parse-0.2.7/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -3164,7 +3164,7 @@ WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/clap_lex-1.0.0
 RUN --network=none \
   --mount=from=cratesio-clap_lex-1.0.0,src=/clap_lex-1.0.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/clap_lex-1.0.0 \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=clap_lex \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/clap_lex-1.0.0 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/clap_lex-1.0.0/Cargo.toml \
@@ -3182,7 +3182,7 @@ export \
   CARGO_PKG_VERSION_MINOR=0 \
   CARGO_PKG_VERSION_PATCH=0 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values())' --crate-name=clap_lex --crate-type=lib --edition=2021 --emit=dep-info,metadata,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Ccodegen-units=1 -Cdebuginfo=2 -Cextra-filename=-45d2ac94c4fc05ce -Clinker-plugin-lto -Cmetadata=d4e268d9dc841151 -Copt-level=3 -Ldependency=/target/release/deps -Wrust_2018_idioms -Wclippy::zero_sized_map_values -Wclippy::verbose_file_reads -Wunused_qualifications -Wunused_macro_rules -Wunused_lifetimes -Wunsafe_op_in_unsafe_fn -Wunreachable_pub -Aunnameable_types -Wclippy::uninlined_format_args -Wclippy::trait_duplication_in_bounds -Wclippy::todo -Wclippy::string_lit_as_bytes -Wclippy::string_add_assign -Wclippy::semicolon_if_nothing_returned -Wclippy::self_named_module_files -Wclippy::same_functions_in_if_condition -Aclippy::result_large_err -Wclippy::rest_pat_in_fully_bound_structs -Wclippy::ref_option_ref -Wclippy::redundant_feature_names -Wclippy::rc_mutex -Wclippy::ptr_as_ptr -Wclippy::path_buf_push_overwrite -Wclippy::negative_feature_names -Wclippy::needless_for_each -Aclippy::needless_continue -Wclippy::mutex_integer -Aclippy::multiple_bound_locations -Wclippy::mem_forget -Wclippy::macro_use_imports -Wclippy::lossy_float_literal -Wclippy::linkedlist -Aclippy::let_and_return -Wclippy::large_types_passed_by_value -Wclippy::large_stack_arrays -Wclippy::large_digit_groups -Wclippy::invalid_upcast_comparisons -Wclippy::infinite_loop -Wclippy::inefficient_to_string -Wclippy::inconsistent_struct_constructor -Wclippy::imprecise_flops -Wclippy::implicit_clone -Aclippy::if_same_then_else -Wclippy::from_iter_instead_of_collect -Wclippy::fn_params_excessive_bools -Wclippy::float_cmp_const -Wclippy::flat_map_option -Wclippy::filter_map_next -Wclippy::fallible_impl_from -Wclippy::explicit_into_iter_loop -Wclippy::explicit_deref_methods -Wclippy::expl_impl_clone_on_copy -Wclippy::enum_glob_use -Wclippy::empty_enums -Wclippy::doc_markdown -Wclippy::debug_assert_with_mut_call -Wclippy::dbg_macro -Wclippy::create_dir -Aclippy::collapsible_else_if -Wclippy::checked_conversions -Aclippy::branches_sharing_code -Aclippy::bool_assert_comparison -Aclippy::blocks_in_conditions -Aclippy::assigning_clones $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/clap_lex-1.0.0/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -3198,7 +3198,7 @@ WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/anstyle-query-
 RUN --network=none \
   --mount=from=cratesio-anstyle-query-1.1.5,src=/anstyle-query-1.1.5,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/anstyle-query-1.1.5 \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=anstyle_query \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/anstyle-query-1.1.5 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/anstyle-query-1.1.5/Cargo.toml \
@@ -3216,7 +3216,7 @@ export \
   CARGO_PKG_VERSION_MINOR=1 \
   CARGO_PKG_VERSION_PATCH=5 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values())' --crate-name=anstyle_query --crate-type=lib --edition=2021 --emit=dep-info,metadata,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Ccodegen-units=1 -Cdebuginfo=2 -Cextra-filename=-cc64a5cc0e043981 -Clinker-plugin-lto -Cmetadata=fbef0e2076c070fe -Copt-level=3 -Ldependency=/target/release/deps -Wrust_2018_idioms -Wclippy::zero_sized_map_values -Wclippy::wildcard_imports -Wclippy::verbose_file_reads -Wunused_qualifications -Wunused_macro_rules -Wunused_lifetimes -Wunsafe_op_in_unsafe_fn -Wunreachable_pub -Wunnameable_types -Wclippy::uninlined_format_args -Wclippy::trait_duplication_in_bounds -Wclippy::todo -Wclippy::string_lit_as_bytes -Wclippy::string_add_assign -Wclippy::string_add -Wclippy::str_to_string -Wclippy::semicolon_if_nothing_returned -Wclippy::self_named_module_files -Wclippy::same_functions_in_if_condition -Aclippy::result_large_err -Wclippy::rest_pat_in_fully_bound_structs -Wclippy::ref_option_ref -Wclippy::redundant_feature_names -Wclippy::rc_mutex -Wclippy::ptr_as_ptr -Wclippy::path_buf_push_overwrite -Wclippy::negative_feature_names -Wclippy::needless_for_each -Aclippy::needless_continue -Wclippy::mutex_integer -Wclippy::mem_forget -Wclippy::macro_use_imports -Wclippy::lossy_float_literal -Wclippy::linkedlist -Aclippy::let_and_return -Wclippy::large_types_passed_by_value -Wclippy::large_stack_arrays -Wclippy::large_digit_groups -Wclippy::invalid_upcast_comparisons -Wclippy::infinite_loop -Wclippy::inefficient_to_string -Wclippy::inconsistent_struct_constructor -Wclippy::imprecise_flops -Wclippy::implicit_clone -Aclippy::if_same_then_else -Wclippy::from_iter_instead_of_collect -Wclippy::fn_params_excessive_bools -Wclippy::float_cmp_const -Wclippy::flat_map_option -Wclippy::filter_map_next -Wclippy::fallible_impl_from -Wclippy::explicit_into_iter_loop -Wclippy::explicit_deref_methods -Wclippy::expl_impl_clone_on_copy -Wclippy::enum_glob_use -Wclippy::empty_enum -Wclippy::doc_markdown -Wclippy::debug_assert_with_mut_call -Wclippy::dbg_macro -Wclippy::create_dir -Aclippy::collapsible_else_if -Wclippy::checked_conversions -Aclippy::branches_sharing_code -Aclippy::bool_assert_comparison $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/anstyle-query-1.1.5/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -3238,7 +3238,7 @@ RUN --network=none \
   --mount=from=out-0e7b4ebf34588ab1,dst=/target/release/deps/libis_terminal_polyfill-0e7b4ebf34588ab1.rmeta,src=/deps/libis_terminal_polyfill-0e7b4ebf34588ab1.rmeta \
   --mount=from=out-401321797ca63341,dst=/target/release/deps/libutf8parse-401321797ca63341.rmeta,src=/deps/libutf8parse-401321797ca63341.rmeta \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=anstream \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/anstream-0.6.21 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/anstream-0.6.21/Cargo.toml \
@@ -3256,7 +3256,7 @@ export \
   CARGO_PKG_VERSION_MINOR=6 \
   CARGO_PKG_VERSION_PATCH=21 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="auto"' --cfg'=feature="default"' --cfg'=feature="wincon"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("auto", "default", "test", "wincon"))' --crate-name=anstream --crate-type=lib --edition=2021 --emit=dep-info,metadata,link --error-format=json --extern=anstyle=/target/release/deps/libanstyle-3595d9f7500dff91.rmeta --extern=anstyle_parse=/target/release/deps/libanstyle_parse-3c4e0e82db6ce8cf.rmeta --extern=anstyle_query=/target/release/deps/libanstyle_query-cc64a5cc0e043981.rmeta --extern=colorchoice=/target/release/deps/libcolorchoice-3819cb4926c26bd3.rmeta --extern=is_terminal_polyfill=/target/release/deps/libis_terminal_polyfill-0e7b4ebf34588ab1.rmeta --extern=utf8parse=/target/release/deps/libutf8parse-401321797ca63341.rmeta --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Ccodegen-units=1 -Cdebuginfo=2 -Cextra-filename=-7026c9502d6ab040 -Clinker-plugin-lto -Cmetadata=fd4bfe3a47a917cc -Copt-level=3 -Ldependency=/target/release/deps -Wrust_2018_idioms -Wclippy::zero_sized_map_values -Wclippy::wildcard_imports -Wclippy::verbose_file_reads -Wunused_qualifications -Wunused_macro_rules -Wunused_lifetimes -Wunsafe_op_in_unsafe_fn -Wunreachable_pub -Wunnameable_types -Wclippy::uninlined_format_args -Wclippy::trait_duplication_in_bounds -Wclippy::todo -Wclippy::string_to_string -Wclippy::string_lit_as_bytes -Wclippy::string_add_assign -Wclippy::string_add -Wclippy::str_to_string -Wclippy::semicolon_if_nothing_returned -Wclippy::self_named_module_files -Wclippy::same_functions_in_if_condition -Aclippy::result_large_err -Wclippy::rest_pat_in_fully_bound_structs -Wclippy::ref_option_ref -Wclippy::redundant_feature_names -Wclippy::rc_mutex -Wclippy::ptr_as_ptr -Wclippy::path_buf_push_overwrite -Wclippy::negative_feature_names -Wclippy::needless_for_each -Aclippy::needless_continue -Wclippy::mutex_integer -Wclippy::mem_forget -Wclippy::macro_use_imports -Wclippy::lossy_float_literal -Wclippy::linkedlist -Aclippy::let_and_return -Wclippy::large_types_passed_by_value -Wclippy::large_stack_arrays -Wclippy::large_digit_groups -Wclippy::invalid_upcast_comparisons -Wclippy::infinite_loop -Wclippy::inefficient_to_string -Wclippy::inconsistent_struct_constructor -Wclippy::imprecise_flops -Wclippy::implicit_clone -Aclippy::if_same_then_else -Wclippy::from_iter_instead_of_collect -Wclippy::fn_params_excessive_bools -Wclippy::float_cmp_const -Wclippy::flat_map_option -Wclippy::filter_map_next -Wclippy::fallible_impl_from -Wclippy::explicit_into_iter_loop -Wclippy::explicit_deref_methods -Wclippy::expl_impl_clone_on_copy -Wclippy::enum_glob_use -Wclippy::empty_enum -Wclippy::doc_markdown -Wclippy::debug_assert_with_mut_call -Wclippy::dbg_macro -Wclippy::create_dir -Aclippy::collapsible_else_if -Wclippy::checked_conversions -Aclippy::branches_sharing_code -Aclippy::bool_assert_comparison $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/anstream-0.6.21/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -3281,7 +3281,7 @@ RUN --network=none \
   --mount=from=out-122c2ab081a8e469,dst=/target/release/deps/libstrsim-122c2ab081a8e469.rmeta,src=/deps/libstrsim-122c2ab081a8e469.rmeta \
   --mount=from=out-401321797ca63341,dst=/target/release/deps/libutf8parse-401321797ca63341.rmeta,src=/deps/libutf8parse-401321797ca63341.rmeta \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=clap_builder \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/clap_builder-4.5.60 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/clap_builder-4.5.60/Cargo.toml \
@@ -3299,7 +3299,7 @@ export \
   CARGO_PKG_VERSION_MINOR=5 \
   CARGO_PKG_VERSION_PATCH=60 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="color"' --cfg'=feature="error-context"' --cfg'=feature="help"' --cfg'=feature="std"' --cfg'=feature="suggestions"' --cfg'=feature="usage"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("cargo", "color", "debug", "default", "deprecated", "env", "error-context", "help", "std", "string", "suggestions", "unicode", "unstable-doc", "unstable-ext", "unstable-styles", "unstable-v5", "usage", "wrap_help"))' --crate-name=clap_builder --crate-type=lib --edition=2021 --emit=dep-info,metadata,link --error-format=json --extern=anstream=/target/release/deps/libanstream-7026c9502d6ab040.rmeta --extern=anstyle=/target/release/deps/libanstyle-3595d9f7500dff91.rmeta --extern=clap_lex=/target/release/deps/libclap_lex-45d2ac94c4fc05ce.rmeta --extern=strsim=/target/release/deps/libstrsim-122c2ab081a8e469.rmeta --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Ccodegen-units=1 -Cdebuginfo=2 -Cextra-filename=-2ac2cb73e2044fef -Clinker-plugin-lto -Cmetadata=1bbff1fd46d0da6c -Copt-level=3 -Ldependency=/target/release/deps -Wrust_2018_idioms -Wclippy::zero_sized_map_values -Wclippy::verbose_file_reads -Wunused_qualifications -Wunused_macro_rules -Wunused_lifetimes -Wunsafe_op_in_unsafe_fn -Wunreachable_pub -Aunnameable_types -Wclippy::uninlined_format_args -Wclippy::trait_duplication_in_bounds -Wclippy::todo -Wclippy::string_lit_as_bytes -Wclippy::string_add_assign -Wclippy::semicolon_if_nothing_returned -Wclippy::self_named_module_files -Wclippy::same_functions_in_if_condition -Aclippy::result_large_err -Wclippy::rest_pat_in_fully_bound_structs -Wclippy::ref_option_ref -Wclippy::redundant_feature_names -Wclippy::rc_mutex -Wclippy::ptr_as_ptr -Wclippy::path_buf_push_overwrite -Wclippy::negative_feature_names -Wclippy::needless_for_each -Aclippy::needless_continue -Wclippy::mutex_integer -Aclippy::multiple_bound_locations -Wclippy::mem_forget -Wclippy::macro_use_imports -Wclippy::lossy_float_literal -Wclippy::linkedlist -Aclippy::let_and_return -Wclippy::large_types_passed_by_value -Wclippy::large_stack_arrays -Wclippy::large_digit_groups -Wclippy::invalid_upcast_comparisons -Wclippy::infinite_loop -Wclippy::inefficient_to_string -Wclippy::inconsistent_struct_constructor -Wclippy::imprecise_flops -Wclippy::implicit_clone -Aclippy::if_same_then_else -Wclippy::from_iter_instead_of_collect -Wclippy::fn_params_excessive_bools -Wclippy::float_cmp_const -Wclippy::flat_map_option -Wclippy::filter_map_next -Wclippy::fallible_impl_from -Wclippy::explicit_into_iter_loop -Wclippy::explicit_deref_methods -Wclippy::expl_impl_clone_on_copy -Wclippy::enum_glob_use -Wclippy::empty_enums -Wclippy::doc_markdown -Wclippy::debug_assert_with_mut_call -Wclippy::dbg_macro -Wclippy::create_dir -Aclippy::collapsible_else_if -Wclippy::checked_conversions -Aclippy::branches_sharing_code -Aclippy::bool_assert_comparison -Aclippy::blocks_in_conditions -Aclippy::assigning_clones $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/clap_builder-4.5.60/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -3315,7 +3315,7 @@ WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/itoa-1.0.17
 RUN --network=none \
   --mount=from=cratesio-itoa-1.0.17,src=/itoa-1.0.17,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/itoa-1.0.17 \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=itoa \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/itoa-1.0.17 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/itoa-1.0.17/Cargo.toml \
@@ -3333,7 +3333,7 @@ export \
   CARGO_PKG_VERSION_MINOR=0 \
   CARGO_PKG_VERSION_PATCH=17 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("no-panic"))' --crate-name=itoa --crate-type=lib --edition=2021 --emit=dep-info,metadata,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Ccodegen-units=1 -Cdebuginfo=2 -Cextra-filename=-2d2af42d415e4772 -Clinker-plugin-lto -Cmetadata=9faaa570a6bdd4a2 -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/itoa-1.0.17/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -3349,7 +3349,7 @@ WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/utf-8-0.7.6
 RUN --network=none \
   --mount=from=cratesio-utf-8-0.7.6,src=/utf-8-0.7.6,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/utf-8-0.7.6 \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=utf8 \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/utf-8-0.7.6 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/utf-8-0.7.6/Cargo.toml \
@@ -3367,7 +3367,7 @@ export \
   CARGO_PKG_VERSION_MINOR=7 \
   CARGO_PKG_VERSION_PATCH=6 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values())' --crate-name=utf8 --crate-type=lib --edition=2015 --emit=dep-info,metadata,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Ccodegen-units=1 -Cdebuginfo=2 -Cextra-filename=-35bf6b8b69685ab2 -Clinker-plugin-lto -Cmetadata=efe2f1d2c360d43d -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/utf-8-0.7.6/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -3385,7 +3385,7 @@ RUN --network=none \
   --mount=from=out-12d4e5a3a7546c22,dst=/target/release/deps/libcfg_if-12d4e5a3a7546c22.rmeta,src=/deps/libcfg_if-12d4e5a3a7546c22.rmeta \
   --mount=from=out-04e6c2241d972f4e,dst=/target/release/deps/liblibc-04e6c2241d972f4e.rmeta,src=/deps/liblibc-04e6c2241d972f4e.rmeta \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=getrandom \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/getrandom-0.2.17 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/getrandom-0.2.17/Cargo.toml \
@@ -3403,7 +3403,7 @@ export \
   CARGO_PKG_VERSION_MINOR=2 \
   CARGO_PKG_VERSION_PATCH=17 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("compiler_builtins", "core", "custom", "js", "js-sys", "linux_disable_fallback", "rdrand", "rustc-dep-of-std", "std", "test-in-browser", "wasm-bindgen"))' --crate-name=getrandom --crate-type=lib --edition=2018 --emit=dep-info,metadata,link --error-format=json --extern=cfg_if=/target/release/deps/libcfg_if-12d4e5a3a7546c22.rmeta --extern=libc=/target/release/deps/liblibc-04e6c2241d972f4e.rmeta --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Ccodegen-units=1 -Cdebuginfo=2 -Cextra-filename=-73bc872fa2ed7a30 -Clinker-plugin-lto -Cmetadata=6785512253fa9b4f -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/getrandom-0.2.17/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -3419,7 +3419,7 @@ WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/untrusted-0.9.
 RUN --network=none \
   --mount=from=cratesio-untrusted-0.9.0,src=/untrusted-0.9.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/untrusted-0.9.0 \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=untrusted \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/untrusted-0.9.0 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/untrusted-0.9.0/Cargo.toml \
@@ -3437,7 +3437,7 @@ export \
   CARGO_PKG_VERSION_MINOR=9 \
   CARGO_PKG_VERSION_PATCH=0 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values())' --crate-name=untrusted --crate-type=lib --edition=2018 --emit=dep-info,metadata,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Ccodegen-units=1 -Cdebuginfo=2 -Cextra-filename=-a71857686d5b3fab -Clinker-plugin-lto -Cmetadata=01facac7425b0a42 -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/untrusted-0.9.0/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -3453,7 +3453,7 @@ WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/shlex-1.3.0
 RUN --network=none \
   --mount=from=cratesio-shlex-1.3.0,src=/shlex-1.3.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/shlex-1.3.0 \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=shlex \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/shlex-1.3.0 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/shlex-1.3.0/Cargo.toml \
@@ -3471,7 +3471,7 @@ export \
   CARGO_PKG_VERSION_MINOR=3 \
   CARGO_PKG_VERSION_PATCH=0 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="default"' --cfg'=feature="std"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("default", "std"))' --crate-name=shlex --crate-type=lib --edition=2015 --emit=dep-info,metadata,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cdebug-assertions=off -Cembed-bitcode=no -Cextra-filename=-c43d70b2ef4e6032 -Cmetadata=45918bb8a140b1c2 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/shlex-1.3.0/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -3487,7 +3487,7 @@ WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/find-msvc-tool
 RUN --network=none \
   --mount=from=cratesio-find-msvc-tools-0.1.9,src=/find-msvc-tools-0.1.9,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/find-msvc-tools-0.1.9 \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=find_msvc_tools \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/find-msvc-tools-0.1.9 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/find-msvc-tools-0.1.9/Cargo.toml \
@@ -3505,7 +3505,7 @@ export \
   CARGO_PKG_VERSION_MINOR=1 \
   CARGO_PKG_VERSION_PATCH=9 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --check-cfg'=cfg(disable_clang_cl_tests)' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values())' --crate-name=find_msvc_tools --crate-type=lib --edition=2018 --emit=dep-info,metadata,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cdebug-assertions=off -Cembed-bitcode=no -Cextra-filename=-d6a109ed6d8e2a4a -Cmetadata=df004e1c26c1b778 -Ldependency=/target/release/deps -Aunexpected_cfgs $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/find-msvc-tools-0.1.9/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -3523,7 +3523,7 @@ RUN --network=none \
   --mount=from=out-d6a109ed6d8e2a4a,dst=/target/release/deps/libfind_msvc_tools-d6a109ed6d8e2a4a.rmeta,src=/deps/libfind_msvc_tools-d6a109ed6d8e2a4a.rmeta \
   --mount=from=out-c43d70b2ef4e6032,dst=/target/release/deps/libshlex-c43d70b2ef4e6032.rmeta,src=/deps/libshlex-c43d70b2ef4e6032.rmeta \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=cc \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/cc-1.2.56 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/cc-1.2.56/Cargo.toml \
@@ -3544,7 +3544,7 @@ code.
   CARGO_PKG_VERSION_MINOR=2 \
   CARGO_PKG_VERSION_PATCH=56 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --check-cfg'=cfg(disable_clang_cl_tests)' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("jobserver", "parallel"))' --crate-name=cc --crate-type=lib --edition=2018 --emit=dep-info,metadata,link --error-format=json --extern=find_msvc_tools=/target/release/deps/libfind_msvc_tools-d6a109ed6d8e2a4a.rmeta --extern=shlex=/target/release/deps/libshlex-c43d70b2ef4e6032.rmeta --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cdebug-assertions=off -Cembed-bitcode=no -Cextra-filename=-6300f2acfd1222ac -Cmetadata=4e460c47cb3df323 -Ldependency=/target/release/deps -Aunexpected_cfgs $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/cc-1.2.56/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -3563,7 +3563,7 @@ RUN --network=none \
   --mount=from=out-d6a109ed6d8e2a4a,dst=/target/release/deps/libfind_msvc_tools-d6a109ed6d8e2a4a.rlib,src=/deps/libfind_msvc_tools-d6a109ed6d8e2a4a.rlib \
   --mount=from=out-c43d70b2ef4e6032,dst=/target/release/deps/libshlex-c43d70b2ef4e6032.rlib,src=/deps/libshlex-c43d70b2ef4e6032.rlib \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=build_script_build \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/ring-0.17.14 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/ring-0.17.14/Cargo.toml \
@@ -3581,12 +3581,12 @@ export \
   CARGO_PKG_VERSION_MINOR=17 \
   CARGO_PKG_VERSION_PATCH=14 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="alloc"' --cfg'=feature="default"' --cfg'=feature="dev_urandom_fallback"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("alloc", "default", "dev_urandom_fallback", "less-safe-getrandom-custom-or-rdrand", "less-safe-getrandom-espidf", "slow_tests", "std", "test_logging", "unstable-testing-arm-no-hw", "unstable-testing-arm-no-neon", "wasm32_unknown_unknown_js"))' --crate-name=build_script_build --crate-type=bin --edition=2021 --emit=dep-info,link --error-format=json --extern=cc=/target/release/deps/libcc-6300f2acfd1222ac.rlib --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/build/ring-cdab0e3ffaedd9e8 -Cdebug-assertions=off -Cembed-bitcode=no -Cextra-filename=-cdab0e3ffaedd9e8 -Cmetadata=f5189396fdf2c87f -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/ring-0.17.14/build.rs \
   1>/target/release/build/ring-cdab0e3ffaedd9e8/../1 2>/target/release/build/ring-cdab0e3ffaedd9e8/../2 || echo $? >/target/release/build/ring-cdab0e3ffaedd9e8/../_
 if [ -e /target/release/build/ring-cdab0e3ffaedd9e8/build_script_build-cdab0e3ffaedd9e8 ]; then
   mv /target/release/build/ring-cdab0e3ffaedd9e8/build_script_build-cdab0e3ffaedd9e8 /target/release/build/ring-cdab0e3ffaedd9e8/_build_script_build-cdab0e3ffaedd9e8
-  printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >/target/release/build/ring-cdab0e3ffaedd9e8/build_script_build-cdab0e3ffaedd9e8
+  printf '#!/usr/bin/env cargo-green\n' >/target/release/build/ring-cdab0e3ffaedd9e8/build_script_build-cdab0e3ffaedd9e8
   chmod +x /target/release/build/ring-cdab0e3ffaedd9e8/build_script_build-cdab0e3ffaedd9e8
 fi
 EOR
@@ -3600,7 +3600,7 @@ RUN --network=none \
   --mount=from=out-cdab0e3ffaedd9e8,src=/ring-cdab0e3ffaedd9e8/_build_script_build-cdab0e3ffaedd9e8,dst=/target/release/build/ring-cdab0e3ffaedd9e8/build-script-build \
   --mount=from=cratesio-ring-0.17.14,src=/ring-0.17.14,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/ring-0.17.14,rw \
   <<'EOR'
-export \
+env \
   CARGO_CFG_FEATURE=alloc,default,dev_urandom_fallback \
   CARGO_CFG_PANIC=unwind \
   CARGO_CFG_TARGET_ABI= \
@@ -3643,7 +3643,7 @@ export \
   PROFILE=release \
   RUSTDOC=$RUSTUP_HOME/toolchains/1.94.0-x86_64-unknown-linux-gnu/bin/rustdoc \
   TARGET=x86_64-unknown-linux-gnu \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 /target/release/build/ring-cdab0e3ffaedd9e8/build-script-build \
   1>/target/release/build/ring-2f7b59ec55bfe9ee/1 2>/target/release/build/ring-2f7b59ec55bfe9ee/2 || echo $? >/target/release/build/ring-2f7b59ec55bfe9ee/_
 EOR
@@ -3661,7 +3661,7 @@ RUN --network=none \
   --mount=from=out-a71857686d5b3fab,dst=/target/release/deps/libuntrusted-a71857686d5b3fab.rmeta,src=/deps/libuntrusted-a71857686d5b3fab.rmeta \
   --mount=from=out-2f7b59ec55bfe9ee,src=/out,dst=/target/release/build/ring-2f7b59ec55bfe9ee/out \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=ring \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/ring-0.17.14 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/ring-0.17.14/Cargo.toml \
@@ -3680,7 +3680,7 @@ export \
   CARGO_PKG_VERSION_PATCH=14 \
   CARGO_PKG_VERSION_PRE= \
   OUT_DIR=/target/release/build/ring-2f7b59ec55bfe9ee/out \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="alloc"' --cfg'=feature="default"' --cfg'=feature="dev_urandom_fallback"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("alloc", "default", "dev_urandom_fallback", "less-safe-getrandom-custom-or-rdrand", "less-safe-getrandom-espidf", "slow_tests", "std", "test_logging", "unstable-testing-arm-no-hw", "unstable-testing-arm-no-neon", "wasm32_unknown_unknown_js"))' --crate-name=ring --crate-type=lib --edition=2021 --emit=dep-info,metadata,link --error-format=json --extern=cfg_if=/target/release/deps/libcfg_if-12d4e5a3a7546c22.rmeta --extern=getrandom=/target/release/deps/libgetrandom-73bc872fa2ed7a30.rmeta --extern=untrusted=/target/release/deps/libuntrusted-a71857686d5b3fab.rmeta --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Ccodegen-units=1 -Cdebuginfo=2 -Cextra-filename=-470a1c9a8742fb58 -Clinker-plugin-lto -Cmetadata=32c3fdf6e698e75c -Copt-level=3 -Ldependency=/target/release/deps -Lnative=/target/release/build/ring-2f7b59ec55bfe9ee/out -lstatic=ring_core_0_17_14_ -lstatic=ring_core_0_17_14__test $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/ring-0.17.14/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -3696,7 +3696,7 @@ WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/zeroize-1.8.2
 RUN --network=none \
   --mount=from=cratesio-zeroize-1.8.2,src=/zeroize-1.8.2,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/zeroize-1.8.2 \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=zeroize \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/zeroize-1.8.2 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/zeroize-1.8.2/Cargo.toml \
@@ -3719,7 +3719,7 @@ even WASM!
   CARGO_PKG_VERSION_MINOR=8 \
   CARGO_PKG_VERSION_PATCH=2 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="alloc"' --cfg'=feature="default"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("aarch64", "alloc", "default", "derive", "serde", "simd", "std", "zeroize_derive"))' --crate-name=zeroize --crate-type=lib --edition=2021 --emit=dep-info,metadata,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Ccodegen-units=1 -Cdebuginfo=2 -Cextra-filename=-d6f221e74291ee2c -Clinker-plugin-lto -Cmetadata=f943a32e74065136 -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/zeroize-1.8.2/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -3736,7 +3736,7 @@ RUN --network=none \
   --mount=from=cratesio-rustls-pki-types-1.14.0,src=/rustls-pki-types-1.14.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/rustls-pki-types-1.14.0 \
   --mount=from=out-d6f221e74291ee2c,dst=/target/release/deps/libzeroize-d6f221e74291ee2c.rmeta,src=/deps/libzeroize-d6f221e74291ee2c.rmeta \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=rustls_pki_types \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/rustls-pki-types-1.14.0 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/rustls-pki-types-1.14.0/Cargo.toml \
@@ -3754,7 +3754,7 @@ export \
   CARGO_PKG_VERSION_MINOR=14 \
   CARGO_PKG_VERSION_PATCH=0 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="alloc"' --cfg'=feature="default"' --cfg'=feature="std"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("alloc", "default", "std", "web", "web-time"))' --check-cfg'=cfg(rustls_pki_types_docsrs)' --crate-name=rustls_pki_types --crate-type=lib --edition=2021 --emit=dep-info,metadata,link --error-format=json --extern=zeroize=/target/release/deps/libzeroize-d6f221e74291ee2c.rmeta --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Ccodegen-units=1 -Cdebuginfo=2 -Cextra-filename=-52bc436d2ae10057 -Clinker-plugin-lto -Cmetadata=06b984fd8254d264 -Copt-level=3 -Ldependency=/target/release/deps -Wunused_qualifications -Wunused_import_braces -Wunused_extern_crates -Wunreachable_pub -Wunnameable_types -Wunexpected_cfgs -Wtrivial_numeric_casts -Welided_lifetimes_in_paths $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/rustls-pki-types-1.14.0/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -3778,7 +3778,7 @@ RUN --network=none \
   --mount=from=out-d6f221e74291ee2c,dst=/target/release/deps/libzeroize-d6f221e74291ee2c.rmeta,src=/deps/libzeroize-d6f221e74291ee2c.rmeta \
   --mount=from=out-2f7b59ec55bfe9ee,src=/out,dst=/target/release/build/ring-2f7b59ec55bfe9ee/out \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=webpki \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/rustls-webpki-0.103.9 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/rustls-webpki-0.103.9/Cargo.toml \
@@ -3796,7 +3796,7 @@ export \
   CARGO_PKG_VERSION_MINOR=103 \
   CARGO_PKG_VERSION_PATCH=9 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="alloc"' --cfg'=feature="ring"' --cfg'=feature="std"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("alloc", "aws-lc-rs", "aws-lc-rs-fips", "aws-lc-rs-unstable", "default", "ring", "std"))' --check-cfg'=cfg(webpki_docsrs)' --crate-name=webpki --crate-type=lib --edition=2021 --emit=dep-info,metadata,link --error-format=json --extern=pki_types=/target/release/deps/librustls_pki_types-52bc436d2ae10057.rmeta --extern=ring=/target/release/deps/libring-470a1c9a8742fb58.rmeta --extern=untrusted=/target/release/deps/libuntrusted-a71857686d5b3fab.rmeta --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Ccodegen-units=1 -Cdebuginfo=2 -Cextra-filename=-3b2f1ff3dd9aedc6 -Clinker-plugin-lto -Cmetadata=3125a0b0d7b29d04 -Copt-level=3 -Ldependency=/target/release/deps -Lnative=/target/release/build/ring-2f7b59ec55bfe9ee/out -Wunexpected_cfgs $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/rustls-webpki-0.103.9/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -3812,7 +3812,7 @@ WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/bytes-1.11.1
 RUN --network=none \
   --mount=from=cratesio-bytes-1.11.1,src=/bytes-1.11.1,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/bytes-1.11.1 \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=bytes \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/bytes-1.11.1 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/bytes-1.11.1/Cargo.toml \
@@ -3830,7 +3830,7 @@ export \
   CARGO_PKG_VERSION_MINOR=11 \
   CARGO_PKG_VERSION_PATCH=1 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="default"' --cfg'=feature="std"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("default", "extra-platforms", "serde", "std"))' --check-cfg'=cfg(loom)' --crate-name=bytes --crate-type=lib --edition=2021 --emit=dep-info,metadata,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Ccodegen-units=1 -Cdebuginfo=2 -Cextra-filename=-8844bd84e92f6472 -Clinker-plugin-lto -Cmetadata=3b550233fdec06d6 -Copt-level=3 -Ldependency=/target/release/deps -Wunexpected_cfgs $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/bytes-1.11.1/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -3848,7 +3848,7 @@ RUN --network=none \
   --mount=from=out-8844bd84e92f6472,dst=/target/release/deps/libbytes-8844bd84e92f6472.rmeta,src=/deps/libbytes-8844bd84e92f6472.rmeta \
   --mount=from=out-2d2af42d415e4772,dst=/target/release/deps/libitoa-2d2af42d415e4772.rmeta,src=/deps/libitoa-2d2af42d415e4772.rmeta \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=http \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/http-1.4.0 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/http-1.4.0/Cargo.toml \
@@ -3867,7 +3867,7 @@ export \
   CARGO_PKG_VERSION_MINOR=4 \
   CARGO_PKG_VERSION_PATCH=0 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="default"' --cfg'=feature="std"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("default", "std"))' --crate-name=http --crate-type=lib --edition=2021 --emit=dep-info,metadata,link --error-format=json --extern=bytes=/target/release/deps/libbytes-8844bd84e92f6472.rmeta --extern=itoa=/target/release/deps/libitoa-2d2af42d415e4772.rmeta --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Ccodegen-units=1 -Cdebuginfo=2 -Cextra-filename=-3b6deca0bac8981a -Clinker-plugin-lto -Cmetadata=a34e4c5fc08893c7 -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/http-1.4.0/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -3883,7 +3883,7 @@ WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/subtle-2.6.1
 RUN --network=none \
   --mount=from=cratesio-subtle-2.6.1,src=/subtle-2.6.1,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/subtle-2.6.1 \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=subtle \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/subtle-2.6.1 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/subtle-2.6.1/Cargo.toml \
@@ -3901,7 +3901,7 @@ export \
   CARGO_PKG_VERSION_MINOR=6 \
   CARGO_PKG_VERSION_PATCH=1 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("const-generics", "core_hint_black_box", "default", "i128", "nightly", "std"))' --crate-name=subtle --crate-type=lib --edition=2018 --emit=dep-info,metadata,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Ccodegen-units=1 -Cdebuginfo=2 -Cextra-filename=-3bacb8c6aac7f71d -Clinker-plugin-lto -Cmetadata=d367f8b309155b5f -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/subtle-2.6.1/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -3918,7 +3918,7 @@ RUN --network=none \
   --mount=from=cratesio-mio-1.1.1,src=/mio-1.1.1,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/mio-1.1.1 \
   --mount=from=out-04e6c2241d972f4e,dst=/target/release/deps/liblibc-04e6c2241d972f4e.rmeta,src=/deps/liblibc-04e6c2241d972f4e.rmeta \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=mio \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/mio-1.1.1 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/mio-1.1.1/Cargo.toml \
@@ -3936,7 +3936,7 @@ export \
   CARGO_PKG_VERSION_MINOR=1 \
   CARGO_PKG_VERSION_PATCH=1 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="net"' --cfg'=feature="os-ext"' --cfg'=feature="os-poll"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("default", "log", "net", "os-ext", "os-poll"))' --check-cfg'=cfg(mio_unsupported_force_poll_poll)' --check-cfg'=cfg(mio_unsupported_force_waker_pipe)' --crate-name=mio --crate-type=lib --edition=2021 --emit=dep-info,metadata,link --error-format=json --extern=libc=/target/release/deps/liblibc-04e6c2241d972f4e.rmeta --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Ccodegen-units=1 -Cdebuginfo=2 -Cextra-filename=-ecaf641521737cee -Clinker-plugin-lto -Cmetadata=4968460efcbf0cd5 -Copt-level=3 -Ldependency=/target/release/deps -Wunexpected_cfgs $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/mio-1.1.1/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -3953,7 +3953,7 @@ RUN --network=none \
   --mount=from=cratesio-socket2-0.6.2,src=/socket2-0.6.2,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/socket2-0.6.2 \
   --mount=from=out-04e6c2241d972f4e,dst=/target/release/deps/liblibc-04e6c2241d972f4e.rmeta,src=/deps/liblibc-04e6c2241d972f4e.rmeta \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=socket2 \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/socket2-0.6.2 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/socket2-0.6.2/Cargo.toml \
@@ -3973,7 +3973,7 @@ possible intended.
   CARGO_PKG_VERSION_MINOR=6 \
   CARGO_PKG_VERSION_PATCH=2 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="all"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("all"))' --crate-name=socket2 --crate-type=lib --edition=2021 --emit=dep-info,metadata,link --error-format=json --extern=libc=/target/release/deps/liblibc-04e6c2241d972f4e.rmeta --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Ccodegen-units=1 -Cdebuginfo=2 -Cextra-filename=-f29b17b70f8c376c -Clinker-plugin-lto -Cmetadata=73f527404eb5f36e -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/socket2-0.6.2/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -3999,7 +3999,7 @@ RUN --network=none \
   --mount=from=out-00167d0e9544e576,dst=/target/release/deps/libtokio_macros-00167d0e9544e576.so,src=/deps/libtokio_macros-00167d0e9544e576.so \
   --mount=from=out-435faf03909f29c0,dst=/target/release/deps/libunicode_ident-435faf03909f29c0.rmeta,src=/deps/libunicode_ident-435faf03909f29c0.rmeta \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=tokio \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/tokio-1.49.0 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/tokio-1.49.0/Cargo.toml \
@@ -4019,7 +4019,7 @@ backed applications.
   CARGO_PKG_VERSION_MINOR=49 \
   CARGO_PKG_VERSION_PATCH=0 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="bytes"' --cfg'=feature="default"' --cfg'=feature="fs"' --cfg'=feature="io-util"' --cfg'=feature="libc"' --cfg'=feature="macros"' --cfg'=feature="mio"' --cfg'=feature="net"' --cfg'=feature="rt"' --cfg'=feature="rt-multi-thread"' --cfg'=feature="socket2"' --cfg'=feature="time"' --cfg'=feature="tokio-macros"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("bytes", "default", "fs", "full", "io-std", "io-uring", "io-util", "libc", "macros", "mio", "net", "parking_lot", "process", "rt", "rt-multi-thread", "signal", "signal-hook-registry", "socket2", "sync", "taskdump", "test-util", "time", "tokio-macros", "tracing", "windows-sys"))' --check-cfg'=cfg(fuzzing)' --check-cfg'=cfg(loom)' --check-cfg'=cfg(mio_unsupported_force_poll_poll)' --check-cfg'=cfg(target_os, values("cygwin"))' --check-cfg'=cfg(tokio_allow_from_blocking_fd)' --check-cfg'=cfg(tokio_internal_mt_counters)' --check-cfg'=cfg(tokio_no_parking_lot)' --check-cfg'=cfg(tokio_no_tuning_tests)' --check-cfg'=cfg(tokio_unstable)' --crate-name=tokio --crate-type=lib --edition=2021 --emit=dep-info,metadata,link --error-format=json --extern=bytes=/target/release/deps/libbytes-8844bd84e92f6472.rmeta --extern=libc=/target/release/deps/liblibc-04e6c2241d972f4e.rmeta --extern=mio=/target/release/deps/libmio-ecaf641521737cee.rmeta --extern=pin_project_lite=/target/release/deps/libpin_project_lite-d5b07740c9ffe925.rmeta --extern=socket2=/target/release/deps/libsocket2-f29b17b70f8c376c.rmeta --extern=tokio_macros=/target/release/deps/libtokio_macros-00167d0e9544e576.so --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Ccodegen-units=1 -Cdebuginfo=2 -Cextra-filename=-5cee291a1edbb666 -Clinker-plugin-lto -Cmetadata=37a0d4f9f56e6d35 -Copt-level=3 -Ldependency=/target/release/deps -Wunexpected_cfgs $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/tokio-1.49.0/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -4035,7 +4035,7 @@ WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/atomic-waker-1
 RUN --network=none \
   --mount=from=cratesio-atomic-waker-1.1.2,src=/atomic-waker-1.1.2,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/atomic-waker-1.1.2 \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=atomic_waker \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/atomic-waker-1.1.2 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/atomic-waker-1.1.2/Cargo.toml \
@@ -4053,7 +4053,7 @@ export \
   CARGO_PKG_VERSION_MINOR=1 \
   CARGO_PKG_VERSION_PATCH=2 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("portable-atomic"))' --crate-name=atomic_waker --crate-type=lib --edition=2018 --emit=dep-info,metadata,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Ccodegen-units=1 -Cdebuginfo=2 -Cextra-filename=-5f89dee6f90ebdb3 -Clinker-plugin-lto -Cmetadata=9a4693b7ffc0772b -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/atomic-waker-1.1.2/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -4073,7 +4073,7 @@ RUN --network=none \
   --mount=from=out-518e07497527e6cd,dst=/target/release/deps/libsyn-518e07497527e6cd.rlib,src=/deps/libsyn-518e07497527e6cd.rlib \
   --mount=from=out-435faf03909f29c0,dst=/target/release/deps/libunicode_ident-435faf03909f29c0.rlib,src=/deps/libunicode_ident-435faf03909f29c0.rlib \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=thiserror_impl \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-impl-2.0.18 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-impl-2.0.18/Cargo.toml \
@@ -4091,7 +4091,7 @@ export \
   CARGO_PKG_VERSION_MINOR=0 \
   CARGO_PKG_VERSION_PATCH=18 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values())' --crate-name=thiserror_impl --crate-type=proc-macro --edition=2021 --emit=dep-info,link --error-format=json --extern=proc_macro --extern=proc_macro2=/target/release/deps/libproc_macro2-db90ca363c77bf8c.rlib --extern=quote=/target/release/deps/libquote-2413b98ed3d9868e.rlib --extern=syn=/target/release/deps/libsyn-518e07497527e6cd.rlib --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cdebug-assertions=off -Cembed-bitcode=no -Cextra-filename=-67ef0749f383b872 -Cmetadata=bb7686d07c0a9e0c -Cprefer-dynamic -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-impl-2.0.18/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -4107,7 +4107,7 @@ WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/data-encoding-
 RUN --network=none \
   --mount=from=cratesio-data-encoding-2.10.0,src=/data-encoding-2.10.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/data-encoding-2.10.0 \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=data_encoding \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/data-encoding-2.10.0 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/data-encoding-2.10.0/Cargo.toml \
@@ -4125,7 +4125,7 @@ export \
   CARGO_PKG_VERSION_MINOR=10 \
   CARGO_PKG_VERSION_PATCH=0 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="alloc"' --cfg'=feature="default"' --cfg'=feature="std"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("alloc", "default", "std"))' --crate-name=data_encoding --crate-type=lib --edition=2018 --emit=dep-info,metadata,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Ccodegen-units=1 -Cdebuginfo=2 -Cextra-filename=-6b8a9d8816117fdf -Clinker-plugin-lto -Cmetadata=db2fe6e0c602950a -Copt-level=3 -Ldependency=/target/release/deps -Wunused-results -Wunsafe-op-in-unsafe-fn -Wunreachable-pub -Wclippy::undocumented-unsafe-blocks -Wmissing-docs -Wmissing-debug-implementations -Wlet-underscore-drop -Welided-lifetimes-in-paths $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/data-encoding-2.10.0/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -4155,7 +4155,7 @@ RUN --network=none \
   --mount=from=out-518e07497527e6cd,dst=/target/release/deps/libsyn-518e07497527e6cd.rmeta,src=/deps/libsyn-518e07497527e6cd.rmeta \
   --mount=from=out-435faf03909f29c0,dst=/target/release/deps/libunicode_ident-435faf03909f29c0.rmeta,src=/deps/libunicode_ident-435faf03909f29c0.rmeta \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=futures_executor \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/futures-executor-0.3.32 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/futures-executor-0.3.32/Cargo.toml \
@@ -4174,7 +4174,7 @@ export \
   CARGO_PKG_VERSION_MINOR=3 \
   CARGO_PKG_VERSION_PATCH=32 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="std"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("default", "std", "thread-pool"))' --check-cfg'=cfg(futures_sanitizer)' --crate-name=futures_executor --crate-type=lib --edition=2018 --emit=dep-info,metadata,link --error-format=json --extern=futures_core=/target/release/deps/libfutures_core-f712849823fec523.rmeta --extern=futures_task=/target/release/deps/libfutures_task-537935dcdcb93aa5.rmeta --extern=futures_util=/target/release/deps/libfutures_util-0219493983c61b66.rmeta --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Ccodegen-units=1 -Cdebuginfo=2 -Cextra-filename=-6f9d35234778aa71 -Clinker-plugin-lto -Cmetadata=95d4774f78d6d178 -Copt-level=3 -Ldependency=/target/release/deps -Wunreachable_pub -Wunexpected_cfgs -Wsingle_use_lifetimes -Wrust_2018_idioms -Wmissing_debug_implementations $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/futures-executor-0.3.32/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -4190,7 +4190,7 @@ WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/openssl-probe-
 RUN --network=none \
   --mount=from=cratesio-openssl-probe-0.2.1,src=/openssl-probe-0.2.1,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/openssl-probe-0.2.1 \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=openssl_probe \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/openssl-probe-0.2.1 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/openssl-probe-0.2.1/Cargo.toml \
@@ -4210,7 +4210,7 @@ locations based on paths typically used by `openssl`.
   CARGO_PKG_VERSION_MINOR=2 \
   CARGO_PKG_VERSION_PATCH=1 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values())' --crate-name=openssl_probe --crate-type=lib --edition=2021 --emit=dep-info,metadata,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Ccodegen-units=1 -Cdebuginfo=2 -Cextra-filename=-741f224be848f6fc -Clinker-plugin-lto -Cmetadata=df78a0128b395b0e -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/openssl-probe-0.2.1/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -4241,7 +4241,7 @@ RUN --network=none \
   --mount=from=out-518e07497527e6cd,dst=/target/release/deps/libsyn-518e07497527e6cd.rmeta,src=/deps/libsyn-518e07497527e6cd.rmeta \
   --mount=from=out-435faf03909f29c0,dst=/target/release/deps/libunicode_ident-435faf03909f29c0.rmeta,src=/deps/libunicode_ident-435faf03909f29c0.rmeta \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=futures \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/futures-0.3.32 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/futures-0.3.32/Cargo.toml \
@@ -4261,7 +4261,7 @@ composability, and iterator-like interfaces.
   CARGO_PKG_VERSION_MINOR=3 \
   CARGO_PKG_VERSION_PATCH=32 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="alloc"' --cfg'=feature="async-await"' --cfg'=feature="default"' --cfg'=feature="executor"' --cfg'=feature="futures-executor"' --cfg'=feature="std"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("alloc", "async-await", "bilock", "cfg-target-has-atomic", "compat", "default", "executor", "futures-executor", "io-compat", "spin", "std", "thread-pool", "unstable", "write-all-vectored"))' --check-cfg'=cfg(futures_sanitizer)' --crate-name=futures --crate-type=lib --edition=2018 --emit=dep-info,metadata,link --error-format=json --extern=futures_channel=/target/release/deps/libfutures_channel-7e91f12d92acd84d.rmeta --extern=futures_core=/target/release/deps/libfutures_core-f712849823fec523.rmeta --extern=futures_executor=/target/release/deps/libfutures_executor-6f9d35234778aa71.rmeta --extern=futures_io=/target/release/deps/libfutures_io-9b505fdc84f07f22.rmeta --extern=futures_sink=/target/release/deps/libfutures_sink-151735fda67f32aa.rmeta --extern=futures_task=/target/release/deps/libfutures_task-537935dcdcb93aa5.rmeta --extern=futures_util=/target/release/deps/libfutures_util-0219493983c61b66.rmeta --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Ccodegen-units=1 -Cdebuginfo=2 -Cextra-filename=-910da719c634fa09 -Clinker-plugin-lto -Cmetadata=78d5626ef59846e6 -Copt-level=3 -Ldependency=/target/release/deps -Wunreachable_pub -Wunexpected_cfgs -Wsingle_use_lifetimes -Wrust_2018_idioms -Wmissing_debug_implementations $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/futures-0.3.32/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -4280,7 +4280,7 @@ RUN --network=none \
   --mount=from=out-52bc436d2ae10057,dst=/target/release/deps/librustls_pki_types-52bc436d2ae10057.rmeta,src=/deps/librustls_pki_types-52bc436d2ae10057.rmeta \
   --mount=from=out-d6f221e74291ee2c,dst=/target/release/deps/libzeroize-d6f221e74291ee2c.rmeta,src=/deps/libzeroize-d6f221e74291ee2c.rmeta \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=rustls_native_certs \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/rustls-native-certs-0.8.3 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/rustls-native-certs-0.8.3/Cargo.toml \
@@ -4298,7 +4298,7 @@ export \
   CARGO_PKG_VERSION_MINOR=8 \
   CARGO_PKG_VERSION_PATCH=3 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values())' --crate-name=rustls_native_certs --crate-type=lib --edition=2021 --emit=dep-info,metadata,link --error-format=json --extern=openssl_probe=/target/release/deps/libopenssl_probe-741f224be848f6fc.rmeta --extern=pki_types=/target/release/deps/librustls_pki_types-52bc436d2ae10057.rmeta --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Ccodegen-units=1 -Cdebuginfo=2 -Cextra-filename=-934b45c7560d8fc5 -Clinker-plugin-lto -Cmetadata=e5c371c2e811d820 -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/rustls-native-certs-0.8.3/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -4317,7 +4317,7 @@ RUN --network=none \
   --mount=from=out-1b06223c0adbd482,dst=/target/release/deps/libtypenum-1b06223c0adbd482.rmeta,src=/deps/libtypenum-1b06223c0adbd482.rmeta \
   --mount=from=out-3fd8b1a87d935ad8,src=/out,dst=/target/release/build/typenum-3fd8b1a87d935ad8/out \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=crypto_common \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/crypto-common-0.1.7 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/crypto-common-0.1.7/Cargo.toml \
@@ -4335,7 +4335,7 @@ export \
   CARGO_PKG_VERSION_MINOR=1 \
   CARGO_PKG_VERSION_PATCH=7 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="std"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("getrandom", "rand_core", "std"))' --crate-name=crypto_common --crate-type=lib --edition=2018 --emit=dep-info,metadata,link --error-format=json --extern=generic_array=/target/release/deps/libgeneric_array-231686e99830c1be.rmeta --extern=typenum=/target/release/deps/libtypenum-1b06223c0adbd482.rmeta --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Ccodegen-units=1 -Cdebuginfo=2 -Cextra-filename=-c7c2e24ee633ee18 -Clinker-plugin-lto -Cmetadata=654a146561969edf -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/crypto-common-0.1.7/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -4356,7 +4356,7 @@ RUN --network=none \
   --mount=from=out-1b06223c0adbd482,dst=/target/release/deps/libtypenum-1b06223c0adbd482.rmeta,src=/deps/libtypenum-1b06223c0adbd482.rmeta \
   --mount=from=out-3fd8b1a87d935ad8,src=/out,dst=/target/release/build/typenum-3fd8b1a87d935ad8/out \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=digest \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/digest-0.10.7 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/digest-0.10.7/Cargo.toml \
@@ -4374,7 +4374,7 @@ export \
   CARGO_PKG_VERSION_MINOR=10 \
   CARGO_PKG_VERSION_PATCH=7 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="alloc"' --cfg'=feature="block-buffer"' --cfg'=feature="core-api"' --cfg'=feature="default"' --cfg'=feature="std"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("alloc", "blobby", "block-buffer", "const-oid", "core-api", "default", "dev", "mac", "oid", "rand_core", "std", "subtle"))' --crate-name=digest --crate-type=lib --edition=2018 --emit=dep-info,metadata,link --error-format=json --extern=block_buffer=/target/release/deps/libblock_buffer-015f0e853926e58c.rmeta --extern=crypto_common=/target/release/deps/libcrypto_common-c7c2e24ee633ee18.rmeta --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Ccodegen-units=1 -Cdebuginfo=2 -Cextra-filename=-a629879320fe8bc3 -Clinker-plugin-lto -Cmetadata=8f98da0aaba92e6e -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/digest-0.10.7/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -4398,7 +4398,7 @@ RUN --network=none \
   --mount=from=out-1b06223c0adbd482,dst=/target/release/deps/libtypenum-1b06223c0adbd482.rmeta,src=/deps/libtypenum-1b06223c0adbd482.rmeta \
   --mount=from=out-3fd8b1a87d935ad8,src=/out,dst=/target/release/build/typenum-3fd8b1a87d935ad8/out \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=sha1 \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/sha1-0.10.6 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/sha1-0.10.6/Cargo.toml \
@@ -4416,7 +4416,7 @@ export \
   CARGO_PKG_VERSION_MINOR=10 \
   CARGO_PKG_VERSION_PATCH=6 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="default"' --cfg'=feature="std"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("asm", "compress", "default", "force-soft", "loongarch64_asm", "oid", "sha1-asm", "std"))' --crate-name=sha1 --crate-type=lib --edition=2018 --emit=dep-info,metadata,link --error-format=json --extern=cfg_if=/target/release/deps/libcfg_if-12d4e5a3a7546c22.rmeta --extern=cpufeatures=/target/release/deps/libcpufeatures-08d8e44b24bc1a56.rmeta --extern=digest=/target/release/deps/libdigest-a629879320fe8bc3.rmeta --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Ccodegen-units=1 -Cdebuginfo=2 -Cextra-filename=-96150641ee76b946 -Clinker-plugin-lto -Cmetadata=a377df643dcf8e6a -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/sha1-0.10.6/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -4432,7 +4432,7 @@ WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/rustls-0.23.37
 RUN --network=none \
   --mount=from=cratesio-rustls-0.23.37,src=/rustls-0.23.37,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/rustls-0.23.37 \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=build_script_build \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/rustls-0.23.37 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/rustls-0.23.37/Cargo.toml \
@@ -4450,12 +4450,12 @@ export \
   CARGO_PKG_VERSION_MINOR=23 \
   CARGO_PKG_VERSION_PATCH=37 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="log"' --cfg'=feature="logging"' --cfg'=feature="ring"' --cfg'=feature="std"' --cfg'=feature="tls12"' --check-cfg'=cfg(bench)' --check-cfg'=cfg(coverage_nightly)' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("aws-lc-rs", "aws_lc_rs", "brotli", "custom-provider", "default", "fips", "hashbrown", "log", "logging", "prefer-post-quantum", "read_buf", "ring", "rustversion", "std", "tls12", "zlib"))' --check-cfg'=cfg(read_buf)' --check-cfg'=cfg(rustls_docsrs)' --crate-name=build_script_build --crate-type=bin --edition=2021 --emit=dep-info,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/build/rustls-c6a18c643215408c -Cdebug-assertions=off -Cembed-bitcode=no -Cextra-filename=-c6a18c643215408c -Cmetadata=00a853e027271085 -Ldependency=/target/release/deps -Wunexpected_cfgs $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/rustls-0.23.37/build.rs \
   1>/target/release/build/rustls-c6a18c643215408c/../1 2>/target/release/build/rustls-c6a18c643215408c/../2 || echo $? >/target/release/build/rustls-c6a18c643215408c/../_
 if [ -e /target/release/build/rustls-c6a18c643215408c/build_script_build-c6a18c643215408c ]; then
   mv /target/release/build/rustls-c6a18c643215408c/build_script_build-c6a18c643215408c /target/release/build/rustls-c6a18c643215408c/_build_script_build-c6a18c643215408c
-  printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >/target/release/build/rustls-c6a18c643215408c/build_script_build-c6a18c643215408c
+  printf '#!/usr/bin/env cargo-green\n' >/target/release/build/rustls-c6a18c643215408c/build_script_build-c6a18c643215408c
   chmod +x /target/release/build/rustls-c6a18c643215408c/build_script_build-c6a18c643215408c
 fi
 EOR
@@ -4469,7 +4469,7 @@ RUN --network=none \
   --mount=from=out-c6a18c643215408c,src=/rustls-c6a18c643215408c/_build_script_build-c6a18c643215408c,dst=/target/release/build/rustls-c6a18c643215408c/build-script-build \
   --mount=from=cratesio-rustls-0.23.37,src=/rustls-0.23.37,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/rustls-0.23.37,rw \
   <<'EOR'
-export \
+env \
   CARGO_CFG_FEATURE=log,logging,ring,std,tls12 \
   CARGO_CFG_PANIC=unwind \
   CARGO_CFG_TARGET_ABI= \
@@ -4513,7 +4513,7 @@ export \
   PROFILE=release \
   RUSTDOC=$RUSTUP_HOME/toolchains/1.94.0-x86_64-unknown-linux-gnu/bin/rustdoc \
   TARGET=x86_64-unknown-linux-gnu \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 /target/release/build/rustls-c6a18c643215408c/build-script-build \
   1>/target/release/build/rustls-e7a64e1959567d98/1 2>/target/release/build/rustls-e7a64e1959567d98/2 || echo $? >/target/release/build/rustls-e7a64e1959567d98/_
 EOR
@@ -4539,7 +4539,7 @@ RUN --network=none \
   --mount=from=out-2f7b59ec55bfe9ee,src=/out,dst=/target/release/build/ring-2f7b59ec55bfe9ee/out \
   --mount=from=out-e7a64e1959567d98,src=/out,dst=/target/release/build/rustls-e7a64e1959567d98/out \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=rustls \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/rustls-0.23.37 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/rustls-0.23.37/Cargo.toml \
@@ -4558,7 +4558,7 @@ export \
   CARGO_PKG_VERSION_PATCH=37 \
   CARGO_PKG_VERSION_PRE= \
   OUT_DIR=/target/release/build/rustls-e7a64e1959567d98/out \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="log"' --cfg'=feature="logging"' --cfg'=feature="ring"' --cfg'=feature="std"' --cfg'=feature="tls12"' --check-cfg'=cfg(bench)' --check-cfg'=cfg(coverage_nightly)' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("aws-lc-rs", "aws_lc_rs", "brotli", "custom-provider", "default", "fips", "hashbrown", "log", "logging", "prefer-post-quantum", "read_buf", "ring", "rustversion", "std", "tls12", "zlib"))' --check-cfg'=cfg(read_buf)' --check-cfg'=cfg(rustls_docsrs)' --crate-name=rustls --crate-type=lib --edition=2021 --emit=dep-info,metadata,link --error-format=json --extern=log=/target/release/deps/liblog-57333970c2b82bdc.rmeta --extern=once_cell=/target/release/deps/libonce_cell-dc33f66152668d42.rmeta --extern=pki_types=/target/release/deps/librustls_pki_types-52bc436d2ae10057.rmeta --extern=ring=/target/release/deps/libring-470a1c9a8742fb58.rmeta --extern=subtle=/target/release/deps/libsubtle-3bacb8c6aac7f71d.rmeta --extern=webpki=/target/release/deps/libwebpki-3b2f1ff3dd9aedc6.rmeta --extern=zeroize=/target/release/deps/libzeroize-d6f221e74291ee2c.rmeta --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Ccodegen-units=1 -Cdebuginfo=2 -Cextra-filename=-d4e36c1ac786dfe8 -Clinker-plugin-lto -Cmetadata=74d4fc6ab9da20c1 -Copt-level=3 -Ldependency=/target/release/deps -Lnative=/target/release/build/ring-2f7b59ec55bfe9ee/out -Wunexpected_cfgs $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/rustls-0.23.37/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -4574,7 +4574,7 @@ WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.
 RUN --network=none \
   --mount=from=cratesio-thiserror-2.0.18,src=/thiserror-2.0.18,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.18 \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=build_script_build \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.18 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.18/Cargo.toml \
@@ -4592,12 +4592,12 @@ export \
   CARGO_PKG_VERSION_MINOR=0 \
   CARGO_PKG_VERSION_PATCH=18 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="default"' --cfg'=feature="std"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("default", "std"))' --crate-name=build_script_build --crate-type=bin --edition=2021 --emit=dep-info,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/build/thiserror-015f0fb1659be06d -Cdebug-assertions=off -Cembed-bitcode=no -Cextra-filename=-015f0fb1659be06d -Cmetadata=9c84904c219d01a1 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.18/build.rs \
   1>/target/release/build/thiserror-015f0fb1659be06d/../1 2>/target/release/build/thiserror-015f0fb1659be06d/../2 || echo $? >/target/release/build/thiserror-015f0fb1659be06d/../_
 if [ -e /target/release/build/thiserror-015f0fb1659be06d/build_script_build-015f0fb1659be06d ]; then
   mv /target/release/build/thiserror-015f0fb1659be06d/build_script_build-015f0fb1659be06d /target/release/build/thiserror-015f0fb1659be06d/_build_script_build-015f0fb1659be06d
-  printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >/target/release/build/thiserror-015f0fb1659be06d/build_script_build-015f0fb1659be06d
+  printf '#!/usr/bin/env cargo-green\n' >/target/release/build/thiserror-015f0fb1659be06d/build_script_build-015f0fb1659be06d
   chmod +x /target/release/build/thiserror-015f0fb1659be06d/build_script_build-015f0fb1659be06d
 fi
 EOR
@@ -4611,7 +4611,7 @@ RUN --network=none \
   --mount=from=out-015f0fb1659be06d,src=/thiserror-015f0fb1659be06d/_build_script_build-015f0fb1659be06d,dst=/target/release/build/thiserror-015f0fb1659be06d/build-script-build \
   --mount=from=cratesio-thiserror-2.0.18,src=/thiserror-2.0.18,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.18,rw \
   <<'EOR'
-export \
+env \
   CARGO_CFG_FEATURE=default,std \
   CARGO_CFG_PANIC=unwind \
   CARGO_CFG_TARGET_ABI= \
@@ -4652,7 +4652,7 @@ export \
   PROFILE=release \
   RUSTDOC=$RUSTUP_HOME/toolchains/1.94.0-x86_64-unknown-linux-gnu/bin/rustdoc \
   TARGET=x86_64-unknown-linux-gnu \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 /target/release/build/thiserror-015f0fb1659be06d/build-script-build \
   1>/target/release/build/thiserror-46dc66161cf0000e/1 2>/target/release/build/thiserror-46dc66161cf0000e/2 || echo $? >/target/release/build/thiserror-46dc66161cf0000e/_
 EOR
@@ -4671,7 +4671,7 @@ RUN --network=none \
   --mount=from=out-435faf03909f29c0,dst=/target/release/deps/libunicode_ident-435faf03909f29c0.rlib,src=/deps/libunicode_ident-435faf03909f29c0.rlib \
   --mount=from=out-46dc66161cf0000e,src=/out,dst=/target/release/build/thiserror-46dc66161cf0000e/out \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=thiserror \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.18 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.18/Cargo.toml \
@@ -4690,7 +4690,7 @@ export \
   CARGO_PKG_VERSION_PATCH=18 \
   CARGO_PKG_VERSION_PRE= \
   OUT_DIR=/target/release/build/thiserror-46dc66161cf0000e/out \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="default"' --cfg'=feature="std"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(error_generic_member_access)' --check-cfg'=cfg(feature, values("default", "std"))' --check-cfg'=cfg(thiserror_nightly_testing)' --check-cfg'=cfg(thiserror_no_backtrace_type)' --crate-name=thiserror --crate-type=lib --edition=2021 --emit=dep-info,metadata,link --error-format=json --extern=thiserror_impl=/target/release/deps/libthiserror_impl-67ef0749f383b872.so --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Ccodegen-units=1 -Cdebuginfo=2 -Cextra-filename=-d6dcb725d56e1c14 -Clinker-plugin-lto -Cmetadata=4d21d3bcee1e9662 -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.18/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -4706,7 +4706,7 @@ WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/httparse-1.10.
 RUN --network=none \
   --mount=from=cratesio-httparse-1.10.1,src=/httparse-1.10.1,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/httparse-1.10.1 \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=build_script_build \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/httparse-1.10.1 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/httparse-1.10.1/Cargo.toml \
@@ -4724,12 +4724,12 @@ export \
   CARGO_PKG_VERSION_MINOR=10 \
   CARGO_PKG_VERSION_PATCH=1 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="default"' --cfg'=feature="std"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("default", "std"))' --check-cfg'=cfg(httparse_simd)' --check-cfg'=cfg(httparse_simd_neon_intrinsics)' --check-cfg'=cfg(httparse_simd_target_feature_avx2)' --check-cfg'=cfg(httparse_simd_target_feature_sse42)' --crate-name=build_script_build --crate-type=bin --edition=2018 --emit=dep-info,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/build/httparse-d2dc8cd4aefed704 -Cdebug-assertions=off -Cembed-bitcode=no -Cextra-filename=-d2dc8cd4aefed704 -Cmetadata=c15f2fc441d9aaa6 -Ldependency=/target/release/deps -Wunexpected_cfgs $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/httparse-1.10.1/build.rs \
   1>/target/release/build/httparse-d2dc8cd4aefed704/../1 2>/target/release/build/httparse-d2dc8cd4aefed704/../2 || echo $? >/target/release/build/httparse-d2dc8cd4aefed704/../_
 if [ -e /target/release/build/httparse-d2dc8cd4aefed704/build_script_build-d2dc8cd4aefed704 ]; then
   mv /target/release/build/httparse-d2dc8cd4aefed704/build_script_build-d2dc8cd4aefed704 /target/release/build/httparse-d2dc8cd4aefed704/_build_script_build-d2dc8cd4aefed704
-  printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >/target/release/build/httparse-d2dc8cd4aefed704/build_script_build-d2dc8cd4aefed704
+  printf '#!/usr/bin/env cargo-green\n' >/target/release/build/httparse-d2dc8cd4aefed704/build_script_build-d2dc8cd4aefed704
   chmod +x /target/release/build/httparse-d2dc8cd4aefed704/build_script_build-d2dc8cd4aefed704
 fi
 EOR
@@ -4743,7 +4743,7 @@ RUN --network=none \
   --mount=from=out-d2dc8cd4aefed704,src=/httparse-d2dc8cd4aefed704/_build_script_build-d2dc8cd4aefed704,dst=/target/release/build/httparse-d2dc8cd4aefed704/build-script-build \
   --mount=from=cratesio-httparse-1.10.1,src=/httparse-1.10.1,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/httparse-1.10.1,rw \
   <<'EOR'
-export \
+env \
   CARGO_CFG_FEATURE=default,std \
   CARGO_CFG_PANIC=unwind \
   CARGO_CFG_TARGET_ABI= \
@@ -4784,7 +4784,7 @@ export \
   PROFILE=release \
   RUSTDOC=$RUSTUP_HOME/toolchains/1.94.0-x86_64-unknown-linux-gnu/bin/rustdoc \
   TARGET=x86_64-unknown-linux-gnu \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 /target/release/build/httparse-d2dc8cd4aefed704/build-script-build \
   1>/target/release/build/httparse-73b6080f2391e42c/1 2>/target/release/build/httparse-73b6080f2391e42c/2 || echo $? >/target/release/build/httparse-73b6080f2391e42c/_
 EOR
@@ -4798,7 +4798,7 @@ RUN --network=none \
   --mount=from=cratesio-httparse-1.10.1,src=/httparse-1.10.1,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/httparse-1.10.1 \
   --mount=from=out-73b6080f2391e42c,src=/out,dst=/target/release/build/httparse-73b6080f2391e42c/out \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=httparse \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/httparse-1.10.1 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/httparse-1.10.1/Cargo.toml \
@@ -4817,7 +4817,7 @@ export \
   CARGO_PKG_VERSION_PATCH=1 \
   CARGO_PKG_VERSION_PRE= \
   OUT_DIR=/target/release/build/httparse-73b6080f2391e42c/out \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="default"' --cfg'=feature="std"' --cfg=httparse_simd --cfg=httparse_simd_neon_intrinsics --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("default", "std"))' --check-cfg'=cfg(httparse_simd)' --check-cfg'=cfg(httparse_simd_neon_intrinsics)' --check-cfg'=cfg(httparse_simd_target_feature_avx2)' --check-cfg'=cfg(httparse_simd_target_feature_sse42)' --crate-name=httparse --crate-type=lib --edition=2018 --emit=dep-info,metadata,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Ccodegen-units=1 -Cdebuginfo=2 -Cextra-filename=-e7aac41af77930f9 -Clinker-plugin-lto -Cmetadata=c261a5485b727803 -Copt-level=3 -Ldependency=/target/release/deps -Wunexpected_cfgs $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/httparse-1.10.1/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -4873,7 +4873,7 @@ RUN --network=none \
   --mount=from=out-46dc66161cf0000e,src=/out,dst=/target/release/build/thiserror-46dc66161cf0000e/out \
   --mount=from=out-3fd8b1a87d935ad8,src=/out,dst=/target/release/build/typenum-3fd8b1a87d935ad8/out \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=tungstenite \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/tungstenite-0.28.0 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/tungstenite-0.28.0/Cargo.toml \
@@ -4891,7 +4891,7 @@ export \
   CARGO_PKG_VERSION_MINOR=28 \
   CARGO_PKG_VERSION_PATCH=0 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="__rustls-tls"' --cfg'=feature="data-encoding"' --cfg'=feature="handshake"' --cfg'=feature="http"' --cfg'=feature="httparse"' --cfg'=feature="rustls"' --cfg'=feature="rustls-pki-types"' --cfg'=feature="sha1"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("__rustls-tls", "data-encoding", "default", "handshake", "http", "httparse", "native-tls", "native-tls-crate", "native-tls-vendored", "rustls", "rustls-native-certs", "rustls-pki-types", "rustls-tls-native-roots", "rustls-tls-webpki-roots", "sha1", "url", "webpki-roots"))' --crate-name=tungstenite --crate-type=lib --edition=2021 --emit=dep-info,metadata,link --error-format=json --extern=bytes=/target/release/deps/libbytes-8844bd84e92f6472.rmeta --extern=data_encoding=/target/release/deps/libdata_encoding-6b8a9d8816117fdf.rmeta --extern=http=/target/release/deps/libhttp-3b6deca0bac8981a.rmeta --extern=httparse=/target/release/deps/libhttparse-e7aac41af77930f9.rmeta --extern=log=/target/release/deps/liblog-57333970c2b82bdc.rmeta --extern=rand=/target/release/deps/librand-1888e984c99b9e87.rmeta --extern=rustls=/target/release/deps/librustls-d4e36c1ac786dfe8.rmeta --extern=rustls_pki_types=/target/release/deps/librustls_pki_types-52bc436d2ae10057.rmeta --extern=sha1=/target/release/deps/libsha1-96150641ee76b946.rmeta --extern=thiserror=/target/release/deps/libthiserror-d6dcb725d56e1c14.rmeta --extern=utf8=/target/release/deps/libutf8-35bf6b8b69685ab2.rmeta --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Ccodegen-units=1 -Cdebuginfo=2 -Cextra-filename=-9a0f8a20197b8a5f -Clinker-plugin-lto -Cmetadata=c32d60f7f46c2e51 -Copt-level=3 -Ldependency=/target/release/deps -Lnative=/target/release/build/ring-2f7b59ec55bfe9ee/out $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/tungstenite-0.28.0/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -4907,7 +4907,7 @@ WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/getrandom-0.4.
 RUN --network=none \
   --mount=from=cratesio-getrandom-0.4.1,src=/getrandom-0.4.1,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/getrandom-0.4.1 \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=build_script_build \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/getrandom-0.4.1 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/getrandom-0.4.1/Cargo.toml \
@@ -4925,12 +4925,12 @@ export \
   CARGO_PKG_VERSION_MINOR=4 \
   CARGO_PKG_VERSION_PATCH=1 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("std", "sys_rng", "wasm_js"))' --check-cfg'=cfg(getrandom_backend, values("custom", "efi_rng", "rdrand", "rndr", "linux_getrandom", "linux_raw", "windows_legacy", "unsupported", "extern_impl"))' --check-cfg'=cfg(getrandom_msan)' --check-cfg'=cfg(getrandom_test_linux_fallback)' --check-cfg'=cfg(getrandom_test_linux_without_fallback)' --check-cfg'=cfg(getrandom_test_netbsd_fallback)' --check-cfg'=cfg(target_os, values("cygwin"))' --check-cfg'=cfg(target_os, values("motor"))' --crate-name=build_script_build --crate-type=bin --edition=2024 --emit=dep-info,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/build/getrandom-fc3dd3e050843b90 -Cdebug-assertions=off -Cembed-bitcode=no -Cextra-filename=-fc3dd3e050843b90 -Cmetadata=0603d82cbf8762bf -Ldependency=/target/release/deps -Wclippy::useless_conversion -Wunused_lifetimes -Wclippy::unnecessary_cast -Wunexpected_cfgs -Wclippy::ptr_as_ptr -Wmissing_docs -Wclippy::fn_to_numeric_cast_with_truncation -Wclippy::fn_to_numeric_cast -Wclippy::checked_conversions -Wclippy::char_lit_as_u8 -Wclippy::cast_sign_loss -Wclippy::cast_ptr_alignment -Wclippy::cast_precision_loss -Wclippy::cast_possible_wrap -Wclippy::cast_possible_truncation -Wclippy::cast_lossless $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/getrandom-0.4.1/build.rs \
   1>/target/release/build/getrandom-fc3dd3e050843b90/../1 2>/target/release/build/getrandom-fc3dd3e050843b90/../2 || echo $? >/target/release/build/getrandom-fc3dd3e050843b90/../_
 if [ -e /target/release/build/getrandom-fc3dd3e050843b90/build_script_build-fc3dd3e050843b90 ]; then
   mv /target/release/build/getrandom-fc3dd3e050843b90/build_script_build-fc3dd3e050843b90 /target/release/build/getrandom-fc3dd3e050843b90/_build_script_build-fc3dd3e050843b90
-  printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >/target/release/build/getrandom-fc3dd3e050843b90/build_script_build-fc3dd3e050843b90
+  printf '#!/usr/bin/env cargo-green\n' >/target/release/build/getrandom-fc3dd3e050843b90/build_script_build-fc3dd3e050843b90
   chmod +x /target/release/build/getrandom-fc3dd3e050843b90/build_script_build-fc3dd3e050843b90
 fi
 EOR
@@ -4944,7 +4944,7 @@ RUN --network=none \
   --mount=from=out-fc3dd3e050843b90,src=/getrandom-fc3dd3e050843b90/_build_script_build-fc3dd3e050843b90,dst=/target/release/build/getrandom-fc3dd3e050843b90/build-script-build \
   --mount=from=cratesio-getrandom-0.4.1,src=/getrandom-0.4.1,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/getrandom-0.4.1,rw \
   <<'EOR'
-export \
+env \
   CARGO_CFG_FEATURE= \
   CARGO_CFG_PANIC=unwind \
   CARGO_CFG_TARGET_ABI= \
@@ -4983,7 +4983,7 @@ export \
   PROFILE=release \
   RUSTDOC=$RUSTUP_HOME/toolchains/1.94.0-x86_64-unknown-linux-gnu/bin/rustdoc \
   TARGET=x86_64-unknown-linux-gnu \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 /target/release/build/getrandom-fc3dd3e050843b90/build-script-build \
   1>/target/release/build/getrandom-fcfdcb017b33b84d/1 2>/target/release/build/getrandom-fcfdcb017b33b84d/2 || echo $? >/target/release/build/getrandom-fcfdcb017b33b84d/_
 EOR
@@ -4999,7 +4999,7 @@ RUN --network=none \
   --mount=from=out-04e6c2241d972f4e,dst=/target/release/deps/liblibc-04e6c2241d972f4e.rmeta,src=/deps/liblibc-04e6c2241d972f4e.rmeta \
   --mount=from=out-fcfdcb017b33b84d,src=/out,dst=/target/release/build/getrandom-fcfdcb017b33b84d/out \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=getrandom \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/getrandom-0.4.1 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/getrandom-0.4.1/Cargo.toml \
@@ -5018,7 +5018,7 @@ export \
   CARGO_PKG_VERSION_PATCH=1 \
   CARGO_PKG_VERSION_PRE= \
   OUT_DIR=/target/release/build/getrandom-fcfdcb017b33b84d/out \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("std", "sys_rng", "wasm_js"))' --check-cfg'=cfg(getrandom_backend, values("custom", "efi_rng", "rdrand", "rndr", "linux_getrandom", "linux_raw", "windows_legacy", "unsupported", "extern_impl"))' --check-cfg'=cfg(getrandom_msan)' --check-cfg'=cfg(getrandom_test_linux_fallback)' --check-cfg'=cfg(getrandom_test_linux_without_fallback)' --check-cfg'=cfg(getrandom_test_netbsd_fallback)' --check-cfg'=cfg(target_os, values("cygwin"))' --check-cfg'=cfg(target_os, values("motor"))' --crate-name=getrandom --crate-type=lib --edition=2024 --emit=dep-info,metadata,link --error-format=json --extern=cfg_if=/target/release/deps/libcfg_if-12d4e5a3a7546c22.rmeta --extern=libc=/target/release/deps/liblibc-04e6c2241d972f4e.rmeta --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Ccodegen-units=1 -Cdebuginfo=2 -Cextra-filename=-a93d031a3a307e97 -Clinker-plugin-lto -Cmetadata=d937445da366ffde -Copt-level=3 -Ldependency=/target/release/deps -Wclippy::useless_conversion -Wunused_lifetimes -Wclippy::unnecessary_cast -Wunexpected_cfgs -Wclippy::ptr_as_ptr -Wmissing_docs -Wclippy::fn_to_numeric_cast_with_truncation -Wclippy::fn_to_numeric_cast -Wclippy::checked_conversions -Wclippy::char_lit_as_u8 -Wclippy::cast_sign_loss -Wclippy::cast_ptr_alignment -Wclippy::cast_precision_loss -Wclippy::cast_possible_wrap -Wclippy::cast_possible_truncation -Wclippy::cast_lossless $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/getrandom-0.4.1/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -5037,7 +5037,7 @@ RUN --network=none \
   --mount=from=out-a93d031a3a307e97,dst=/target/release/deps/libgetrandom-a93d031a3a307e97.rmeta,src=/deps/libgetrandom-a93d031a3a307e97.rmeta \
   --mount=from=out-04e6c2241d972f4e,dst=/target/release/deps/liblibc-04e6c2241d972f4e.rmeta,src=/deps/liblibc-04e6c2241d972f4e.rmeta \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=uuid \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/uuid-1.21.0 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/uuid-1.21.0/Cargo.toml \
@@ -5055,7 +5055,7 @@ export \
   CARGO_PKG_VERSION_MINOR=21 \
   CARGO_PKG_VERSION_PATCH=0 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="default"' --cfg'=feature="rng"' --cfg'=feature="std"' --cfg'=feature="v4"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("arbitrary", "atomic", "borsh", "bytemuck", "default", "fast-rng", "js", "macro-diagnostics", "md5", "rng", "rng-getrandom", "rng-rand", "serde", "sha1", "slog", "std", "uuid-rng-internal-lib", "v1", "v3", "v4", "v5", "v6", "v7", "v8", "zerocopy"))' --check-cfg'=cfg(uuid_unstable)' --crate-name=uuid --crate-type=lib --edition=2021 --emit=dep-info,metadata,link --error-format=json --extern=getrandom=/target/release/deps/libgetrandom-a93d031a3a307e97.rmeta --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Ccodegen-units=1 -Cdebuginfo=2 -Cextra-filename=-a0433fb0672e16c0 -Clinker-plugin-lto -Cmetadata=e2fb91c0c03da0c4 -Copt-level=3 -Ldependency=/target/release/deps -Aunexpected_cfgs $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/uuid-1.21.0/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -5087,7 +5087,7 @@ RUN --network=none \
   --mount=from=out-435faf03909f29c0,dst=/target/release/deps/libunicode_ident-435faf03909f29c0.rmeta,src=/deps/libunicode_ident-435faf03909f29c0.rmeta \
   --mount=from=out-401321797ca63341,dst=/target/release/deps/libutf8parse-401321797ca63341.rmeta,src=/deps/libutf8parse-401321797ca63341.rmeta \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=clap \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/clap-4.5.60 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/clap-4.5.60/Cargo.toml \
@@ -5105,7 +5105,7 @@ export \
   CARGO_PKG_VERSION_MINOR=5 \
   CARGO_PKG_VERSION_PATCH=60 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="color"' --cfg'=feature="default"' --cfg'=feature="derive"' --cfg'=feature="error-context"' --cfg'=feature="help"' --cfg'=feature="std"' --cfg'=feature="suggestions"' --cfg'=feature="usage"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("cargo", "color", "debug", "default", "deprecated", "derive", "env", "error-context", "help", "std", "string", "suggestions", "unicode", "unstable-derive-ui-tests", "unstable-doc", "unstable-ext", "unstable-markdown", "unstable-styles", "unstable-v5", "usage", "wrap_help"))' --crate-name=clap --crate-type=lib --edition=2021 --emit=dep-info,metadata,link --error-format=json --extern=clap_builder=/target/release/deps/libclap_builder-2ac2cb73e2044fef.rmeta --extern=clap_derive=/target/release/deps/libclap_derive-16e5ff3827abe030.so --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Ccodegen-units=1 -Cdebuginfo=2 -Cextra-filename=-c057c866c94ac42a -Clinker-plugin-lto -Cmetadata=08290a33c6f2cdd4 -Copt-level=3 -Ldependency=/target/release/deps -Wrust_2018_idioms -Wclippy::zero_sized_map_values -Wclippy::verbose_file_reads -Wunused_qualifications -Wunused_macro_rules -Wunused_lifetimes -Wunsafe_op_in_unsafe_fn -Wunreachable_pub -Aunnameable_types -Wclippy::uninlined_format_args -Wclippy::trait_duplication_in_bounds -Wclippy::todo -Wclippy::string_lit_as_bytes -Wclippy::string_add_assign -Wclippy::semicolon_if_nothing_returned -Wclippy::self_named_module_files -Wclippy::same_functions_in_if_condition -Aclippy::result_large_err -Wclippy::rest_pat_in_fully_bound_structs -Wclippy::ref_option_ref -Wclippy::redundant_feature_names -Wclippy::rc_mutex -Wclippy::ptr_as_ptr -Wclippy::path_buf_push_overwrite -Wclippy::negative_feature_names -Wclippy::needless_for_each -Aclippy::needless_continue -Wclippy::mutex_integer -Aclippy::multiple_bound_locations -Wclippy::mem_forget -Wclippy::macro_use_imports -Wclippy::lossy_float_literal -Wclippy::linkedlist -Aclippy::let_and_return -Wclippy::large_types_passed_by_value -Wclippy::large_stack_arrays -Wclippy::large_digit_groups -Wclippy::invalid_upcast_comparisons -Wclippy::infinite_loop -Wclippy::inefficient_to_string -Wclippy::inconsistent_struct_constructor -Wclippy::imprecise_flops -Wclippy::implicit_clone -Aclippy::if_same_then_else -Wclippy::from_iter_instead_of_collect -Wclippy::fn_params_excessive_bools -Wclippy::float_cmp_const -Wclippy::flat_map_option -Wclippy::filter_map_next -Wclippy::fallible_impl_from -Wclippy::explicit_into_iter_loop -Wclippy::explicit_deref_methods -Wclippy::expl_impl_clone_on_copy -Wclippy::enum_glob_use -Wclippy::empty_enums -Wclippy::doc_markdown -Wclippy::debug_assert_with_mut_call -Wclippy::dbg_macro -Wclippy::create_dir -Aclippy::collapsible_else_if -Wclippy::checked_conversions -Aclippy::branches_sharing_code -Aclippy::bool_assert_comparison -Aclippy::blocks_in_conditions -Aclippy::assigning_clones $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/clap-4.5.60/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -5121,7 +5121,7 @@ WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde_json-1.0
 RUN --network=none \
   --mount=from=cratesio-serde_json-1.0.149,src=/serde_json-1.0.149,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde_json-1.0.149 \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=build_script_build \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde_json-1.0.149 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde_json-1.0.149/Cargo.toml \
@@ -5139,12 +5139,12 @@ export \
   CARGO_PKG_VERSION_MINOR=0 \
   CARGO_PKG_VERSION_PATCH=149 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="default"' --cfg'=feature="std"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("alloc", "arbitrary_precision", "default", "float_roundtrip", "indexmap", "preserve_order", "raw_value", "std", "unbounded_depth"))' --crate-name=build_script_build --crate-type=bin --edition=2021 --emit=dep-info,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/build/serde_json-ec8f0653bf718994 -Cdebug-assertions=off -Cembed-bitcode=no -Cextra-filename=-ec8f0653bf718994 -Cmetadata=899d96bfbed0326d -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde_json-1.0.149/build.rs \
   1>/target/release/build/serde_json-ec8f0653bf718994/../1 2>/target/release/build/serde_json-ec8f0653bf718994/../2 || echo $? >/target/release/build/serde_json-ec8f0653bf718994/../_
 if [ -e /target/release/build/serde_json-ec8f0653bf718994/build_script_build-ec8f0653bf718994 ]; then
   mv /target/release/build/serde_json-ec8f0653bf718994/build_script_build-ec8f0653bf718994 /target/release/build/serde_json-ec8f0653bf718994/_build_script_build-ec8f0653bf718994
-  printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >/target/release/build/serde_json-ec8f0653bf718994/build_script_build-ec8f0653bf718994
+  printf '#!/usr/bin/env cargo-green\n' >/target/release/build/serde_json-ec8f0653bf718994/build_script_build-ec8f0653bf718994
   chmod +x /target/release/build/serde_json-ec8f0653bf718994/build_script_build-ec8f0653bf718994
 fi
 EOR
@@ -5158,7 +5158,7 @@ RUN --network=none \
   --mount=from=out-ec8f0653bf718994,src=/serde_json-ec8f0653bf718994/_build_script_build-ec8f0653bf718994,dst=/target/release/build/serde_json-ec8f0653bf718994/build-script-build \
   --mount=from=cratesio-serde_json-1.0.149,src=/serde_json-1.0.149,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde_json-1.0.149,rw \
   <<'EOR'
-export \
+env \
   CARGO_CFG_FEATURE=default,std \
   CARGO_CFG_PANIC=unwind \
   CARGO_CFG_TARGET_ABI= \
@@ -5199,7 +5199,7 @@ export \
   PROFILE=release \
   RUSTDOC=$RUSTUP_HOME/toolchains/1.94.0-x86_64-unknown-linux-gnu/bin/rustdoc \
   TARGET=x86_64-unknown-linux-gnu \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 /target/release/build/serde_json-ec8f0653bf718994/build-script-build \
   1>/target/release/build/serde_json-ba6a9c121877d660/1 2>/target/release/build/serde_json-ba6a9c121877d660/2 || echo $? >/target/release/build/serde_json-ba6a9c121877d660/_
 EOR
@@ -5218,7 +5218,7 @@ RUN --network=none \
   --mount=from=out-d4297430abf9fa7e,src=/out,dst=/target/release/build/serde_core-d4297430abf9fa7e/out \
   --mount=from=out-ba6a9c121877d660,src=/out,dst=/target/release/build/serde_json-ba6a9c121877d660/out \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=serde_json \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde_json-1.0.149 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde_json-1.0.149/Cargo.toml \
@@ -5237,7 +5237,7 @@ export \
   CARGO_PKG_VERSION_PATCH=149 \
   CARGO_PKG_VERSION_PRE= \
   OUT_DIR=/target/release/build/serde_json-ba6a9c121877d660/out \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=fast_arithmetic="64"' --cfg'=feature="default"' --cfg'=feature="std"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(fast_arithmetic, values("32", "64"))' --check-cfg'=cfg(feature, values("alloc", "arbitrary_precision", "default", "float_roundtrip", "indexmap", "preserve_order", "raw_value", "std", "unbounded_depth"))' --crate-name=serde_json --crate-type=lib --edition=2021 --emit=dep-info,metadata,link --error-format=json --extern=itoa=/target/release/deps/libitoa-2d2af42d415e4772.rmeta --extern=memchr=/target/release/deps/libmemchr-e8af96be6322e624.rmeta --extern=serde_core=/target/release/deps/libserde_core-2c1d17fdf8fb0455.rmeta --extern=zmij=/target/release/deps/libzmij-29e1e88cf20ca596.rmeta --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Ccodegen-units=1 -Cdebuginfo=2 -Cextra-filename=-c106498e7a29ff0a -Clinker-plugin-lto -Cmetadata=0375f9867ece792e -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde_json-1.0.149/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -5276,7 +5276,7 @@ RUN --network=none \
   --mount=from=out-d6f221e74291ee2c,dst=/target/release/deps/libzeroize-d6f221e74291ee2c.rmeta,src=/deps/libzeroize-d6f221e74291ee2c.rmeta \
   --mount=from=out-2f7b59ec55bfe9ee,src=/out,dst=/target/release/build/ring-2f7b59ec55bfe9ee/out \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=tokio_rustls \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/tokio-rustls-0.26.4 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/tokio-rustls-0.26.4/Cargo.toml \
@@ -5294,7 +5294,7 @@ export \
   CARGO_PKG_VERSION_MINOR=26 \
   CARGO_PKG_VERSION_PATCH=4 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="logging"' --cfg'=feature="ring"' --cfg'=feature="tls12"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("aws-lc-rs", "aws_lc_rs", "brotli", "default", "early-data", "fips", "logging", "ring", "tls12", "zlib"))' --crate-name=tokio_rustls --crate-type=lib --edition=2021 --emit=dep-info,metadata,link --error-format=json --extern=rustls=/target/release/deps/librustls-d4e36c1ac786dfe8.rmeta --extern=tokio=/target/release/deps/libtokio-5cee291a1edbb666.rmeta --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Ccodegen-units=1 -Cdebuginfo=2 -Cextra-filename=-d2695df1fa13e12c -Clinker-plugin-lto -Cmetadata=242500bdeb63d2bd -Copt-level=3 -Ldependency=/target/release/deps -Lnative=/target/release/build/ring-2f7b59ec55bfe9ee/out $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/tokio-rustls-0.26.4/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -5369,7 +5369,7 @@ RUN --network=none \
   --mount=from=out-46dc66161cf0000e,src=/out,dst=/target/release/build/thiserror-46dc66161cf0000e/out \
   --mount=from=out-3fd8b1a87d935ad8,src=/out,dst=/target/release/build/typenum-3fd8b1a87d935ad8/out \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=async_tungstenite \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/async-tungstenite-0.33.0 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/async-tungstenite-0.33.0/Cargo.toml \
@@ -5387,7 +5387,7 @@ export \
   CARGO_PKG_VERSION_MINOR=33 \
   CARGO_PKG_VERSION_PATCH=0 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="__rustls-tls"' --cfg'=feature="default"' --cfg'=feature="futures-03-sink"' --cfg'=feature="futures-util"' --cfg'=feature="handshake"' --cfg'=feature="real-tokio-rustls"' --cfg'=feature="rustls-native-certs"' --cfg'=feature="rustls-pki-types"' --cfg'=feature="tokio"' --cfg'=feature="tokio-runtime"' --cfg'=feature="tokio-rustls-native-certs"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("__rustls-tls", "async-native-tls", "async-std", "async-std-runtime", "async-tls", "default", "futures-03-sink", "futures-util", "gio", "gio-runtime", "glib", "handshake", "openssl", "real-async-native-tls", "real-async-tls", "real-native-tls", "real-tokio-native-tls", "real-tokio-openssl", "real-tokio-rustls", "rustls-native-certs", "rustls-pki-types", "rustls-platform-verifier", "tokio", "tokio-native-tls", "tokio-openssl", "tokio-runtime", "tokio-rustls-manual-roots", "tokio-rustls-native-certs", "tokio-rustls-platform-verifier", "tokio-rustls-webpki-roots", "url", "verbose-logging", "webpki-roots"))' --crate-name=async_tungstenite --crate-type=lib --edition=2018 --emit=dep-info,metadata,link --error-format=json --extern=atomic_waker=/target/release/deps/libatomic_waker-5f89dee6f90ebdb3.rmeta --extern=futures_core=/target/release/deps/libfutures_core-f712849823fec523.rmeta --extern=futures_io=/target/release/deps/libfutures_io-9b505fdc84f07f22.rmeta --extern=futures_task=/target/release/deps/libfutures_task-537935dcdcb93aa5.rmeta --extern=futures_util=/target/release/deps/libfutures_util-0219493983c61b66.rmeta --extern=log=/target/release/deps/liblog-57333970c2b82bdc.rmeta --extern=pin_project_lite=/target/release/deps/libpin_project_lite-d5b07740c9ffe925.rmeta --extern=real_tokio_rustls=/target/release/deps/libtokio_rustls-d2695df1fa13e12c.rmeta --extern=rustls_native_certs=/target/release/deps/librustls_native_certs-934b45c7560d8fc5.rmeta --extern=rustls_pki_types=/target/release/deps/librustls_pki_types-52bc436d2ae10057.rmeta --extern=tokio=/target/release/deps/libtokio-5cee291a1edbb666.rmeta --extern=tungstenite=/target/release/deps/libtungstenite-9a0f8a20197b8a5f.rmeta --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Ccodegen-units=1 -Cdebuginfo=2 -Cextra-filename=-ddafc9827a32b7c2 -Clinker-plugin-lto -Cmetadata=5fe99726984b459c -Copt-level=3 -Ldependency=/target/release/deps -Lnative=/target/release/build/ring-2f7b59ec55bfe9ee/out $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/async-tungstenite-0.33.0/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -5416,7 +5416,7 @@ RUN --network=none \
   --mount=from=out-b753e8b2d9dcc7c2,src=/out,dst=/target/release/build/serde-b753e8b2d9dcc7c2/out \
   --mount=from=out-d4297430abf9fa7e,src=/out,dst=/target/release/build/serde_core-d4297430abf9fa7e/out \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=gst_plugin_webrtc_signalling_protocol \
   CARGO_MANIFEST_DIR=$CARGO_HOME/git/checkouts/gst-plugins-rs-b9642f372a0151a2/e289ae0/net/webrtc/protocol \
   CARGO_MANIFEST_PATH=$CARGO_HOME/git/checkouts/gst-plugins-rs-b9642f372a0151a2/e289ae0/net/webrtc/protocol/Cargo.toml \
@@ -5434,7 +5434,7 @@ export \
   CARGO_PKG_VERSION_MINOR=16 \
   CARGO_PKG_VERSION_PATCH=0 \
   CARGO_PKG_VERSION_PRE=alpha \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values())' --crate-name=gst_plugin_webrtc_signalling_protocol --crate-type=lib --edition=2024 --emit=dep-info,metadata,link --error-format=json --extern=serde=/target/release/deps/libserde-0fac8d6a1bff92c0.rmeta --extern=serde_json=/target/release/deps/libserde_json-c106498e7a29ff0a.rmeta --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Ccodegen-units=1 -Cdebuginfo=2 -Cextra-filename=-e954740e25e3c619 -Clinker-plugin-lto -Cmetadata=9089ff0aced0a4dc -Copt-level=3 -Ldependency=/target/release/deps net/webrtc/protocol/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -5454,7 +5454,7 @@ RUN --network=none \
   --mount=from=out-518e07497527e6cd,dst=/target/release/deps/libsyn-518e07497527e6cd.rlib,src=/deps/libsyn-518e07497527e6cd.rlib \
   --mount=from=out-435faf03909f29c0,dst=/target/release/deps/libunicode_ident-435faf03909f29c0.rlib,src=/deps/libunicode_ident-435faf03909f29c0.rlib \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=test_log_macros \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/test-log-macros-0.2.19 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/test-log-macros-0.2.19/Cargo.toml \
@@ -5473,7 +5473,7 @@ export \
   CARGO_PKG_VERSION_MINOR=2 \
   CARGO_PKG_VERSION_PATCH=19 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="trace"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("log", "trace", "unstable"))' --crate-name=test_log_macros --crate-type=proc-macro --edition=2021 --emit=dep-info,link --error-format=json --extern=proc_macro --extern=proc_macro2=/target/release/deps/libproc_macro2-db90ca363c77bf8c.rlib --extern=quote=/target/release/deps/libquote-2413b98ed3d9868e.rlib --extern=syn=/target/release/deps/libsyn-518e07497527e6cd.rlib --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cdebug-assertions=off -Cembed-bitcode=no -Cextra-filename=-ff9195105ef95afc -Cmetadata=651c5ce320bb70c6 -Cprefer-dynamic -Ldependency=/target/release/deps -Wclippy::wildcard-imports -Wunused -Wunsafe-op-in-unsafe-fn -Wclippy::uninlined-format-args -Wclippy::unchecked-duration-subtraction -Aclippy::type-complexity -Wtrivial-numeric-casts -Wclippy::redundant-closure-for-method-calls -Aclippy::module-inception -Wmissing-docs -Wmissing-debug-implementations -Aclippy::let-unit-value -Wlet-underscore -Aclippy::let-and-return -Wclippy::large-enum-variant -Wkeyword-idents -Wclippy::join-absolute-paths -Wfuture-incompatible -Wclippy::doc-markdown -Aclippy::diverging-sub-expression -Wclippy::derive-partial-eq-without-eq -Wdeprecated-safe -Wclippy::dbg-macro -Aclippy::collapsible-if -Aclippy::collapsible-else-if -Wclippy::clone-on-ref-ptr -Wclippy::allow-attributes -Wclippy::absolute-paths $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/test-log-macros-0.2.19/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -5511,7 +5511,7 @@ RUN --network=none \
   --mount=from=out-29875b3ae0118376,dst=/target/release/deps/libtracing_subscriber-29875b3ae0118376.rmeta,src=/deps/libtracing_subscriber-29875b3ae0118376.rmeta \
   --mount=from=out-435faf03909f29c0,dst=/target/release/deps/libunicode_ident-435faf03909f29c0.rmeta,src=/deps/libunicode_ident-435faf03909f29c0.rmeta \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=test_log \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/test-log-0.2.19 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/test-log-0.2.19/Cargo.toml \
@@ -5531,7 +5531,7 @@ tracing infrastructure before running tests.
   CARGO_PKG_VERSION_MINOR=2 \
   CARGO_PKG_VERSION_PATCH=19 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="trace"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("color", "default", "log", "trace", "unstable"))' --crate-name=test_log --crate-type=lib --edition=2021 --emit=dep-info,metadata,link --error-format=json --extern=test_log_macros=/target/release/deps/libtest_log_macros-ff9195105ef95afc.so --extern=tracing_subscriber=/target/release/deps/libtracing_subscriber-29875b3ae0118376.rmeta --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Ccodegen-units=1 -Cdebuginfo=2 -Cextra-filename=-fb5d7820e723d85a -Clinker-plugin-lto -Cmetadata=7512072a9ad6938a -Copt-level=3 -Ldependency=/target/release/deps -Wclippy::wildcard-imports -Wunused -Wunsafe-op-in-unsafe-fn -Wclippy::uninlined-format-args -Wclippy::unchecked-duration-subtraction -Aclippy::type-complexity -Wtrivial-numeric-casts -Wclippy::redundant-closure-for-method-calls -Aclippy::module-inception -Wmissing-docs -Wmissing-debug-implementations -Aclippy::let-unit-value -Wlet-underscore -Aclippy::let-and-return -Wclippy::large-enum-variant -Wkeyword-idents -Wclippy::join-absolute-paths -Wfuture-incompatible -Wclippy::doc-markdown -Aclippy::diverging-sub-expression -Wclippy::derive-partial-eq-without-eq -Wdeprecated-safe -Wclippy::dbg-macro -Aclippy::collapsible-if -Aclippy::collapsible-else-if -Wclippy::clone-on-ref-ptr -Wclippy::allow-attributes -Wclippy::absolute-paths $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/test-log-0.2.19/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -5645,7 +5645,7 @@ RUN --network=none \
   --mount=from=out-46dc66161cf0000e,src=/out,dst=/target/release/build/thiserror-46dc66161cf0000e/out \
   --mount=from=out-3fd8b1a87d935ad8,src=/out,dst=/target/release/build/typenum-3fd8b1a87d935ad8/out \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=gst_plugin_webrtc_signalling \
   CARGO_MANIFEST_DIR=$CARGO_HOME/git/checkouts/gst-plugins-rs-b9642f372a0151a2/e289ae0/net/webrtc/signalling \
   CARGO_MANIFEST_PATH=$CARGO_HOME/git/checkouts/gst-plugins-rs-b9642f372a0151a2/e289ae0/net/webrtc/signalling/Cargo.toml \
@@ -5664,7 +5664,7 @@ export \
   CARGO_PKG_VERSION_PATCH=0 \
   CARGO_PKG_VERSION_PRE=alpha \
   CARGO_PRIMARY_PACKAGE=1 \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values())' --crate-name=gst_plugin_webrtc_signalling --crate-type=lib --edition=2024 --emit=dep-info,metadata,link --error-format=json --extern=anyhow=/target/release/deps/libanyhow-11784bf55abba9c2.rmeta --extern=async_tungstenite=/target/release/deps/libasync_tungstenite-ddafc9827a32b7c2.rmeta --extern=clap=/target/release/deps/libclap-c057c866c94ac42a.rmeta --extern=futures=/target/release/deps/libfutures-910da719c634fa09.rmeta --extern=gst_plugin_webrtc_protocol=/target/release/deps/libgst_plugin_webrtc_signalling_protocol-e954740e25e3c619.rmeta --extern=pin_project_lite=/target/release/deps/libpin_project_lite-d5b07740c9ffe925.rmeta --extern=rustls=/target/release/deps/librustls-d4e36c1ac786dfe8.rmeta --extern=rustls_pki_types=/target/release/deps/librustls_pki_types-52bc436d2ae10057.rmeta --extern=serde=/target/release/deps/libserde-0fac8d6a1bff92c0.rmeta --extern=serde_json=/target/release/deps/libserde_json-c106498e7a29ff0a.rmeta --extern=test_log=/target/release/deps/libtest_log-fb5d7820e723d85a.rmeta --extern=thiserror=/target/release/deps/libthiserror-d6dcb725d56e1c14.rmeta --extern=tokio=/target/release/deps/libtokio-5cee291a1edbb666.rmeta --extern=tokio_rustls=/target/release/deps/libtokio_rustls-d2695df1fa13e12c.rmeta --extern=tracing=/target/release/deps/libtracing-8e8fb403dfd955e7.rmeta --extern=tracing_log=/target/release/deps/libtracing_log-b6a7efd4f0a33c98.rmeta --extern=tracing_subscriber=/target/release/deps/libtracing_subscriber-29875b3ae0118376.rmeta --extern=uuid=/target/release/deps/libuuid-a0433fb0672e16c0.rmeta --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Ccodegen-units=1 -Cdebuginfo=2 -Cextra-filename=-202aa4aa980ca1e0 -Clinker-plugin-lto -Cmetadata=0f8fa4834ab341fc -Copt-level=3 -Ldependency=/target/release/deps -Lnative=/target/release/build/ring-2f7b59ec55bfe9ee/out net/webrtc/signalling/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -5779,7 +5779,7 @@ RUN --network=none \
   --mount=from=out-46dc66161cf0000e,src=/out,dst=/target/release/build/thiserror-46dc66161cf0000e/out \
   --mount=from=out-3fd8b1a87d935ad8,src=/out,dst=/target/release/build/typenum-3fd8b1a87d935ad8/out \
   <<'EOR'
-export \
+env \
   CARGO_BIN_NAME=gst-webrtc-signalling-server \
   CARGO_CRATE_NAME=gst_webrtc_signalling_server \
   CARGO_MANIFEST_DIR=$CARGO_HOME/git/checkouts/gst-plugins-rs-b9642f372a0151a2/e289ae0/net/webrtc/signalling \
@@ -5799,7 +5799,7 @@ export \
   CARGO_PKG_VERSION_PATCH=0 \
   CARGO_PKG_VERSION_PRE=alpha \
   CARGO_PRIMARY_PACKAGE=1 \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values())' --crate-name=gst_webrtc_signalling_server --crate-type=bin --edition=2024 --emit=dep-info,link --error-format=json --extern=anyhow=/target/release/deps/libanyhow-11784bf55abba9c2.rlib --extern=async_tungstenite=/target/release/deps/libasync_tungstenite-ddafc9827a32b7c2.rlib --extern=clap=/target/release/deps/libclap-c057c866c94ac42a.rlib --extern=futures=/target/release/deps/libfutures-910da719c634fa09.rlib --extern=gst_plugin_webrtc_protocol=/target/release/deps/libgst_plugin_webrtc_signalling_protocol-e954740e25e3c619.rlib --extern=gst_plugin_webrtc_signalling=/target/release/deps/libgst_plugin_webrtc_signalling-202aa4aa980ca1e0.rlib --extern=pin_project_lite=/target/release/deps/libpin_project_lite-d5b07740c9ffe925.rlib --extern=rustls=/target/release/deps/librustls-d4e36c1ac786dfe8.rlib --extern=rustls_pki_types=/target/release/deps/librustls_pki_types-52bc436d2ae10057.rlib --extern=serde=/target/release/deps/libserde-0fac8d6a1bff92c0.rlib --extern=serde_json=/target/release/deps/libserde_json-c106498e7a29ff0a.rlib --extern=test_log=/target/release/deps/libtest_log-fb5d7820e723d85a.rlib --extern=thiserror=/target/release/deps/libthiserror-d6dcb725d56e1c14.rlib --extern=tokio=/target/release/deps/libtokio-5cee291a1edbb666.rlib --extern=tokio_rustls=/target/release/deps/libtokio_rustls-d2695df1fa13e12c.rlib --extern=tracing=/target/release/deps/libtracing-8e8fb403dfd955e7.rlib --extern=tracing_log=/target/release/deps/libtracing_log-b6a7efd4f0a33c98.rlib --extern=tracing_subscriber=/target/release/deps/libtracing_subscriber-29875b3ae0118376.rlib --extern=uuid=/target/release/deps/libuuid-a0433fb0672e16c0.rlib --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Ccodegen-units=1 -Cdebuginfo=2 -Cextra-filename=-6773ec8325010d40 -Clto=thin -Cmetadata=ad751bdc09822715 -Copt-level=3 -Ldependency=/target/release/deps -Lnative=/target/release/build/ring-2f7b59ec55bfe9ee/out net/webrtc/signalling/src/bin/server.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR

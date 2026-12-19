@@ -91,7 +91,7 @@ WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/shlex-1.3.0
 RUN --network=none \
   --mount=from=cratesio-shlex-1.3.0,src=/shlex-1.3.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/shlex-1.3.0 \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=shlex \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/shlex-1.3.0 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/shlex-1.3.0/Cargo.toml \
@@ -109,7 +109,7 @@ export \
   CARGO_PKG_VERSION_MINOR=3 \
   CARGO_PKG_VERSION_PATCH=0 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=allow --cfg'=feature="default"' --cfg'=feature="std"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("default", "std"))' --crate-name=shlex --crate-type=lib --edition=2015 --emit=dep-info,metadata,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cembed-bitcode=no -Cextra-filename=-7f354ce88450ca8a -Cmetadata=f187a808c97415c6 -Copt-level=3 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/shlex-1.3.0/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -125,7 +125,7 @@ WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/pico-args-0.5.
 RUN --network=none \
   --mount=from=cratesio-pico-args-0.5.0,src=/pico-args-0.5.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/pico-args-0.5.0 \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=pico_args \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/pico-args-0.5.0 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/pico-args-0.5.0/Cargo.toml \
@@ -143,7 +143,7 @@ export \
   CARGO_PKG_VERSION_MINOR=5 \
   CARGO_PKG_VERSION_PATCH=0 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=allow --cfg'=feature="default"' --cfg'=feature="eq-separator"' --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values("combined-flags", "default", "eq-separator", "short-space-opt"))' --crate-name=pico_args --crate-type=lib --edition=2018 --emit=dep-info,metadata,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cembed-bitcode=no -Cextra-filename=-db641bd845a85f9d -Cmetadata=c7e9c42403e6054c -Copt-level=3 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/pico-args-0.5.0/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -161,7 +161,7 @@ RUN --network=none \
   --mount=from=out-db641bd845a85f9d,dst=/target/release/deps/libpico_args-db641bd845a85f9d.rmeta,src=/deps/libpico_args-db641bd845a85f9d.rmeta \
   --mount=from=out-7f354ce88450ca8a,dst=/target/release/deps/libshlex-7f354ce88450ca8a.rmeta,src=/deps/libshlex-7f354ce88450ca8a.rmeta \
   <<'EOR'
-export \
+env \
   CARGO_CRATE_NAME=buildxargs \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/buildxargs-1.4.0 \
   CARGO_MANIFEST_PATH=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/buildxargs-1.4.0/Cargo.toml \
@@ -180,7 +180,7 @@ export \
   CARGO_PKG_VERSION_PATCH=0 \
   CARGO_PKG_VERSION_PRE= \
   CARGO_PRIMARY_PACKAGE=1 \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=allow --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values())' --crate-name=buildxargs --crate-type=lib --edition=2021 --emit=dep-info,metadata,link --error-format=json --extern=pico_args=/target/release/deps/libpico_args-db641bd845a85f9d.rmeta --extern=shlex=/target/release/deps/libshlex-7f354ce88450ca8a.rmeta --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cembed-bitcode=no -Cextra-filename=-a655454294ff3f15 -Cmetadata=21e05b8a331d8c63 -Copt-level=3 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/buildxargs-1.4.0/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -196,7 +196,7 @@ RUN --network=none \
   --mount=from=out-db641bd845a85f9d,dst=/target/release/deps/libpico_args-db641bd845a85f9d.rlib,src=/deps/libpico_args-db641bd845a85f9d.rlib \
   --mount=from=out-7f354ce88450ca8a,dst=/target/release/deps/libshlex-7f354ce88450ca8a.rlib,src=/deps/libshlex-7f354ce88450ca8a.rlib \
   <<'EOR'
-export \
+env \
   CARGO_BIN_NAME=buildxargs \
   CARGO_CRATE_NAME=buildxargs \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/buildxargs-1.4.0 \
@@ -216,7 +216,7 @@ export \
   CARGO_PKG_VERSION_PATCH=0 \
   CARGO_PKG_VERSION_PRE= \
   CARGO_PRIMARY_PACKAGE=1 \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=allow --check-cfg'=cfg(docsrs,test)' --check-cfg'=cfg(feature, values())' --crate-name=buildxargs --crate-type=bin --edition=2021 --emit=dep-info,link --error-format=json --extern=buildxargs=/target/release/deps/libbuildxargs-a655454294ff3f15.rlib --extern=pico_args=/target/release/deps/libpico_args-db641bd845a85f9d.rlib --extern=shlex=/target/release/deps/libshlex-7f354ce88450ca8a.rlib --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cembed-bitcode=no -Cextra-filename=-29fac2e35e462728 -Cmetadata=8c8acc07c3eec4d3 -Copt-level=3 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/buildxargs-1.4.0/src/main.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR

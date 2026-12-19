@@ -91,7 +91,7 @@ WORKDIR $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/libc-0.2.48
 RUN --network=none \
   --mount=from=cratesio-libc-0.2.48,src=/libc-0.2.48,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/libc-0.2.48 \
   <<'EOR'
-export \
+env \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/libc-0.2.48 \
   CARGO_PKG_AUTHORS=The' Rust Project Developers' \
   CARGO_PKG_DESCRIPTION=Raw' FFI bindings to platform libraries like libc.
@@ -104,12 +104,12 @@ export \
   CARGO_PKG_VERSION_MINOR=2 \
   CARGO_PKG_VERSION_PATCH=48 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="default"' --cfg'=feature="use_std"' --color=never --crate-name=build_script_build --crate-type=bin --emit=dep-info,link --out-dir=/target/release/build/libc-aa58489f3f8378dc -Ccodegen-units=1 -Cextra-filename=-aa58489f3f8378dc -Cmetadata=aa58489f3f8378dc -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/libc-0.2.48/build.rs \
   1>/target/release/build/libc-aa58489f3f8378dc/../1 2>/target/release/build/libc-aa58489f3f8378dc/../2 || echo $? >/target/release/build/libc-aa58489f3f8378dc/../_
 if [ -e /target/release/build/libc-aa58489f3f8378dc/build_script_build-aa58489f3f8378dc ]; then
   mv /target/release/build/libc-aa58489f3f8378dc/build_script_build-aa58489f3f8378dc /target/release/build/libc-aa58489f3f8378dc/_build_script_build-aa58489f3f8378dc
-  printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >/target/release/build/libc-aa58489f3f8378dc/build_script_build-aa58489f3f8378dc
+  printf '#!/usr/bin/env cargo-green\n' >/target/release/build/libc-aa58489f3f8378dc/build_script_build-aa58489f3f8378dc
   chmod +x /target/release/build/libc-aa58489f3f8378dc/build_script_build-aa58489f3f8378dc
 fi
 EOR
@@ -123,7 +123,7 @@ RUN --network=none \
   --mount=from=out-aa58489f3f8378dc,src=/libc-aa58489f3f8378dc/_build_script_build-aa58489f3f8378dc,dst=/target/release/build/libc-aa58489f3f8378dc/build-script-build \
   --mount=from=cratesio-libc-0.2.48,src=/libc-0.2.48,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/libc-0.2.48,rw \
   <<'EOR'
-export \
+env \
   CARGO_CFG_DEBUG_ASSERTIONS= \
   CARGO_CFG_PROC_MACRO= \
   CARGO_CFG_TARGET_ARCH=x86_64 \
@@ -157,7 +157,7 @@ export \
   PROFILE=release \
   RUSTDOC=rustdoc \
   TARGET=x86_64-unknown-linux-gnu \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 /target/release/build/libc-aa58489f3f8378dc/build-script-build \
   1>/target/release/build/libc-5d43481845bc6817/1 2>/target/release/build/libc-5d43481845bc6817/2 || echo $? >/target/release/build/libc-5d43481845bc6817/_
 EOR
@@ -171,7 +171,7 @@ RUN --network=none \
   --mount=from=cratesio-libc-0.2.48,src=/libc-0.2.48,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/libc-0.2.48 \
   --mount=from=out-5d43481845bc6817,src=/out,dst=/target/release/build/libc-5d43481845bc6817/out \
   <<'EOR'
-export \
+env \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/libc-0.2.48 \
   CARGO_PKG_AUTHORS=The' Rust Project Developers' \
   CARGO_PKG_DESCRIPTION=Raw' FFI bindings to platform libraries like libc.
@@ -185,7 +185,7 @@ export \
   CARGO_PKG_VERSION_PATCH=48 \
   CARGO_PKG_VERSION_PRE= \
   OUT_DIR=/target/release/build/libc-5d43481845bc6817/out \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg=core_cvoid --cfg'=feature="default"' --cfg'=feature="use_std"' --color=never --crate-name=libc --crate-type=lib --emit=dep-info,link --out-dir=/target/release/deps -Ccodegen-units=1 -Cextra-filename=-271e6b34e585122e -Cmetadata=271e6b34e585122e -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/libc-0.2.48/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -201,7 +201,7 @@ WORKDIR $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/cfg-if-0.1.6
 RUN --network=none \
   --mount=from=cratesio-cfg-if-0.1.6,src=/cfg-if-0.1.6,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/cfg-if-0.1.6 \
   <<'EOR'
-export \
+env \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/cfg-if-0.1.6 \
   CARGO_PKG_AUTHORS=Alex' Crichton <alex@alexcrichton.com>' \
   CARGO_PKG_DESCRIPTION=A' macro to ergonomically define an item depending on a large number of #[cfg]
@@ -216,7 +216,7 @@ item that gets emitted.
   CARGO_PKG_VERSION_MINOR=1 \
   CARGO_PKG_VERSION_PATCH=6 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --color=never --crate-name=cfg_if --crate-type=lib --emit=dep-info,link --out-dir=/target/release/deps -Ccodegen-units=1 -Cextra-filename=-52ca71bdaa52fbcf -Cmetadata=52ca71bdaa52fbcf -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/cfg-if-0.1.6/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -232,7 +232,7 @@ WORKDIR $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/bitflags-1.0.4
 RUN --network=none \
   --mount=from=cratesio-bitflags-1.0.4,src=/bitflags-1.0.4,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/bitflags-1.0.4 \
   <<'EOR'
-export \
+env \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/bitflags-1.0.4 \
   CARGO_PKG_AUTHORS=The' Rust Project Developers' \
   CARGO_PKG_DESCRIPTION=A' macro to generate structures which behave like bitflags.
@@ -245,7 +245,7 @@ export \
   CARGO_PKG_VERSION_MINOR=0 \
   CARGO_PKG_VERSION_PATCH=4 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="default"' --color=never --crate-name=bitflags --crate-type=lib --emit=dep-info,link --out-dir=/target/release/deps -Ccodegen-units=1 -Cextra-filename=-a2c3b9c1a117463a -Cmetadata=a2c3b9c1a117463a -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/bitflags-1.0.4/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -261,7 +261,7 @@ WORKDIR $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/void-1.0.2
 RUN --network=none \
   --mount=from=cratesio-void-1.0.2,src=/void-1.0.2,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/void-1.0.2 \
   <<'EOR'
-export \
+env \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/void-1.0.2 \
   CARGO_PKG_AUTHORS=Jonathan' Reem <jonathan.reem@gmail.com>' \
   CARGO_PKG_DESCRIPTION=The' uninhabited void type for use in statically impossible cases.' \
@@ -273,7 +273,7 @@ export \
   CARGO_PKG_VERSION_MINOR=0 \
   CARGO_PKG_VERSION_PATCH=2 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="default"' --cfg'=feature="std"' --color=never --crate-name=void --crate-type=lib --emit=dep-info,link --out-dir=/target/release/deps -Ccodegen-units=1 -Cextra-filename=-afb66502322e3795 -Cmetadata=afb66502322e3795 -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/void-1.0.2/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -289,7 +289,7 @@ WORKDIR $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/nix-0.11.0
 RUN --network=none \
   --mount=from=cratesio-nix-0.11.0,src=/nix-0.11.0,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/nix-0.11.0 \
   <<'EOR'
-export \
+env \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/nix-0.11.0 \
   CARGO_PKG_AUTHORS=The' nix-rust Project Developers' \
   CARGO_PKG_DESCRIPTION=Rust' friendly bindings to *nix APIs' \
@@ -301,12 +301,12 @@ export \
   CARGO_PKG_VERSION_MINOR=11 \
   CARGO_PKG_VERSION_PATCH=0 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --color=never --crate-name=build_script_build --crate-type=bin --emit=dep-info,link --out-dir=/target/release/build/nix-5045067bf17357b5 -Ccodegen-units=1 -Cextra-filename=-5045067bf17357b5 -Cmetadata=5045067bf17357b5 -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/nix-0.11.0/build.rs \
   1>/target/release/build/nix-5045067bf17357b5/../1 2>/target/release/build/nix-5045067bf17357b5/../2 || echo $? >/target/release/build/nix-5045067bf17357b5/../_
 if [ -e /target/release/build/nix-5045067bf17357b5/build_script_build-5045067bf17357b5 ]; then
   mv /target/release/build/nix-5045067bf17357b5/build_script_build-5045067bf17357b5 /target/release/build/nix-5045067bf17357b5/_build_script_build-5045067bf17357b5
-  printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >/target/release/build/nix-5045067bf17357b5/build_script_build-5045067bf17357b5
+  printf '#!/usr/bin/env cargo-green\n' >/target/release/build/nix-5045067bf17357b5/build_script_build-5045067bf17357b5
   chmod +x /target/release/build/nix-5045067bf17357b5/build_script_build-5045067bf17357b5
 fi
 EOR
@@ -320,7 +320,7 @@ RUN --network=none \
   --mount=from=out-5045067bf17357b5,src=/nix-5045067bf17357b5/_build_script_build-5045067bf17357b5,dst=/target/release/build/nix-5045067bf17357b5/build-script-build \
   --mount=from=cratesio-nix-0.11.0,src=/nix-0.11.0,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/nix-0.11.0,rw \
   <<'EOR'
-export \
+env \
   CARGO_CFG_DEBUG_ASSERTIONS= \
   CARGO_CFG_PROC_MACRO= \
   CARGO_CFG_TARGET_ARCH=x86_64 \
@@ -351,7 +351,7 @@ export \
   PROFILE=release \
   RUSTDOC=rustdoc \
   TARGET=x86_64-unknown-linux-gnu \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 /target/release/build/nix-5045067bf17357b5/build-script-build \
   1>/target/release/build/nix-2cc612823545f349/1 2>/target/release/build/nix-2cc612823545f349/2 || echo $? >/target/release/build/nix-2cc612823545f349/_
 EOR
@@ -369,7 +369,7 @@ RUN --network=none \
   --mount=from=out-afb66502322e3795,dst=/target/release/deps/libvoid-afb66502322e3795.rlib,src=/deps/libvoid-afb66502322e3795.rlib \
   --mount=from=out-2cc612823545f349,src=/out,dst=/target/release/build/nix-2cc612823545f349/out \
   <<'EOR'
-export \
+env \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/nix-0.11.0 \
   CARGO_PKG_AUTHORS=The' nix-rust Project Developers' \
   CARGO_PKG_DESCRIPTION=Rust' friendly bindings to *nix APIs' \
@@ -382,7 +382,7 @@ export \
   CARGO_PKG_VERSION_PATCH=0 \
   CARGO_PKG_VERSION_PRE= \
   OUT_DIR=/target/release/build/nix-2cc612823545f349/out \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --color=never --crate-name=nix --crate-type=lib --emit=dep-info,link --extern=bitflags=/target/release/deps/libbitflags-a2c3b9c1a117463a.rlib --extern=cfg_if=/target/release/deps/libcfg_if-52ca71bdaa52fbcf.rlib --extern=libc=/target/release/deps/liblibc-271e6b34e585122e.rlib --extern=void=/target/release/deps/libvoid-afb66502322e3795.rlib --out-dir=/target/release/deps -Ccodegen-units=1 -Cextra-filename=-c6b6c0b35deb7df0 -Cmetadata=c6b6c0b35deb7df0 -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/nix-0.11.0/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -403,7 +403,7 @@ RUN --network=none \
   --mount=from=out-c6b6c0b35deb7df0,dst=/target/release/deps/libnix-c6b6c0b35deb7df0.rlib,src=/deps/libnix-c6b6c0b35deb7df0.rlib \
   --mount=from=out-afb66502322e3795,dst=/target/release/deps/libvoid-afb66502322e3795.rlib,src=/deps/libvoid-afb66502322e3795.rlib \
   <<'EOR'
-export \
+env \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/ctrlc-3.1.1 \
   CARGO_PKG_AUTHORS=Antti' Keränen <detegr@gmail.com>:nabijaczleweli <nabijaczleweli@gmail.com>:Henning Ottesen <henning@live.no>:Peter Atashian <retep998@gmail.com>' \
   CARGO_PKG_DESCRIPTION=Easy' Ctrl-C handler for Rust projects' \
@@ -415,7 +415,7 @@ export \
   CARGO_PKG_VERSION_MINOR=1 \
   CARGO_PKG_VERSION_PATCH=1 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --color=never --crate-name=ctrlc --crate-type=lib --emit=dep-info,link --extern=nix=/target/release/deps/libnix-c6b6c0b35deb7df0.rlib --out-dir=/target/release/deps -Ccodegen-units=1 -Cextra-filename=-012d4a0a6a9ba3f3 -Cmetadata=012d4a0a6a9ba3f3 -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/ctrlc-3.1.1/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -432,7 +432,7 @@ RUN --network=none \
   --mount=from=cratesio-num_cpus-1.10.0,src=/num_cpus-1.10.0,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/num_cpus-1.10.0 \
   --mount=from=out-271e6b34e585122e,dst=/target/release/deps/liblibc-271e6b34e585122e.rlib,src=/deps/liblibc-271e6b34e585122e.rlib \
   <<'EOR'
-export \
+env \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/num_cpus-1.10.0 \
   CARGO_PKG_AUTHORS=Sean' McArthur <sean@seanmonstar.com>' \
   CARGO_PKG_DESCRIPTION=Get' the number of CPUs on a machine.' \
@@ -444,7 +444,7 @@ export \
   CARGO_PKG_VERSION_MINOR=10 \
   CARGO_PKG_VERSION_PATCH=0 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --color=never --crate-name=num_cpus --crate-type=lib --emit=dep-info,link --extern=libc=/target/release/deps/liblibc-271e6b34e585122e.rlib --out-dir=/target/release/deps -Ccodegen-units=1 -Cextra-filename=-0949f3c4e66231c8 -Cmetadata=0949f3c4e66231c8 -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/num_cpus-1.10.0/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -461,7 +461,7 @@ RUN --network=none \
   --mount=from=cratesio-unreachable-1.0.0,src=/unreachable-1.0.0,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/unreachable-1.0.0 \
   --mount=from=out-afb66502322e3795,dst=/target/release/deps/libvoid-afb66502322e3795.rlib,src=/deps/libvoid-afb66502322e3795.rlib \
   <<'EOR'
-export \
+env \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/unreachable-1.0.0 \
   CARGO_PKG_AUTHORS=Jonathan' Reem <jonathan.reem@gmail.com>' \
   CARGO_PKG_DESCRIPTION=An' unreachable code optimization hint in stable rust.' \
@@ -473,7 +473,7 @@ export \
   CARGO_PKG_VERSION_MINOR=0 \
   CARGO_PKG_VERSION_PATCH=0 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --color=never --crate-name=unreachable --crate-type=lib --emit=dep-info,link --extern=void=/target/release/deps/libvoid-afb66502322e3795.rlib --out-dir=/target/release/deps -Ccodegen-units=1 -Cextra-filename=-12b40f32da623831 -Cmetadata=12b40f32da623831 -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/unreachable-1.0.0/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -489,7 +489,7 @@ WORKDIR $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/lazy_static-1.2.0
 RUN --network=none \
   --mount=from=cratesio-lazy_static-1.2.0,src=/lazy_static-1.2.0,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/lazy_static-1.2.0 \
   <<'EOR'
-export \
+env \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/lazy_static-1.2.0 \
   CARGO_PKG_AUTHORS=Marvin' Löbel <loebel.marvin@gmail.com>' \
   CARGO_PKG_DESCRIPTION=A' macro for declaring lazily evaluated statics in Rust.' \
@@ -501,7 +501,7 @@ export \
   CARGO_PKG_VERSION_MINOR=2 \
   CARGO_PKG_VERSION_PATCH=0 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --color=never --crate-name=lazy_static --crate-type=lib --emit=dep-info,link --out-dir=/target/release/deps -Ccodegen-units=1 -Cextra-filename=-297f321e65e0331b -Cmetadata=297f321e65e0331b -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/lazy_static-1.2.0/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -519,7 +519,7 @@ RUN --network=none \
   --mount=from=out-12b40f32da623831,dst=/target/release/deps/libunreachable-12b40f32da623831.rlib,src=/deps/libunreachable-12b40f32da623831.rlib \
   --mount=from=out-afb66502322e3795,dst=/target/release/deps/libvoid-afb66502322e3795.rlib,src=/deps/libvoid-afb66502322e3795.rlib \
   <<'EOR'
-export \
+env \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/smallvec-0.6.8 \
   CARGO_PKG_AUTHORS=Simon' Sapin <simon.sapin@exyr.org>' \
   CARGO_PKG_DESCRIPTION=\'Small' vector'\'' optimization: store up to a small number of items on the stack' \
@@ -531,7 +531,7 @@ export \
   CARGO_PKG_VERSION_MINOR=6 \
   CARGO_PKG_VERSION_PATCH=8 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="default"' --cfg'=feature="std"' --color=never --crate-name=smallvec --crate-type=lib --emit=dep-info,link --extern=unreachable=/target/release/deps/libunreachable-12b40f32da623831.rlib --out-dir=/target/release/deps -Ccodegen-units=1 -Cextra-filename=-7a50fc6daa4bd253 -Cmetadata=7a50fc6daa4bd253 -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/smallvec-0.6.8/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -549,7 +549,7 @@ RUN --network=none \
   --mount=from=out-52ca71bdaa52fbcf,dst=/target/release/deps/libcfg_if-52ca71bdaa52fbcf.rlib,src=/deps/libcfg_if-52ca71bdaa52fbcf.rlib \
   --mount=from=out-297f321e65e0331b,dst=/target/release/deps/liblazy_static-297f321e65e0331b.rlib,src=/deps/liblazy_static-297f321e65e0331b.rlib \
   <<'EOR'
-export \
+env \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/crossbeam-utils-0.6.5 \
   CARGO_PKG_AUTHORS=The' Crossbeam Project Developers' \
   CARGO_PKG_DESCRIPTION=Utilities' for concurrent programming' \
@@ -561,7 +561,7 @@ export \
   CARGO_PKG_VERSION_MINOR=6 \
   CARGO_PKG_VERSION_PATCH=5 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="default"' --cfg'=feature="lazy_static"' --cfg'=feature="std"' --color=never --crate-name=crossbeam_utils --crate-type=lib --emit=dep-info,link --extern=cfg_if=/target/release/deps/libcfg_if-52ca71bdaa52fbcf.rlib --extern=lazy_static=/target/release/deps/liblazy_static-297f321e65e0331b.rlib --out-dir=/target/release/deps -Ccodegen-units=1 -Cextra-filename=-d6bba018b8caf5c8 -Cmetadata=d6bba018b8caf5c8 -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/crossbeam-utils-0.6.5/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -583,7 +583,7 @@ RUN --network=none \
   --mount=from=out-12b40f32da623831,dst=/target/release/deps/libunreachable-12b40f32da623831.rlib,src=/deps/libunreachable-12b40f32da623831.rlib \
   --mount=from=out-afb66502322e3795,dst=/target/release/deps/libvoid-afb66502322e3795.rlib,src=/deps/libvoid-afb66502322e3795.rlib \
   <<'EOR'
-export \
+env \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/crossbeam-channel-0.3.8 \
   CARGO_PKG_AUTHORS=The' Crossbeam Project Developers' \
   CARGO_PKG_DESCRIPTION=Multi-producer' multi-consumer channels for message passing' \
@@ -595,7 +595,7 @@ export \
   CARGO_PKG_VERSION_MINOR=3 \
   CARGO_PKG_VERSION_PATCH=8 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --color=never --crate-name=crossbeam_channel --crate-type=lib --emit=dep-info,link --extern=crossbeam_utils=/target/release/deps/libcrossbeam_utils-d6bba018b8caf5c8.rlib --extern=smallvec=/target/release/deps/libsmallvec-7a50fc6daa4bd253.rlib --out-dir=/target/release/deps -Ccodegen-units=1 -Cextra-filename=-0afff5b336909569 -Cmetadata=0afff5b336909569 -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/crossbeam-channel-0.3.8/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -611,7 +611,7 @@ WORKDIR $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/ansi_term-0.11.0
 RUN --network=none \
   --mount=from=cratesio-ansi_term-0.11.0,src=/ansi_term-0.11.0,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/ansi_term-0.11.0 \
   <<'EOR'
-export \
+env \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/ansi_term-0.11.0 \
   CARGO_PKG_AUTHORS=ogham@bsago.me:Ryan' Scheel (Havvy) <ryan.havvy@gmail.com>:Josh Triplett <josh@joshtriplett.org>' \
   CARGO_PKG_DESCRIPTION=Library' for ANSI terminal colours and styles (bold, underline)' \
@@ -623,7 +623,7 @@ export \
   CARGO_PKG_VERSION_MINOR=11 \
   CARGO_PKG_VERSION_PATCH=0 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --color=never --crate-name=ansi_term --crate-type=lib --emit=dep-info,link --out-dir=/target/release/deps -Ccodegen-units=1 -Cextra-filename=-12899878a4d2ece4 -Cmetadata=12899878a4d2ece4 -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/ansi_term-0.11.0/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -640,7 +640,7 @@ RUN --network=none \
   --mount=from=cratesio-lscolors-0.5.0,src=/lscolors-0.5.0,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/lscolors-0.5.0 \
   --mount=from=out-12899878a4d2ece4,dst=/target/release/deps/libansi_term-12899878a4d2ece4.rlib,src=/deps/libansi_term-12899878a4d2ece4.rlib \
   <<'EOR'
-export \
+env \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/lscolors-0.5.0 \
   CARGO_PKG_AUTHORS=David' Peter <mail@david-peter.de>' \
   CARGO_PKG_DESCRIPTION=Colorize' paths using the LS_COLORS environment variable' \
@@ -652,7 +652,7 @@ export \
   CARGO_PKG_VERSION_MINOR=5 \
   CARGO_PKG_VERSION_PATCH=0 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="ansi_term"' --cfg'=feature="default"' --color=never --crate-name=lscolors --crate-type=lib --edition=2018 --emit=dep-info,link --extern=ansi_term=/target/release/deps/libansi_term-12899878a4d2ece4.rlib --out-dir=/target/release/deps -Ccodegen-units=1 -Cextra-filename=-19fb54cfb5938772 -Cmetadata=19fb54cfb5938772 -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/lscolors-0.5.0/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -669,7 +669,7 @@ RUN --network=none \
   --mount=from=cratesio-term_size-0.3.1,src=/term_size-0.3.1,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/term_size-0.3.1 \
   --mount=from=out-271e6b34e585122e,dst=/target/release/deps/liblibc-271e6b34e585122e.rlib,src=/deps/liblibc-271e6b34e585122e.rlib \
   <<'EOR'
-export \
+env \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/term_size-0.3.1 \
   CARGO_PKG_AUTHORS=Kevin' K. <kbknapp@gmail.com>:Benjamin Sago <ogham@bsago.me>' \
   CARGO_PKG_DESCRIPTION=functions' for determining terminal sizes and dimensions' \
@@ -681,7 +681,7 @@ export \
   CARGO_PKG_VERSION_MINOR=3 \
   CARGO_PKG_VERSION_PATCH=1 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="default"' --color=never --crate-name=term_size --crate-type=lib --emit=dep-info,link --extern=libc=/target/release/deps/liblibc-271e6b34e585122e.rlib --out-dir=/target/release/deps -Ccodegen-units=1 -Cextra-filename=-1ca306ebd0101a5b -Cmetadata=1ca306ebd0101a5b -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/term_size-0.3.1/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -698,7 +698,7 @@ RUN --network=none \
   --mount=from=cratesio-thread_local-0.3.6,src=/thread_local-0.3.6,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/thread_local-0.3.6 \
   --mount=from=out-297f321e65e0331b,dst=/target/release/deps/liblazy_static-297f321e65e0331b.rlib,src=/deps/liblazy_static-297f321e65e0331b.rlib \
   <<'EOR'
-export \
+env \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/thread_local-0.3.6 \
   CARGO_PKG_AUTHORS=Amanieu' d'\'Antras' <amanieu@gmail.com>' \
   CARGO_PKG_DESCRIPTION=Per-object' thread-local storage' \
@@ -710,7 +710,7 @@ export \
   CARGO_PKG_VERSION_MINOR=3 \
   CARGO_PKG_VERSION_PATCH=6 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --color=never --crate-name=thread_local --crate-type=lib --emit=dep-info,link --extern=lazy_static=/target/release/deps/liblazy_static-297f321e65e0331b.rlib --out-dir=/target/release/deps -Ccodegen-units=1 -Cextra-filename=-217a046e66f7ea3a -Cmetadata=217a046e66f7ea3a -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/thread_local-0.3.6/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -726,7 +726,7 @@ WORKDIR $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/unicode-width-0.1.5
 RUN --network=none \
   --mount=from=cratesio-unicode-width-0.1.5,src=/unicode-width-0.1.5,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/unicode-width-0.1.5 \
   <<'EOR'
-export \
+env \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/unicode-width-0.1.5 \
   CARGO_PKG_AUTHORS=kwantam' <kwantam@gmail.com>' \
   CARGO_PKG_DESCRIPTION=Determine' displayed width of `char` and `str` types
@@ -740,7 +740,7 @@ according to Unicode Standard Annex #11 rules.
   CARGO_PKG_VERSION_MINOR=1 \
   CARGO_PKG_VERSION_PATCH=5 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="default"' --color=never --crate-name=unicode_width --crate-type=lib --emit=dep-info,link --out-dir=/target/release/deps -Ccodegen-units=1 -Cextra-filename=-c239bdf5fe9034d6 -Cmetadata=c239bdf5fe9034d6 -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/unicode-width-0.1.5/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -759,7 +759,7 @@ RUN --network=none \
   --mount=from=out-1ca306ebd0101a5b,dst=/target/release/deps/libterm_size-1ca306ebd0101a5b.rlib,src=/deps/libterm_size-1ca306ebd0101a5b.rlib \
   --mount=from=out-c239bdf5fe9034d6,dst=/target/release/deps/libunicode_width-c239bdf5fe9034d6.rlib,src=/deps/libunicode_width-c239bdf5fe9034d6.rlib \
   <<'EOR'
-export \
+env \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/textwrap-0.10.0 \
   CARGO_PKG_AUTHORS=Martin' Geisler <martin@geisler.net>' \
   CARGO_PKG_DESCRIPTION=Textwrap' is a small library for word wrapping, indenting, and
@@ -777,7 +777,7 @@ and handle Unicode characters correctly.
   CARGO_PKG_VERSION_MINOR=10 \
   CARGO_PKG_VERSION_PATCH=0 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="term_size"' --color=never --crate-name=textwrap --crate-type=lib --emit=dep-info,link --extern=term_size=/target/release/deps/libterm_size-1ca306ebd0101a5b.rlib --extern=unicode_width=/target/release/deps/libunicode_width-c239bdf5fe9034d6.rlib --out-dir=/target/release/deps -Ccodegen-units=1 -Cextra-filename=-23f46e798fb1dbc6 -Cmetadata=23f46e798fb1dbc6 -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/textwrap-0.10.0/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -793,7 +793,7 @@ WORKDIR $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/fnv-1.0.6
 RUN --network=none \
   --mount=from=cratesio-fnv-1.0.6,src=/fnv-1.0.6,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/fnv-1.0.6 \
   <<'EOR'
-export \
+env \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/fnv-1.0.6 \
   CARGO_PKG_AUTHORS=Alex' Crichton <alex@alexcrichton.com>' \
   CARGO_PKG_DESCRIPTION=Fowler–Noll–Vo' hash function' \
@@ -805,7 +805,7 @@ export \
   CARGO_PKG_VERSION_MINOR=0 \
   CARGO_PKG_VERSION_PATCH=6 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --color=never --crate-name=fnv --crate-type=lib --emit=dep-info,link --out-dir=/target/release/deps -Ccodegen-units=1 -Cextra-filename=-2e0a46a26ec292cb -Cmetadata=2e0a46a26ec292cb -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/fnv-1.0.6/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -821,7 +821,7 @@ WORKDIR $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/memchr-2.2.0
 RUN --network=none \
   --mount=from=cratesio-memchr-2.2.0,src=/memchr-2.2.0,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/memchr-2.2.0 \
   <<'EOR'
-export \
+env \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/memchr-2.2.0 \
   CARGO_PKG_AUTHORS=Andrew' Gallant <jamslam@gmail.com>:bluss' \
   CARGO_PKG_DESCRIPTION=Safe' interface to memchr.' \
@@ -833,12 +833,12 @@ export \
   CARGO_PKG_VERSION_MINOR=2 \
   CARGO_PKG_VERSION_PATCH=0 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="default"' --cfg'=feature="use_std"' --color=never --crate-name=build_script_build --crate-type=bin --emit=dep-info,link --out-dir=/target/release/build/memchr-933e01796159dc51 -Ccodegen-units=1 -Cextra-filename=-933e01796159dc51 -Cmetadata=933e01796159dc51 -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/memchr-2.2.0/build.rs \
   1>/target/release/build/memchr-933e01796159dc51/../1 2>/target/release/build/memchr-933e01796159dc51/../2 || echo $? >/target/release/build/memchr-933e01796159dc51/../_
 if [ -e /target/release/build/memchr-933e01796159dc51/build_script_build-933e01796159dc51 ]; then
   mv /target/release/build/memchr-933e01796159dc51/build_script_build-933e01796159dc51 /target/release/build/memchr-933e01796159dc51/_build_script_build-933e01796159dc51
-  printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >/target/release/build/memchr-933e01796159dc51/build_script_build-933e01796159dc51
+  printf '#!/usr/bin/env cargo-green\n' >/target/release/build/memchr-933e01796159dc51/build_script_build-933e01796159dc51
   chmod +x /target/release/build/memchr-933e01796159dc51/build_script_build-933e01796159dc51
 fi
 EOR
@@ -852,7 +852,7 @@ RUN --network=none \
   --mount=from=out-933e01796159dc51,src=/memchr-933e01796159dc51/_build_script_build-933e01796159dc51,dst=/target/release/build/memchr-933e01796159dc51/build-script-build \
   --mount=from=cratesio-memchr-2.2.0,src=/memchr-2.2.0,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/memchr-2.2.0,rw \
   <<'EOR'
-export \
+env \
   CARGO_CFG_DEBUG_ASSERTIONS= \
   CARGO_CFG_PROC_MACRO= \
   CARGO_CFG_TARGET_ARCH=x86_64 \
@@ -885,7 +885,7 @@ export \
   PROFILE=release \
   RUSTDOC=rustdoc \
   TARGET=x86_64-unknown-linux-gnu \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 /target/release/build/memchr-933e01796159dc51/build-script-build \
   1>/target/release/build/memchr-836ff84f177edb50/1 2>/target/release/build/memchr-836ff84f177edb50/2 || echo $? >/target/release/build/memchr-836ff84f177edb50/_
 EOR
@@ -899,7 +899,7 @@ RUN --network=none \
   --mount=from=cratesio-memchr-2.2.0,src=/memchr-2.2.0,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/memchr-2.2.0 \
   --mount=from=out-836ff84f177edb50,src=/out,dst=/target/release/build/memchr-836ff84f177edb50/out \
   <<'EOR'
-export \
+env \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/memchr-2.2.0 \
   CARGO_PKG_AUTHORS=Andrew' Gallant <jamslam@gmail.com>:bluss' \
   CARGO_PKG_DESCRIPTION=Safe' interface to memchr.' \
@@ -912,7 +912,7 @@ export \
   CARGO_PKG_VERSION_PATCH=0 \
   CARGO_PKG_VERSION_PRE= \
   OUT_DIR=/target/release/build/memchr-836ff84f177edb50/out \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="default"' --cfg'=feature="use_std"' --cfg=memchr_runtime_avx --cfg=memchr_runtime_simd --cfg=memchr_runtime_sse2 --cfg=memchr_runtime_sse42 --color=never --crate-name=memchr --crate-type=lib --emit=dep-info,link --out-dir=/target/release/deps -Ccodegen-units=1 -Cextra-filename=-f1ccdce966d96e91 -Cmetadata=f1ccdce966d96e91 -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/memchr-2.2.0/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -929,7 +929,7 @@ RUN --network=none \
   --mount=from=cratesio-aho-corasick-0.6.9,src=/aho-corasick-0.6.9,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/aho-corasick-0.6.9 \
   --mount=from=out-f1ccdce966d96e91,dst=/target/release/deps/libmemchr-f1ccdce966d96e91.rlib,src=/deps/libmemchr-f1ccdce966d96e91.rlib \
   <<'EOR'
-export \
+env \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/aho-corasick-0.6.9 \
   CARGO_PKG_AUTHORS=Andrew' Gallant <jamslam@gmail.com>' \
   CARGO_PKG_DESCRIPTION=Fast' multiple substring searching with finite state machines.' \
@@ -941,7 +941,7 @@ export \
   CARGO_PKG_VERSION_MINOR=6 \
   CARGO_PKG_VERSION_PATCH=9 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --color=never --crate-name=aho_corasick --crate-type=lib --emit=dep-info,link --extern=memchr=/target/release/deps/libmemchr-f1ccdce966d96e91.rlib --out-dir=/target/release/deps -Ccodegen-units=1 -Cextra-filename=-3956534c143f8691 -Cmetadata=3956534c143f8691 -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/aho-corasick-0.6.9/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -957,7 +957,7 @@ WORKDIR $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/same-file-1.0.4
 RUN --network=none \
   --mount=from=cratesio-same-file-1.0.4,src=/same-file-1.0.4,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/same-file-1.0.4 \
   <<'EOR'
-export \
+env \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/same-file-1.0.4 \
   CARGO_PKG_AUTHORS=Andrew' Gallant <jamslam@gmail.com>' \
   CARGO_PKG_DESCRIPTION=A' simple crate for determining whether two file paths point to the same file.
@@ -970,7 +970,7 @@ export \
   CARGO_PKG_VERSION_MINOR=0 \
   CARGO_PKG_VERSION_PATCH=4 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --color=never --crate-name=same_file --crate-type=lib --emit=dep-info,link --out-dir=/target/release/deps -Ccodegen-units=1 -Cextra-filename=-4a07ea809f63b3b3 -Cmetadata=4a07ea809f63b3b3 -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/same-file-1.0.4/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -986,7 +986,7 @@ WORKDIR $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/ucd-util-0.1.3
 RUN --network=none \
   --mount=from=cratesio-ucd-util-0.1.3,src=/ucd-util-0.1.3,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/ucd-util-0.1.3 \
   <<'EOR'
-export \
+env \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/ucd-util-0.1.3 \
   CARGO_PKG_AUTHORS=Andrew' Gallant <jamslam@gmail.com>' \
   CARGO_PKG_DESCRIPTION=A' small utility library for working with the Unicode character database.
@@ -999,7 +999,7 @@ export \
   CARGO_PKG_VERSION_MINOR=1 \
   CARGO_PKG_VERSION_PATCH=3 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --color=never --crate-name=ucd_util --crate-type=lib --emit=dep-info,link --out-dir=/target/release/deps -Ccodegen-units=1 -Cextra-filename=-a13eb4e86e2f64fb -Cmetadata=a13eb4e86e2f64fb -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/ucd-util-0.1.3/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -1016,7 +1016,7 @@ RUN --network=none \
   --mount=from=cratesio-regex-syntax-0.6.5,src=/regex-syntax-0.6.5,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/regex-syntax-0.6.5 \
   --mount=from=out-a13eb4e86e2f64fb,dst=/target/release/deps/libucd_util-a13eb4e86e2f64fb.rlib,src=/deps/libucd_util-a13eb4e86e2f64fb.rlib \
   <<'EOR'
-export \
+env \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/regex-syntax-0.6.5 \
   CARGO_PKG_AUTHORS=The' Rust Project Developers' \
   CARGO_PKG_DESCRIPTION=A' regular expression parser.' \
@@ -1028,7 +1028,7 @@ export \
   CARGO_PKG_VERSION_MINOR=6 \
   CARGO_PKG_VERSION_PATCH=5 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --color=never --crate-name=regex_syntax --crate-type=lib --emit=dep-info,link --extern=ucd_util=/target/release/deps/libucd_util-a13eb4e86e2f64fb.rlib --out-dir=/target/release/deps -Ccodegen-units=1 -Cextra-filename=-4be1653ecb0a209f -Cmetadata=4be1653ecb0a209f -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/regex-syntax-0.6.5/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -1044,7 +1044,7 @@ WORKDIR $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/utf8-ranges-1.0.2
 RUN --network=none \
   --mount=from=cratesio-utf8-ranges-1.0.2,src=/utf8-ranges-1.0.2,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/utf8-ranges-1.0.2 \
   <<'EOR'
-export \
+env \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/utf8-ranges-1.0.2 \
   CARGO_PKG_AUTHORS=Andrew' Gallant <jamslam@gmail.com>' \
   CARGO_PKG_DESCRIPTION=Convert' ranges of Unicode codepoints to UTF-8 byte ranges.' \
@@ -1056,7 +1056,7 @@ export \
   CARGO_PKG_VERSION_MINOR=0 \
   CARGO_PKG_VERSION_PATCH=2 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --color=never --crate-name=utf8_ranges --crate-type=lib --emit=dep-info,link --out-dir=/target/release/deps -Ccodegen-units=1 -Cextra-filename=-b35f4c8d5056dc89 -Cmetadata=b35f4c8d5056dc89 -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/utf8-ranges-1.0.2/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -1072,7 +1072,7 @@ WORKDIR $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/regex-1.1.0
 RUN --network=none \
   --mount=from=cratesio-regex-1.1.0,src=/regex-1.1.0,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/regex-1.1.0 \
   <<'EOR'
-export \
+env \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/regex-1.1.0 \
   CARGO_PKG_AUTHORS=The' Rust Project Developers' \
   CARGO_PKG_DESCRIPTION=An' implementation of regular expressions for Rust. This implementation uses
@@ -1086,12 +1086,12 @@ finite automata and guarantees linear time matching on all inputs.
   CARGO_PKG_VERSION_MINOR=1 \
   CARGO_PKG_VERSION_PATCH=0 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="default"' --cfg'=feature="use_std"' --color=never --crate-name=build_script_build --crate-type=bin --emit=dep-info,link --out-dir=/target/release/build/regex-68a8bece7fc7737e -Ccodegen-units=1 -Cextra-filename=-68a8bece7fc7737e -Cmetadata=68a8bece7fc7737e -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/regex-1.1.0/build.rs \
   1>/target/release/build/regex-68a8bece7fc7737e/../1 2>/target/release/build/regex-68a8bece7fc7737e/../2 || echo $? >/target/release/build/regex-68a8bece7fc7737e/../_
 if [ -e /target/release/build/regex-68a8bece7fc7737e/build_script_build-68a8bece7fc7737e ]; then
   mv /target/release/build/regex-68a8bece7fc7737e/build_script_build-68a8bece7fc7737e /target/release/build/regex-68a8bece7fc7737e/_build_script_build-68a8bece7fc7737e
-  printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >/target/release/build/regex-68a8bece7fc7737e/build_script_build-68a8bece7fc7737e
+  printf '#!/usr/bin/env cargo-green\n' >/target/release/build/regex-68a8bece7fc7737e/build_script_build-68a8bece7fc7737e
   chmod +x /target/release/build/regex-68a8bece7fc7737e/build_script_build-68a8bece7fc7737e
 fi
 EOR
@@ -1105,7 +1105,7 @@ RUN --network=none \
   --mount=from=out-68a8bece7fc7737e,src=/regex-68a8bece7fc7737e/_build_script_build-68a8bece7fc7737e,dst=/target/release/build/regex-68a8bece7fc7737e/build-script-build \
   --mount=from=cratesio-regex-1.1.0,src=/regex-1.1.0,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/regex-1.1.0,rw \
   <<'EOR'
-export \
+env \
   CARGO_CFG_DEBUG_ASSERTIONS= \
   CARGO_CFG_PROC_MACRO= \
   CARGO_CFG_TARGET_ARCH=x86_64 \
@@ -1140,7 +1140,7 @@ finite automata and guarantees linear time matching on all inputs.
   PROFILE=release \
   RUSTDOC=rustdoc \
   TARGET=x86_64-unknown-linux-gnu \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 /target/release/build/regex-68a8bece7fc7737e/build-script-build \
   1>/target/release/build/regex-7883b37cc79acb16/1 2>/target/release/build/regex-7883b37cc79acb16/2 || echo $? >/target/release/build/regex-7883b37cc79acb16/_
 EOR
@@ -1161,7 +1161,7 @@ RUN --network=none \
   --mount=from=out-b35f4c8d5056dc89,dst=/target/release/deps/libutf8_ranges-b35f4c8d5056dc89.rlib,src=/deps/libutf8_ranges-b35f4c8d5056dc89.rlib \
   --mount=from=out-7883b37cc79acb16,src=/out,dst=/target/release/build/regex-7883b37cc79acb16/out \
   <<'EOR'
-export \
+env \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/regex-1.1.0 \
   CARGO_PKG_AUTHORS=The' Rust Project Developers' \
   CARGO_PKG_DESCRIPTION=An' implementation of regular expressions for Rust. This implementation uses
@@ -1176,7 +1176,7 @@ finite automata and guarantees linear time matching on all inputs.
   CARGO_PKG_VERSION_PATCH=0 \
   CARGO_PKG_VERSION_PRE= \
   OUT_DIR=/target/release/build/regex-7883b37cc79acb16/out \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="default"' --cfg'=feature="use_std"' --cfg=regex_runtime_teddy_avx2 --cfg=regex_runtime_teddy_ssse3 --color=never --crate-name=regex --crate-type=lib --emit=dep-info,link --extern=aho_corasick=/target/release/deps/libaho_corasick-3956534c143f8691.rlib --extern=memchr=/target/release/deps/libmemchr-f1ccdce966d96e91.rlib --extern=regex_syntax=/target/release/deps/libregex_syntax-4be1653ecb0a209f.rlib --extern=thread_local=/target/release/deps/libthread_local-217a046e66f7ea3a.rlib --extern=utf8_ranges=/target/release/deps/libutf8_ranges-b35f4c8d5056dc89.rlib --out-dir=/target/release/deps -Ccodegen-units=1 -Cextra-filename=-aad520a6238d731f -Cmetadata=aad520a6238d731f -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/regex-1.1.0/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -1193,7 +1193,7 @@ RUN --network=none \
   --mount=from=cratesio-log-0.4.6,src=/log-0.4.6,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/log-0.4.6 \
   --mount=from=out-52ca71bdaa52fbcf,dst=/target/release/deps/libcfg_if-52ca71bdaa52fbcf.rlib,src=/deps/libcfg_if-52ca71bdaa52fbcf.rlib \
   <<'EOR'
-export \
+env \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/log-0.4.6 \
   CARGO_PKG_AUTHORS=The' Rust Project Developers' \
   CARGO_PKG_DESCRIPTION=A' lightweight logging facade for Rust
@@ -1206,7 +1206,7 @@ export \
   CARGO_PKG_VERSION_MINOR=4 \
   CARGO_PKG_VERSION_PATCH=6 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --color=never --crate-name=log --crate-type=lib --emit=dep-info,link --extern=cfg_if=/target/release/deps/libcfg_if-52ca71bdaa52fbcf.rlib --out-dir=/target/release/deps -Ccodegen-units=1 -Cextra-filename=-e866bca77dfcee88 -Cmetadata=e866bca77dfcee88 -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/log-0.4.6/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -1233,7 +1233,7 @@ RUN --network=none \
   --mount=from=out-a13eb4e86e2f64fb,dst=/target/release/deps/libucd_util-a13eb4e86e2f64fb.rlib,src=/deps/libucd_util-a13eb4e86e2f64fb.rlib \
   --mount=from=out-b35f4c8d5056dc89,dst=/target/release/deps/libutf8_ranges-b35f4c8d5056dc89.rlib,src=/deps/libutf8_ranges-b35f4c8d5056dc89.rlib \
   <<'EOR'
-export \
+env \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/globset-0.4.2 \
   CARGO_PKG_AUTHORS=Andrew' Gallant <jamslam@gmail.com>' \
   CARGO_PKG_DESCRIPTION=Cross' platform single glob and glob set matching. Glob set matching is the
@@ -1248,7 +1248,7 @@ simultaneously, and returning all of the globs that matched.
   CARGO_PKG_VERSION_MINOR=4 \
   CARGO_PKG_VERSION_PATCH=2 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --color=never --crate-name=globset --crate-type=lib --emit=dep-info,link --extern=aho_corasick=/target/release/deps/libaho_corasick-3956534c143f8691.rlib --extern=fnv=/target/release/deps/libfnv-2e0a46a26ec292cb.rlib --extern=log=/target/release/deps/liblog-e866bca77dfcee88.rlib --extern=memchr=/target/release/deps/libmemchr-f1ccdce966d96e91.rlib --extern=regex=/target/release/deps/libregex-aad520a6238d731f.rlib --out-dir=/target/release/deps -Ccodegen-units=1 -Cextra-filename=-9d860df55c17b006 -Cmetadata=9d860df55c17b006 -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/globset-0.4.2/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -1265,7 +1265,7 @@ RUN --network=none \
   --mount=from=cratesio-walkdir-2.2.7,src=/walkdir-2.2.7,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/walkdir-2.2.7 \
   --mount=from=out-4a07ea809f63b3b3,dst=/target/release/deps/libsame_file-4a07ea809f63b3b3.rlib,src=/deps/libsame_file-4a07ea809f63b3b3.rlib \
   <<'EOR'
-export \
+env \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/walkdir-2.2.7 \
   CARGO_PKG_AUTHORS=Andrew' Gallant <jamslam@gmail.com>' \
   CARGO_PKG_DESCRIPTION=Recursively' walk a directory.' \
@@ -1277,7 +1277,7 @@ export \
   CARGO_PKG_VERSION_MINOR=2 \
   CARGO_PKG_VERSION_PATCH=7 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --color=never --crate-name=walkdir --crate-type=lib --emit=dep-info,link --extern=same_file=/target/release/deps/libsame_file-4a07ea809f63b3b3.rlib --out-dir=/target/release/deps -Ccodegen-units=1 -Cextra-filename=-f39daeff85b77154 -Cmetadata=f39daeff85b77154 -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/walkdir-2.2.7/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -1312,7 +1312,7 @@ RUN --network=none \
   --mount=from=out-afb66502322e3795,dst=/target/release/deps/libvoid-afb66502322e3795.rlib,src=/deps/libvoid-afb66502322e3795.rlib \
   --mount=from=out-f39daeff85b77154,dst=/target/release/deps/libwalkdir-f39daeff85b77154.rlib,src=/deps/libwalkdir-f39daeff85b77154.rlib \
   <<'EOR'
-export \
+env \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/ignore-0.4.6 \
   CARGO_PKG_AUTHORS=Andrew' Gallant <jamslam@gmail.com>' \
   CARGO_PKG_DESCRIPTION=A' fast library for efficiently matching ignore files such as `.gitignore`
@@ -1326,7 +1326,7 @@ against file paths.
   CARGO_PKG_VERSION_MINOR=4 \
   CARGO_PKG_VERSION_PATCH=6 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --color=never --crate-name=ignore --crate-type=lib --emit=dep-info,link --extern=crossbeam_channel=/target/release/deps/libcrossbeam_channel-0afff5b336909569.rlib --extern=globset=/target/release/deps/libglobset-9d860df55c17b006.rlib --extern=lazy_static=/target/release/deps/liblazy_static-297f321e65e0331b.rlib --extern=log=/target/release/deps/liblog-e866bca77dfcee88.rlib --extern=memchr=/target/release/deps/libmemchr-f1ccdce966d96e91.rlib --extern=regex=/target/release/deps/libregex-aad520a6238d731f.rlib --extern=same_file=/target/release/deps/libsame_file-4a07ea809f63b3b3.rlib --extern=thread_local=/target/release/deps/libthread_local-217a046e66f7ea3a.rlib --extern=walkdir=/target/release/deps/libwalkdir-f39daeff85b77154.rlib --out-dir=/target/release/deps -Ccodegen-units=1 -Cextra-filename=-27ed26e4e6ebd8b0 -Cmetadata=27ed26e4e6ebd8b0 -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/ignore-0.4.6/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -1342,7 +1342,7 @@ WORKDIR $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/quick-error-1.2.2
 RUN --network=none \
   --mount=from=cratesio-quick-error-1.2.2,src=/quick-error-1.2.2,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/quick-error-1.2.2 \
   <<'EOR'
-export \
+env \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/quick-error-1.2.2 \
   CARGO_PKG_AUTHORS=Paul' Colomiets <paul@colomiets.name>:Colin Kiegel <kiegel@gmx.de>' \
   CARGO_PKG_DESCRIPTION='    A macro which makes error types pleasant to write.
@@ -1355,7 +1355,7 @@ export \
   CARGO_PKG_VERSION_MINOR=2 \
   CARGO_PKG_VERSION_PATCH=2 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --color=never --crate-name=quick_error --crate-type=lib --emit=dep-info,link --out-dir=/target/release/deps -Ccodegen-units=1 -Cextra-filename=-8eb0d045a9ae8823 -Cmetadata=8eb0d045a9ae8823 -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/quick-error-1.2.2/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -1372,7 +1372,7 @@ RUN --network=none \
   --mount=from=cratesio-humantime-1.2.0,src=/humantime-1.2.0,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/humantime-1.2.0 \
   --mount=from=out-8eb0d045a9ae8823,dst=/target/release/deps/libquick_error-8eb0d045a9ae8823.rlib,src=/deps/libquick_error-8eb0d045a9ae8823.rlib \
   <<'EOR'
-export \
+env \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/humantime-1.2.0 \
   CARGO_PKG_AUTHORS=Paul' Colomiets <paul@colomiets.name>' \
   CARGO_PKG_DESCRIPTION='    A parser and formatter for std::time::{Duration, SystemTime}
@@ -1385,7 +1385,7 @@ export \
   CARGO_PKG_VERSION_MINOR=2 \
   CARGO_PKG_VERSION_PATCH=0 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --color=never --crate-name=humantime --crate-type=lib --emit=dep-info,link --extern=quick_error=/target/release/deps/libquick_error-8eb0d045a9ae8823.rlib --out-dir=/target/release/deps -Ccodegen-units=1 -Cextra-filename=-3b33de45f0a4ea81 -Cmetadata=3b33de45f0a4ea81 -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/humantime-1.2.0/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -1401,7 +1401,7 @@ WORKDIR $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/vec_map-0.8.1
 RUN --network=none \
   --mount=from=cratesio-vec_map-0.8.1,src=/vec_map-0.8.1,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/vec_map-0.8.1 \
   <<'EOR'
-export \
+env \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/vec_map-0.8.1 \
   CARGO_PKG_AUTHORS=Alex' Crichton <alex@alexcrichton.com>:Jorge Aparicio <japaricious@gmail.com>:Alexis Beingessner <a.beingessner@gmail.com>:Brian Anderson <>:tbu- <>:Manish Goregaokar <>:Aaron Turon <aturon@mozilla.com>:Adolfo Ochagavía <>:Niko Matsakis <>:Steven Fackler <>:Chase Southwood <csouth3@illinois.edu>:Eduard Burtescu <>:Florian Wilkens <>:Félix Raimundo <>:Tibor Benke <>:Markus Siemens <markus@m-siemens.de>:Josh Branchaud <jbranchaud@gmail.com>:Huon Wilson <dbau.pp@gmail.com>:Corey Farwell <coref@rwell.org>:Aaron Liblong <>:Nick Cameron <nrc@ncameron.org>:Patrick Walton <pcwalton@mimiga.net>:Felix S Klock II <>:Andrew Paseltiner <apaseltiner@gmail.com>:Sean McArthur <sean.monstar@gmail.com>:Vadim Petrochenkov <>' \
   CARGO_PKG_DESCRIPTION=A' simple map based on a vector for small integer keys' \
@@ -1413,7 +1413,7 @@ export \
   CARGO_PKG_VERSION_MINOR=8 \
   CARGO_PKG_VERSION_PATCH=1 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --color=never --crate-name=vec_map --crate-type=lib --emit=dep-info,link --out-dir=/target/release/deps -Ccodegen-units=1 -Cextra-filename=-5308c39b20b5f3c1 -Cmetadata=5308c39b20b5f3c1 -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/vec_map-0.8.1/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -1430,7 +1430,7 @@ RUN --network=none \
   --mount=from=cratesio-atty-0.2.11,src=/atty-0.2.11,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/atty-0.2.11 \
   --mount=from=out-271e6b34e585122e,dst=/target/release/deps/liblibc-271e6b34e585122e.rlib,src=/deps/liblibc-271e6b34e585122e.rlib \
   <<'EOR'
-export \
+env \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/atty-0.2.11 \
   CARGO_PKG_AUTHORS=softprops' <d.tangren@gmail.com>' \
   CARGO_PKG_DESCRIPTION=A' simple interface for querying atty' \
@@ -1442,7 +1442,7 @@ export \
   CARGO_PKG_VERSION_MINOR=2 \
   CARGO_PKG_VERSION_PATCH=11 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --color=never --crate-name=atty --crate-type=lib --emit=dep-info,link --extern=libc=/target/release/deps/liblibc-271e6b34e585122e.rlib --out-dir=/target/release/deps -Ccodegen-units=1 -Cextra-filename=-96e97e71e6378e4c -Cmetadata=96e97e71e6378e4c -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/atty-0.2.11/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -1458,7 +1458,7 @@ WORKDIR $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/strsim-0.7.0
 RUN --network=none \
   --mount=from=cratesio-strsim-0.7.0,src=/strsim-0.7.0,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/strsim-0.7.0 \
   <<'EOR'
-export \
+env \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/strsim-0.7.0 \
   CARGO_PKG_AUTHORS=Danny' Guo <dannyguo91@gmail.com>' \
   CARGO_PKG_DESCRIPTION=Implementations' of string similarity metrics.
@@ -1472,7 +1472,7 @@ Includes Hamming, Levenshtein, OSA, Damerau-Levenshtein, Jaro, and Jaro-Winkler.
   CARGO_PKG_VERSION_MINOR=7 \
   CARGO_PKG_VERSION_PATCH=0 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --color=never --crate-name=strsim --crate-type=lib --emit=dep-info,link --out-dir=/target/release/deps -Ccodegen-units=1 -Cextra-filename=-d6d341d6f68d925d -Cmetadata=d6d341d6f68d925d -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/strsim-0.7.0/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -1497,7 +1497,7 @@ RUN --network=none \
   --mount=from=out-c239bdf5fe9034d6,dst=/target/release/deps/libunicode_width-c239bdf5fe9034d6.rlib,src=/deps/libunicode_width-c239bdf5fe9034d6.rlib \
   --mount=from=out-5308c39b20b5f3c1,dst=/target/release/deps/libvec_map-5308c39b20b5f3c1.rlib,src=/deps/libvec_map-5308c39b20b5f3c1.rlib \
   <<'EOR'
-export \
+env \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/clap-2.32.0 \
   CARGO_PKG_AUTHORS=Kevin' K. <kbknapp@gmail.com>' \
   CARGO_PKG_DESCRIPTION=A' simple to use, efficient, and full featured  Command Line Argument Parser
@@ -1510,7 +1510,7 @@ export \
   CARGO_PKG_VERSION_MINOR=32 \
   CARGO_PKG_VERSION_PATCH=0 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --cfg'=feature="ansi_term"' --cfg'=feature="atty"' --cfg'=feature="color"' --cfg'=feature="default"' --cfg'=feature="strsim"' --cfg'=feature="suggestions"' --cfg'=feature="term_size"' --cfg'=feature="textwrap"' --cfg'=feature="vec_map"' --cfg'=feature="wrap_help"' --color=never --crate-name=clap --crate-type=lib --emit=dep-info,link --extern=ansi_term=/target/release/deps/libansi_term-12899878a4d2ece4.rlib --extern=atty=/target/release/deps/libatty-96e97e71e6378e4c.rlib --extern=bitflags=/target/release/deps/libbitflags-a2c3b9c1a117463a.rlib --extern=strsim=/target/release/deps/libstrsim-d6d341d6f68d925d.rlib --extern=term_size=/target/release/deps/libterm_size-1ca306ebd0101a5b.rlib --extern=textwrap=/target/release/deps/libtextwrap-23f46e798fb1dbc6.rlib --extern=unicode_width=/target/release/deps/libunicode_width-c239bdf5fe9034d6.rlib --extern=vec_map=/target/release/deps/libvec_map-5308c39b20b5f3c1.rlib --out-dir=/target/release/deps -Ccodegen-units=1 -Cextra-filename=-6eaf8b1c3c2aea05 -Cmetadata=6eaf8b1c3c2aea05 -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/clap-2.32.0/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -1526,7 +1526,7 @@ WORKDIR $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/version_check-0.1.5
 RUN --network=none \
   --mount=from=cratesio-version_check-0.1.5,src=/version_check-0.1.5,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/version_check-0.1.5 \
   <<'EOR'
-export \
+env \
   CARGO_MANIFEST_DIR=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/version_check-0.1.5 \
   CARGO_PKG_AUTHORS=Sergio' Benitez <sb@sergio.bz>' \
   CARGO_PKG_DESCRIPTION=Tiny' crate to check the version of the installed/running rustc.' \
@@ -1538,7 +1538,7 @@ export \
   CARGO_PKG_VERSION_MINOR=1 \
   CARGO_PKG_VERSION_PATCH=5 \
   CARGO_PKG_VERSION_PRE= \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --color=never --crate-name=version_check --crate-type=lib --emit=dep-info,link --out-dir=/target/release/deps -Ccodegen-units=1 -Cextra-filename=-f417e1bd9cc5e632 -Cmetadata=f417e1bd9cc5e632 -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/version_check-0.1.5/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
@@ -1565,7 +1565,7 @@ RUN --network=none \
   --mount=from=out-5308c39b20b5f3c1,dst=/target/release/deps/libvec_map-5308c39b20b5f3c1.rlib,src=/deps/libvec_map-5308c39b20b5f3c1.rlib \
   --mount=from=out-f417e1bd9cc5e632,dst=/target/release/deps/libversion_check-f417e1bd9cc5e632.rlib,src=/deps/libversion_check-f417e1bd9cc5e632.rlib \
   <<'EOR'
-export \
+env \
   CARGO_MANIFEST_DIR=$CARGO_HOME/git/checkouts/fd-9d671bc4b2af369e/7f58e8f \
   CARGO_PKG_AUTHORS=David' Peter <mail@david-peter.de>' \
   CARGO_PKG_DESCRIPTION=fd' is a simple, fast and user-friendly alternative to find.' \
@@ -1578,12 +1578,12 @@ export \
   CARGO_PKG_VERSION_PATCH=0 \
   CARGO_PKG_VERSION_PRE= \
   CARGO_PRIMARY_PACKAGE=1 \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --color=never --crate-name=build_script_build --crate-type=bin --edition=2018 --emit=dep-info,link --extern=clap=/target/release/deps/libclap-6eaf8b1c3c2aea05.rlib --extern=version_check=/target/release/deps/libversion_check-f417e1bd9cc5e632.rlib --out-dir=/target/release/build/fd-find-41f0ff73a20cd75b -Ccodegen-units=1 -Cextra-filename=-41f0ff73a20cd75b -Cmetadata=41f0ff73a20cd75b -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/git/checkouts/fd-9d671bc4b2af369e/7f58e8f/build.rs \
   1>/target/release/build/fd-find-41f0ff73a20cd75b/../1 2>/target/release/build/fd-find-41f0ff73a20cd75b/../2 || echo $? >/target/release/build/fd-find-41f0ff73a20cd75b/../_
 if [ -e /target/release/build/fd-find-41f0ff73a20cd75b/build_script_build-41f0ff73a20cd75b ]; then
   mv /target/release/build/fd-find-41f0ff73a20cd75b/build_script_build-41f0ff73a20cd75b /target/release/build/fd-find-41f0ff73a20cd75b/_build_script_build-41f0ff73a20cd75b
-  printf '#!/bin/sh\nenv CARGOGREEN_EXECUTEBUILDSCRIPT=$0 cargo-green\n' >/target/release/build/fd-find-41f0ff73a20cd75b/build_script_build-41f0ff73a20cd75b
+  printf '#!/usr/bin/env cargo-green\n' >/target/release/build/fd-find-41f0ff73a20cd75b/build_script_build-41f0ff73a20cd75b
   chmod +x /target/release/build/fd-find-41f0ff73a20cd75b/build_script_build-41f0ff73a20cd75b
 fi
 EOR
@@ -1597,7 +1597,7 @@ RUN --network=none \
   --mount=from=out-41f0ff73a20cd75b,src=/fd-find-41f0ff73a20cd75b/_build_script_build-41f0ff73a20cd75b,dst=/target/release/build/fd-find-41f0ff73a20cd75b/build-script-build \
   --mount=from=checkout-fd-9d671bc4b2af369e-7f58e8f7064346ffe569563b657fe92f24830e6a,dst=$CARGO_HOME/git/checkouts/fd-9d671bc4b2af369e/7f58e8f,rw \
   <<'EOR'
-export \
+env \
   CARGO_CFG_DEBUG_ASSERTIONS= \
   CARGO_CFG_PROC_MACRO= \
   CARGO_CFG_TARGET_ARCH=x86_64 \
@@ -1628,7 +1628,7 @@ export \
   PROFILE=release \
   RUSTDOC=rustdoc \
   TARGET=x86_64-unknown-linux-gnu \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 /target/release/build/fd-find-41f0ff73a20cd75b/build-script-build \
   1>/target/release/build/fd-find-0c743525c45b16e8/1 2>/target/release/build/fd-find-0c743525c45b16e8/2 || echo $? >/target/release/build/fd-find-0c743525c45b16e8/_
 EOR
@@ -1678,7 +1678,7 @@ RUN --network=none \
   --mount=from=out-f39daeff85b77154,dst=/target/release/deps/libwalkdir-f39daeff85b77154.rlib,src=/deps/libwalkdir-f39daeff85b77154.rlib \
   --mount=from=out-0c743525c45b16e8,src=/out,dst=/target/release/build/fd-find-0c743525c45b16e8/out \
   <<'EOR'
-export \
+env \
   CARGO_MANIFEST_DIR=$CARGO_HOME/git/checkouts/fd-9d671bc4b2af369e/7f58e8f \
   CARGO_PKG_AUTHORS=David' Peter <mail@david-peter.de>' \
   CARGO_PKG_DESCRIPTION=fd' is a simple, fast and user-friendly alternative to find.' \
@@ -1692,7 +1692,7 @@ export \
   CARGO_PKG_VERSION_PRE= \
   CARGO_PRIMARY_PACKAGE=1 \
   OUT_DIR=/target/release/build/fd-find-0c743525c45b16e8/out \
-  CARGOGREEN=1
+  CARGOGREEN=1 \
 rustc --cap-lints=warn --color=never --crate-name=fd --crate-type=bin --edition=2018 --emit=dep-info,link --extern=ansi_term=/target/release/deps/libansi_term-12899878a4d2ece4.rlib --extern=atty=/target/release/deps/libatty-96e97e71e6378e4c.rlib --extern=clap=/target/release/deps/libclap-6eaf8b1c3c2aea05.rlib --extern=ctrlc=/target/release/deps/libctrlc-012d4a0a6a9ba3f3.rlib --extern=humantime=/target/release/deps/libhumantime-3b33de45f0a4ea81.rlib --extern=ignore=/target/release/deps/libignore-27ed26e4e6ebd8b0.rlib --extern=lazy_static=/target/release/deps/liblazy_static-297f321e65e0331b.rlib --extern=libc=/target/release/deps/liblibc-271e6b34e585122e.rlib --extern=lscolors=/target/release/deps/liblscolors-19fb54cfb5938772.rlib --extern=num_cpus=/target/release/deps/libnum_cpus-0949f3c4e66231c8.rlib --extern=regex=/target/release/deps/libregex-aad520a6238d731f.rlib --extern=regex_syntax=/target/release/deps/libregex_syntax-4be1653ecb0a209f.rlib --out-dir=/target/release/deps -Ccodegen-units=1 -Cextra-filename=-385f2d2d60360843 -Clto -Cmetadata=385f2d2d60360843 -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/git/checkouts/fd-9d671bc4b2af369e/7f58e8f/src/main.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
