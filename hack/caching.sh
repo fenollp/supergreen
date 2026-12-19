@@ -181,7 +181,20 @@ start_registry() { # <port> => a fresh registry, serving localhost:<port>
 	local user=(--user "$(id -u):$(id -g)")
 	if [[ $(docker info -f '{{.SecurityOptions}}') = *name=rootless* ]]; then user=(); fi
 	docker run --rm -d --name "regis3-$port" ${user[@]+"${user[@]}"} -p "$port:5000" -v "$dir:/var/lib/registry" "$registry_proxy/registry:3" >/dev/null
+	echo "regis3-$port" >>"$part_dir/registries" # Started: for stop_registries
 	echo "$dir"
+}
+stop_registries() { # Those of this part that started, saying which died meanwhile (being --rm, they're gone)
+	[[ $# -eq 0 ]]
+	local name
+	[[ -f "$part_dir/registries" ]] || return 0
+	while read -r name; do
+		if docker container inspect "$name" >/dev/null 2>&1; then
+			docker stop --timeout 2 "$name" >/dev/null || true
+		else
+			echo "Registry $name died" >&2
+		fi
+	done <"$part_dir/registries"
 }
 registry_layers() { # <registry dir> => digests of the layers its manifests list: neither those manifests nor cache configs
 	local dir=$1; shift
@@ -231,9 +244,7 @@ part_registry() { # <bitrepro: 0|1> Without, or with, the bitrepro experiment
 	part_setup "registry$bitrepro"
 	[[ $bitrepro = 0 ]] || CARGOGREEN_EXPERIMENT+=,bitrepro
 	local log=$part_dir/cmp ports=($((12345 + bitrepro)) $((23456 + bitrepro)) $((34567 + bitrepro)))
-	# Expanded now: on exit, this function's $ports are gone
-	# shellcheck disable=SC2064
-	trap "docker stop --timeout 2 ${ports[*]/#/regis3-} >/dev/null || true; docker buildx rm --force --builder $BUILDX_BUILDER || true" EXIT
+	trap 'stop_registries; docker buildx rm --force --builder $BUILDX_BUILDER || true' EXIT
 
 	# 1. One build, writing its cache to two registries at once: same blobs?
 	local reg1 reg2 reg3
