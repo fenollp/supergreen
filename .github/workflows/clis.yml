@@ -106,6 +106,7 @@ jobs:
         - {"nv":"kani-verifier@0.66.0","args":"--bin=cargo-kani --bin=kani","sha1":"7f92271b21b2af36a60e085720272e16a582d1ed"}
         - {"nv":"CreuSAT@master","args":"--git https://github.com/sarsko/creusat.git --rev=0758fe729d52d8289f3db3508940662e2969ec97","sha1":"9e3f1d4c2e7bdc917f1db4daff7fb2d29341b705"}
         - {"nv":"cargo-make@0.37.24","args":"--bin=cargo-make","sha1":"dfc554883416bfde8c49e31d38ee7e8daff303bf"}
+        - {"nv":"coccinelleforrust@main","args":"--git https://gitlab.inria.fr/coccinelle/coccinelleforrust.git --rev=50612e285","envs":{"CARGOGREEN_ADD_APT":"python3-dev"},"sha1":"7e6953bea72cab58d7bd28b2475fde694e1b4075"}
         - {"nv":"edit@main","args":"--git https://github.com/microsoft/edit --tag=v1.2.1 edit","cargo":"cargo +nightly-2026-03-16","sha1":"de1d8f71f87f1942baf2681da3c3c49615ca014d"}
         - {"nv":"gifski@1.34.0","sha1":"4b71fe0c9e60b640c6aae09494232d49e3583e2c"}
         - {"nv":"qair@main","args":"--git https://codeberg.org/willempx/qair.git --tag=0.7.0","cargo":"cargo +1.78.0","sha1":"45eeca9c8d7d54a5f05275f7258fcad1157388d8"}
