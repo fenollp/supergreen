@@ -39,8 +39,8 @@ pub(crate) const HELD_BACK: usize = 64 << 10;
 pub(crate) struct Compressing {
     dst: Utf8PathBuf,
     chunks: PollSender<Vec<u8>>,
-    /// What [`Self::finish`] ends with, compressed in a frame of its own
-    tail: oneshot::Sender<Vec<u8>>,
+    /// What [`Self::finish`] ends with, compressed in a frame of its own, and the recipe
+    tail: oneshot::Sender<(Vec<u8>, [u8; 32])>,
     task: JoinHandle<io::Result<Box<dyn AtomicWriter>>>,
     held: Vec<u8>,
     sent: u64,
@@ -54,7 +54,7 @@ impl Compressing {
     pub(crate) fn start(dst: Utf8PathBuf, mut zst: Box<dyn AtomicWriter>) -> Self {
         // Bounded: a slow compression slows reading down, instead of filling memory
         let (chunks, received) = channel(16);
-        let (tail, tailed) = oneshot::channel::<Vec<u8>>();
+        let (tail, tailed) = oneshot::channel::<(Vec<u8>, [u8; 32])>();
         let task = spawn_blocking(move || {
             // Room for what's only known once all was compressed
             zst.write_all(&[0; head::LEN])?;
@@ -63,7 +63,7 @@ impl Compressing {
 
             // The tail gets a frame of its own: it then reads without the rest
             let md_at = zst.stream_position()?;
-            let tail = tailed.blocking_recv().map_err(|_| io::Error::other("no tail"))?;
+            let (tail, recipe) = tailed.blocking_recv().map_err(|_| io::Error::other("no tail"))?;
             let (md_sha256, md_size) = (Sha256::digest(&tail).into(), tail.len() as u64);
             let Hashing { hasher, read, .. } = raw;
             let mut raw = Hashing { inner: tail.as_slice(), hasher, read };
@@ -72,7 +72,7 @@ impl Compressing {
             let Hashing { hasher, read, .. } = raw;
             let _ = zst.seek(SeekFrom::Start(0))?;
             let sha256 = hasher.finalize().into();
-            let head = Head { sha256, size: read, md_at, md_sha256, md_size };
+            let head = Head { sha256, size: read, md_at, md_sha256, md_size, recipe };
             zst.write_all(&head.frame())?;
             Ok(zst)
         });
@@ -121,14 +121,18 @@ impl Compressing {
     }
 
     /// Compresses what's held back, then `tail` in a frame of its own (see [`Head::md_at`]).
-    /// Committing the writer is left to the caller.
-    pub(crate) async fn finish(mut self, tail: Vec<u8>) -> Result<Box<dyn AtomicWriter>> {
+    /// The head then says which `recipe` built it. Committing the writer is left to the caller.
+    pub(crate) async fn finish(
+        mut self,
+        tail: Vec<u8>,
+        recipe: [u8; 32],
+    ) -> Result<Box<dyn AtomicWriter>> {
         let held = mem::take(&mut self.held);
         poll_fn(|cx| self.poll_reserve(cx)).await;
         self.send(held);
         let Self { dst, chunks, tail: tails, task, .. } = self;
         drop(chunks); // The end of the first frame
-        let _ = tails.send(tail); // Compression gone: its task tells
+        let _ = tails.send((tail, recipe)); // Compression gone: its task tells
         task.await
             .map_err(|e| anyhow!("BUG: compression of {dst} did not finish: {e}"))?
             .map_err(|e| anyhow!("Failed compressing {dst}: {e}"))

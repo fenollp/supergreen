@@ -255,8 +255,11 @@ impl Md {
                             .to_string_pretty()
                             .map_err(|e| anyhow!("Failed serializing Md {md_path}: {e}"))?,
                     };
+                    let Some(recipe) = self.recipe_sha256() else {
+                        bail!("BUG: no recipe to store the result of")
+                    };
                     let storing = Instant::now();
-                    let layer = result.finalize(&md_ser).await?;
+                    let layer = result.finalize(&md_ser, recipe).await?;
                     info!("stored result in {}ms", ms_since(storing));
                     if let Some(ref layer) = layer
                         && let Some(ref dirs) = green.paths.dirs

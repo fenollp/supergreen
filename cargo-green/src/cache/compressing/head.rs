@@ -44,8 +44,12 @@ const MD_SHA256: u8 = 0x04;
 /// Size of what that frame decompresses to, in bytes: `u64`
 const MD_SIZE: u8 = 0x05;
 
+/// Digest of the recipe that built the result (its `md.toml`'s `recipe`): 32 bytes
+const RECIPE: u8 = 0x06;
+
 /// The length of the frames written today. Fixed: it's written last, over room left first.
-pub(crate) const LEN: usize = 8 + GREEN.len() + (3 + 32) + (3 + 8) + (3 + 8) + (3 + 32) + (3 + 8);
+pub(crate) const LEN: usize =
+    8 + GREEN.len() + (3 + 32) + (3 + 8) + (3 + 8) + (3 + 32) + (3 + 8) + (3 + 32);
 
 /// Beyond which a frame isn't read: none of ours, and not worth the memory
 const MAX_PAYLOAD: u32 = 4 << 10;
@@ -73,6 +77,9 @@ pub(crate) struct Head {
     pub(crate) md_sha256: [u8; 32],
     /// Bytes that last frame decompresses to
     pub(crate) md_size: u64,
+    /// Digest of the recipe that built the result, as its `md.toml` has it: one of another recipe
+    /// is told from this alone. Its head being all that's fetched then, from a bucket say.
+    pub(crate) recipe: [u8; 32],
 }
 
 impl Head {
@@ -82,7 +89,8 @@ impl Head {
     pub(crate) fn of(tar: &[u8]) -> Self {
         let md_sha256 = Sha256::digest(tar).into();
         let md_size = tar.len() as u64;
-        Self { sha256: md_sha256, size: md_size, md_at: LEN as u64, md_sha256, md_size }
+        let (size, md_at, recipe) = (md_size, LEN as u64, [0; 32]);
+        Self { sha256: md_sha256, size, md_at, md_sha256, md_size, recipe }
     }
 
     #[must_use]
@@ -94,6 +102,7 @@ impl Head {
             (MD_AT, &self.md_at.to_le_bytes()),
             (MD_SHA256, &self.md_sha256),
             (MD_SIZE, &self.md_size.to_le_bytes()),
+            (RECIPE, &self.recipe),
         ] {
             payload.push(tag);
             let len = u16::try_from(value.len()).expect("PROOF: short values");
@@ -127,7 +136,7 @@ impl Head {
             return Err("not ours".to_owned());
         };
         let (mut sha256, mut size) = (None, None);
-        let (mut md_at, mut md_sha256, mut md_size) = (None, None, None);
+        let (mut md_at, mut md_sha256, mut md_size, mut recipe) = (None, None, None, None);
         while !fields.is_empty() {
             let [tag, l0, l1, rest @ ..] = fields else { return Err("truncated field".to_owned()) };
             let len = u16::from_le_bytes([*l0, *l1]) as usize;
@@ -161,7 +170,10 @@ impl Head {
                     }
                     md_size = Some(n);
                 }
-                SHA256 | SIZE | MD_AT | MD_SHA256 | MD_SIZE => {
+                RECIPE if recipe.is_none() => {
+                    recipe = Some(value.try_into().map_err(|_| "bad recipe")?);
+                }
+                SHA256 | SIZE | MD_AT | MD_SHA256 | MD_SIZE | RECIPE => {
                     return Err(format!("field {tag:#04x} twice"));
                 }
                 tag if tag & CRITICAL != 0 => {
@@ -170,12 +182,12 @@ impl Head {
                 _ => {}
             }
         }
-        let (Some(sha256), Some(size), Some(md_at), Some(md_sha256), Some(md_size)) =
-            (sha256, size, md_at, md_sha256, md_size)
+        let (Some(sha256), Some(size), Some(md_at), Some(md_sha256), Some(md_size), Some(recipe)) =
+            (sha256, size, md_at, md_sha256, md_size, recipe)
         else {
             return Err("missing fields".to_owned());
         };
-        Ok(Self { sha256, size, md_at, md_sha256, md_size })
+        Ok(Self { sha256, size, md_at, md_sha256, md_size, recipe })
     }
 
     /// Fails reading past [`Self::size`] bytes, and at their end unless they are as announced.
@@ -239,7 +251,8 @@ mod tests {
     use crate::cache::compressing::LEVEL;
 
     fn head() -> Head {
-        Head { sha256: [0xab; 32], size: 3, md_at: 1_234, md_sha256: [0xcd; 32], md_size: 2 }
+        let (md_sha256, recipe) = ([0xcd; 32], [0xef; 32]);
+        Head { sha256: [0xab; 32], size: 3, md_at: 1_234, md_sha256, md_size: 2, recipe }
     }
 
     fn frame_of(payload: &[u8]) -> Vec<u8> {
@@ -257,7 +270,7 @@ mod tests {
     fn layout() {
         let frame = head().frame();
         assert_eq!(frame.len(), LEN);
-        let mut expected = vec![0x50, 0x2a, 0x4d, 0x18, 108, 0, 0, 0];
+        let mut expected = vec![0x50, 0x2a, 0x4d, 0x18, 143, 0, 0, 0];
         expected.extend_from_slice(b"green");
         expected.extend_from_slice(&[0x01, 32, 0]);
         expected.extend_from_slice(&[0xab; 32]);
@@ -266,6 +279,8 @@ mod tests {
         expected.extend_from_slice(&[0x04, 32, 0]);
         expected.extend_from_slice(&[0xcd; 32]);
         expected.extend_from_slice(&[0x05, 8, 0, 2, 0, 0, 0, 0, 0, 0, 0]);
+        expected.extend_from_slice(&[0x06, 32, 0]);
+        expected.extend_from_slice(&[0xef; 32]);
         assert_eq!(frame, expected);
     }
 
@@ -314,11 +329,12 @@ mod tests {
     #[test]
     fn refuses_bad_ones() {
         let frame = head().frame();
-        let (size, md_at) = (8 + GREEN.len() + 35, LEN - 11 - 35 - 11);
-        let (md_sha256, md_size) = (LEN - 11 - 35, LEN - 11);
+        let (size, md_at) = (8 + GREEN.len() + 35, LEN - 35 - 11 - 35 - 11);
+        let (md_sha256, md_size, recipe) = (LEN - 35 - 11 - 35, LEN - 35 - 11, LEN - 35);
         for payload in [
             &frame[8..LEN - 1],   // Truncated
-            &frame[8..md_size],   // No md_size
+            &frame[8..recipe],    // No recipe
+            &frame[8..md_size],   // No md_size either
             &frame[8..md_sha256], // No md_sha256 either
             &frame[8..md_at],     // No md_at either
             &frame[8..size],      // No size either
