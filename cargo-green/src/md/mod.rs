@@ -257,9 +257,10 @@ impl Md {
     /// `None` when it was, else what changed: its own recipe (named after what changed, eg.
     /// `env FOO`, `base image`) or a dependency's.
     ///
-    /// Results are named after cargo's hash, which knows nothing of how we build: a result made
-    /// by another recipe (eg. by another `cargo-green`) is to be built again. Comparing recipes, not
-    /// versions of `cargo-green`, keeps all results that the change of version left the same.
+    /// Results are named after cargo's hash, which knows nothing of how we build, and after their
+    /// recipe: this checks one of this name is indeed of it (others than us can write there), and
+    /// tells what changed since one of another recipe. Comparing recipes, not versions of
+    /// `cargo-green`, keeps all results that the change of version left the same.
     ///
     /// `rustc_envs` are left out as building writes them: they are what a build script run printed.
     /// A crate's `set_envs`, from its build script run, are part of its recipe.
@@ -311,6 +312,12 @@ impl Md {
             debug!("recipes differ: {this:?} vs (stored) {stored:?}");
         }
         (this != stored).then(|| Change::Own("dependencies".to_owned()))
+    }
+
+    /// Digest of the whole recipe: see [`Self::set_recipe`]
+    #[must_use]
+    pub(crate) fn recipe(&self) -> &str {
+        &self.recipe
     }
 
     /// [`Self::recipe`] as bytes, as results' heads hold it. `None` before [`Self::set_recipe`].

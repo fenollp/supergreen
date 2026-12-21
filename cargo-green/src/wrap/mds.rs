@@ -177,9 +177,22 @@ impl Md {
         out_dir: &Utf8Path,
     ) -> Result<Option<Compacted>> {
         let store = self.reusable(mds);
+        // Results of local code (or built on some) are named the same across edits of it (see
+        // `Md::reusable`): stored, they'd be replayed stale. Nor are those of builds with
+        // experiments that may change what they make: they'd be reused without them.
+        if !store {
+            debug!("not storing the result of local code, nor of crates built on some");
+        } else if !green.keeps_results() {
+            debug!("not storing a result built with experiments {:?}", green.experiment);
+        }
+        let dirs = green.paths.dirs.as_ref().filter(|_| store && green.keeps_results());
+        let dst = dirs.map(|dirs| dirs.result_of(stage, self.recipe()));
+
         let start = Instant::now();
         let (mut compacted, mut too_big) = (None, false);
-        let mut attempt = green.build_out(containerfile_path, stage, &self.contexts, out_dir).await;
+        let mut attempt = green
+            .build_out(containerfile_path, stage, &self.contexts, out_dir, dst.as_deref())
+            .await;
         // Only then: compacted builds are slower. BuildKit syncs its databases to disk ~31 times
         // for each context it is given (~7 for each cached dependency of a full Containerfile).
         if let Err(ref e) = attempt.built
@@ -188,7 +201,8 @@ impl Md {
             too_big = true;
             if let Some(smaller) = self.compact(green, mds, containerfile_path).await? {
                 let (built_from, contexts) = self.build_inputs(containerfile_path, Some(&smaller));
-                attempt = green.build_out(built_from, stage, &contexts, out_dir).await;
+                attempt =
+                    green.build_out(built_from, stage, &contexts, out_dir, dst.as_deref()).await;
                 compacted = Some(smaller);
             } else if !green.compacts() {
                 green.warn(&format!(
@@ -233,18 +247,6 @@ impl Md {
         self.stdout.iter().for_each(|line| green.paths.fwd_stdout_to_cargo(line));
         self.stderr.iter().for_each(|line| green.paths.fwd_stderr_to_cargo(line));
 
-        // Results of local code (or built on some) are named the same across edits of it (see
-        // `Md::reusable`): stored, they'd be replayed stale. Nor are those of builds with
-        // experiments that may change what they make: they'd be reused without them.
-        let result = result.filter(|_| {
-            if !store {
-                debug!("not storing the result of local code, nor of crates built on some");
-            } else if !green.keeps_results() {
-                debug!("not storing a result built with experiments {:?}", green.experiment);
-            }
-            store && green.keeps_results()
-        });
-
         if built.is_ok() {
             let (mut stats_file, mut stored) = (None, false);
             if let Some(result) = result {
@@ -263,7 +265,7 @@ impl Md {
                     info!("stored result in {}ms", ms_since(storing));
                     if let Some(ref layer) = layer
                         && let Some(ref dirs) = green.paths.dirs
-                        && let Err(e) = dirs.write_layout(stage, layer)
+                        && let Err(e) = dirs.write_layout(layer)
                     {
                         warn!("{e}");
                     }
@@ -273,8 +275,7 @@ impl Md {
                     Err(e) => warn!("unable to finish writing result: {e}"),
                     Ok(wrote) => {
                         stored = wrote;
-                        stats_file =
-                            green.paths.dirs.as_ref().map(|dirs| dirs.stats_from_stage(stage));
+                        stats_file = dirs.map(|dirs| dirs.stats_of(stage, self.recipe()));
                     }
                 }
             }
@@ -612,11 +613,11 @@ FROM rust-7298ec5d11aecc1d AS dep-n-mycrate-0.1.0
 
         with([""; 0], async |mut green, _, builds| {
             green.paths.dirs = Some(Dirs::faked());
-            let result = Dirs::faked().result_from_stage(&Stage::output(dep_id));
+            let result = Dirs::faked().result_of(&Stage::output(dep_id), mds[0].recipe());
             sys_fs().create_dir_all(result.parent().unwrap()).unwrap();
             sys_fs().write_atomic_bytes(&result, b"a tarball", TAR_MODE).unwrap();
-            let layer = Layer { digest: "abc".into(), size: 1, diff_id: "d".into() };
-            Dirs::faked().write_layout(&Stage::output(dep_id), &layer).unwrap();
+            let layer = Layer { result, digest: "abc".into(), size: 1, diff_id: "d".into() };
+            Dirs::faked().write_layout(&layer).unwrap();
 
             let out = Utf8Path::new(WROOT!("/target/debug/deps"));
             let stage = Stage::output(mdid);

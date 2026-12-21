@@ -36,17 +36,25 @@ use crate::{
 /// Can't clash with what the tar exporter produces: the stdio files and the out dir.
 pub(crate) const MD_TOML: &str = "md.toml";
 
+/// How much of a recipe's digest goes in its results' names: plenty to tell one crate's apart
+const RECIPE_IN_NAME: usize = 16;
+
 impl Dirs {
-    pub(crate) fn result_from_stage(&self, target: &Stage) -> Utf8PathBuf {
-        self.results.join(format!("{}.tar.zst", target.bucketed()))
+    /// Where that stage's result of that recipe (see `Md::recipe`) goes, eg.
+    /// `eb/out-eb09e02c579e5fe1-0123456789abcdef.tar.zst`: one per recipe, as cargo's hash
+    /// knows nothing of how we build.
+    #[must_use]
+    pub(crate) fn result_of(&self, target: &Stage, recipe: &str) -> Utf8PathBuf {
+        self.results.join(format!("{}.tar.zst", named(target, recipe)))
     }
 
-    /// What building this stage's result cost: kept out of it for its bytes not to vary.
-    pub(crate) fn stats_from_stage(&self, target: &Stage) -> Utf8PathBuf {
-        self.stats.join(format!("{}.toml", target.bucketed()))
+    /// What building that result cost: kept out of it for its bytes not to vary.
+    #[must_use]
+    pub(crate) fn stats_of(&self, target: &Stage, recipe: &str) -> Utf8PathBuf {
+        self.stats.join(format!("{}.toml", named(target, recipe)))
     }
 
-    /// The file [`Self::stats_from_stage`] gives, from the one [`Self::result_from_stage`] does
+    /// The file [`Self::stats_of`] gives, from the one [`Self::result_of`] does
     #[must_use]
     pub(crate) fn stats_of_result(&self, result: &Utf8Path) -> Option<Utf8PathBuf> {
         let bucketed =
@@ -54,29 +62,47 @@ impl Dirs {
         Some(self.stats.join(format!("{bucketed}.toml")))
     }
 
-    /// Where to pipe the tarball to, unless the result is stored already
-    pub(crate) fn new_result(&self, target: &Stage) -> Result<Option<Compressing>> {
-        let dst = self.result_from_stage(target);
-        if fs().exists(&dst) {
-            // Reading all of it would take too long here. Its head tells what isn't a result, or
-            // is one from another version: these would otherwise stay there, never reused.
-            if !has_bad_head(&dst) {
-                still_wanted(&dst);
-                return Ok(None);
-            }
-            warn!("replacing unusable result {dst}");
-            fs().remove_file(&dst).map_err(|e| anyhow!("Failed removing {dst}: {e}"))?;
-        }
-        // NOTE: TOCTOU on dst is okay as long as writing it is atomic
-        if let Some(bucket) = dst.parent() {
-            fs().create_dir_all(bucket)
-                .map_err(|e| anyhow!("Failed to `mkdir -p {bucket}`: {e}"))?;
-        }
-        let zst = fs()
-            .atomic_writer(&dst, TAR_MODE)
-            .map_err(|e| anyhow!("Failed opening (Watomic) result {dst}: {e}"))?;
-        Ok(Some(Compressing::start(dst, zst)))
+    /// That stage's results, of any recipe, latest built or reused first
+    #[must_use]
+    pub(crate) fn results_of(&self, target: &Stage) -> Vec<Utf8PathBuf> {
+        let prefix = self.results.join(format!("{}-", target.bucketed()));
+        let Some(bucket) = prefix.parent() else { return vec![] };
+        let Ok(files) = fs().read_dir(bucket) else { return vec![] };
+        let mut results: Vec<_> = (files.into_iter())
+            .filter(|f| f.as_str().starts_with(prefix.as_str()) && f.as_str().ends_with(".tar.zst"))
+            .map(|f| (fs().stamp(&f).ok().map(|stamp| stamp.modified), f))
+            .collect();
+        results.sort_by(|(a, x), (b, y)| b.cmp(a).then(x.cmp(y)));
+        results.into_iter().map(|(_, f)| f).collect()
     }
+}
+
+/// `<bucket>/<stage>-<recipe>`
+fn named(target: &Stage, recipe: &str) -> String {
+    let recipe = recipe.get(..RECIPE_IN_NAME).unwrap_or(recipe);
+    format!("{}-{recipe}", target.bucketed())
+}
+
+/// Where to pipe the tarball to, unless the result is stored already
+pub(crate) fn new_result(dst: Utf8PathBuf) -> Result<Option<Compressing>> {
+    if fs().exists(&dst) {
+        // Reading all of it would take too long here. Its head tells what isn't a result, or
+        // is one from another version: these would otherwise stay there, never reused.
+        if !has_bad_head(&dst) {
+            still_wanted(&dst);
+            return Ok(None);
+        }
+        warn!("replacing unusable result {dst}");
+        fs().remove_file(&dst).map_err(|e| anyhow!("Failed removing {dst}: {e}"))?;
+    }
+    // NOTE: TOCTOU on dst is okay as long as writing it is atomic
+    if let Some(bucket) = dst.parent() {
+        fs().create_dir_all(bucket).map_err(|e| anyhow!("Failed to `mkdir -p {bucket}`: {e}"))?;
+    }
+    let zst = fs()
+        .atomic_writer(&dst, TAR_MODE)
+        .map_err(|e| anyhow!("Failed opening (Watomic) result {dst}: {e}"))?;
+    Ok(Some(Compressing::start(dst, zst)))
 }
 
 /// Compresses what's read through it, if it can: not being able to store a result doesn't fail a
@@ -240,7 +266,8 @@ impl ResultWriter {
 
         // Its digest covers its head, which is written last over its start: read it back whole
         let errf = |e: io::Error| anyhow!("Failed reading back result {dst}: {e}");
-        Ok(Some(Layer::of_stored(fs().open(&dst).map_err(errf)?).map_err(errf)?))
+        let zst = fs().open(&dst).map_err(errf)?;
+        Ok(Some(Layer::of_stored(dst.clone(), zst).map_err(errf)?))
     }
 }
 
@@ -545,7 +572,7 @@ mod are_ya_winning {
     use super::{
         Checked, HELD_BACK, Head, MAX_HEADER_SIZE, MD_TOML, ResultWriter, TOUCHED_EVERY, Tee,
         assert_tarball_header, decompress, discard_if_bad, ensure_usable, entry_end, header_for,
-        remove_same, stream,
+        new_result, remove_same, stream,
     };
     use crate::{
         cache::compressing::{Compressing, LEVEL, compress, head, tests::Broken},
@@ -558,6 +585,9 @@ mod are_ya_winning {
     };
 
     const MARKER: usize = 2 * TAR_BLOCK as usize;
+
+    /// What results get named after
+    const RECIPE: &str = "c0ffee";
 
     /// As the tar exporter writes them: entries, then two zeroed blocks (no further padding)
     async fn exported() -> Result<Vec<u8>> {
@@ -830,7 +860,7 @@ mod are_ya_winning {
         fakefs.readonly("/ro");
         let dirs = Dirs { results: "/ro".into(), ..Dirs::faked() };
         let target = Stage::new("out-3333333333333333");
-        assert!(dirs.new_result(&target).is_err(), "read-only");
+        assert!(new_result(dirs.result_of(&target, RECIPE)).is_err(), "read-only");
 
         let compressing = Compressing::start("/results/out.tar.zst".into(), Box::new(Broken));
         let mut tee = Tee::new(exported.as_slice(), Some(compressing));
@@ -848,19 +878,19 @@ mod are_ya_winning {
         let fakefs = FakeFs::new();
         let _guard = Sys::install(Sys { fs: fakefs.clone(), ..Sys::fake() });
         let (dirs, target) = (Dirs::faked(), Stage::new("out-3333333333333333"));
-        let dst = dirs.result_from_stage(&target);
-        assert_eq!(dirs.stats_of_result(&dst), Some(dirs.stats_from_stage(&target)));
+        let dst = dirs.result_of(&target, RECIPE);
+        assert_eq!(dirs.stats_of_result(&dst), Some(dirs.stats_of(&target, RECIPE)));
 
-        assert!(dirs.new_result(&target)?.is_some(), "none there");
+        assert!(new_result(dst.clone())?.is_some(), "none there");
         fakefs.file(&dst, "written by an earlier version");
-        assert!(dirs.new_result(&target)?.is_some(), "would never get reused");
+        assert!(new_result(dst.clone())?.is_some(), "would never get reused");
         assert!(!fakefs.exists(&dst));
 
         let _ = stored_for_tests(dst.as_str()).await?;
         for (age, touched) in [(TOUCHED_EVERY / 2, false), (TOUCHED_EVERY * 2, true)] {
             fakefs.age(&dst, age);
             let stamp = fakefs.stamp(&dst)?;
-            assert!(dirs.new_result(&target)?.is_none());
+            assert!(new_result(dst.clone())?.is_none());
             assert_eq!(fakefs.stamp(&dst)? != stamp, touched, "{age:?}");
         }
         Ok(())
@@ -946,7 +976,7 @@ mod are_ya_winning {
     async fn extracting_entries_in_one_pass() -> Result<()> {
         let fakefs = FakeFs::new();
         let _guard = Sys::install(Sys { fs: fakefs.clone(), ..Sys::fake() });
-        let dst: Utf8PathBuf = "/results/33/out-3333333333333333.tar.zst".into();
+        let dst: Utf8PathBuf = "/results/33/out-3333333333333333-c0ffee.tar.zst".into();
 
         let exported = exported().await?;
         let end = (exported.len() - MARKER) as u64;
@@ -955,18 +985,19 @@ mod are_ya_winning {
         let target = Stage::new("out-3333333333333333");
 
         // Stops short of the end-of-archive marker
-        let mut tee = Tee::new(&exported[..exported.len() - MARKER], dirs.new_result(&target)?);
+        let mut tee = Tee::new(&exported[..exported.len() - MARKER], new_result(dst.clone())?);
         let _ = copy(&mut tee, &mut sink()).await?;
         let e = tee.into_result(end).err().expect("no marker").to_string();
         assert!(e.contains("Truncated"), "{e}");
 
-        let mut tee = Tee::new(exported.as_slice(), dirs.new_result(&target)?);
+        let mut tee = Tee::new(exported.as_slice(), new_result(dst.clone())?);
         let _ = copy(&mut tee, &mut sink()).await?;
         assert_eq!(tee.count(), exported.len() as u64);
         tee.into_result(end)?.expect("not stored yet").finalize("stamp = 3", [0; 32]).await?;
         assert_eq!(fakefs.written(), std::slice::from_ref(&dst), "nothing else gets left behind");
 
-        assert!(dirs.new_result(&target)?.is_none(), "already stored");
+        assert_eq!(dirs.result_of(&target, RECIPE), dst);
+        assert!(new_result(dst.clone())?.is_none(), "already stored");
         compressed_at(dst.as_str(), &exported).await?.finalize("not stored", [0; 32]).await?;
         assert_eq!(fakefs.written(), std::slice::from_ref(&dst), "another build already stored it");
 
@@ -993,11 +1024,34 @@ mod are_ya_winning {
         let id = MdId::from("eb09e02c579e5fe1");
 
         let out = Stage::output(id);
-        assert_eq!(dirs.result_from_stage(&out), "/results/eb/out-eb09e02c579e5fe1.tar.zst");
-        assert_eq!(dirs.stats_from_stage(&out), "/stats/eb/out-eb09e02c579e5fe1.toml");
+        let recipe = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+        let (result, stats) = (dirs.result_of(&out, recipe), dirs.stats_of(&out, recipe));
+        assert_eq!(result, "/results/eb/out-eb09e02c579e5fe1-0123456789abcdef.tar.zst");
+        assert_eq!(stats, "/stats/eb/out-eb09e02c579e5fe1-0123456789abcdef.toml");
 
         let cache = dirs.new_runner_cache(&Stage::incremental(id)).unwrap();
         assert_eq!(cache.unwrap(), "/buildkit/eb/inc-eb09e02c579e5fe1");
+    }
+
+    #[test]
+    fn results_of_a_stage_are_listed_latest_first() {
+        let fakefs = FakeFs::new();
+        let _guard = Sys::install(Sys { fs: fakefs.clone(), ..Sys::fake() });
+        let dirs = Dirs::faked();
+        let (this, other) =
+            (Stage::new("out-3333333333333333"), Stage::new("out-3333333333333334"));
+
+        for (n, recipe) in ["aa", "bb", "cc", "dd", "ee"].into_iter().enumerate() {
+            fakefs.file(dirs.result_of(&this, recipe), recipe);
+            fakefs.age(dirs.result_of(&this, recipe), TOUCHED_EVERY * (10 - n as u32));
+        }
+        fakefs.file(dirs.result_of(&other, "aa"), "aa");
+        // Reused lately
+        fakefs.age(dirs.result_of(&this, "aa"), TOUCHED_EVERY);
+
+        let listed = |stage| dirs.results_of(stage).into_iter().map(|r| fakefs.read(&r));
+        let listed: Vec<_> = listed(&this).chain(listed(&other)).flatten().collect();
+        assert_eq!(listed, ["aa", "ee", "dd", "cc", "bb", "aa"], "all kept, latest first");
     }
 
     #[test]

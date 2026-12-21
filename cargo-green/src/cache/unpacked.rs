@@ -69,7 +69,7 @@ impl Dirs {
         let jobs = available_parallelism().map_or(1, NonZero::get);
         let mut unpacking = stream::iter(results)
             .map(|(stage, layer)| async move {
-                (stage, self.unpack_one(stage, layer).await.map_err(|e| (layer, e)))
+                (stage, self.unpack_one(layer).await.map_err(|e| (layer, e)))
             })
             .buffer_unordered(jobs);
         let mut unpacked = vec![];
@@ -83,15 +83,15 @@ impl Dirs {
         unpacked
     }
 
-    async fn unpack_one(&self, stage: &Stage, layer: &Layer) -> Result<()> {
+    async fn unpack_one(&self, layer: &Layer) -> Result<()> {
         let dir = self.unpacked.join(self.unpacked_dir(layer));
         // Only ever moved in place whole
         if fs().is_dir(&dir) {
             return Ok(());
         }
 
-        let result = self.result_from_stage(stage);
-        let mut zst = fs().open(&result).map_err(|e| anyhow!("Failed reading {result}: {e}"))?;
+        let result = &layer.result;
+        let mut zst = fs().open(result).map_err(|e| anyhow!("Failed reading {result}: {e}"))?;
         let expected = layer.digest.clone();
         // Off this thread: results get decompressed in parallel
         let tar = spawn_blocking(move || {
@@ -218,10 +218,10 @@ mod pandoras_box {
         let _guard = Sys::install(Sys { fs: FakeFs::new(), ..Sys::fake() });
         let (dirs, stage) = (Dirs::faked(), Stage::new("out-5555555555555555"));
         let zst = tarball().await;
-        let result = dirs.result_from_stage(&stage);
+        let result = dirs.result_of(&stage, &"c".repeat(64));
         fs().create_dir_all(result.parent().unwrap()).unwrap();
         fs().write_atomic_bytes(&result, &zst, TAR_MODE).unwrap();
-        let layer = |digest: String| Layer { digest, size: 1, diff_id: "d".into() };
+        let layer = |digest| Layer { result: result.clone(), digest, size: 1, diff_id: "d".into() };
 
         // Not what it was said to be
         assert!(dirs.unpack(&[(stage.clone(), layer("abc".into()))]).await.is_empty());

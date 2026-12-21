@@ -8,7 +8,7 @@ use crate::{build::Built, green::Green, md::BuildContext, stage::Stage};
 
 /// Runnner build operations.
 pub(crate) trait Builds: Send + Sync {
-    /// Build `target` and export its outputs into `out_dir`.
+    /// Build `target` and export its outputs into `out_dir`, storing them as `result` if given.
     fn build_out<'a>(
         &'a self,
         green: &'a Green,
@@ -16,6 +16,7 @@ pub(crate) trait Builds: Send + Sync {
         target: &'a Stage,
         contexts: &'a BTreeSet<BuildContext>,
         out_dir: &'a Utf8Path,
+        result: Option<&'a Utf8Path>,
     ) -> LocalBoxFuture<'a, Built>;
 
     /// Build `target` for its cache effect only, exporting nothing.

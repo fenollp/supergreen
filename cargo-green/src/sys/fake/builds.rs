@@ -87,6 +87,7 @@ impl Builds for FakeBuilds {
         target: &'a Stage,
         contexts: &'a BTreeSet<BuildContext>,
         out_dir: &'a Utf8Path,
+        _: Option<&'a Utf8Path>,
     ) -> LocalBoxFuture<'a, Built> {
         Box::pin(async move {
             let data = "Some data\n";

@@ -8,7 +8,7 @@
 //! ```text
 //! $XDG_CACHE_HOME/cargo-green/cas/chunks/<manifest digest>/
 //!     an OCI layout, as results' own, whose manifest lists many layers
-//!     members      each of these: "<stage> <layer digest>"
+//!     members      each of these: "<stage> <layer digest> <result>" (under the results dir)
 //! ```
 //! Why not extend an image instead of making another: layers following a changed one get unpacked
 //! again.
@@ -19,7 +19,7 @@ use std::{
 };
 
 use anyhow::{Result, anyhow};
-use camino::Utf8Path;
+use camino::{Utf8Path, Utf8PathBuf};
 use log::{info, warn};
 
 use crate::{
@@ -37,13 +37,16 @@ pub(crate) const MAX_LAYERS: usize = 400;
 
 const MEMBERS: &str = "members";
 
+/// A chunk's results, as (stage, layer digest), and where these are stored
+type Members = BTreeMap<(Stage, String), Utf8PathBuf>;
+
 /// An image of many results.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Chunk {
     pub(crate) context: BuildContext,
     /// The one stage to mount from: mounting the context itself costs one load per mount
     pub(crate) alias: Stage,
-    /// Results found in it
+    /// Needed results found in it
     pub(crate) members: BTreeSet<Stage>,
 }
 
@@ -63,7 +66,9 @@ impl Dirs {
     pub(crate) fn chunks_holding(&self, needed: &[(Stage, Layer)]) -> Result<Vec<Chunk>> {
         let root = self.cas.join("chunks");
         let mut stored = self.stored_chunks(&root)?;
-        let mut missing: BTreeSet<&Stage> = needed.iter().map(|(stage, _)| stage).collect();
+        // A stage has as many results as recipes it was built with: the needed one is the digest
+        let wanted = |(stage, layer): &(Stage, Layer)| (stage.clone(), layer.digest.clone());
+        let mut missing: BTreeSet<(Stage, String)> = needed.iter().map(wanted).collect();
         let mut chunks = vec![];
         let mut checked = BTreeMap::new();
 
@@ -72,7 +77,7 @@ impl Dirs {
             let best = stored
                 .iter()
                 .map(|(digest, members)| {
-                    (members.keys().filter(|stage| missing.contains(stage)).count(), digest)
+                    (members.keys().filter(|member| missing.contains(member)).count(), digest)
                 })
                 .filter(|(held, _)| *held != 0)
                 .max()
@@ -81,9 +86,9 @@ impl Dirs {
             let members = stored.remove(&digest).expect("PROOF: just found");
 
             // All of an image's layers get loaded: each must still be the result it was made of
-            let sound = members.iter().all(|(stage, layer)| {
-                let now = checked.entry(stage.clone()).or_insert_with(|| {
-                    self.layer_of(stage).ok().flatten().map(|layer| layer.digest)
+            let sound = members.iter().all(|((_, layer), result)| {
+                let now = checked.entry(result.clone()).or_insert_with(|| {
+                    self.layer_of(result).ok().flatten().map(|layer| layer.digest)
                 });
                 now.as_ref() == Some(layer)
             });
@@ -91,19 +96,23 @@ impl Dirs {
                 info!("not reusing chunk {digest}: some of its results are gone or changed");
                 continue;
             }
-            missing.retain(|stage| !members.contains_key(*stage));
-            chunks.push(Chunk::new(&root, &digest, members.into_keys().collect())?);
+            let held = members.into_keys().filter(|member| missing.remove(member));
+            chunks.push(Chunk::new(&root, &digest, held.map(|(stage, _)| stage).collect())?);
         }
         let reused = chunks.len();
 
-        let rest: Vec<_> =
-            needed.iter().filter(|(stage, _)| missing.contains(stage)).cloned().collect();
-        for layers in rest.chunks(MAX_LAYERS) {
-            let image = Image::of(layers);
-            let members: String =
-                layers.iter().map(|(stage, l)| format!("{stage} {}\n", l.digest)).collect();
-            self.place_image(&root.join(&image.digest), &image, layers, &[(MEMBERS, &members)])?;
-            let members = layers.iter().map(|(stage, _)| stage.clone()).collect();
+        let rest: Vec<_> = needed.iter().filter(|r| missing.contains(&wanted(r))).collect();
+        for results in rest.chunks(MAX_LAYERS) {
+            let layers: Vec<_> = results.iter().map(|(_, layer)| layer.clone()).collect();
+            let image = Image::of(&layers);
+            let members: String = (results.iter())
+                .map(|(stage, l)| {
+                    let result = l.result.strip_prefix(&self.results).unwrap_or(&l.result);
+                    format!("{stage} {} {result}\n", l.digest)
+                })
+                .collect();
+            self.place_image(&root.join(&image.digest), &image, &layers, &[(MEMBERS, &members)])?;
+            let members = results.iter().map(|(stage, _)| stage.clone()).collect();
             chunks.push(Chunk::new(&root, &image.digest, members)?);
         }
 
@@ -116,8 +125,9 @@ impl Dirs {
         Ok(chunks)
     }
 
-    /// Each stored chunk's members (and their layers' digests), by manifest digest.
-    fn stored_chunks(&self, root: &Utf8Path) -> Result<BTreeMap<String, BTreeMap<Stage, String>>> {
+    /// Each stored chunk's members (with their layers' digests) and their results, by manifest
+    /// digest.
+    fn stored_chunks(&self, root: &Utf8Path) -> Result<BTreeMap<String, Members>> {
         let entries = match fs().read_dir(root) {
             Ok(entries) => entries,
             Err(e) if e.kind() == ErrorKind::NotFound => return Ok(BTreeMap::new()),
@@ -133,11 +143,21 @@ impl Dirs {
                     continue;
                 }
             };
-            let members = members
+            let lines = members.lines().count();
+            let members: Members = members
                 .lines()
-                .filter_map(|line| line.split_once(' '))
-                .filter_map(|(stage, layer)| Some((Stage::read_back(stage)?, layer.to_owned())))
-                .collect::<BTreeMap<_, _>>();
+                .filter_map(|line| {
+                    let mut fields = line.split(' ');
+                    let (stage, layer, result) = (fields.next()?, fields.next()?, fields.next()?);
+                    let member = (Stage::read_back(stage)?, layer.to_owned());
+                    Some((member, self.results.join(result)))
+                })
+                .collect();
+            // Made by a version that didn't note results: these may be of other recipes now
+            if members.len() != lines {
+                info!("not reusing chunk {digest}: its results aren't all known");
+                continue;
+            }
             // Made by a version stacking more: it would fail to mount
             if members.len() > MAX_LAYERS {
                 info!("not reusing chunk {digest}: {} layers is too many", members.len());
@@ -161,11 +181,12 @@ mod chunky_monkey {
 
     fn stored(n: usize, digest: &str) -> (Stage, Layer) {
         let (dirs, stage) = (Dirs::faked(), Stage::new(&format!("out-{n:016x}")));
-        let result = dirs.result_from_stage(&stage);
+        let result = dirs.result_of(&stage, &"c".repeat(64));
         fs().create_dir_all(result.parent().unwrap()).unwrap();
         fs().write_atomic_bytes(&result, b"a tarball", TAR_MODE).unwrap();
-        let layer = Layer { digest: format!("{digest}{n}"), size: 9, diff_id: format!("d{n}") };
-        dirs.write_layout(&stage, &layer).unwrap();
+        let (digest, diff_id) = (format!("{digest}{n}"), format!("d{n}"));
+        let layer = Layer { result, digest, size: 9, diff_id };
+        dirs.write_layout(&layer).unwrap();
         (stage, layer)
     }
 
@@ -186,7 +207,9 @@ mod chunky_monkey {
 
         // Same results, same image; and when only some of its results are needed
         assert_eq!(dirs.chunks_holding(&all[..2]).unwrap(), first);
-        assert_eq!(dirs.chunks_holding(&all[1..2]).unwrap(), first);
+        let some = dirs.chunks_holding(&all[1..2]).unwrap();
+        assert_eq!(some[0].context, first[0].context);
+        assert_eq!(some[0].members, [all[1].0.clone()].into(), "only what's needed");
 
         // Only what's missing goes in new ones, which hold no more than they may
         let more = dirs.chunks_holding(&all).unwrap();
@@ -204,8 +227,12 @@ mod chunky_monkey {
 
         // As made by a version stacking more
         let big = "b".repeat(64);
-        let members: String =
-            all.iter().map(|(stage, l)| format!("{stage} {}\n", l.digest)).collect();
+        let members: String = (all.iter())
+            .map(|(stage, l)| {
+                let result = l.result.strip_prefix(&dirs.results).unwrap();
+                format!("{stage} {} {result}\n", l.digest)
+            })
+            .collect();
         fs().create_dir_all(&dirs.cas.join("chunks").join(&big)).unwrap();
         fs().write(&dirs.cas.join("chunks").join(&big).join(MEMBERS), &members).unwrap();
 
@@ -228,7 +255,7 @@ mod chunky_monkey {
         assert_eq!(second[0].members.len(), 1);
 
         // Or is gone
-        fs().remove_file(&dirs.result_from_stage(&both[0].0)).unwrap();
+        fs().remove_file(&both[0].1.result).unwrap();
         let third = dirs.chunks_holding(&again[1..]).unwrap();
         assert_eq!(third[0].members, [again[1].0.clone()].into());
     }
