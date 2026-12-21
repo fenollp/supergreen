@@ -83,6 +83,14 @@ impl Paths {
         };
         let reused = match result::stream(&src) {
             Err(e) => Err(e),
+            // Told by its head: its md.toml is then read only to say why
+            Ok((head, _))
+                if let Some((md, _)) = expected
+                    && md.recipe_sha256() != Some(head.recipe) =>
+            {
+                let stored = result::md_alone(&src).ok();
+                Err(self.missed(md, stored.as_deref(), "result's head"))
+            }
             Ok((head, tar)) => {
                 room_for(&src, head.size, out_dir).inspect_err(discard)?;
                 self.extract_result(tar, &src, out_dir, expected).await
@@ -129,19 +137,9 @@ impl Paths {
 
         if let Some((expected, md_path)) = expected {
             // NOTE: what got extracted gets replaced once built
-            let md = match md.map(|md| (expected.recipe_change(&md), md)) {
-                Some((None, md)) => md,
-                missed => {
-                    let change = missed
-                        .and_then(|(change, _)| change)
-                        .unwrap_or_else(|| Change::Own("md.toml".to_owned()));
-                    let why = format!("Result of another recipe, as {change} changed");
-                    if let Some(chitchat) = self.chitchat() {
-                        let (this, name) = (expected.this(), expected.name());
-                        chitchat.missed(Missed { this, name, change });
-                    }
-                    bail!("{why}")
-                }
+            let md = match md {
+                Some(md) if expected.recipe_change(&md).is_none() => md,
+                md => return Err(self.missed(expected, md.as_deref(), "md.toml")),
             };
             info!("opening (Watomic) Md {md_path}");
             fs().write_atomic(md_path, &md)
@@ -153,6 +151,21 @@ impl Paths {
         let _ = self.fwd_stderr(&err, None);
         info!("reused {} files from {src}", written.len());
         Ok(true)
+    }
+}
+
+impl Paths {
+    /// The stored result, of `stored` md.toml, isn't of the `expected` recipe: says which part of
+    /// it changed (`otherwise` when that can't be told).
+    fn missed(&self, expected: &Md, stored: Option<&str>, otherwise: &str) -> Error {
+        let change = (stored.and_then(|md| expected.recipe_change(md)))
+            .unwrap_or_else(|| Change::Own(otherwise.to_owned()));
+        let why = anyhow!("Result of another recipe, as {change} changed");
+        if let Some(chitchat) = self.chitchat() {
+            let (this, name) = (expected.this(), expected.name());
+            chitchat.missed(Missed { this, name, change });
+        }
+        why
     }
 }
 
@@ -1388,6 +1401,7 @@ mod s_un_tarring {
             result::{self, MD_TOML, header_for, stored_for_tests},
         },
         dirs::{Dirs, Paths},
+        green::Green,
         md::{Md, MdId},
         stage::Stage,
         sys::{Fs, Sys, TAR_BLOCK, fake::FakeFs, fs},
@@ -1462,12 +1476,14 @@ mod s_un_tarring {
 
         let mut md: Md = mdid.into();
         md.push_block(&Stage::output(mdid), "FROM rust AS x\nRUN rustc");
+        md.set_recipe(&Green::default(), &[]);
+        let recipe = md.recipe_sha256().expect("set");
         let mut built = md.clone();
         built.writes.push("deps/libx-3333333333333333.rlib".into());
         let built = toml::to_string(&built)?;
         let stored = async |md_toml: &str| -> Result<()> {
             let tar = tarball(&[("1", ""), ("2", ""), (MD_TOML, md_toml)]).await?;
-            let mut zst = Head::of(&tar).frame();
+            let mut zst = Head { recipe, ..Head::of(&tar) }.frame();
             zst.extend_from_slice(&compress_to_vec(tar.as_slice(), CompressionLevel::Fastest));
             fakefs.file(&src, &zst);
             Ok(())
@@ -1492,20 +1508,26 @@ mod s_un_tarring {
         let (out_dir, md_path) =
             (Utf8Path::new("/target/debug/deps"), mdid.path("/target/debug".into()));
 
-        let mut md: Md = mdid.into();
-        md.push_block(&Stage::output(mdid), "FROM rust AS x\nRUN rustc --old");
-        let old = toml::to_string(&md)?;
-        let mut md: Md = mdid.into();
-        md.push_block(&Stage::output(mdid), "FROM rust AS x\nRUN rustc --new");
+        let md_of = |run: &str| {
+            let mut md: Md = mdid.into();
+            md.push_block(&Stage::output(mdid), &format!("FROM rust AS x\nRUN {run}"));
+            md.set_recipe(&Green::default(), &[]);
+            md
+        };
+        let (old, md) = (md_of("rustc --old"), md_of("rustc --new"));
 
-        let tar = tarball(&[("1", ""), ("2", ""), (MD_TOML, &old)]).await?;
-        let mut zst = Head::of(&tar).frame();
-        zst.extend_from_slice(&compress_to_vec(tar.as_slice(), CompressionLevel::Fastest));
-        fakefs.file(&src, &zst);
+        let tar = tarball(&[("1", ""), ("2", ""), (MD_TOML, &toml::to_string(&old)?)]).await?;
+        let compressed = compress_to_vec(tar.as_slice(), CompressionLevel::Fastest);
+        // Told by its head, else by its md.toml
+        for recipe in [old.recipe_sha256(), md.recipe_sha256()] {
+            let mut zst = Head { recipe: recipe.expect("set"), ..Head::of(&tar) }.frame();
+            zst.extend_from_slice(&compressed);
+            fakefs.file(&src, &zst);
 
-        assert!(!paths.reuse_out(mdid, out_dir, Some((&md, &md_path))).await?);
-        assert_eq!(fakefs.read(&md_path), None, "no Md given back");
-        assert!(!fs().exists(&src), "for this build's result to take its place");
+            assert!(!paths.reuse_out(mdid, out_dir, Some((&md, &md_path))).await?);
+            assert_eq!(fakefs.read(&md_path), None, "no Md given back");
+            assert!(!fs().exists(&src), "for this build's result to take its place");
+        }
         Ok(())
     }
 

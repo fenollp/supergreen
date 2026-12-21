@@ -205,8 +205,10 @@ pub(crate) struct ResultWriter {
 impl ResultWriter {
     /// No-op when another build already stored the result.
     ///
+    /// Its head says which `recipe` built it: the one `md_ser` has.
+    ///
     /// Returns what was written, once the tarball wrote successfully.
-    pub(crate) async fn finalize(self, md_ser: &str) -> Result<Option<Layer>> {
+    pub(crate) async fn finalize(self, md_ser: &str, recipe: [u8; 32]) -> Result<Option<Layer>> {
         let Self { compressing } = self;
         let dst = compressing.dst().to_owned();
 
@@ -228,7 +230,7 @@ impl ResultWriter {
         ours.resize(ours.len().next_multiple_of(block) + 2 * block, 0);
 
         info!("compressing the rest of result");
-        let zst = compressing.finish(ours).await?;
+        let zst = compressing.finish(ours, recipe).await?;
 
         check!();
         info!("writing result to {dst}");
@@ -287,6 +289,13 @@ pub(crate) fn stream(src: &Utf8Path) -> Result<(Head, impl AsyncRead + Unpin + S
     Ok((head, tar))
 }
 
+/// Reads the [`MD_TOML`] of the result at `src` alone (see [`md_of`])
+pub(crate) fn md_alone(src: &Utf8Path) -> Result<String> {
+    let mut zst = fs().open(src).map_err(|e| anyhow!("Failed reading tarball {src}: {e}"))?;
+    let head = Head::read(&mut zst).map_err(|e| anyhow!("Failed reading {src}: {e}"))?;
+    md_of(&head, &mut zst)
+}
+
 /// Reads a result's [`MD_TOML`] alone, without decompressing the rest: from its own frame, checked
 /// against its own digest and size.
 fn md_of(head: &Head, zst: &mut impl Reader) -> Result<String> {
@@ -340,7 +349,10 @@ pub(crate) async fn ensure_usable(mut zst: impl Reader + Unpin) -> Result<()> {
     let head = Head::read(&mut zst)?;
     let start = zst.stream_position()?;
     let alone = md_of(&head, &mut zst)?;
-    let _ = alone.parse::<Md>().map_err(|e| anyhow!("Unreadable {MD_TOML}: {}", e.message()))?;
+    let md = alone.parse::<Md>().map_err(|e| anyhow!("Unreadable {MD_TOML}: {}", e.message()))?;
+    if md.recipe_sha256() != Some(head.recipe) {
+        bail!("{MD_TOML} isn't of the recipe its head says")
+    }
 
     let _ = zst.seek(SeekFrom::Start(start))?;
     let mut tar = Blocking(head.checking(decompress(zst)?));
@@ -539,6 +551,7 @@ mod are_ya_winning {
         cache::compressing::{Compressing, LEVEL, compress, head, tests::Broken},
         dirs::Dirs,
         ext::sha256_hex,
+        green::Green,
         md::{Md, MdId},
         stage::Stage,
         sys::{Fs, Sys, TAR_BLOCK, fake::FakeFs, fs},
@@ -578,8 +591,11 @@ mod are_ya_winning {
 
     /// A result as builds write them
     pub(crate) async fn stored_for_tests(dst: &str) -> Result<Vec<u8>> {
-        let md = toml::to_string(&Md::from(MdId::from("3333333333333333")))?;
-        let _ = compressed_at(dst, &exported().await?).await?.finalize(&md).await?;
+        let mut md = Md::from(MdId::from("3333333333333333"));
+        md.set_recipe(&Green::default(), &[]);
+        let recipe = md.recipe_sha256().expect("set");
+        let md = toml::to_string(&md)?;
+        let _ = compressed_at(dst, &exported().await?).await?.finalize(&md, recipe).await?;
         stored(dst.into())
     }
 
@@ -602,6 +618,7 @@ mod are_ya_winning {
             (with(Head { md_size: head.md_size + 1, ..head.clone() }), "Bad md.toml frame: "),
             (with(Head { md_at: head::LEN as u64, ..head.clone() }), "Bad md.toml frame: more"),
             (with(Head { sha256: [0; 32], ..head.clone() }), "not the sha256:0000"),
+            (with(Head { recipe: [0; 32], ..head.clone() }), "isn't of the recipe its head says"),
         ] {
             let e = ensure_usable(Cursor::new(bad)).await.expect_err(why).to_string();
             assert!(e.contains(why), "{why:?} not in {e:?}");
@@ -763,7 +780,7 @@ mod are_ya_winning {
         let mut written = vec![];
         for dst in ["/a/out-3333333333333333.tar.zst", "/b/out-3333333333333333.tar.zst"] {
             let written_by = compressed_at(dst, &exported).await?;
-            let layer = written_by.finalize("stamp = 3\n").await?.expect("written");
+            let layer = written_by.finalize("stamp = 3\n", [0; 32]).await?.expect("written");
             let zst = stored(dst.into())?;
             // Hashed as written, as if read back
             assert_eq!(layer.size, zst.len() as u64);
@@ -821,7 +838,7 @@ mod are_ya_winning {
         let _ = tee.read_to_end(&mut read).await?;
         assert_eq!(read, exported, "reading through is unaffected");
         let result = tee.into_result(end)?.expect("compressing");
-        let e = result.finalize("stamp = 3").await.unwrap_err().to_string();
+        let e = result.finalize("stamp = 3", [0; 32]).await.unwrap_err().to_string();
         assert!(e.contains("Failed compressing"), "{e}");
         Ok(())
     }
@@ -897,7 +914,7 @@ mod are_ya_winning {
         let exported = tar.into_inner().await?;
 
         let dst = "/results/out.tar.zst";
-        let _ = compressed_at(dst, &exported).await?.finalize("stamp = 3").await?;
+        let _ = compressed_at(dst, &exported).await?.finalize("stamp = 3", [0; 32]).await?;
         let mut whole = exported[..exported.len() - MARKER].to_vec();
         whole.extend_from_slice(header_for(MD_TOML, "stamp = 3".len())?.as_bytes());
         whole.extend_from_slice(b"stamp = 3");
@@ -946,11 +963,11 @@ mod are_ya_winning {
         let mut tee = Tee::new(exported.as_slice(), dirs.new_result(&target)?);
         let _ = copy(&mut tee, &mut sink()).await?;
         assert_eq!(tee.count(), exported.len() as u64);
-        tee.into_result(end)?.expect("not stored yet").finalize("stamp = 3").await?;
+        tee.into_result(end)?.expect("not stored yet").finalize("stamp = 3", [0; 32]).await?;
         assert_eq!(fakefs.written(), std::slice::from_ref(&dst), "nothing else gets left behind");
 
         assert!(dirs.new_result(&target)?.is_none(), "already stored");
-        compressed_at(dst.as_str(), &exported).await?.finalize("not stored").await?;
+        compressed_at(dst.as_str(), &exported).await?.finalize("not stored", [0; 32]).await?;
         assert_eq!(fakefs.written(), std::slice::from_ref(&dst), "another build already stored it");
 
         let [md, missing, out] = extract(&dst, [MD_TOML, "nope", "1"]).await?;

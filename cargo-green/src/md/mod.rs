@@ -313,6 +313,16 @@ impl Md {
         (this != stored).then(|| Change::Own("dependencies".to_owned()))
     }
 
+    /// [`Self::recipe`] as bytes, as results' heads hold it. `None` before [`Self::set_recipe`].
+    #[must_use]
+    pub(crate) fn recipe_sha256(&self) -> Option<[u8; 32]> {
+        let mut sha256 = [0; 32];
+        for (n, byte) in sha256.iter_mut().enumerate() {
+            *byte = u8::from_str_radix(self.recipe.get(2 * n..2 * n + 2)?, 16).ok()?;
+        }
+        (self.recipe.len() == 64).then_some(sha256)
+    }
+
     /// What people call this: its crate's name, and which part of it this builds or runs (eg.
     /// `ring`, `ring's build script`, `ring's build script run`). Read off its stage's name, eg.
     /// `dep-n-ring-0.17.14-<mdid>`: cargo's hash alone says nothing.
