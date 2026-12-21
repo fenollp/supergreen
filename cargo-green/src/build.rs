@@ -25,7 +25,9 @@ use tokio_stream::StreamExt;
 
 use crate::{
     PKG,
-    cache::result::{self, Blocking, MD_TOML, ResultWriter, Seen, Tee, unexpected_header_field},
+    cache::result::{
+        self, Blocking, MD_TOML, ResultWriter, Seen, Tee, new_result, unexpected_header_field,
+    },
     cmd::Cmd,
     dirs::{Paths, virtual_wroot},
     dotd::{env_dep, is_dotd},
@@ -54,9 +56,10 @@ impl Paths {
     /// Results' dir may hold anything (others than us can write there): a bad result isn't worth
     /// stopping compilation for, whatever comes next builds it. A disk too full to extract it is.
     /// It gets removed whatever the failure: the next build with a runner stores it again.
-    /// With `expected`: only a result of this recipe gets reused, then its Md gets written at the
-    /// path given (for dependents to find). One of another recipe gets removed too, for a result
-    /// of this recipe to take its place.
+    /// With `expected`: only a result of this recipe gets reused (results are named after theirs),
+    /// then its Md gets written at the path given (for dependents to find). Without one of this
+    /// recipe, the latest result of another one tells what changed. Without `expected`: the latest
+    /// result gets reused.
     pub(crate) async fn reuse_out(
         &self,
         mdid: MdId,
@@ -66,8 +69,24 @@ impl Paths {
         let target = Stage::output(mdid);
         debug!("trying to reuse exported result for {target}");
         let Some(ref dirs) = self.dirs else { return Ok(false) };
-        let src = dirs.result_from_stage(&target);
+        let src = match expected {
+            Some((expected, _)) => dirs.result_of(&target, expected.recipe()),
+            None => {
+                let Some(latest) = dirs.results_of(&target).into_iter().next() else {
+                    return Ok(false);
+                };
+                latest
+            }
+        };
         if !fs().exists(&src) {
+            if let Some((expected, _)) = expected
+                && let Some(latest) = dirs.results_of(&target).into_iter().next()
+            {
+                // Kept: going back to its recipe reuses it
+                let stored = result::md_alone(&latest).ok();
+                let why = self.missed(expected, stored.as_deref(), "recipe");
+                info!("not reusing {latest}: {why}");
+            }
             return Ok(false);
         }
         info!("reusing exported result {src}");
@@ -83,7 +102,8 @@ impl Paths {
         };
         let reused = match result::stream(&src) {
             Err(e) => Err(e),
-            // Told by its head: its md.toml is then read only to say why
+            // Named after this recipe yet of another, as its head says (put there by something
+            // else than us): its md.toml is then read only to say why
             Ok((head, _))
                 if let Some((md, _)) = expected
                     && md.recipe_sha256() != Some(head.recipe) =>
@@ -104,7 +124,9 @@ impl Paths {
                 replaying_ms: ms_since(start),
                 read_bytes: std::fs::metadata(&src).map(|m| m.len()).unwrap_or_default(),
             };
-            chitchat.replayed(mdid, replay, &dirs.stats_from_stage(&target));
+            if let Some(stats) = dirs.stats_of_result(&src) {
+                chitchat.replayed(mdid, replay, &stats);
+            }
         }
 
         Ok(reused)
@@ -272,8 +294,9 @@ impl Green {
         target: &Stage,
         contexts: &BTreeSet<BuildContext>,
         out_dir: &Utf8Path,
+        result: Option<&Utf8Path>,
     ) -> Built {
-        builds().build_out(self, containerfile, target, contexts, out_dir).await
+        builds().build_out(self, containerfile, target, contexts, out_dir, result).await
     }
 
     pub(crate) async fn real_build_out(
@@ -282,10 +305,11 @@ impl Green {
         target: &Stage,
         contexts: &BTreeSet<BuildContext>,
         out_dir: &Utf8Path,
+        result: Option<&Utf8Path>,
     ) -> Built {
         let tui = false;
         let (built, cached) = join!(biased;
-            self.build(containerfile, target, contexts, Some(out_dir), None, tui),
+            self.build(containerfile, target, contexts, Some((out_dir, result)), None, tui),
             async {
                 let true = self.runner.is_buildkit() else { return Ok(()) };
                 // Concurrently run same build just to export runner cache
@@ -306,11 +330,12 @@ impl Green {
         containerfile: &Utf8Path,
         target: &Stage,
         contexts: &BTreeSet<BuildContext>,
-        out_dir: Option<&Utf8Path>,
+        out: Option<(&Utf8Path, Option<&Utf8Path>)>,
         export: Option<&Utf8Path>,
         tui: bool,
     ) -> Built {
         assert!(!self.runner.is_none(), "build() called with Runner::None");
+        let out_dir = out.map(|(out_dir, _)| out_dir);
 
         let mut retrier = Retrier::with_max_attempts(5);
         loop {
@@ -331,7 +356,7 @@ impl Green {
             );
 
             let (status, effects, result) =
-                match self.run_build(cmd, &call, containerfile, target, out_dir, tui).await {
+                match self.run_build(cmd, &call, containerfile, target, out, tui).await {
                     Ok((status, effects, result)) => (status, effects, result),
                     Err(mut e) => {
                         if let Some(again) = transient(e.to_string().lines()) {
@@ -541,7 +566,7 @@ impl Green {
         call: &str,
         containerfile: &Utf8Path,
         target: &Stage,
-        out_dir: Option<&Utf8Path>,
+        out: Option<(&Utf8Path, Option<&Utf8Path>)>,
         tui: bool,
     ) -> Result<(ExitStatus, Effects, Option<ResultWriter>)> {
         let start = Instant::now();
@@ -560,13 +585,13 @@ impl Green {
 
         let (tx_err, mut rx_err) = oneshot::channel();
 
-        let (handles, tee_err) = if let Some(out_dir) = out_dir {
+        let (handles, tee_err) = if let Some((out_dir, result)) = out {
             let dbg_out = spawn({
                 let target = target.to_owned();
-                let out_dir = out_dir.to_owned();
+                let (out_dir, result) = (out_dir.to_owned(), result.map(ToOwned::to_owned));
                 let paths = self.paths.to_owned();
                 let stdout = child.stdout.take().expect("started");
-                async move { paths.build_stdout(stdout, target, out_dir).await }
+                async move { paths.build_stdout(stdout, target, out_dir, result).await }
             });
 
             let dbg_err = spawn({
@@ -767,10 +792,11 @@ impl Paths {
         stdout: ChildStdout,
         target: Stage,
         out_dir: Utf8PathBuf,
+        result: Option<Utf8PathBuf>,
     ) -> Result<(Option<i32>, Effects, Option<ResultWriter>)> {
         // Let's not fail when we can't store results
-        let compressing = self.dirs.as_ref().filter(|_| !target.is_answers()).and_then(|dirs| {
-            dirs.new_result(&target).unwrap_or_else(|e| {
+        let compressing = result.and_then(|dst| {
+            new_result(dst).unwrap_or_else(|e| {
                 warn!("unable to create build result: {e}");
                 None
             })
@@ -1413,7 +1439,7 @@ mod s_un_tarring {
         let _guard = Sys::install(Sys { fs: fs.clone(), ..Sys::fake() });
         let dirs = Dirs::faked();
         let mdid = MdId::from("3333333333333333");
-        let src = dirs.result_from_stage(&Stage::output(mdid));
+        let src = dirs.result_of(&Stage::output(mdid), "c0ffee");
         let paths = Paths { dirs: Some(dirs), ..Default::default() };
         let out_dir = Utf8Path::new("/target/debug/deps");
 
@@ -1442,7 +1468,7 @@ mod s_un_tarring {
         let _guard = Sys::install(Sys { fs: fakefs.clone(), ..Sys::fake() });
         let dirs = Dirs::faked();
         let mdid = MdId::from("3333333333333333");
-        let src = dirs.result_from_stage(&Stage::output(mdid));
+        let src = dirs.result_of(&Stage::output(mdid), "c0ffee");
         let paths = Paths { dirs: Some(dirs), ..Default::default() };
         let out_dir = Utf8Path::new("/target/debug/deps");
 
@@ -1454,7 +1480,7 @@ mod s_un_tarring {
         fakefs.free_space_left(tar.len() as u64 - 1);
         let e = paths.reuse_out(mdid, out_dir, None).await.unwrap_err().to_string();
         assert!(e.starts_with("Not enough disk space for /target/debug/deps: "), "{e}");
-        assert!(e.ends_with(" needed to extract /results/33/out-3333333333333333.tar.zst"), "{e}");
+        assert!(e.ends_with(&format!(" needed to extract {src}")), "{e}");
         assert!(!fakefs.exists(&src));
 
         fakefs.file(&src, &zst);
@@ -1469,8 +1495,6 @@ mod s_un_tarring {
         let _guard = Sys::install(Sys { fs: fakefs.clone(), ..Sys::fake() });
         let dirs = Dirs::faked();
         let mdid = MdId::from("3333333333333333");
-        let src = dirs.result_from_stage(&Stage::output(mdid));
-        let paths = Paths { dirs: Some(dirs), ..Default::default() };
         let (out_dir, md_path) =
             (Utf8Path::new("/target/debug/deps"), mdid.path("/target/debug".into()));
 
@@ -1478,6 +1502,8 @@ mod s_un_tarring {
         md.push_block(&Stage::output(mdid), "FROM rust AS x\nRUN rustc");
         md.set_recipe(&Green::default(), &[]);
         let recipe = md.recipe_sha256().expect("set");
+        let src = dirs.result_of(&Stage::output(mdid), md.recipe());
+        let paths = Paths { dirs: Some(dirs), ..Default::default() };
         let mut built = md.clone();
         built.writes.push("deps/libx-3333333333333333.rlib".into());
         let built = toml::to_string(&built)?;
@@ -1498,13 +1524,11 @@ mod s_un_tarring {
     }
 
     #[tokio::test]
-    async fn a_result_of_another_recipe_is_discarded() -> Result<()> {
+    async fn a_result_of_another_recipe_is_kept_unless_named_after_this_one() -> Result<()> {
         let fakefs = FakeFs::new();
         let _guard = Sys::install(Sys { fs: fakefs.clone(), ..Sys::fake() });
         let dirs = Dirs::faked();
         let mdid = MdId::from("3333333333333333");
-        let src = dirs.result_from_stage(&Stage::output(mdid));
-        let paths = Paths { dirs: Some(dirs), ..Default::default() };
         let (out_dir, md_path) =
             (Utf8Path::new("/target/debug/deps"), mdid.path("/target/debug".into()));
 
@@ -1515,15 +1539,28 @@ mod s_un_tarring {
             md
         };
         let (old, md) = (md_of("rustc --old"), md_of("rustc --new"));
+        let (src_old, src) = (
+            dirs.result_of(&Stage::output(mdid), old.recipe()),
+            dirs.result_of(&Stage::output(mdid), md.recipe()),
+        );
+        let paths = Paths { dirs: Some(dirs), ..Default::default() };
 
         let tar = tarball(&[("1", ""), ("2", ""), (MD_TOML, &toml::to_string(&old)?)]).await?;
         let compressed = compress_to_vec(tar.as_slice(), CompressionLevel::Fastest);
-        // Told by its head, else by its md.toml
-        for recipe in [old.recipe_sha256(), md.recipe_sha256()] {
+        let stored = |recipe: Option<[u8; 32]>| {
             let mut zst = Head { recipe: recipe.expect("set"), ..Head::of(&tar) }.frame();
             zst.extend_from_slice(&compressed);
-            fakefs.file(&src, &zst);
+            zst
+        };
 
+        fakefs.file(&src_old, stored(old.recipe_sha256()));
+        assert!(!paths.reuse_out(mdid, out_dir, Some((&md, &md_path))).await?);
+        assert_eq!(fakefs.read(&md_path), None, "no Md given back");
+        assert!(fs().exists(&src_old), "kept, for going back to that recipe");
+
+        // Named after this recipe, yet of another: told by its head, else by its md.toml
+        for recipe in [old.recipe_sha256(), md.recipe_sha256()] {
+            fakefs.file(&src, stored(recipe));
             assert!(!paths.reuse_out(mdid, out_dir, Some((&md, &md_path))).await?);
             assert_eq!(fakefs.read(&md_path), None, "no Md given back");
             assert!(!fs().exists(&src), "for this build's result to take its place");

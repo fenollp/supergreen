@@ -170,9 +170,9 @@ impl Given {
                 given.aliases.insert(format!("FROM {} AS {}", unpacked::CONTEXT, unpacked::ALIAS));
             }
         }
-        for (stage, _) in used {
+        for (stage, layer) in used {
             if !moved.contains_key(stage.as_str())
-                && let Some(context) = dirs.result_as_context(stage)?
+                && let Some(context) = dirs.result_as_context(stage, &layer.result)?
             {
                 given.contexts.insert(context);
             }
@@ -200,7 +200,8 @@ impl Md {
         let (mut replaced, mut results) = (BTreeSet::new(), vec![]);
         for md in mds {
             let stage = md.output_stage();
-            match dirs.layer_of(&stage) {
+            // Only a result of the recipe it would be built with
+            match dirs.layer_of(&dirs.result_of(&stage, md.recipe())) {
                 Ok(Some(layer)) => {
                     replaced.insert(md.this);
                     results.push((stage, layer));
@@ -283,12 +284,12 @@ RUN \\
                 .into_iter()
                 .map(|name| {
                     let stage = Stage::new(name);
-                    let result = dirs.result_from_stage(&stage);
+                    let result = dirs.result_of(&stage, &"c".repeat(64));
                     fs().create_dir_all(result.parent().unwrap()).unwrap();
                     fs().write_atomic_bytes(&result, &zst, TAR_MODE).unwrap();
-                    let digest = sha256_hex(&zst);
-                    let layer = Layer { digest, size: zst.len() as u64, diff_id: "d".into() };
-                    dirs.write_layout(&stage, &layer).unwrap();
+                    let (digest, size) = (sha256_hex(&zst), zst.len() as u64);
+                    let layer = Layer { result, digest, size, diff_id: "d".into() };
+                    dirs.write_layout(&layer).unwrap();
                     (stage, layer)
                 })
                 .collect();
@@ -320,10 +321,10 @@ RUN \\
         let dirs = Dirs::faked();
         let dep = Md::from(MdId::from(0x1111111111111111));
         let stage = dep.output_stage();
-        let result = dirs.result_from_stage(&stage);
+        let result = dirs.result_of(&stage, dep.recipe());
         fs().create_dir_all(result.parent().unwrap()).unwrap();
         fs().write_atomic_bytes(&result, b"a tarball", TAR_MODE).unwrap();
-        dirs.write_layout(&stage, &Layer { digest: "abc".into(), size: 9, diff_id: "d".into() })
+        dirs.write_layout(&Layer { result, digest: "abc".into(), size: 9, diff_id: "d".into() })
             .unwrap();
         fs().create_dir_all("/target".into()).unwrap();
 
@@ -338,6 +339,26 @@ RUN \\
 
         // Its results got stored without this experiment
         green.experiment.push("incremental".to_owned());
+        assert!(md.compact(&green, &mds, path).await.unwrap().is_none());
+    }
+
+    #[tokio::test]
+    async fn compacting_hands_over_only_results_of_the_recipes_to_build() {
+        let _guard = Sys::install(Sys { fs: FakeFs::new(), ..Sys::fake() });
+        let dirs = Dirs::faked();
+        let dep = Md::from(MdId::from(0x1111111111111111));
+        // Of another recipe than the dependency's
+        let result = dirs.result_of(&dep.output_stage(), &"c".repeat(64));
+        fs().create_dir_all(result.parent().unwrap()).unwrap();
+        fs().write_atomic_bytes(&result, b"a tarball", TAR_MODE).unwrap();
+        dirs.write_layout(&Layer { result, digest: "abc".into(), size: 9, diff_id: "d".into() })
+            .unwrap();
+
+        let md = Md::from(MdId::from(0x2222222222222222));
+        let (mds, path) = ([Rc::new(dep)], Utf8Path::new("/target/b.Dockerfile"));
+        let mut green = Green { runner: Runner::Docker, ..Default::default() };
+        green.paths.dirs = Some(dirs);
+        green.experiment = vec!["compactcontexts".to_owned()];
         assert!(md.compact(&green, &mds, path).await.unwrap().is_none());
     }
 

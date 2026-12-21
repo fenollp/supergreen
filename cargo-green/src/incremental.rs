@@ -49,7 +49,7 @@ impl Incremental {
         contexts: &BTreeSet<BuildContext>,
     ) -> Result<()> {
         let Self { dir, stage } = self;
-        let built = green.build_out(containerfile, stage, contexts, dir).await.built;
+        let built = green.build_out(containerfile, stage, contexts, dir, None).await.built;
         if let Err(ref e) = built {
             green.warn(&format!("Error building incremental data: {e}"));
         }

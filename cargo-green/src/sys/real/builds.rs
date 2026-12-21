@@ -16,8 +16,9 @@ impl Builds for RealBuilds {
         target: &'a Stage,
         contexts: &'a BTreeSet<BuildContext>,
         out_dir: &'a Utf8Path,
+        result: Option<&'a Utf8Path>,
     ) -> LocalBoxFuture<'a, Built> {
-        Box::pin(green.real_build_out(containerfile, target, contexts, out_dir))
+        Box::pin(green.real_build_out(containerfile, target, contexts, out_dir, result))
     }
 
     fn build_cacheonly<'a>(

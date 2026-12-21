@@ -108,12 +108,6 @@ impl Stage {
         self.starts_with("run-")
     }
 
-    /// Whether it is [`Self::answers`]: these aren't a crate's, so don't get stored as results
-    #[must_use]
-    pub(crate) fn is_answers(&self) -> bool {
-        self.starts_with("answers-")
-    }
-
     #[must_use]
     pub(crate) fn is_local(&self) -> bool {
         self.starts_with("cwd-")

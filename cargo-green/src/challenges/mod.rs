@@ -190,8 +190,8 @@ impl Green {
 
         let out_dir = tmp().join(answers.as_str());
         fs().create_dir_all(&out_dir).map_err(|e| anyhow!("Failed `mkdir -p {out_dir}`: {e}"))?;
-        // Answers aren't a crate's: they don't go with results (see `Stage::is_answers`)
-        let built = self.build_out(&path, answers, &[].into(), &out_dir).await;
+        // Answers aren't a crate's: they don't go with results
+        let built = self.build_out(&path, answers, &[].into(), &out_dir, None).await;
         built.built.map_err(|e| anyhow!("{path}\n\nUnable to challenge rustc: {e}"))?;
 
         let read = Answers::read(|name| read_answer(&out_dir, name));
@@ -306,10 +306,6 @@ mod tests {
         for challenge in Challenge::ALL {
             assert!(asking.script.contains(&format!(") >/answers/{}\n", challenge.name())));
         }
-        // Not stored as results, unlike crates'
-        assert!(answers.is_answers());
-        assert!(!asking.stage.is_answers());
-        assert!(!Stage::new("rust-0123456789abcdef").is_answers());
         // Another base, other answers
         let (_, other) = challenges(&Stage::new("rust-fedcba9876543210"));
         assert_ne!(answers, other);
