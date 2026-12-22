@@ -4,7 +4,7 @@ use std::{
 };
 
 use anyhow::{Result, anyhow, bail};
-use tokio::{process::Command, runtime::Builder};
+use tokio::{join, process::Command, runtime::Builder};
 
 use crate::{
     all_our_envs::{
@@ -36,6 +36,7 @@ mod buildkitd;
 mod cache;
 mod cargo_arguments;
 mod cargo_green;
+mod challenges;
 mod checkouts;
 mod chitchat;
 mod clean;
@@ -354,7 +355,10 @@ async fn really_actual_main(arg0: String, mut args: env::Args, env: Vars) -> Res
                         toml_name("pkg"),
                     ));
                 }
-                green.prebuild(locked.as_ref(), &targets).await?;
+                let (prebuilt, answers) =
+                    join!(green.prebuild(locked.as_ref(), &targets), green.challenge_rustc());
+                prebuilt?;
+                green.base.answers = answers;
 
                 let target_dir = create_current_target_dir(
                     green.env(CARGO_TARGET_DIR!()),

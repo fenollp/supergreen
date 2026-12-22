@@ -226,6 +226,18 @@ pub(crate) async fn main(mut green: Green, startup_error: Option<Error>) -> Resu
         (runner_found.failed() || builder_ready.failed()).then_some(NO_BUILDER)
     };
 
+    // Asked again, whatever got stored: see `crate::challenges`
+    let answers = match skip {
+        Some(why) => format!("skipped: {why}"),
+        None => match green.ask_rustc().await {
+            Ok(answers) => answers.told(),
+            Err(e) => format!("unavailable: {e:#}"),
+        },
+    };
+    let toolchain = green.base.toolchain.as_ref().map(|pinned| pinned.name.to_string());
+    let toolchain = toolchain.unwrap_or_default();
+    println!("{}", paint.section(&format!("Answers of rustc {toolchain} to challenges"), &answers));
+
     // Checks take a while: each gets told as soon as it's done
     let mut outcomes = vec![];
     macro_rules! tell {

@@ -78,6 +78,18 @@ impl Stage {
         Self::named(format!("rust-{hash:016x}")).expect("PROOF: hex is valid")
     }
 
+    /// Where `rustc` gets challenged, named after a `hash` of its base and the challenges
+    #[must_use]
+    pub(crate) fn challenges(hash: u64) -> Self {
+        Self::named(format!("challenges-{hash:016x}")).expect("PROOF: hex is valid")
+    }
+
+    /// The answers of [`Self::challenges`]
+    #[must_use]
+    pub(crate) fn answers(hash: u64) -> Self {
+        Self::named(format!("answers-{hash:016x}")).expect("PROOF: hex is valid")
+    }
+
     /// Where xx's tools come from
     #[must_use]
     pub(crate) fn xx() -> Self {
@@ -94,6 +106,12 @@ impl Stage {
     #[must_use]
     pub(crate) fn is_run(&self) -> bool {
         self.starts_with("run-")
+    }
+
+    /// Whether it is [`Self::answers`]: these aren't a crate's, so don't get stored as results
+    #[must_use]
+    pub(crate) fn is_answers(&self) -> bool {
+        self.starts_with("answers-")
     }
 
     #[must_use]
