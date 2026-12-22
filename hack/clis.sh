@@ -299,7 +299,7 @@ $(unset_action_envs)
 $(postconds _)
 $(cache_usage)
 $(disk_usage)
-$(check_bins_help_and_set_hashes "$root")
+$(set_bins_hashes "$root")
 
     - name: 🔵 Ensure running the same command twice without modifications...
       run: |
@@ -334,6 +334,7 @@ $(unset_action_envs)
         grep Finished ./_ | grep -E ....s || exit 1
 $(postconds _)
 $(check_bins_hashes "$root")
+$(check_bins_help "$root")
 
     - name: 🔵 Compare old/new local private registry image digests
       if: \${{ always() && env.CARGOGREEN_CACHE_FROM_IMAGES != '' && env.CARGOGREEN_CACHE_TO_IMAGES != '' }}
