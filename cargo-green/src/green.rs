@@ -247,7 +247,7 @@ impl Green {
         // Settings we compute: never from TOML (nor environment variables)
         let Self { verbose, color, paths, pool, buildx_config, builder, base, pkg_vars, .. } =
             &green;
-        let Paths { cargo_home, wroot, host_target_dir, dirs, chitchat_sock } = paths;
+        let Paths { cargo_home, wroot, host_target_dir, dirs, chitchat_sock, norewrite } = paths;
         for (set, name) in [
             (*verbose, "verbose"),
             (*color, "color"),
@@ -256,6 +256,7 @@ impl Green {
             (host_target_dir.is_some(), "paths.host-target-dir"),
             (dirs.is_some(), "paths.dirs"),
             (chitchat_sock.is_some(), "paths.chitchat-sock"),
+            (*norewrite, "paths.norewrite"),
             (pool.is_some(), "pool"),
             (buildx_config.is_some(), "buildx-config"),
             (builder.driver.is_some(), "builder-driver"),
@@ -267,6 +268,8 @@ impl Green {
             (base.dist.is_some(), "dist"),
             (base.dist_server.is_some(), "dist-server"),
             (!pkg_vars.is_empty(), "pkg-vars"),
+            (base.rustup_home.is_some(), "rustup-home"),
+            (base.cargo_home.is_some(), "cargo-home"),
         ] {
             if set {
                 bail!("'{name}' setting cannot be set")
@@ -505,10 +508,13 @@ mod test_metadata {
             "toolchain"
         )]
         #[test_case::test_case("answers = { yes = [] }", "answers")]
+        #[test_case::test_case("rustup-home = \"/x\"", "rustup-home")]
+        #[test_case::test_case("cargo-home = \"/x\"", "cargo-home")]
         #[test_case::test_case("paths = { cargo-home = \"/x\" }", "paths.cargo-home")]
         #[test_case::test_case("paths = { wroot = \"/x\" }", "paths.wroot")]
         #[test_case::test_case("paths = { host-target-dir = \"/x\" }", "paths.host-target-dir")]
         #[test_case::test_case("paths = { chitchat-sock = \"/x.sock\" }", "paths.chitchat-sock")]
+        #[test_case::test_case("paths = { norewrite = true }", "paths.norewrite")]
         #[test_case::test_case(
             "paths = { dirs = { results = \"/b\", cas = \"/a\", unpacked = \"/g\", stats = \"/e\", answers = \"/f\", buildkit = \"/c\", var_run = \"/d\" } }",
             "paths.dirs"

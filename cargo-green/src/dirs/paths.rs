@@ -29,6 +29,12 @@ pub(crate) struct Paths {
     /// Where the plugin chitchats with its wrappers (see [`crate::chitchat`])
     #[doc(hidden)]
     pub(crate) chitchat_sock: Option<String>,
+
+    /// Builds see the host's paths, not ours (`/target`, `/work`, `/usr/local/{cargo,rustup}`): see
+    /// experiment `norewrite`.
+    #[doc(hidden)]
+    #[serde(skip_serializing_if = "<&bool as std::ops::Not>::not")]
+    pub(crate) norewrite: bool,
 }
 
 impl Paths {
@@ -43,7 +49,7 @@ impl Paths {
     #[must_use]
     pub(crate) fn rewrite(&self, path: &Utf8Path) -> String {
         let path = self.rewrite_target_dir(path);
-        let path = rewrite_rustup_home(path.as_str());
+        let path = self.rewrite_rustup_home(path.as_str());
         let path = self.rewrite_cargo_home(&path);
         let path = self.rewrite_wroot_str(&path);
         path
@@ -53,7 +59,7 @@ impl Paths {
     #[must_use]
     pub(crate) fn rewrite_str(&self, txt: &str) -> String {
         let txt = self.rewrite_target_dir_str(txt);
-        let txt = rewrite_rustup_home(&txt);
+        let txt = self.rewrite_rustup_home(&txt);
         let txt = self.rewrite_cargo_home(&txt);
         let txt = self.rewrite_wroot_str(&txt);
         txt
@@ -66,6 +72,10 @@ impl Paths {
         let txt = self.un_rewrite_cargo_home(&txt);
         let txt = self.un_rewrite_wroot_str(&txt);
         txt
+    }
+
+    fn rewrite_rustup_home(&self, txt: &str) -> String {
+        if self.norewrite { txt.to_owned() } else { rewrite_rustup_home(txt) }
     }
 }
 
@@ -86,6 +96,34 @@ fn registry_dirs_names_are_kept() {
         let in_build = format!("/usr/local/cargo/registry/src/{index}/anyhow-1.0.100/src/lib.rs");
         assert_eq!(paths.un_rewrite_str(&in_build), host);
     }
+}
+
+#[test]
+fn norewrite_keeps_host_paths() {
+    let paths = Paths {
+        cargo_home: "/h/.cargo".into(),
+        wroot: "/w".into(),
+        host_target_dir: Some("/w/target".into()),
+        norewrite: true,
+        ..Default::default()
+    };
+
+    let host = "/w/src/main.rs /w/target/debug/deps /h/.cargo/registry/src/i/a-1.0.0/src/lib.rs";
+    assert_eq!(paths.rewrite_str(host), host);
+    assert_eq!(paths.un_rewrite_str(host), host);
+    assert_eq!(
+        paths.rewrite("/w/target/debug/build/a-1/out".into()),
+        "/w/target/debug/build/a-1/out"
+    );
+    assert_eq!(paths.rewrite_target_dir("/w/target/debug".into()), "/w/target/debug");
+
+    let rustc = "/h/.rustup/toolchains/1.99.1-x86_64-unknown-linux-gnu/bin/rustc";
+    assert_eq!(paths.rewrite_str(rustc), rustc);
+    let paths = Paths { norewrite: false, ..paths };
+    assert_eq!(
+        paths.rewrite_str(rustc),
+        "$RUSTUP_HOME/toolchains/1.99.1-x86_64-unknown-linux-gnu/bin/rustc"
+    );
 }
 
 #[test]

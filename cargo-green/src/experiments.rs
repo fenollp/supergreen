@@ -13,6 +13,7 @@ pub(crate) const EXPERIMENTS: &[&str] = &[
     "finalpathcomments",
     "finalpathnonprimary",
     "incremental",
+    "norewrite",
     "norwsources",
     "repro",
     "rerunsfail",
@@ -47,6 +48,7 @@ impl Green {
     experiment!(finalpathcomments);
     experiment!(finalpathnonprimary);
     experiment!(incremental);
+    experiment!(norewrite);
     experiment!(norwsources);
     experiment!(repro);
     experiment!(rerunsfail);
@@ -150,6 +152,8 @@ mod keeps_results {
                 "buildscriptsources" => false,
                 // Builds get wrapped that otherwise don't
                 "incremental" => false,
+                // Builds see the host's paths, so results hold them
+                "norewrite" => false,
                 // Build scripts writing into their sources fail
                 "norwsources" => false,
                 _ => panic!("Put experiment {ex:?} in a bucket: does it keep results or not?"),
