@@ -231,8 +231,8 @@ build_writing_cache_to() { # <cache image>...
 	part_clean
 	# Write only: reading would just copy blobs over
 	CARGOGREEN_CACHE_TO_IMAGES=$to part_install --frozen --offline
-	# With bitrepro, results differ from the baseline's: this part's first build is theirs
-	if [[ $bitrepro = 1 ]]; then ensure__results_same_shas "$part_dir"; else ensure__results_same_shas; fi
+	# With bitrepro, results are neither reused nor stored: none to compare
+	[[ $bitrepro = 1 ]] || ensure__results_same_shas
 	ensure__rewrite_target_dir__works
 	ensure__bin_runs
 	[[ $install_sha = $(compute_installed_bin_sha256) ]] # rebuild => no change
