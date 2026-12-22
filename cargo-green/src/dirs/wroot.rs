@@ -13,12 +13,18 @@ pub(crate) fn virtual_wroot() -> &'static str {
 
 impl Paths {
     pub(crate) fn un_rewrite_wroot_str(&self, txt: &str) -> String {
+        if self.norewrite {
+            return txt.to_owned();
+        }
         let wroot = format!("{}/", self.wroot);
         let txt = replace_tokens(txt, VIRTUAL_WROOT, &wroot, false);
         replace_tokens(&txt, virtual_wroot(), self.wroot.as_str(), true)
     }
 
     pub(crate) fn rewrite_wroot_str(&self, txt: &str) -> String {
+        if self.norewrite {
+            return txt.to_owned();
+        }
         let wroot = format!("{}/", self.wroot);
         let txt = replace_tokens(txt, &wroot, VIRTUAL_WROOT, false);
         replace_tokens(&txt, self.wroot.as_str(), virtual_wroot(), true)

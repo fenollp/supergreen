@@ -80,6 +80,8 @@ pub(crate) async fn main(
     }
     green.experiments_go_together()?;
 
+    green.paths.norewrite = green.norewrite();
+
     match init(green, &toolchain, &rustup_home, remote).await {
         Err(e) if supergreen::doctoring() => Ok(Some(e)),
         res => res.map(|()| None),
@@ -137,6 +139,12 @@ async fn init(
         }
     }
     green.components.sort();
+    if green.norewrite() {
+        // Then bases install the toolchain where the host has it: where std's sources are ends
+        // up in what rustc builds. And builds see the host's `$CARGO_HOME`, as rustup sets it.
+        green.base.rustup_home = Some(rustup_home.to_owned());
+        green.base.cargo_home = Some(green.paths.cargo_home.clone());
+    }
     green.base.dist_server = green.dist_server_mirror()?;
     green.base.dist = Some(toolchain.dist(&green.components, rustup_home).map_err(|e| {
         anyhow!("Failed finding toolchain {name}'s archives, please report to {REPO}: {e}")

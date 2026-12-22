@@ -56,6 +56,13 @@ stored.
     `-Cincremental=<random path>`, making for different bits, busting cache.
   - See <https://doc.rust-lang.org/cargo/reference/config.html#buildincremental>
 
+* `norewrite`:
+  - Builds see the host's paths: the target dir, `$CARGO_HOME`, `$RUSTUP_HOME` and the workspace's,
+    rather than `/target`, `/usr/local/cargo`, `/usr/local/rustup` and `/work`.
+  - Results are neither reused nor stored: they are named as usual but hold the host's paths.
+  - Helps find what makes builds differ: a crate built with and without a runner should then be
+    the same, bit for bit (see `./hack/norewrite.sh`).
+
 * `norwsources`:
   - Build scripts can't write into their crate's sources: these get mounted read-only.
   - Helps find the build scripts that write there: they fail.

@@ -68,7 +68,9 @@ impl Paths {
     /// NOTE: text rewrites are no-ops before main sets the target dir:
     /// e.g. when showing errors of the prebuild, which has no target dir paths.
     pub(crate) fn un_rewrite_target_dir_str(&self, txt: &str) -> String {
-        let Some(ref target_dir) = self.host_target_dir else { return txt.to_owned() };
+        let Some(target_dir) = self.host_target_dir.as_ref().filter(|_| !self.norewrite) else {
+            return txt.to_owned();
+        };
         let txt = replace_tokens(txt, VIRTUAL_TARGET_DIR, &format!("{target_dir}/"), false);
         replace_tokens(&txt, virtual_target_dir(), target_dir.as_str(), true)
     }
@@ -76,12 +78,17 @@ impl Paths {
     /// NOTE: text rewrites are no-ops before main sets the target dir:
     /// e.g. when showing errors of the prebuild, which has no target dir paths.
     pub(crate) fn rewrite_target_dir_str(&self, txt: &str) -> String {
-        let Some(ref target_dir) = self.host_target_dir else { return txt.to_owned() };
+        let Some(target_dir) = self.host_target_dir.as_ref().filter(|_| !self.norewrite) else {
+            return txt.to_owned();
+        };
         let txt = replace_tokens(txt, &format!("{target_dir}/"), VIRTUAL_TARGET_DIR, false);
         replace_tokens(&txt, target_dir.as_str(), virtual_target_dir(), true)
     }
 
     pub(crate) fn rewrite_target_dir(&self, path: &Utf8Path) -> Utf8PathBuf {
+        if self.norewrite {
+            return path.to_owned();
+        }
         path.strip_prefix(self.target_dir())
             .map(|path| Utf8Path::new(VIRTUAL_TARGET_DIR).join(path))
             .unwrap_or_else(|_| path.to_owned())

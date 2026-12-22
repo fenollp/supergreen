@@ -54,7 +54,7 @@ CI runs only those that build (`ok` and `oD`): not the slow ones (`Ok`), nor tho
 # Usage:        $0 json   #=> JSON array of the CLIs run in CI (the workflow's matrix)
 # Usage:        $0 list   #=> one name@version per line, for the CLIs run in CI
 ```
-`./hack/clis.sh` sources it to run a CLI locally (`./hack/clis.sh ripgrep`).
+`./hack/clis.sh` and `./hack/norewrite.sh` source it to run a CLI locally (`./hack/clis.sh ripgrep`).
 
 ### `./hack/recipes.sh`
 Syncs `./recipes/*.Dockerfile` files.
@@ -71,11 +71,29 @@ A baseline build first, then the other parts concurrently (each with a builder o
 Builds fail when steps that should be in cache run again (experiment `rerunsfail`), as do those of `clis.yml` and `self.yml` in CI.
 > docker buildx prune --all --force
 
+### `./hack/norewrite.sh`
+Builds one of `./hack/binaries.sh` twice with experiment `norewrite` (the host's paths in builds), without then with a runner, and compares the two trees (target dir and installed binaries), bit for bit.
+```shell
+# Usage:                  $0 <name@version>  #=> cargo install one of ./hack/binaries.sh twice with experiment norewrite: without then with a runner, then compare
+# Usage:          build=0 $0 ..              #=> Use the cargo-green found on $PATH
+# Usage:    runner=podman $0 ..              #=> The runner to compare with $CARGOGREEN_RUNNER=none (default: docker)
+# Usage:     diffoscope=0 $0 ..              #=> Compare with diff -r rather than diffoscope (from $PATH, else built as an image)
+# Usage:    CARGO=1.100.0 $0 ..              #=> The toolchain to build with, as in ./hack/clis.sh (default: the binary's in ./hack/binaries.sh, else $fixed of ./hack/ck.sh)
+```
+
 ### `./hack/rustcorder.sh`
 Builds a few crates with cargo, then calls `rustc` again for each, as cargo did but for one kind of argument given in reverse order (`--cfg`s, `--check-cfg`s, `--extern`s), and compares their `.rmeta` files. Fails on any difference.
 ```shell
 # Usage:    $0 <toolchain>  #=> Whether that rustc builds other bits when arguments cargo-green sorts come in another order
 ```
+
+### On each new Rust release
+`rustc` changes may make builds with a runner differ from cargo's own. Check new stables as they come out, and a recent nightly every few weeks, to find out early:
+1. `./hack/rustcorder.sh <toolchain>`: cargo-green sorts `rustc`'s arguments, but those whose order makes a difference. A `DIFF` for an argument it sorts means that has changed: update `Arg::sort_key`. `--cfg`s and `--check-cfg`s get sorted only for `rustc`s that answer their order makes no difference (the `cfgs-in-order` challenge, see `cargo-green/src/challenges/cfgs_in_order.rs`): only reported, to compare with that answer.
+2. `CARGO=<toolchain> ./hack/norewrite.sh <name>` for each of `vixargs`, `ripgrep`, `cargo-config2` and `cargo-nextest`: between them they've shown every difference found so far (`--check-cfg` orders, build scripts' probes through `$RUSTC_WRAPPER`, what build scripts print, writing into their sources, `rust-src`, where `rustc` runs).
+3. Compare differences with those known not to come from cargo-green, and look into any other:
+   * `build/*/output` of crates whose build script runs `git` (`ripgrep`): the host has it, bases don't
+   * `build/*/output` of crates built with `cc` (`ring`, `zstd-sys`): it prints `RUSTC_WRAPPER = Some(..)` without a runner, `None` with one
 
 ### `./hack/hit.sh`
 Estimate the of amount of crates reused through compilation of `./recipes/` `--> ~15%`!

@@ -5,7 +5,7 @@ use std::{
 };
 
 use anyhow::{Result, bail};
-use camino::Utf8Path;
+use camino::{Utf8Path, Utf8PathBuf};
 use serde::{Deserialize, Serialize};
 use siphasher::sip::SipHasher13;
 use url::Url;
@@ -66,6 +66,24 @@ pub(crate) struct BaseImage {
     #[serde(rename = "dist-server")]
     pub(crate) dist_server: Option<Url>,
 
+    /// Where bases install the toolchain, unless [`RUSTUP_HOME`]: the host's `$RUSTUP_HOME`,
+    /// with experiment `norewrite` (`rustc` writes where std's sources are into what it builds)
+    ///
+    /// Cannot be set through environment variables nor TOML
+    #[doc(hidden)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(rename = "rustup-home")]
+    pub(crate) rustup_home: Option<Utf8PathBuf>,
+
+    /// Builds' `$CARGO_HOME`, unless [`CARGO_HOME`]: the host's, with experiment `norewrite`
+    /// (as rustup sets it for what `cargo` runs, e.g. build scripts)
+    ///
+    /// Cannot be set through environment variables nor TOML
+    #[doc(hidden)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(rename = "cargo-home")]
+    pub(crate) cargo_home: Option<Utf8PathBuf>,
+
     /// The base stage builds start from, computed from the above and friends
     ///
     /// Cannot be set through environment variables nor TOML
@@ -90,6 +108,8 @@ impl Default for BaseImage {
             toolchain: None,
             dist: None,
             dist_server: None,
+            rustup_home: None,
+            cargo_home: None,
             rust: None,
             answers: None,
         }
@@ -135,6 +155,8 @@ pub(crate) struct RustBaseSpec {
     add: Add,
     bitrepro: bool,
     dist: Option<Dist>,
+    rustup_home: String,
+    cargo_home: String,
 }
 
 /// The OS packages every Rust base installs
@@ -166,6 +188,18 @@ impl Green {
             add: baseline().union(&self.add),
             bitrepro: self.bitrepro(),
             dist: self.base.dist.clone(),
+            rustup_home: self
+                .base
+                .rustup_home
+                .as_ref()
+                .map_or(RUSTUP_HOME, |home| home.as_str())
+                .to_owned(),
+            cargo_home: self
+                .base
+                .cargo_home
+                .as_ref()
+                .map_or(CARGO_HOME, |home| home.as_str())
+                .to_owned(),
         }
     }
 }
@@ -205,12 +239,12 @@ impl RustBaseSpec {
 
     /// Where the toolchain gets installed
     fn toolchain_dir(&self) -> String {
-        format!("{RUSTUP_HOME}/toolchains/{}", self.toolchain)
+        format!("{}/toolchains/{}", self.rustup_home, self.toolchain)
     }
 
     /// The base, installing the toolchain with `install`, which needs the stage `needs`
     pub(crate) fn block(&self, needs: Script, install: &str) -> RustBase {
-        let Self { toolchain, image, add, bitrepro, .. } = self;
+        let Self { toolchain, image, add, bitrepro, rustup_home, cargo_home, .. } = self;
         // TODO: multiplatformify (using auto ARG.s?)
 
         // https://scribe.rip/com/better-programming/cross-compiling-rust-from-mac-to-linux-7fad5a454ab1
@@ -231,12 +265,12 @@ impl RustBaseSpec {
                 r#"
 FROM --platform=$BUILDPLATFORM {base} AS {stage}
 SHELL {shell:?}
-{packages}ENV       CARGO_HOME={CARGO_HOME} \
-         RUSTUP_HOME={RUSTUP_HOME} \
+{packages}ENV       CARGO_HOME={cargo_home} \
+         RUSTUP_HOME={rustup_home} \
     RUSTUP_TOOLCHAIN={toolchain} \
                CARGO={toolchain_dir}/bin/cargo \
                RUSTC={toolchain_dir}/bin/rustc \
-                PATH={CARGO_HOME}/bin:$PATH
+                PATH={cargo_home}/bin:$PATH
 {install}
 "#,
                 packages = add.as_block(image, *bitrepro),
@@ -282,10 +316,16 @@ SHELL {shell:?}
 
 impl Paths {
     pub(crate) fn rewrite_cargo_home(&self, path: &str) -> String {
+        if self.norewrite {
+            return path.to_owned();
+        }
         path.replace(CARGO_HOME, "$CARGO_HOME").replace(self.cargo_home.as_str(), "$CARGO_HOME")
     }
 
     pub(crate) fn un_rewrite_cargo_home(&self, txt: &str) -> String {
+        if self.norewrite {
+            return txt.to_owned();
+        }
         replace_tokens(txt, CARGO_HOME, self.cargo_home.as_str(), false)
     }
 }
@@ -607,6 +647,8 @@ mod a_rewrite_and_a_block_walk_into_a_bar {
             toolchain: Some(toolchain.clone()),
             dist: Some(crate::rustup::faked()),
             dist_server: None,
+            rustup_home: None,
+            cargo_home: None,
             rust: None,
             answers: None,
         };
@@ -617,6 +659,34 @@ mod a_rewrite_and_a_block_walk_into_a_bar {
             script.contains(&format!(" {} AS {}\n", base_image.noscheme(), res.stage())),
             "In {script}"
         );
+    }
+}
+
+#[cfg(test)]
+mod norewrite_homes {
+    use super::BaseImage;
+    use crate::{green::Green, rustup::Pinned};
+
+    #[test]
+    fn bases_get_the_host_s() {
+        let toolchain = Some(Pinned::parse("1.99.0-x86_64-unknown-linux-gnu").unwrap());
+        let base = BaseImage {
+            toolchain,
+            dist: Some(crate::rustup::faked()),
+            rustup_home: Some("/h/.rustup".into()),
+            cargo_home: Some("/h/.cargo".into()),
+            ..Default::default()
+        };
+        let script = Green { base, ..Default::default() }.make_rust_base(None).unwrap();
+        let script = script.script();
+        for set in [
+            "ENV       CARGO_HOME=/h/.cargo \\\n",
+            "         RUSTUP_HOME=/h/.rustup \\\n",
+            "               RUSTC=/h/.rustup/toolchains/1.99.0-x86_64-unknown-linux-gnu/bin/rustc",
+            "                PATH=/h/.cargo/bin:$PATH\n",
+        ] {
+            assert!(script.contains(set), "{set:?} in {script}");
+        }
     }
 }
 
