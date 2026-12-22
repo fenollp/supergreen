@@ -33,6 +33,7 @@ Branch `uploadresults-merged` already fetches from and publishes to a remote res
 - [ ] **Signed tarballs** — *design to settle.*
   Proposed: a **minisign/ed25519 signature** of each `out-*.tar.zst`'s head, which holds the digests of the tarball, of its `md.toml` and of the recipe that built it; clients pin the publisher's public key; unsigned or mismatching results are treated as a cache miss, never extracted.
   Verifying contents: (1) check the signature, (2) re-derive the recipe hash and compare with `md.toml`, (3) compare `tar -t` listing with the files `md.toml` declares. Alternatives to record: sigstore/cosign keyless (no keys, needs network + OIDC), reproducibility-based trust à la [trustix](https://github.com/nix-community/trustix) (needs the determinism work in tier 1 first).
+- [ ] **Too-big Containerfiles: `ADD` results from the store** — build as usual; when a Containerfile gets too big for BuildKit (16MiB gRPC cap, moby/buildkit#6097), replace each dependency's recipe with its published result: `FROM scratch AS out-<id>` then `ADD --link --unpack --checksum=sha256:<file digest> <store url> /`. Remote daemons fetch results over their own network instead of the client sending them in a build context, and nothing gets rebuilt: a `RUN` mounting with `src=` is keyed by the content it mounts and by how many stages its mounts come from, both kept by one stage per result. Needs results' file digests (eg. as object names) and no mount of a whole stage (`ADD --unpack` also brings `md.toml` and stdio files). Until then: the `compactcontexts`, `compactimages` and `compactfolder` experiments hand over stored results from this host.
 - [ ] **Per-user upload/download accounting** — R2 has no native per-file counts. Options: Worker in front of the bucket + D1/KV (`$0.30/1M` Worker + `$0.36/1M` Class B reads + KV), Logpush data access logs, or GraphQL analytics (aggregates only). Keep the bucket private, authenticate before `bucket.get()`, presigned URLs for uploads, rate-limit downloads, batch counter writes through Queues.
 - [ ] **Host a simple proxy in front of the R2 CDN** — doubles as the auth/counting layer above.
 - [ ] **Docs** — how to configure the store, how signing works, how to verify by hand.
@@ -52,7 +53,6 @@ Found by the corpus/property tests.
 ## 5. Local code and build contexts (post-v1)
 
 - [ ] **Inline local code in the Containerfile** — embed files, fall back to a build context, pick files with `cargo package --list`. Branch `localcode-embbedfiles-contextfallback-cargopackagelist` (WIP). Reconsider for v1 if local workspace builds turn out to be the dominant path.
-- [ ] **`bump-buildkit-msg-size-limits`** — raise BuildKit message limits; includes `hack/clis.sh` support for experimenting with patched buildkit/buildx, and the legacy metadata passing fix. Decide what is still wanted; the branch carries ~41k generated lines (recipes).
 - [ ] **`rechrome` via a JSON library** — manipulate JSON with a library; add `cargo green un-rechrome` that edits emitted JSON in place (`rechrome.rs:590`).
 
 ## 6. Test and CI coverage
