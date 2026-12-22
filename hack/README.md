@@ -71,6 +71,12 @@ A baseline build first, then the other parts concurrently (each with a builder o
 Builds fail when steps that should be in cache run again (experiment `rerunsfail`), as do those of `clis.yml` and `self.yml` in CI.
 > docker buildx prune --all --force
 
+### `./hack/rustcorder.sh`
+Builds a few crates with cargo, then calls `rustc` again for each, as cargo did but for one kind of argument given in reverse order (`--cfg`s, `--check-cfg`s, `--extern`s), and compares their `.rmeta` files. Fails on any difference.
+```shell
+# Usage:    $0 <toolchain>  #=> Whether that rustc builds other bits when arguments cargo-green sorts come in another order
+```
+
 ### `./hack/hit.sh`
 Estimate the of amount of crates reused through compilation of `./recipes/` `--> ~15%`!
 Expecting more with larger/more representative corpus + smart locking of transitive deps.

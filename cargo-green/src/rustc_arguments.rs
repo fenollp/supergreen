@@ -158,7 +158,7 @@ impl Arg {
     ///   when the base's rustc writes what it makes of them in their order into `.rmeta` files, as
     ///   rustcs from at least 1.73 to 1.98 do (see [`Challenge::CfgsInOrder`]). Sorted, these
     ///   would not be what cargo makes (e.g. `textwrap` 0.16.2's `--check-cfg`s, `rustix`
-    ///   1.1.2's `--cfg`s).
+    ///   1.1.2's `--cfg`s). `./hack/rustcorder.sh` checks rustcs on such crates.
     #[must_use]
     fn sort_key(&self, answers: &Answers) -> (&str, &str, &str) {
         match self {
