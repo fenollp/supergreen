@@ -13,8 +13,8 @@
 //! Answers no run read for a while get removed (see [`crate::dirs::Dirs::upkeep`]). Wrappers get
 //! them from the plugin, in [`crate::base_image::BaseImage`].
 //!
-//! Without answers (no runner, or challenges that failed), builds assume the worst of `rustc`:
-//! see [`Answers::default`].
+//! Without answers (no runner and none stored, or challenges that failed), builds assume the worst
+//! of `rustc`: see [`Answers::default`].
 
 use std::{
     collections::BTreeSet,
@@ -149,18 +149,19 @@ fn challenges(base: &Stage) -> (Script, Stage) {
 
 impl Green {
     /// What the rustc of the host's base does, for wrappers to know: from a previous run of the
-    /// same challenges on the same base, or else by running them. `None` without a runner (then
-    /// nothing builds in containers), or should challenges fail.
+    /// same challenges on the same base, or else by running them. `None` should challenges fail,
+    /// or without a runner and none stored (then nothing builds in containers, but recipes must
+    /// still be written as with one, for its stored results to be reused).
     pub(crate) async fn challenge_rustc(&self) -> Option<Answers> {
-        if self.runner.is_none() {
-            return None;
-        }
         let (asking, answers) = challenges(self.rust_base().stage());
         let stored = self.paths.dirs.as_ref().map(|dirs| dirs.answered(&answers));
         if let Some(stored) = &stored
             && let Some(answers) = read_stored(stored)
         {
             return Some(answers);
+        }
+        if self.runner.is_none() {
+            return None;
         }
         self.ask(&asking, &answers, stored.as_deref())
             .await
@@ -371,6 +372,22 @@ mod tests {
         let _guard = Sys::install(Sys { builds: builds.clone(), ..Sys::fake() });
 
         assert_eq!(green.challenge_rustc().await, None);
+        assert!(builds.built().is_empty());
+    }
+
+    #[tokio::test(flavor = "current_thread")]
+    async fn no_runner_still_uses_stored_answers() {
+        let mut green = green();
+        green.runner = Runner::None;
+        let (_, answers) = challenges(green.rust_base().stage());
+        let stored = green.paths.dirs.as_ref().unwrap().answered(&answers);
+        let fs = FakeFs::new();
+        fs.file(stored.as_str(), "yes = [\"cfgs-in-order\"]\n");
+        let builds = FakeBuilds::new();
+        let _guard = Sys::install(Sys { fs, builds: builds.clone(), ..Sys::fake() });
+
+        let answers = green.challenge_rustc().await.unwrap();
+        assert!(answers.yes(Challenge::CfgsInOrder));
         assert!(builds.built().is_empty());
     }
 }
