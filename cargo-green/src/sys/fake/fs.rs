@@ -482,6 +482,17 @@ impl Fs for FakeFs {
         Ok(self.lock().free.unwrap_or(u64::MAX))
     }
 
+    fn set_mode(&self, path: &Utf8Path, mode: u32) -> io::Result<()> {
+        let mut inner = self.lock();
+        inner.writable(path)?;
+        if !inner.files.contains_key(path) && !inner.dirs.contains(path) {
+            return Err(Self::missing(path));
+        }
+        let _ = inner.modes.insert(path.to_owned(), mode);
+        drop(inner);
+        Ok(())
+    }
+
     fn rename(&self, from: &Utf8Path, to: &Utf8Path) -> io::Result<()> {
         fn moved<T>(map: &mut BTreeMap<Utf8PathBuf, T>, from: &Utf8Path, to: &Utf8Path) {
             for (path, value) in mem::take(map) {

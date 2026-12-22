@@ -59,6 +59,10 @@ pub(crate) struct Dirs {
     #[doc(hidden)]
     pub(crate) cas: Utf8PathBuf,
 
+    /// Results unpacked, to hand over as one build context, see [`crate::cache::unpacked`]
+    #[doc(hidden)]
+    pub(crate) unpacked: Utf8PathBuf,
+
     /// Stores eg. building_ms (out of Md to keep it deterministic)
     #[doc(hidden)]
     pub(crate) stats: Utf8PathBuf,
@@ -86,6 +90,7 @@ impl Dirs {
         Self {
             results: "/results".into(),
             cas: "/cas".into(),
+            unpacked: "/unpacked".into(),
             stats: "/stats".into(),
             answers: "/answers".into(),
             buildkit: "/buildkit".into(),
@@ -100,8 +105,8 @@ impl Dirs {
     }
 
     pub(crate) fn setup(&self) -> Result<()> {
-        let Dirs { results, cas, stats, answers, buildkit, var_run } = self;
-        for path in [results, cas, stats, answers, buildkit, var_run] {
+        let Dirs { results, cas, unpacked, stats, answers, buildkit, var_run } = self;
+        for path in [results, cas, unpacked, stats, answers, buildkit, var_run] {
             if let Err(e) = fs().create_dir_all(path) {
                 bail!("Failed to `mkdir -p {path}`: {e}")
             }
@@ -127,6 +132,7 @@ pub(crate) fn our_dirs() -> Result<Option<Dirs>> {
 
     let results = app_cache_dir.join("results");
     let cas = app_cache_dir.join("cas");
+    let unpacked = app_cache_dir.join("unpacked");
     let stats = app_cache_dir.join("stats");
     let answers = app_cache_dir.join("answers");
     let buildkit = app_cache_dir.join("buildkit");
@@ -134,5 +140,5 @@ pub(crate) fn our_dirs() -> Result<Option<Dirs>> {
         None => app_cache_dir.join("run"),
         Some(dir) => dir.to_owned().try_into().map_err(errf("runtime"))?,
     };
-    Ok(Some(Dirs { results, cas, stats, answers, buildkit, var_run }))
+    Ok(Some(Dirs { results, cas, unpacked, stats, answers, buildkit, var_run }))
 }

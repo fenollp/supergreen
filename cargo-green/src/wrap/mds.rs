@@ -186,13 +186,13 @@ impl Md {
             && is_too_big(e)
         {
             too_big = true;
-            if let Some(smaller) = self.compact(green, mds, containerfile_path)? {
+            if let Some(smaller) = self.compact(green, mds, containerfile_path).await? {
                 let (built_from, contexts) = self.build_inputs(containerfile_path, Some(&smaller));
                 attempt = green.build_out(built_from, stage, &contexts, out_dir).await;
                 compacted = Some(smaller);
             } else if !green.compacts() {
                 green.warn(&format!(
-                    "{} is too big for the builder: try {CARGOGREEN_EXPERIMENT}=compactcontexts",
+                    "{} is too big for the builder: try {CARGOGREEN_EXPERIMENT}=compactimages,compactfolder",
                     self.this()
                 ));
             }
@@ -210,8 +210,11 @@ impl Md {
 
         if built.is_ok() {
             progress.check_contexts()?;
-            if let Err(e) = progress.check_previous() {
-                previous_reran(green, &e, progress.reran())?;
+            match progress.check_previous() {
+                Ok(()) => {}
+                // Recipes kept in a compacted Containerfile may well not have been built that way
+                Err(e) if compacted.is_some() => info!("compacted: {e}"),
+                Err(e) => previous_reran(green, &e, progress.reran())?,
             }
         }
 

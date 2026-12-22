@@ -8,6 +8,8 @@ use std::{collections::BTreeMap, fmt};
 use anyhow::{Result, bail};
 use log::error;
 
+use crate::cache::unpacked;
+
 /// Build contexts (eg. local code tarballs) that are large are suspicious
 const MAX_CONTEXT_BYTES: u64 = 64 << 20;
 
@@ -44,8 +46,11 @@ pub(crate) struct Progress {
 impl Progress {
     /// Fails on a build context larger than [MAX_CONTEXT_BYTES]
     pub(crate) fn check_contexts(&self) -> Result<()> {
-        let Some((ctx, bytes)) =
-            self.contexts.iter().find(|(_, bytes)| **bytes > MAX_CONTEXT_BYTES)
+        // Dependencies' results, handed over unpacked: as large as they are
+        let Some((ctx, bytes)) = self
+            .contexts
+            .iter()
+            .find(|(ctx, bytes)| *ctx != unpacked::CONTEXT && **bytes > MAX_CONTEXT_BYTES)
         else {
             return Ok(());
         };
