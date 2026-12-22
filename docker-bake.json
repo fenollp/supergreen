@@ -12,12 +12,12 @@
                , "get"
                , "gifski"
                , "cargo-fuzz"
-               , "emulator_8086"
                , "cargo-llvm-cov"
                , "dbcc"
                , "fargo"
                , "a-mir-formality"
                , "cross"
+               , "spidior"
                , "ntp-daemon"
                , "mussh"
                , "cargo-osdk"
@@ -100,11 +100,6 @@
       "dockerfile": "cargo-fuzz@0.13.1.Dockerfile",
       "output": ["."]
     }
-  , "emulator_8086": {
-      "context": "recipes",
-      "dockerfile": "emulator_8086@master.Dockerfile",
-      "output": ["."]
-    }
   , "cargo-llvm-cov": {
       "context": "recipes",
       "dockerfile": "cargo-llvm-cov@0.6.21.Dockerfile",
@@ -128,6 +123,11 @@
   , "cross": {
       "context": "recipes",
       "dockerfile": "cross@0.2.5.Dockerfile",
+      "output": ["."]
+    }
+  , "spidior": {
+      "context": "recipes",
+      "dockerfile": "spidior@0.2.2.Dockerfile",
       "output": ["."]
     }
   , "ntp-daemon": {

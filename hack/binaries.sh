@@ -176,14 +176,14 @@ declare -a nvs oks nvs_args toolchain
 ((i+=1)); nvs[i]=crosvm@main;                  oks[i]=ok; nvs_args[i]='--git https://github.com/google/crosvm.git --rev=fd7b51fb924df7968e834051382076746cc5e03b crosvm' # Pinned 2026/12/03
 
 ((i+=1)); nvs[i]=rqbit@9.1.0;                  oks[i]=Ok; nvs_args[i]=''
-# Takes 76min: too slow for CI (emulator_8086 below tests the same)
+# Takes 76min: too slow for CI (spidior below tests the same)
 # librqbit's build script runs `npm install && npm run build` for its `webui` feature, writing webui/node_modules then webui/dist into its sources,
 # that its lib then include_str!s: sources must be writable and what the build script writes there must reach rustc
 # (CARGOGREEN_PKG_LIBRQBIT_NETWORK=true and npm get it this far; without the written sources reaching rustc:)
 #   error: couldn't read `/usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/librqbit-9.1.0/src/http_api/../../webui/dist/index.html`: No such file or directory (os error 2)
 #     --> /usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/librqbit-9.1.0/src/http_api/webui.rs:10:21
 
-((i+=1)); nvs[i]=emulator_8086@master;         oks[i]=ok; nvs_args[i]='--git https://github.com/YJDoc2/8086-Emulator.git --rev=dc9f831f400cad396f02c750d2b59dc8e8caebc8 emulator_8086' # Pinned 2026/12/10
+((i+=1)); nvs[i]=spidior@0.2.2;                oks[i]=ok; nvs_args[i]='' # Has a lockfile, unlike emulator_8086@master which did the same
 
 # Cross compilation
 ((i+=1)); nvs[i]=pulldown-cmark@0.13.6;        oks[i]=ok; nvs_args[i]='--target=wasm32-wasip1' # Installs pulldown-cmark.wasm
@@ -236,7 +236,6 @@ bin_envs() {
     crater@*) envvars+=(CARGOGREEN_ADD_APT='build-essential,ca-certificates,cmake,curl,git,libsqlite3-dev,libssh2-1-dev,libssl-dev,pkg-config,zlib1g-dev') ;; # From https://github.com/rust-lang/crater/blob/102a0c7b0e4298e7f21c8e177120b6e143409d63/Dockerfile#L11-L18
     crosvm@*) envvars+=(CARGOGREEN_ADD_APT='clang,g++,gcc,libcap-dev,libclang-dev,libdbus-1-dev,libdrm-dev,libepoxy-dev,libglib2.0-dev,libslirp-dev,libssl-dev,libva-dev,libwayland-dev,libxext-dev,make,meson,nasm,ninja-build,pkg-config,protobuf-compiler,python3,wayland-protocols') ;; # From https://github.com/google/crosvm/blob/fd7b51fb924df7968e834051382076746cc5e03b/tools/deps/install-x86_64-debs
     diesel_cli@*) envvars+=(CARGOGREEN_ADD_APT='libpq-dev') ;;
-    emulator_8086@*) envvars+=(CARGOGREEN_PKG_EMULATOR_8086_WRITABLE=true) ;; # Its build.rs has lalrpop write its parsers next to their grammars, in its sources
     marauder@*) envvars+=(CARGO_TARGET_ARMV7_UNKNOWN_LINUX_MUSLEABIHF_LINKER='arm-linux-gnueabihf-gcc'); envvars+=(CARGOGREEN_ADD_APT='gcc-arm-linux-gnueabihf,libc6-dev-armhf-cross,protobuf-compiler(>=3.6)') ;; # ; envvars+=(CARGOGREEN_EXPERIMENT='buildscriptsources') ;;
     miri@*) envvars+=(CARGOGREEN_COMPONENTS='llvm-tools-preview,rust-src,rustc-dev'); envvars+=(CARGOGREEN_ADD_APT='build-essential') ;;
     mussh@*) envvars+=(CARGOGREEN_ADD_APT='libsqlite3-dev,libssl-dev(=3.5.10-1~deb13u1),pkg-config,zlib1g-dev') ;;
@@ -248,6 +247,7 @@ bin_envs() {
     rqbit@*) envvars+=(CARGOGREEN_ADD_APT='libssl-dev,npm,pkg-config'); envvars+=(CARGOGREEN_PKG_LIBRQBIT_NETWORK=true); envvars+=(CARGOGREEN_PKG_LIBRQBIT_WRITABLE=true) ;; # Its build.rs runs `npm install` then `npm run build` in its sources, for the webui feature
     rublk@*) envvars+=(CARGOGREEN_ADD_APT='libclang-dev') ;;
     sccache@*) envvars+=(CARGOGREEN_ADD_APT='libssl-dev(>=3.5),pkg-config,zlib1g-dev') ;;
+    spidior@*) envvars+=(CARGOGREEN_PKG_SPIDIOR_WRITABLE=true) ;; # Its build.rs has lalrpop write its parsers next to their grammars, in its sources
     torrust-index@*) envvars+=(CARGOGREEN_ADD_APT='libssl-dev(>=3.5),pkg-config,zlib1g-dev') ;;
     uv@*) envvars+=(CARGOGREEN_ADD_APT='make') ;;
     zed@*) envvars+=(CARGOGREEN_ADD_APT='build-essential,clang,cmake,curl,elfutils,g++,gcc,gettext-base,git,jq,libasound2-dev,libfontconfig-dev,libgit2-dev,libglib2.0-dev,libsqlite3-dev,libssl-dev(>=3.5),libva-dev,libvulkan1,libwayland-dev,libx11-xcb-dev,libxkbcommon-x11-dev,libzstd-dev,lld,llvm,make,musl-dev,musl-tools,pipewire,protobuf-compiler,xdg-desktop-portal') ;; # From https://github.com/zed-industries/zed/blob/v0.233.10/script/linux#L25-L52
