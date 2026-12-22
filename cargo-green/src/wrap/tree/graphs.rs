@@ -766,6 +766,8 @@ mod graphs_for_all {
         ) {
             prop_assume!(home != "/home/u");
             let a = grow(&mut tree(&g, Host::default()), &g, &natural(&g), Grow::default());
+            // A home that is also a path in containers (e.g. /usr, of xx's tools) passes for a leak
+            prop_assume!(a.values().all(|cf| !cf.contains(&format!("{home}/"))));
 
             let mut there = tree(&g, Host { home, project, ..Default::default() });
             there.set_envs.extend(["UNSET".into(), "EMPTY".into()]);
