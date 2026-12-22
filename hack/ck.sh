@@ -118,17 +118,28 @@ EOF
 }
 
 # $root/bin only holds what got installed (restore_bin moves cargo-green out of there): check all of it
-check_bins_help_and_set_hashes() {
+set_bins_hashes() {
     local root=$1; shift
     [[ $# -eq 0 ]]
 cat <<EOF
-    - name: Check that generated binaries execute and set their sha256
+    - name: Set generated binaries' sha256
+      run: |
+        file $root/bin/*
+        sha256sum $root/bin/* | tee $root/bins.sha256
+EOF
+}
+
+# Last: running them may change the host's toolchain, and so the recipes of the results to reuse
+# (e.g. cross installs rust-src, which builds' bases mirror)
+check_bins_help() {
+    local root=$1; shift
+    [[ $# -eq 0 ]]
+cat <<EOF
+    - name: Check that generated binaries execute
       run: |
         for bin in $root/bin/*; do
-          file "\$bin"
           timeout 60 "\$bin" --help || true
         done
-        sha256sum $root/bin/* | tee $root/bins.sha256
 EOF
 }
 

@@ -326,12 +326,9 @@ jobs:
     - name: Target dir disk usage
       if: ${{ always() }}
       run: du -sh $CARGO_TARGET_DIR || true
-    - name: Check that generated binaries execute and set their sha256
+    - name: Set generated binaries' sha256
       run: |
-        for bin in /tmp/bin/*; do
-          file "$bin"
-          timeout 60 "$bin" --help || true
-        done
+        file /tmp/bin/*
         sha256sum /tmp/bin/* | tee /tmp/bins.sha256
 
     - name: 🔵 Ensure running the same command twice without modifications...
@@ -510,6 +507,11 @@ jobs:
     - name: Check that generated binaries match their sha256, none missing nor added
       run: |
         sha256sum /tmp/bin/* | diff /tmp/bins.sha256 -
+    - name: Check that generated binaries execute
+      run: |
+        for bin in /tmp/bin/*; do
+          timeout 60 "$bin" --help || true
+        done
 
     - name: 🔵 Compare old/new local private registry image digests
       if: ${{ always() && env.CARGOGREEN_CACHE_FROM_IMAGES != '' && env.CARGOGREEN_CACHE_TO_IMAGES != '' }}
