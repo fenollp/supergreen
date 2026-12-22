@@ -12,6 +12,7 @@ use url::Url;
 
 use crate::{
     add::Add,
+    challenges::Answers,
     dirs::{Paths, replace_tokens},
     doctor::SETUP,
     green::Green,
@@ -72,6 +73,14 @@ pub(crate) struct BaseImage {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[serde(rename = "rust-base")]
     pub(crate) rust: Option<RustBase>,
+
+    /// What the base's `rustc` answered to challenges, if they were asked (see
+    /// [`crate::challenges`])
+    ///
+    /// Cannot be set through environment variables nor TOML
+    #[doc(hidden)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) answers: Option<Answers>,
 }
 
 impl Default for BaseImage {
@@ -82,6 +91,7 @@ impl Default for BaseImage {
             dist: None,
             dist_server: None,
             rust: None,
+            answers: None,
         }
     }
 }
@@ -598,6 +608,7 @@ mod a_rewrite_and_a_block_walk_into_a_bar {
             dist: Some(crate::rustup::faked()),
             dist_server: None,
             rust: None,
+            answers: None,
         };
         let green = Green { base, ..Default::default() };
         let res = green.make_rust_base(None).unwrap();

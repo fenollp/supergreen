@@ -718,7 +718,7 @@ impl Paths {
         out_dir: Utf8PathBuf,
     ) -> Result<(Option<i32>, Effects, Option<ResultWriter>)> {
         // Let's not fail when we can't store results
-        let compressing = self.dirs.as_ref().and_then(|dirs| {
+        let compressing = self.dirs.as_ref().filter(|_| !target.is_answers()).and_then(|dirs| {
             dirs.new_result(&target).unwrap_or_else(|e| {
                 warn!("unable to create build result: {e}");
                 None
@@ -1756,6 +1756,7 @@ docker build --output=. --build-context=cwd-0000000000000001=/home/u/mycrate --b
                 dirs: Some(Dirs {
                     results: "/results".into(),
                     stats: "/stats".into(),
+                    answers: "/answers".into(),
                     buildkit: "/cache".into(),
                     var_run: "/run".into(),
                 }),

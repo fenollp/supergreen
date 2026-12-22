@@ -262,6 +262,7 @@ impl Green {
             (builder.id.is_some(), "id"),
             (builder.data.is_some(), "data"),
             (base.rust.is_some(), "rust-base"),
+            (base.answers.is_some(), "answers"),
             (base.toolchain.is_some(), "toolchain"),
             (base.dist.is_some(), "dist"),
             (base.dist_server.is_some(), "dist-server"),
@@ -503,12 +504,13 @@ mod test_metadata {
             "toolchain = { name = \"x\", host = \"y\", installed = \"z\" }",
             "toolchain"
         )]
+        #[test_case::test_case("answers = { yes = [] }", "answers")]
         #[test_case::test_case("paths = { cargo-home = \"/x\" }", "paths.cargo-home")]
         #[test_case::test_case("paths = { wroot = \"/x\" }", "paths.wroot")]
         #[test_case::test_case("paths = { host-target-dir = \"/x\" }", "paths.host-target-dir")]
         #[test_case::test_case("paths = { chitchat-sock = \"/x.sock\" }", "paths.chitchat-sock")]
         #[test_case::test_case(
-            "paths = { dirs = { results = \"/b\", stats = \"/e\", buildkit = \"/c\", var_run = \"/d\" } }",
+            "paths = { dirs = { results = \"/b\", stats = \"/e\", answers = \"/f\", buildkit = \"/c\", var_run = \"/d\" } }",
             "paths.dirs"
         )]
         fn cannot_be_set(setting: &str, name: &str) {

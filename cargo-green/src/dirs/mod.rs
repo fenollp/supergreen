@@ -8,6 +8,7 @@ use serde::{Deserialize, Serialize};
 use crate::{
     PKG,
     redact::Vars,
+    stage::Stage,
     sys::{VAR_RUN_MODE, fs},
     wrap::pass_env,
 };
@@ -58,6 +59,10 @@ pub(crate) struct Dirs {
     #[doc(hidden)]
     pub(crate) stats: Utf8PathBuf,
 
+    /// What rustcs answered to challenges, by stage (see [`crate::challenges`])
+    #[doc(hidden)]
+    pub(crate) answers: Utf8PathBuf,
+
     /// A place for BuildKit stages' cache exports (local cache backend)
     /// <https://docs.docker.com/build/cache/backends/local/>
     #[doc(hidden)]
@@ -77,14 +82,21 @@ impl Dirs {
         Self {
             results: "/results".into(),
             stats: "/stats".into(),
+            answers: "/answers".into(),
             buildkit: "/buildkit".into(),
             var_run: "/run".into(),
         }
     }
 
+    /// Where the answers of `stage` (see [`crate::challenges`]) get stored
+    #[must_use]
+    pub(crate) fn answered(&self, stage: &Stage) -> Utf8PathBuf {
+        self.answers.join(format!("{stage}.toml"))
+    }
+
     pub(crate) fn setup(&self) -> Result<()> {
-        let Dirs { results, stats, buildkit, var_run } = self;
-        for path in [results, stats, buildkit, var_run] {
+        let Dirs { results, stats, answers, buildkit, var_run } = self;
+        for path in [results, stats, answers, buildkit, var_run] {
             if let Err(e) = fs().create_dir_all(path) {
                 bail!("Failed to `mkdir -p {path}`: {e}")
             }
@@ -110,10 +122,11 @@ pub(crate) fn our_dirs() -> Result<Option<Dirs>> {
 
     let results = app_cache_dir.join("results");
     let stats = app_cache_dir.join("stats");
+    let answers = app_cache_dir.join("answers");
     let buildkit = app_cache_dir.join("buildkit");
     let var_run = match xdg.runtime_dir() {
         None => app_cache_dir.join("run"),
         Some(dir) => dir.to_owned().try_into().map_err(errf("runtime"))?,
     };
-    Ok(Some(Dirs { results, stats, buildkit, var_run }))
+    Ok(Some(Dirs { results, stats, answers, buildkit, var_run }))
 }

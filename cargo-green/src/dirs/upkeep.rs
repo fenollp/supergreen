@@ -1,4 +1,5 @@
 //! While cargo runs, looks at a few of the stored results: for bad and unused ones not to pile up.
+//! Unused answers of challenges (see [`crate::challenges`]) go too.
 //!
 //! A build never waits for this: it's told to stop once cargo is done, then dies with the plugin.
 //! Stopping anywhere is safe, as all it ever does is read files and remove some.
@@ -40,8 +41,8 @@ const BYTES: u64 = 64 << 20;
 /// How many unused results get removed, at most
 const EVICTIONS: usize = 64;
 
-/// Results no build wanted for that long get removed. Builds touch the ones they come
-/// across, once a day at most.
+/// Results (and answers) no build wanted for that long get removed. Builds touch the ones they
+/// come across, once a day at most.
 const UNUSED: Duration = Duration::from_secs(30 * 24 * 60 * 60);
 
 /// Goes on until dropped, at most: see [`Dirs::upkeep`].
@@ -81,6 +82,8 @@ impl Dirs {
 struct Tally {
     seen: usize,
     evicted: usize,
+    /// Answers of challenges
+    forgotten: usize,
     checked: usize,
     discarded: usize,
     read: u64,
@@ -113,6 +116,8 @@ impl Round {
                 tally.evicted += 1;
             }
         }
+
+        tally.forgotten = self.forget_unused_answers(now);
 
         while tally.checked < CHECKS && tally.read < BYTES && !results.is_empty() {
             if self.stopped() {
@@ -153,6 +158,23 @@ impl Round {
             );
         }
         results
+    }
+
+    /// Answers no build read for long: answers of other bases, or of other versions of ours
+    fn forget_unused_answers(&self, now: SystemTime) -> usize {
+        let answers = self.fs.read_dir(&self.dirs.answers).unwrap_or_default();
+        let mut forgotten = 0;
+        for path in answers.into_iter().filter(|path| path.extension() == Some("toml")) {
+            if self.stopped() || forgotten == EVICTIONS {
+                break;
+            }
+            let Ok(stamp) = self.fs.stamp(&path) else { continue };
+            let unused = now.duration_since(stamp.modified).is_ok_and(|unused| unused > UNUSED);
+            if unused && remove_same(&*self.fs, &path, stamp).is_ok() {
+                forgotten += 1;
+            }
+        }
+        forgotten
     }
 
     /// What building a result cost is of no use without it.
@@ -236,6 +258,22 @@ mod tests {
         fs.age(&fresh.0, UNUSED + DAY);
         fs.touch(&fresh.0)?;
         assert_eq!(round(&fs, false)?.evicted, 0);
+        Ok(())
+    }
+
+    #[test]
+    fn unused_answers_go() -> Result<()> {
+        let fs = FakeFs::new();
+        let [fresh, unused] = ["/answers/answers-1.toml", "/answers/answers-2.toml"];
+        for answers in [fresh, unused] {
+            fs.file(answers, "yes = []\n");
+        }
+        fs.age(fresh, UNUSED - DAY);
+        fs.age(unused, UNUSED + DAY);
+
+        assert_eq!(round(&fs, true)?.forgotten, 0, "told to stop");
+        assert_eq!(round(&fs, false)?.forgotten, 1);
+        assert_eq!(fs.written(), [Utf8PathBuf::from(fresh)]);
         Ok(())
     }
 
