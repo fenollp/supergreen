@@ -296,6 +296,7 @@ async fn do_exec(
         exe.as_str(),
         out_dir_var,
         green.bitrepro(),
+        &green.answers(),
     )?;
 
     md.out_block(&out_stage, &run_stage, &green.paths, out_dir_var);

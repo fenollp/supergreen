@@ -27,6 +27,8 @@ use log::{info, warn};
 use serde::{Deserialize, Serialize};
 use siphasher::sip::SipHasher13;
 
+mod cfgs_in_order;
+
 use crate::{
     VSN,
     cache::result::still_wanted,
@@ -41,21 +43,29 @@ use crate::{
 /// to its question goes wrong: it should answer whatever the `rustc`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
-pub(crate) enum Challenge {}
+pub(crate) enum Challenge {
+    /// Whether `rustc` writes `--cfg`s (or `--check-cfg`s) into `.rmeta` files in the order it got
+    /// them, rather than in an order of its own: then they don't get sorted.
+    CfgsInOrder,
+}
 
 impl Challenge {
     /// Every challenge, each once
-    const ALL: &[Self] = &[];
+    const ALL: &[Self] = &[Self::CfgsInOrder];
 
     /// As it gets serialized
     #[must_use]
     fn name(self) -> &'static str {
-        match self {}
+        match self {
+            Self::CfgsInOrder => "cfgs-in-order",
+        }
     }
 
     #[must_use]
     fn script(self) -> &'static str {
-        match self {}
+        match self {
+            Self::CfgsInOrder => cfgs_in_order::SCRIPT,
+        }
     }
 }
 
@@ -74,6 +84,13 @@ impl Default for Answers {
 }
 
 impl Answers {
+    /// Answers of a `rustc` that answered `true` to these challenges only
+    #[cfg(test)]
+    #[must_use]
+    pub(crate) fn only(yes: &[Challenge]) -> Self {
+        Self { yes: yes.iter().copied().collect() }
+    }
+
     /// Whether `rustc` answered `true` to that challenge
     #[must_use]
     pub(crate) fn yes(&self, challenge: Challenge) -> bool {
@@ -192,6 +209,12 @@ impl Green {
         }
         Ok(read)
     }
+
+    /// What wrappers know of `rustc`: its answers, or the worst.
+    #[must_use]
+    pub(crate) fn answers(&self) -> Answers {
+        self.base.answers.clone().unwrap_or_default()
+    }
 }
 
 /// Answers a previous run stored, which then are still wanted
@@ -257,6 +280,16 @@ mod tests {
         assert_eq!(said(&all).unwrap(), worst);
         // Stored as they are read
         assert_eq!(toml::from_str::<Answers>(&toml::to_string(&worst).unwrap()).unwrap(), worst);
+    }
+
+    #[test]
+    fn answers_are_true_or_false() {
+        let all = |said| Challenge::ALL.iter().map(move |c| (c.name(), said)).collect::<Vec<_>>();
+        assert_eq!(said(&all("false")).unwrap(), Answers::only(&[]));
+        assert_eq!(said(&all("true")).unwrap(), Answers::default());
+        let e = said(&all("yes")).unwrap_err().to_string();
+        assert!(e.ends_with(r#" answered neither true nor false: "yes""#), "{e}");
+        assert!(said(&[]).is_err());
     }
 
     #[test]

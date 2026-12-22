@@ -7,6 +7,7 @@ use log::{debug, info, warn};
 use crate::{
     add::retimestamp,
     build::{Built, Effects, STDCOD, STDERR, STDOUT},
+    challenges::Answers,
     dirs::Paths,
     dotd::is_dotd,
     r#final::Install,
@@ -36,6 +37,7 @@ impl Md {
         call: &str,
         out_dir: &Utf8Path,
         bitrepro: bool,
+        answers: &Answers,
     ) -> Result<()> {
         block.push_str("  <<'EOR'\n");
         // `env` rather than `export`: it takes any name (eg. tauri's `$DEP_TAURI_CORE:WINDOW_…`)
@@ -58,7 +60,7 @@ impl Md {
             let Some((k, v)) = fmap_env((k.as_str(), v.as_str()), is_run) else { continue };
             // Like cargo: set even when empty (e.g. `CARGO_PKG_DESCRIPTION` for `env!()`)
             if k == CARGO_ENCODED_RUSTFLAGS!() {
-                let v = reencode_rustflags(v, |val| paths.rewrite_str(val))?;
+                let v = reencode_rustflags(v, answers, |val| paths.rewrite_str(val))?;
                 export_env!(k, &v);
             } else {
                 export_env!(k, v);
@@ -359,7 +361,7 @@ mod do_build {
     use anyhow::anyhow;
     use camino::Utf8Path;
 
-    use super::{Green, Md, Stage, previous_reran};
+    use super::{Answers, Green, Md, Stage, previous_reran};
     use crate::{
         dirs::Paths,
         r#final::{Final, Finals, TOLD},
@@ -445,6 +447,7 @@ FROM rust-7298ec5d11aecc1d AS dep-n-mycrate-0.1.0
                 "rustc",
                 WROOT!("/target/debug/deps").into(),
                 false,
+                &Answers::default(),
             )
             .unwrap();
             let md = md.to_string_pretty().unwrap();
@@ -484,6 +487,7 @@ FROM rust-7298ec5d11aecc1d AS dep-n-mycrate-0.1.0
             call,
             out_dir,
             false,
+            &Answers::default(),
         )
         .unwrap();
         let md = md.to_string_pretty().unwrap();
