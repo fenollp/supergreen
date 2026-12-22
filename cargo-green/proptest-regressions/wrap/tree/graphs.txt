@@ -1,0 +1,7 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc 17f5273f815d7d833e444da3627488c69eedae422c0df5249422f98f07cd0445 # shrinks to g = Graph { nodes: [Node { kind: Lib, name: Pkg("Inflector", "0.11.4"), origin: Registry, deps: [], buildrs: None }], root: [], root_lib: None, cross: true, release: false, primary: false, set_env: false, buildscriptsources: false, incremental: false }, home = "/usr", project = "a", empty_listed = false, linker = false
