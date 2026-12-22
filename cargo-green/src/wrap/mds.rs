@@ -10,7 +10,6 @@ use log::{debug, info, warn};
 
 use crate::{
     add::retimestamp,
-    all_our_envs::CARGOGREEN_EXPERIMENT,
     build::{Built, Effects, STDCOD, STDERR, STDOUT},
     challenges::Answers,
     dirs::Paths,
@@ -192,8 +191,8 @@ impl Md {
         let start = Instant::now();
         let mut too_big = false;
         // Dependencies' results rather than their recipes (see `Md::given_results`)
-        let mut compacted = self.given_results(green, mds, containerfile_path).await?;
-        let given = compacted.is_some();
+        let mut compacted = self.given_results(green, mds, containerfile_path, false).await?;
+        let mut given = compacted.is_some();
         let (built_from, contexts) = self.build_inputs(containerfile_path, compacted.as_ref());
         let mut attempt =
             green.build_out(built_from, stage, &contexts, out_dir, dst.as_deref()).await;
@@ -204,16 +203,19 @@ impl Md {
             && !given
         {
             too_big = true;
-            if let Some(smaller) = self.compact(green, mds, containerfile_path).await? {
+            // Given results, unless experimenting with other ways
+            let smaller = if green.compacts() {
+                self.compact(green, mds, containerfile_path).await?
+            } else {
+                let smaller = self.given_results(green, mds, containerfile_path, true).await?;
+                given = smaller.is_some();
+                smaller
+            };
+            if let Some(smaller) = smaller {
                 let (built_from, contexts) = self.build_inputs(containerfile_path, Some(&smaller));
                 attempt =
                     green.build_out(built_from, stage, &contexts, out_dir, dst.as_deref()).await;
                 compacted = Some(smaller);
-            } else if !green.compacts() {
-                green.warn(&format!(
-                    "{} is too big for the builder: try {CARGOGREEN_EXPERIMENT}=compactimages,compactfolder",
-                    self.this()
-                ));
             }
         }
         let Built {
@@ -657,7 +659,7 @@ FROM rust-7298ec5d11aecc1d AS dep-n-mycrate-0.1.0
             md.do_build(&green, MD.into(), CONTAINERFILE.into(), &mds, &stage, out)
                 .await
                 .unwrap_err();
-            assert_eq!(builds.built(), [CONTAINERFILE; 2], "not without an experiment");
+            assert_eq!(builds.built(), [CONTAINERFILE; 2], "nor without a result to give");
 
             green.experiment = vec!["compactcontexts".to_owned()];
             builds.fail_next(too_big);
