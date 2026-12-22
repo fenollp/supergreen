@@ -7,10 +7,11 @@ With experiments on other than `cachebuildkit`, `compactcontexts`, `compactfolde
 reused nor stored: these may change what builds make (or check that they make the same), and results
 would get reused without them.
 
-When a Containerfile is too big for the runner (BuildKit's 16 MiB limits), its build fails, unless
-an experiment hands dependencies' stored results to it instead of their recipes. These experiments
-hand stored results over, so they can't be on along with experiments that keep results from being
-stored.
+When a Containerfile is too big for the runner (BuildKit's 16 MiB limits), or may be (from 3MiB on),
+dependencies' stored results are handed to it instead of their recipes (as `unpackedresults` always
+does). The `compact*` experiments hand them over in other ways, once it refused one as too big.
+These hand stored results over, so they can't be on along with experiments that keep results from
+being stored.
 
 * `bitrepro`:
   - Make BuildKit's build cache bit-reproducible (as far as Containerfiles go):
@@ -78,15 +79,17 @@ stored.
   - Fail instead of only warning when steps that should be in cache are ran again (eg. after BuildKit's GC).
 
 * `unpackedresults`:
+  - Always give dependencies' results (see below), not only when a Containerfile may be too big.
   - Reuse stored results without calling the runner, which then only builds crates that have none.
   - Only reuses a result made by the very recipe it would be built with (results are named after
     theirs): with only others (eg. an older `cargo-green`'s), it gets built again.
   - Neither reuses nor gives results of local code, nor of crates built on some: its edits change no
     names.
   - Give the runner the results of dependencies instead of their recipes: unpacked once into
-    `$XDG_CACHE_HOME/cargo-green/unpacked`, handed over as one local build context.
-  - The runner then never rebuilds what results hold (eg. after BuildKit's GC), and Containerfiles
-    stay small (BuildKit can't take one over ~4MiB in).
+    `$XDG_CACHE_HOME/cargo-green/unpacked`, handed over as one local build context. Without this
+    experiment, that's only done for Containerfiles from 3MiB on (BuildKit can't take one over ~4MiB
+    in), or once the runner refused one as too big.
+  - The runner then never rebuilds what results hold (eg. after BuildKit's GC).
   - Cache keys stay those of the whole Containerfile, which the final path still gets.
 
 *Use by setting this environment variable (no `Cargo.toml` setting):*

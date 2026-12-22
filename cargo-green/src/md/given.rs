@@ -1,5 +1,6 @@
-//! With the `unpackedresults` experiment: dependencies with a stored result aren't rebuilt, nor
-//! taken from the runner's cache. Each one's output stage is made of its result instead:
+//! When a Containerfile may be too big for the runner, or it was (or always, with the
+//! `unpackedresults` experiment): dependencies with a stored result aren't rebuilt, nor taken from
+//! the runner's cache. Each one's output stage is made of its result instead:
 //!
 //! ```text
 //! FROM unpacked AS bundled
@@ -31,19 +32,26 @@ use super::{BuildContext, Compacted, Md, MdId, append_blocks};
 use crate::{
     cache::unpacked::{ALIAS, CONTEXT},
     green::Green,
+    runner_limits::may_be_too_big,
     stage::Stage,
 };
 
 impl Md {
     /// Writes beside `containerfile_path` a Containerfile where dependencies with a stored result
-    /// are given as such. `None` when not experimenting, or when none has a result.
+    /// are given as such. `None` when none has a result, or when the whole one isn't `too_big`,
+    /// may not be (not judged with `compact*` experiments) and `unpackedresults` is off.
     pub(crate) async fn given_results(
         &self,
         green: &Green,
         mds: &[Rc<Self>],
         containerfile_path: &Utf8Path,
+        too_big: bool,
     ) -> Result<Option<Compacted>> {
-        let true = green.unpackedresults() else { return Ok(None) };
+        // Experiments with other ways get theirs once the runner refused it
+        let may_be = !green.compacts() && may_be_too_big(containerfile_path);
+        if !too_big && !green.unpackedresults() && !may_be {
+            return Ok(None);
+        }
         let true = green.runner.is_buildkit() else { return Ok(None) };
         let Some(ref dirs) = green.paths.dirs else { return Ok(None) };
         // Stored results were made without the experiments that keep this run from storing any
@@ -356,4 +364,57 @@ COPY --link --from=dep-x /t /
             .map(str::to_owned)
             .into()
     );
+}
+
+#[tokio::test]
+async fn results_are_given_once_too_big() {
+    use crate::{
+        cache::{compressing::head::Head, oci::Layer},
+        dirs::Dirs,
+        runner::Runner,
+        sys::{Sys, TAR_MODE, fake::FakeFs, fs},
+    };
+
+    let _guard = Sys::install(Sys { fs: FakeFs::new(), ..Sys::fake() });
+    let dirs = Dirs::faked();
+    let mut dep = Md::from(MdId::from(0x1111111111111111));
+    dep.push_block(&dep.output_stage(), "FROM scratch AS out-1111111111111111");
+
+    // An empty tarball, stored as results are: compressed, headed, with its layout
+    let tar = [0u8; 1024];
+    let mut zst = Head::of(&tar).frame();
+    zst.extend(ruzstd::encoding::compress_to_vec(
+        tar.as_slice(),
+        ruzstd::encoding::CompressionLevel::Fastest,
+    ));
+    let result = dirs.result_of(&dep.output_stage(), dep.recipe());
+    fs().create_dir_all(result.parent().unwrap()).unwrap();
+    fs().write_atomic_bytes(&result, &zst, TAR_MODE).unwrap();
+    dirs.write_layout(&Layer::of_stored(result, zst.as_slice()).unwrap()).unwrap();
+
+    let mut md = Md::from(MdId::from(0x2222222222222222));
+    md.push_block(
+        &md.output_stage(),
+        "FROM scratch AS out-2222222222222222\nRUN --mount=from=out-1111111111111111,source=/x,dst=/x true",
+    );
+    let mds = [Rc::new(dep)];
+    let mut green = Green { runner: Runner::Docker, ..Default::default() };
+    green.paths.dirs = Some(dirs);
+    let path = Utf8Path::new("/target/b.Dockerfile");
+    fs().create_dir_all("/target".into()).unwrap();
+
+    // Small enough
+    assert!(md.given_results(&green, &mds, path, false).await.unwrap().is_none());
+
+    // The runner said otherwise
+    let given = md.given_results(&green, &mds, path, true).await.unwrap().unwrap();
+    assert_eq!(given.contexts.iter().map(|c| c.name.as_str()).collect::<Vec<_>>(), ["unpacked"]);
+    let containerfile = fs().read_to_string(&given.containerfile).unwrap();
+    assert!(
+        containerfile.contains(
+            "FROM scratch AS out-1111111111111111\nCOPY --link --parents --from=bundled /"
+        ),
+        "{containerfile}"
+    );
+    assert!(containerfile.contains("/./x /\n"), "{containerfile}");
 }

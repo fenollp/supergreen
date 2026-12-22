@@ -122,6 +122,16 @@ impl GcPolicy {
     }
 }
 
+/// Containerfiles from this size on may be too big for BuildKit to take in (see [`is_too_big`]):
+/// ~4 times this is what gRPC caps messages at, less some room.
+const MAY_BE_TOO_BIG: u64 = 3 << 20;
+
+/// Whether BuildKit may refuse that Containerfile for its size. Quiet about failing to tell.
+#[must_use]
+pub(crate) fn may_be_too_big(containerfile: &Utf8Path) -> bool {
+    fs().read_to_string(containerfile).is_ok_and(|txt| txt.len() as u64 >= MAY_BE_TOO_BIG)
+}
+
 /// Says why, if BuildKit failed to build `containerfile` for it being too big.
 #[must_use]
 pub(crate) fn explain_if_too_big(containerfile: &Utf8Path, e: Error) -> Error {
@@ -161,7 +171,20 @@ fn too_big(containerfile: &Utf8Path, e: &Error) -> Error {
 mod sixteen_mib_ought_to_be_enough_for_anybody {
     use anyhow::anyhow;
 
-    use super::is_too_big;
+    use super::{MAY_BE_TOO_BIG, is_too_big, may_be_too_big};
+    use crate::sys::{Sys, fake::FakeFs};
+
+    #[test]
+    fn may_be_too_big_from_some_size_on() {
+        let fs = FakeFs::new();
+        let _guard = Sys::install(Sys { fs: fs.clone(), ..Sys::fake() });
+        let (small, big) = ("/small.Dockerfile", "/big.Dockerfile");
+        fs.file(small, "x".repeat(MAY_BE_TOO_BIG as usize - 1));
+        fs.file(big, "x".repeat(MAY_BE_TOO_BIG as usize));
+        assert!(!may_be_too_big(small.into()));
+        assert!(may_be_too_big(big.into()));
+        assert!(!may_be_too_big("/none".into()), "can't tell");
+    }
 
     #[test]
     fn too_big_for_the_runner() {
