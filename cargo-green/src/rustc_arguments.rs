@@ -5,7 +5,13 @@ use camino::{Utf8Path, Utf8PathBuf};
 use indexmap::IndexSet;
 use log::info;
 
-use crate::{all_our_envs::OUT_DIR, ext::Popped, md::MdId, sys::fs};
+use crate::{
+    all_our_envs::OUT_DIR,
+    challenges::{Answers, Challenge},
+    ext::Popped,
+    md::MdId,
+    sys::fs,
+};
 
 const SYSROOT_CRATES: &[&str] = &["alloc", "core", "proc_macro", "std", "test"];
 
@@ -148,14 +154,20 @@ impl Arg {
     /// * `--remap-path-prefix`es: a later one wins
     /// * same-key `-C`s and `-Z`s: a later one wins, or they accumulate (`link-arg`, `llvm-args`, ...)
     /// * `--print`s: their outputs come in order
+    /// * `--cfg`s, and `--check-cfg`s (each kind on its own: interleaving them changes nothing),
+    ///   when the base's rustc writes what it makes of them in their order into `.rmeta` files, as
+    ///   rustcs from at least 1.73 to 1.98 do (see [`Challenge::CfgsInOrder`]). Sorted, these
+    ///   would not be what cargo makes (e.g. `textwrap` 0.16.2's `--check-cfg`s, `rustix`
+    ///   1.1.2's `--cfg`s).
     #[must_use]
-    fn sort_key(&self) -> (&str, &str, &str) {
+    fn sort_key(&self, answers: &Answers) -> (&str, &str, &str) {
         match self {
             Self::Input(input) => ("", "", input),
             Self::Flag(flag) => (flag, "", ""),
             Self::Pair(flag, val) => match flag.as_str() {
                 "-A" | "-W" | "-D" | "-F" | "--force-warn" => ("-W", "", ""),
                 "-L" | "-l" | "--remap-path-prefix" | "--print" | "--env-set" => (flag, "", ""),
+                "--cfg" | "--check-cfg" if answers.yes(Challenge::CfgsInOrder) => (flag, "", ""),
                 "-C" | "-Z" => {
                     let key = val.split_once('=').map_or(val.as_str(), |(key, _)| key);
                     (flag, key.strip_suffix('s').unwrap_or(key), "") // link-args => link-arg
@@ -208,12 +220,17 @@ pub(crate) fn expand_argfiles(pwd: &Utf8Path, arguments: Vec<String>) -> Result<
 }
 
 /// `$CARGO_ENCODED_RUSTFLAGS` (flags separated by `\x1f`), as we write rustc's arguments: read
-/// as rustc does, sorted but for what's order-sensitive, each its shortest spelling, with
-/// values mapped by `f` (e.g. to rewrite paths in them, which `\x1f`s don't bound).
-pub(crate) fn reencode_rustflags(encoded: &str, f: impl Fn(&str) -> String) -> Result<String> {
+/// as rustc does, sorted but for what's order-sensitive (to a rustc that gave these `answers`),
+/// each its shortest spelling, with values mapped by `f` (e.g. to rewrite paths in them, which
+/// `\x1f`s don't bound).
+pub(crate) fn reencode_rustflags(
+    encoded: &str,
+    answers: &Answers,
+    f: impl Fn(&str) -> String,
+) -> Result<String> {
     let flags = decode_rustflags(encoded);
     let mut args = tokenize(&flags)?;
-    args.sort_by(|a, b| a.sort_key().cmp(&b.sort_key())); // Stable
+    args.sort_by(|a, b| a.sort_key(answers).cmp(&b.sort_key(answers))); // Stable
     Ok(args.into_iter().map(|arg| arg.valmap(&f).to_string()).collect::<Vec<_>>().join("\x1f"))
 }
 
@@ -225,10 +242,13 @@ pub(crate) fn decode_rustflags(encoded: &str) -> Vec<String> {
     encoded.split('\x1f').map(ToOwned::to_owned).collect()
 }
 
+/// Reads rustc's `arguments`, then sorts them, but for what's order-sensitive (to a rustc that
+/// gave these `answers`).
 pub(crate) fn as_rustc(
     pwd: &Utf8Path,
     arguments: &[String],
     out_dir_var: Option<&Utf8Path>,
+    answers: &Answers,
 ) -> Result<(RustcArgs, Vec<Arg>)> {
     let mut args = vec![];
 
@@ -360,7 +380,7 @@ pub(crate) fn as_rustc(
 
     assert!(state.mdid.is_some());
     state.externs.sort(); // Their order makes no difference to rustc
-    args.sort_by(|a, b| a.sort_key().cmp(&b.sort_key())); // Stable
+    args.sort_by(|a, b| a.sort_key(answers).cmp(&b.sort_key(answers))); // Stable
     Ok((state, args))
 }
 
@@ -404,7 +424,10 @@ mod tests {
     use pretty_assertions::assert_eq;
 
     use super::{RustcArgs, expand_argfiles};
-    use crate::sys::{Sys, fake::FakeFs};
+    use crate::{
+        challenges::Answers,
+        sys::{Sys, fake::FakeFs},
+    };
 
     const HOME: &str = "/home/maison";
     const PWD: &str = "$HOME/⺟/rustcbuildx.git";
@@ -419,7 +442,7 @@ mod tests {
         arguments: &[String],
         out_dir_var: Option<&Utf8Path>,
     ) -> Result<(RustcArgs, Vec<String>)> {
-        let (st, args) = super::as_rustc(pwd, arguments, out_dir_var)?;
+        let (st, args) = super::as_rustc(pwd, arguments, out_dir_var, &Answers::default())?;
         Ok((st, args.iter().map(ToString::to_string).collect()))
     }
 
@@ -983,7 +1006,8 @@ mod tests {
     #[test]
     fn order_sensitive_arguments_keep_their_order() {
         let args = call(
-            "--extern b=/p/libb.rlib --extern a=/p/liba.rlib --cfg b --cfg a \
+            "--extern b=/p/libb.rlib --extern a=/p/liba.rlib --check-cfg cfg(fuzzing) --cfg b \
+             --cfg a --check-cfg cfg(docsrs,test) \
              --deny unused --allow unused_imports \
              -L native=/usr/lib -L native=/p/target/debug/build/x-0123456789abcdef/out \
              -l ssl -l crypto \
@@ -993,8 +1017,10 @@ mod tests {
         assert_eq!(
             extra(&args).split(' ').collect::<Vec<_>>(),
             [
-                "--cfg=a",
                 "--cfg=b",
+                "--cfg=a",
+                "--check-cfg=cfg(fuzzing)",
+                "--check-cfg=cfg(docsrs,test)",
                 "--extern=a=/p/liba.rlib",
                 "--extern=b=/p/libb.rlib",
                 "--remap-path-prefix=/p=/x",
@@ -1010,6 +1036,41 @@ mod tests {
                 "-lssl",
                 "-lcrypto",
             ]
+        );
+    }
+
+    #[test]
+    fn cfgs_get_sorted_for_rustcs_that_write_them_in_an_order_of_their_own() {
+        let answers = &Answers::only(&[]);
+        let arguments = as_arguments(&[
+            "--crate-name",
+            "mycrate",
+            "src/lib.rs",
+            "--out-dir",
+            "$PWD/target/debug/deps",
+            "-C",
+            "extra-filename=-0123456789abcdef",
+            "--check-cfg",
+            "cfg(fuzzing)",
+            "--cfg",
+            "b",
+            "--cfg",
+            "a",
+            "--check-cfg",
+            "cfg(docsrs)",
+        ]);
+        let (_, args) = super::as_rustc(PWD.into(), &arguments, None, answers).unwrap();
+        let cfgs: Vec<_> =
+            args.iter().map(ToString::to_string).filter(|a| a.contains("cfg")).collect();
+        assert_eq!(
+            cfgs,
+            ["--cfg=a", "--cfg=b", "--check-cfg=cfg(docsrs)", "--check-cfg=cfg(fuzzing)"]
+        );
+
+        let cfgs = "--cfg\x1fb\x1f--check-cfg\x1fcfg(z)\x1f--cfg\x1fa\x1f--check-cfg\x1fcfg(y)";
+        assert_eq!(
+            super::reencode_rustflags(cfgs, answers, ToOwned::to_owned).unwrap(),
+            "--cfg=a\x1f--cfg=b\x1f--check-cfg=cfg(y)\x1f--check-cfg=cfg(z)"
         );
     }
 
@@ -1035,7 +1096,9 @@ mod tests {
         args.retain(|arg| arg.starts_with("-L/") || arg.starts_with("-o"));
         assert_eq!(args, ["-L/p/target/debug/build/x-0123456789abcdef/out", "-o/p/target/x"]);
 
-        let (_, args) = super::as_rustc(PWD.into(), &call("-L /p/target/x"), None).unwrap();
+        let (_, args) =
+            super::as_rustc(PWD.into(), &call("-L /p/target/x"), None, &Answers::default())
+                .unwrap();
         let args: Vec<_> = args
             .into_iter()
             .map(|arg| arg.valmap(|v| v.replace("/p/target/", "/target/")).to_string())
@@ -1079,25 +1142,36 @@ mod tests {
     #[test]
     fn encoded_rustflags_are_canonical() {
         let id = |val: &str| val.to_owned();
-        assert_eq!(super::reencode_rustflags("", id).unwrap(), "");
+        assert_eq!(super::reencode_rustflags("", &Answers::default(), id).unwrap(), "");
         assert!(super::decode_rustflags("").is_empty());
         for spelling in [
             "-C\x1ftarget-cpu=native\x1f-D\x1fwarnings\x1f--cfg\x1ftokio_unstable",
             "--cfg=tokio_unstable\x1f-Dwarnings\x1f--codegen=target_cpu=native",
         ] {
             assert_eq!(
-                super::reencode_rustflags(spelling, id).unwrap(),
+                super::reencode_rustflags(spelling, &Answers::default(), id).unwrap(),
                 "--cfg=tokio_unstable\x1f-Ctarget-cpu=native\x1f-Dwarnings",
                 "{spelling:?}"
             );
         }
         let rewrite = |val: &str| val.replace("/p/target/", "/target/");
         assert_eq!(
-            super::reencode_rustflags("-L\x1fnative=/p/target/x\x1f-L/p/target/y", rewrite)
-                .unwrap(),
+            super::reencode_rustflags(
+                "-L\x1fnative=/p/target/x\x1f-L/p/target/y",
+                &Answers::default(),
+                rewrite
+            )
+            .unwrap(),
             "-Lnative=/target/x\x1f-L/target/y"
         );
-        assert!(super::reencode_rustflags("-Q", id).is_err());
+        assert!(super::reencode_rustflags("-Q", &Answers::default(), id).is_err());
+
+        // `--cfg`s, `--check-cfg`s keep their order
+        let cfgs = "--cfg\x1fb\x1f--check-cfg\x1fcfg(z)\x1f--cfg\x1fa\x1f--check-cfg\x1fcfg(y)";
+        assert_eq!(
+            super::reencode_rustflags(cfgs, &Answers::default(), id).unwrap(),
+            "--cfg=b\x1f--cfg=a\x1f--check-cfg=cfg(z)\x1f--check-cfg=cfg(y)"
+        );
     }
 
     #[test]
@@ -1112,6 +1186,7 @@ mod tests {
 #[cfg(test)]
 mod wrapped_rustc_call {
     use super::as_rustc;
+    use crate::challenges::Answers;
 
     #[test]
     fn keeps_local_settings_and_absolutizes_paths() {
@@ -1127,7 +1202,7 @@ mod wrapped_rustc_call {
     ]
     .map(Into::into)
     .into();
-        let (st, args) = as_rustc("/p".into(), &args, None).unwrap();
+        let (st, args) = as_rustc("/p".into(), &args, None, &Answers::default()).unwrap();
         let args: Vec<_> = args.iter().map(ToString::to_string).collect();
         assert_eq!(st.out_dir, "/p/target/debug/deps");
         assert_eq!(st.target_path, "/p/target/debug");
@@ -1145,7 +1220,7 @@ mod wrapped_rustc_call {
             let call = ["--crate-name=x", "src/lib.rs", "--out-dir=/p/target/debug/deps"];
             let call = call.iter().chain(&["-Cextra-filename=-0123456789abcdef"]).chain(extra);
             let args: Vec<String> = call.map(|&a| a.to_owned()).collect();
-            as_rustc("/p".into(), &args, None).unwrap().0.target
+            as_rustc("/p".into(), &args, None, &Answers::default()).unwrap().0.target
         };
         assert_eq!(target(&[]), None);
         let arm = Some("aarch64-unknown-linux-gnu".to_owned());

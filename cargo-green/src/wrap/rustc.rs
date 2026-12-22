@@ -25,7 +25,7 @@ pub(crate) async fn wrap_rustc(
     fallback: impl Future<Output = Result<()>>,
 ) -> Result<()> {
     let (st @ RustcArgs { mdid: Some(mdid), .. }, args) =
-        as_rustc(pwd, &arguments, green.out_dir())?
+        as_rustc(pwd, &arguments, green.out_dir(), &green.answers())?
     else {
         bail!("BUG: missing MdId in {arguments:?}")
     };
@@ -199,6 +199,7 @@ async fn do_wrap_rustc(
         &call,
         &out_dir,
         green.bitrepro(),
+        &green.answers(),
     )?;
 
     if let Some(ref incremental) = incremental {
