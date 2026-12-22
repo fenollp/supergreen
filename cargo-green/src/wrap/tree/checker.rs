@@ -100,7 +100,7 @@ pub(crate) fn violations(containerfile: &str, home: &str, contexts: &[String]) -
 
 /// Words as `sh` splits them, quotes removed: just what `safeify` produces, with lines
 /// continued by a `\` outside quotes.
-pub(crate) fn shell_words(text: &str) -> Result<Vec<String>, String> {
+fn shell_words(text: &str) -> Result<Vec<String>, String> {
     let (mut words, mut word, mut chars) = (vec![], None::<String>, text.chars());
     while let Some(c) = chars.next() {
         match c {
