@@ -3,7 +3,7 @@ use log::{debug, trace};
 
 use crate::{redact::Redacted, rustc_arguments::decode_rustflags};
 
-pub(crate) fn fmap_env<'a>(
+pub(super) fn fmap_env<'a>(
     (var, val): (&'a str, &'a str),
     buildrs: bool,
 ) -> Option<(&'a str, &'a str)> {

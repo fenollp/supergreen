@@ -557,7 +557,6 @@ pub(crate) fn recipe_tail(t: &Tree) -> String {
 
 mod checker;
 mod graphs;
-mod replay;
 mod scenarios;
 
 pub(crate) use checker::violations;
