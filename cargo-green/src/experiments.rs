@@ -8,6 +8,7 @@ pub(crate) const EXPERIMENTS: &[&str] = &[
     "buildscriptsources",
     "cachebuildkit",
     "compactcontexts",
+    "compactfolder",
     "compactimages",
     "finalpathcomments",
     "finalpathnonprimary",
@@ -22,6 +23,7 @@ pub(crate) const EXPERIMENTS: &[&str] = &[
 const KEEP_RESULTS: &[&str] = &[
     "cachebuildkit",
     "compactcontexts",
+    "compactfolder",
     "compactimages",
     "finalpathcomments",
     "finalpathnonprimary",
@@ -40,6 +42,7 @@ impl Green {
     experiment!(bitrepro);
     experiment!(buildscriptsources);
     experiment!(cachebuildkit);
+    experiment!(compactfolder);
     experiment!(compactimages);
     experiment!(finalpathcomments);
     experiment!(finalpathnonprimary);
@@ -84,7 +87,7 @@ impl Green {
 }
 
 /// Experiments on how stored results get handed over, for when a Containerfile is too big
-const COMPACTING: &[&str] = &["compactcontexts", "compactimages"];
+const COMPACTING: &[&str] = &["compactcontexts", "compactfolder", "compactimages"];
 
 #[cfg(test)]
 mod keeps_results {
@@ -113,6 +116,9 @@ mod keeps_results {
     #[test_case(&["compactimages"], true)]
     #[test_case(&["compactcontexts", "compactimages"], false)]
     #[test_case(&["compactimages", "bitrepro"], false)]
+    #[test_case(&["compactfolder", "compactimages"], true)]
+    #[test_case(&["compactfolder", "compactcontexts"], false)]
+    #[test_case(&["compactfolder", "norwsources"], false)]
     fn go_together(experiments: &[&str], fine: bool) {
         let experiment = experiments.iter().map(|&ex| ex.to_owned()).collect();
         let green = Green { experiment, ..Default::default() };
@@ -135,7 +141,7 @@ mod keeps_results {
                 // What gets written next to builds, and how
                 "finalpathcomments" | "finalpathnonprimary" => true,
                 // How builds get their dependencies' results: they use stored ones
-                "compactcontexts" | "compactimages" => true,
+                "compactcontexts" | "compactfolder" | "compactimages" => true,
                 // How reruns get reported
                 "rerunsfail" => true,
                 // Rebuild to check builds make the same bits: reusing results would skip that

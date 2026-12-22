@@ -3,6 +3,14 @@
 //! * `compactcontexts`: as an image each, standing for their output stage ([`crate::cache::oci`])
 //! * `compactimages`: grouped in images of many layers ([`crate::cache::chunks`]), for results
 //!   whose mounted files have names of their own; the others as an image each
+//! * `compactfolder`: unpacked, all in one local build context ([`crate::cache::unpacked`]). With
+//!   `compactimages`: those that weren't grouped.
+//!
+//! BuildKit's cache key of a `RUN` depends on what it mounts *and* on how these mounts spread over
+//! distinct sources. Only an image (or context) per result spreads them as a whole Containerfile
+//! does. So with the shared ways:
+//! * a dependency whose recipe is kept (its result wasn't stored yet) may well run again
+//! * compacted crates get keys that depend on which images this host already had
 
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -14,7 +22,12 @@ use camino::{Utf8Path, Utf8PathBuf};
 use log::{info, warn};
 
 use super::{BuildContext, Md};
-use crate::{cache::oci::Layer, dirs::Dirs, green::Green, stage::Stage};
+use crate::{
+    cache::{oci::Layer, unpacked},
+    dirs::Dirs,
+    green::Green,
+    stage::Stage,
+};
 
 /// What to build in place of a Containerfile too big for the runner.
 #[derive(Debug)]
@@ -46,21 +59,38 @@ fn mount_of(line: &str) -> Option<(&str, Option<&str>)> {
     Some((from, source))
 }
 
+/// Where what was mounted from a stage is now to be found
+#[derive(Debug)]
+struct Moved<'a> {
+    /// The stage to mount from instead
+    to: &'a str,
+    /// And the dir, in there, standing for the former stage's root
+    within: Option<&'a str>,
+}
+
 /// Has these mounts of `blocks` be from where `moved` says their stage now is.
 #[must_use]
-fn remounted(blocks: &str, moved: &BTreeMap<&str, &Stage>) -> String {
+fn remounted(blocks: &str, moved: &BTreeMap<&str, Moved<'_>>) -> String {
     let mut remounted = String::with_capacity(blocks.len());
     for line in blocks.split_inclusive('\n') {
-        match mount_of(line).and_then(|(from, _)| Some((from, moved.get(from)?))) {
-            Some((from, to)) => {
-                remounted.push_str(&line.replacen(
-                    &format!("{MOUNT}{from}"),
-                    &format!("{MOUNT}{to}"),
-                    1,
-                ));
+        let Some((from, source, Moved { to, within })) =
+            mount_of(line).and_then(|(from, source)| Some((from, source, moved.get(from)?)))
+        else {
+            remounted.push_str(line);
+            continue;
+        };
+        let (former, mut now) = (format!("{MOUNT}{from}"), format!("{MOUNT}{to}"));
+        let mut line = line.to_owned();
+        if let Some(dir) = within {
+            match source {
+                Some(source) => {
+                    let within = format!(",source=/{dir}{}", source.trim_end_matches('/'));
+                    line = line.replacen(&format!(",source={source}"), &within, 1);
+                }
+                None => now.push_str(&format!(",source=/{dir}")),
             }
-            None => remounted.push_str(line),
         }
+        remounted.push_str(&line.replacen(&former, &now, 1));
     }
     remounted
 }
@@ -87,7 +117,12 @@ struct Given {
 
 impl Given {
     /// `blocks` mount from the output stages of the dependencies in `results`.
-    fn new(green: &Green, dirs: &Dirs, results: &[(Stage, Layer)], blocks: String) -> Result<Self> {
+    async fn new(
+        green: &Green,
+        dirs: &Dirs,
+        results: &[(Stage, Layer)],
+        blocks: String,
+    ) -> Result<Self> {
         let mounted = mounted(&blocks);
         let used: Vec<_> =
             results.iter().filter(|(stage, _)| mounted.contains_key(stage.as_str())).collect();
@@ -112,9 +147,28 @@ impl Given {
             let Some(chunk) = chunks.iter().find(|chunk| chunk.members.contains(stage)) else {
                 continue;
             };
-            let _ = moved.insert(stage.as_str(), &chunk.alias);
+            let _ = moved.insert(stage.as_str(), Moved { to: chunk.alias.as_str(), within: None });
             given.contexts.insert(chunk.context.clone());
             given.aliases.insert(format!("FROM {} AS {}", chunk.context.name, chunk.alias));
+        }
+        if green.compactfolder() {
+            let rest: Vec<_> = used
+                .iter()
+                .filter(|(stage, _)| !moved.contains_key(stage.as_str()))
+                .map(|&result| result.clone())
+                .collect();
+            let unpacked = dirs.unpack(&rest).await;
+            for (stage, layer) in &used {
+                if unpacked.contains(stage) {
+                    let within = Some(dirs.unpacked_dir(layer));
+                    let _ = moved.insert(stage.as_str(), Moved { to: unpacked::ALIAS, within });
+                }
+            }
+            if !unpacked.is_empty() {
+                let name = Stage::unpacked();
+                given.contexts.insert(BuildContext { name, uri: dirs.unpacked.clone() });
+                given.aliases.insert(format!("FROM {} AS {}", unpacked::CONTEXT, unpacked::ALIAS));
+            }
         }
         for (stage, _) in used {
             if !moved.contains_key(stage.as_str())
@@ -131,7 +185,7 @@ impl Given {
 impl Md {
     /// Writes beside `containerfile_path` a Containerfile where dependencies with a stored result
     /// aren't rebuilt. For when the whole one is too big for the runner.
-    pub(crate) fn compact(
+    pub(crate) async fn compact(
         &self,
         green: &Green,
         mds: &[Rc<Self>],
@@ -164,7 +218,7 @@ impl Md {
             &replaced,
             green.finalpathcomments(),
         );
-        let Given { contexts, aliases, blocks } = Given::new(green, dirs, &results, blocks)?;
+        let Given { contexts, aliases, blocks } = Given::new(green, dirs, &results, blocks).await?;
 
         let mut containerfile = green.new_containerfile();
         for alias in aliases {
@@ -185,10 +239,11 @@ mod squeeze_play {
 
     use camino::Utf8Path;
 
-    use super::{is_shareable, mounted, remounted};
+    use super::{Given, Moved, is_shareable, mounted, remounted};
     use crate::{
-        cache::oci::Layer,
+        cache::{compressing::head::Head, oci::Layer},
         dirs::Dirs,
+        ext::sha256_hex,
         green::Green,
         md::{Md, MdId},
         runner::Runner,
@@ -205,8 +260,62 @@ RUN \\
     echo --mount=from=out-1111111111111111
 ";
 
-    #[test]
-    fn compacting_hands_over_only_results_this_run_would_store() {
+    #[test_case::test_case(&["compactcontexts"], ["out-1", "out-2", "out-3"]; "an image each")]
+    #[test_case::test_case(&["compactfolder"], ["unpacked"; 3]; "folder")]
+    #[test_case::test_case(&["compactimages"], ["chunk-", "chunk-", "out-3"]; "images")]
+    #[test_case::test_case(&["compactfolder", "compactimages"], ["chunk-", "chunk-", "unpacked"]; "both")]
+    #[tokio::test]
+    async fn each_way_of_handing_results_over(experiments: &[&str], expected: [&str; 3]) {
+        let _guard = Sys::install(Sys { fs: FakeFs::new(), ..Sys::fake() });
+        let dirs = Dirs::faked();
+        let experiment = experiments.iter().map(|&ex| ex.to_owned()).collect();
+        let green = Green { experiment, ..Default::default() };
+
+        // An empty tarball, compressed, with its head
+        let tar = [0u8; 1024];
+        let mut zst = Head::of(&tar).frame();
+        zst.extend(ruzstd::encoding::compress_to_vec(
+            tar.as_slice(),
+            ruzstd::encoding::CompressionLevel::Fastest,
+        ));
+        let results: Vec<_> =
+            ["out-1111111111111111", "out-2222222222222222", "out-3333333333333333"]
+                .into_iter()
+                .map(|name| {
+                    let stage = Stage::new(name);
+                    let result = dirs.result_from_stage(&stage);
+                    fs().create_dir_all(result.parent().unwrap()).unwrap();
+                    fs().write_atomic_bytes(&result, &zst, TAR_MODE).unwrap();
+                    let digest = sha256_hex(&zst);
+                    let layer = Layer { digest, size: zst.len() as u64, diff_id: "d".into() };
+                    dirs.write_layout(&stage, &layer).unwrap();
+                    (stage, layer)
+                })
+                .collect();
+        let blocks = "\
+  --mount=from=out-1111111111111111,dst=/a,source=/deps/liba.rmeta \\
+  --mount=from=out-2222222222222222,source=/b-2222222222222222/out,dst=/b \\
+  --mount=from=out-3333333333333333,dst=/c \\
+";
+
+        let given = Given::new(&green, &dirs, &results, blocks.to_owned()).await.unwrap();
+
+        for (line, expected) in given.blocks.lines().zip(expected) {
+            let from = line.trim().strip_prefix("--mount=from=").unwrap();
+            let name = match expected {
+                "chunk-" => "layers-",
+                "unpacked" => "bundled",
+                name => name,
+            };
+            assert!(from.starts_with(name), "{line}");
+            assert!(given.contexts.iter().any(|c| c.name.starts_with(expected)), "{expected}");
+        }
+        let aliases = given.contexts.iter().filter(|c| !c.name.starts_with("out-")).count();
+        assert_eq!(given.aliases.len(), aliases, "{:?}", given.aliases);
+    }
+
+    #[tokio::test]
+    async fn compacting_hands_over_only_results_this_run_would_store() {
         let _guard = Sys::install(Sys { fs: FakeFs::new(), ..Sys::fake() });
         let dirs = Dirs::faked();
         let dep = Md::from(MdId::from(0x1111111111111111));
@@ -222,14 +331,14 @@ RUN \\
         let (mds, path) = ([Rc::new(dep)], Utf8Path::new("/target/b.Dockerfile"));
         let mut green = Green { runner: Runner::Docker, ..Default::default() };
         green.paths.dirs = Some(dirs);
-        assert!(md.compact(&green, &mds, path).unwrap().is_none(), "not without an experiment");
+        assert!(md.compact(&green, &mds, path).await.unwrap().is_none(), "not without one");
 
         green.experiment = vec!["compactcontexts".to_owned()];
-        assert!(md.compact(&green, &mds, path).unwrap().is_some());
+        assert!(md.compact(&green, &mds, path).await.unwrap().is_some());
 
         // Its results got stored without this experiment
         green.experiment.push("incremental".to_owned());
-        assert!(md.compact(&green, &mds, path).unwrap().is_none());
+        assert!(md.compact(&green, &mds, path).await.unwrap().is_none());
     }
 
     #[test]
@@ -245,11 +354,25 @@ RUN \\
             .into()
         );
 
-        let layers = Stage::new("layers-0");
-        let moved = BTreeMap::from([("out-1111111111111111", &layers)]);
+        let moved = |within| Moved { to: "layers-0", within };
+        let layers = BTreeMap::from([("out-1111111111111111", moved(None))]);
         let expected =
             BLOCKS.replacen("--mount=from=out-1111111111111111,", "--mount=from=layers-0,", 1);
-        assert_eq!(remounted(BLOCKS, &moved), expected);
+        assert_eq!(remounted(BLOCKS, &layers), expected);
+
+        // Into dirs, with or without a source= to begin with
+        let dirs: BTreeMap<_, _> = [
+            ("out-1111111111111111", moved(Some("aa"))),
+            ("out-2222222222222222", moved(Some("bb"))),
+            ("out-3333333333333333", moved(Some("cc"))),
+        ]
+        .into();
+        let expected = BLOCKS
+            .replacen("from=out-1111111111111111,", "from=layers-0,", 1)
+            .replace("source=/deps/", "source=/aa/deps/")
+            .replace("from=out-2222222222222222,source=/b-", "from=layers-0,source=/bb/b-")
+            .replace("from=out-3333333333333333 ", "from=layers-0,source=/cc ");
+        assert_eq!(remounted(BLOCKS, &dirs), expected);
     }
 
     #[test_case::test_case("/deps/liba-1111111111111111.rmeta", true)]

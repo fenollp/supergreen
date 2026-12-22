@@ -20,6 +20,14 @@ pub(super) const XDG_CAS: Check = Check {
     builder: false,
 };
 
+pub(super) const XDG_UNPACKED: Check = Check {
+    name: "unpacked dir is usable",
+    expected: "a dir of ours we can read, write and go through",
+    why: "Results get unpacked here to build, from them, crates too big for the runner.",
+    fixes: &[CHOWN],
+    builder: false,
+};
+
 pub(super) const XDG_BUILDKIT: Check = Check {
     name: "buildkit dir is usable",
     expected: "a dir of ours we can read, write and go through",

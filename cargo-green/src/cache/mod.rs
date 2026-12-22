@@ -7,6 +7,7 @@ pub(crate) mod chunks;
 pub(crate) mod compressing;
 pub(crate) mod oci;
 pub(crate) mod result;
+pub(crate) mod unpacked;
 
 // TODO: conf for github actions caching
 // CARGOGREEN_CACHE_FROM: type=gha

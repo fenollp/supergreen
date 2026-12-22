@@ -2,10 +2,10 @@ A comma-separated list of names of features to activate.
 
 A name that does not match exactly is ignored, with a warning.
 
-With experiments on other than `cachebuildkit`, `compactcontexts`, `compactimages`,
-`finalpathcomments`, `finalpathnonprimary` and `rerunsfail`, results are neither reused nor stored:
-these may change what builds make (or check that they make the same), and results would get reused
-without them.
+With experiments on other than `cachebuildkit`, `compactcontexts`, `compactfolder`,
+`compactimages`, `finalpathcomments`, `finalpathnonprimary` and `rerunsfail`, results are neither
+reused nor stored: these may change what builds make (or check that they make the same), and results
+would get reused without them.
 
 When a Containerfile is too big for the runner (BuildKit's 16 MiB limits), its build fails, unless
 an experiment hands dependencies' stored results to it instead of their recipes. These experiments
@@ -31,9 +31,14 @@ stored.
 * `compactcontexts`:
   - Hand each result over as an image of its own. Not with other `compact*` experiments.
 
+* `compactfolder`:
+  - Unpack results on this host and hand them all over as one local build context. Along with
+    `compactimages`: only those that can't be stacked.
+
 * `compactimages`:
   - Group results into reusable images of many layers. Results mounted whole can't be stacked:
-    they are handed over one by one.
+    they are handed over one by one, unless `compactfolder` is on too. Images only cost their first
+    time, and the local context then has little to send again.
 
 * `finalpathcomments`:
   - Write final containerfile on every rustc call.
