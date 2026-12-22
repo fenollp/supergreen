@@ -8,6 +8,7 @@ pub(crate) const EXPERIMENTS: &[&str] = &[
     "buildscriptsources",
     "cachebuildkit",
     "compactcontexts",
+    "compactimages",
     "finalpathcomments",
     "finalpathnonprimary",
     "incremental",
@@ -18,8 +19,14 @@ pub(crate) const EXPERIMENTS: &[&str] = &[
 
 /// Experiments that change neither what builds make nor whether they run: with any other on,
 /// results are neither reused nor stored, as they're named the same either way.
-const KEEP_RESULTS: &[&str] =
-    &["cachebuildkit", "compactcontexts", "finalpathcomments", "finalpathnonprimary", "rerunsfail"];
+const KEEP_RESULTS: &[&str] = &[
+    "cachebuildkit",
+    "compactcontexts",
+    "compactimages",
+    "finalpathcomments",
+    "finalpathnonprimary",
+    "rerunsfail",
+];
 
 macro_rules! experiment {
     ($name:tt) => {
@@ -33,6 +40,7 @@ impl Green {
     experiment!(bitrepro);
     experiment!(buildscriptsources);
     experiment!(cachebuildkit);
+    experiment!(compactimages);
     experiment!(finalpathcomments);
     experiment!(finalpathnonprimary);
     experiment!(incremental);
@@ -59,6 +67,12 @@ impl Green {
             self.experiment.iter().filter(|ex| set.contains(&ex.as_str()) == is).collect()
         };
         let (compacting, not_storing) = (on(COMPACTING, true), on(KEEP_RESULTS, false));
+        if compacting.len() > 1 && compacting.iter().any(|ex| *ex == "compactcontexts") {
+            bail!(
+                "{CARGOGREEN_EXPERIMENT} has {compacting:?} on: compactcontexts hands each result \
+                 over as is, other ways group them: drop either"
+            )
+        }
         if !compacting.is_empty() && !not_storing.is_empty() {
             bail!(
                 "{CARGOGREEN_EXPERIMENT} has {compacting:?} hand stored results over, \
@@ -70,7 +84,7 @@ impl Green {
 }
 
 /// Experiments on how stored results get handed over, for when a Containerfile is too big
-const COMPACTING: &[&str] = &["compactcontexts"];
+const COMPACTING: &[&str] = &["compactcontexts", "compactimages"];
 
 #[cfg(test)]
 mod keeps_results {
@@ -96,6 +110,9 @@ mod keeps_results {
     #[test_case(&["incremental"], true)]
     #[test_case(&["compactcontexts", "incremental"], false)]
     #[test_case(&["repro", "compactcontexts"], false)]
+    #[test_case(&["compactimages"], true)]
+    #[test_case(&["compactcontexts", "compactimages"], false)]
+    #[test_case(&["compactimages", "bitrepro"], false)]
     fn go_together(experiments: &[&str], fine: bool) {
         let experiment = experiments.iter().map(|&ex| ex.to_owned()).collect();
         let green = Green { experiment, ..Default::default() };
@@ -118,7 +135,7 @@ mod keeps_results {
                 // What gets written next to builds, and how
                 "finalpathcomments" | "finalpathnonprimary" => true,
                 // How builds get their dependencies' results: they use stored ones
-                "compactcontexts" => true,
+                "compactcontexts" | "compactimages" => true,
                 // How reruns get reported
                 "rerunsfail" => true,
                 // Rebuild to check builds make the same bits: reusing results would skip that
