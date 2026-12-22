@@ -3,7 +3,7 @@ set -o pipefail
 
 # The list of binaries (`cargo install`ed with cargo-green) and their parameters.
 #
-# Usage: source $0   #=> defines: nvs oks nvs_args toolchain, bin_envs() as_install() slugify()
+# Usage: source $0        #=> defines: nvs oks nvs_args toolchain, bin_envs() as_install() slugify() pick_binary()
 # Usage:        $0 json   #=> JSON array of the binaries to run in CI (the matrix of .github/workflows/clis.yml)
 # Usage:        $0 list   #=> One name@version per line, for the binaries to run in CI
 #
@@ -218,6 +218,23 @@ in_ci() {
   case "${nvs[$i]}" in
     cargo-green@*) return 1 ;; # Built from HEAD instead
   esac
+}
+
+# Sets picked: the index of the first binary whose name@version contains the given text
+pick_binary() {
+  local text=$1; shift
+  [[ $# -eq 0 ]]
+  picked=-1
+  for i in "${!nvs[@]}"; do
+    case "${nvs[$i]}" in
+      *"$text"*) picked=$i; return ;;
+    esac
+  done
+  echo "Could not match '$text' among:"
+  for i in "${!nvs[@]}"; do
+    echo "${nvs[$i]}" "${nvs_args[$i]}"
+  done
+  return 1
 }
 
 # Prints KEY=VALUE lines

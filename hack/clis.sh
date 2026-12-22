@@ -488,20 +488,7 @@ case "$arg1" in
     exit ;;
 
   *)
-    # Matching first arg:
-    picked=-1
-    for i in "${!nvs[@]}"; do
-      case "${nvs[$i]}" in
-        *"$arg1"*) picked=$i; break ;;
-      esac
-    done
-    if [[ "$picked" = -1 ]]; then
-      echo "Could not match '$arg1' among:"
-      for i in "${!nvs[@]}"; do
-        echo "${nvs[$i]}" "${nvs_args[$i]}"
-      done
-      exit 1
-    fi
+    pick_binary "$arg1" || exit 1
     name_at_version=${nvs[$picked]}
     args=${nvs_args[$picked]}
     cargo="cargo +${toolchain["$picked"]:-${CARGO:-$fixed}}"
