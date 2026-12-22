@@ -202,7 +202,7 @@ env \
   CARGO_PKG_VERSION_PRE= \
   OUT_DIR=/target/release/build/libc-232a509ac553fc03/out \
   CARGOGREEN=1 \
-rustc --cap-lints=warn --cfg'=feature="default"' --cfg'=feature="std"' --cfg=freebsd11 --cfg=libc_align --cfg=libc_const_size_of --cfg=libc_core_cvoid --cfg=libc_packedN --cfg=libc_priv_mod_use --cfg=libc_union --crate-name=libc --crate-type=lib --edition=2015 --emit=dep-info,metadata,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cembed-bitcode=no -Cextra-filename=-55169cb2a684e71e -Cmetadata=55169cb2a684e71e -Copt-level=3 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/libc-0.2.62/src/lib.rs \
+rustc --cap-lints=warn --cfg'=feature="default"' --cfg'=feature="std"' --cfg=freebsd11 --cfg=libc_priv_mod_use --cfg=libc_union --cfg=libc_const_size_of --cfg=libc_align --cfg=libc_core_cvoid --cfg=libc_packedN --crate-name=libc --crate-type=lib --edition=2015 --emit=dep-info,metadata,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cembed-bitcode=no -Cextra-filename=-55169cb2a684e71e -Cmetadata=55169cb2a684e71e -Copt-level=3 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/libc-0.2.62/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
 FROM scratch AS out-55169cb2a684e71e
@@ -390,7 +390,7 @@ env \
   CARGO_PKG_VERSION_PRE= \
   OUT_DIR=/target/release/build/ryu-6e0bd2b9b8eb57ab/out \
   CARGOGREEN=1 \
-rustc --cap-lints=warn --cfg=integer128 --cfg=maybe_uninit --cfg=must_use_return --crate-name=ryu --crate-type=lib --edition=2015 --emit=dep-info,metadata,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cembed-bitcode=no -Cextra-filename=-1600393a3f15a7f3 -Cmetadata=1600393a3f15a7f3 -Copt-level=3 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/ryu-1.0.2/src/lib.rs \
+rustc --cap-lints=warn --cfg=integer128 --cfg=must_use_return --cfg=maybe_uninit --crate-name=ryu --crate-type=lib --edition=2015 --emit=dep-info,metadata,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cembed-bitcode=no -Cextra-filename=-1600393a3f15a7f3 -Cmetadata=1600393a3f15a7f3 -Copt-level=3 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/ryu-1.0.2/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
 FROM scratch AS out-1600393a3f15a7f3
@@ -514,7 +514,7 @@ env \
   CARGO_PKG_VERSION_PRE= \
   OUT_DIR=/target/release/build/memchr-5650c778315e352f/out \
   CARGOGREEN=1 \
-rustc --cap-lints=warn --cfg'=feature="default"' --cfg'=feature="std"' --cfg'=feature="use_std"' --cfg=memchr_runtime_avx --cfg=memchr_runtime_simd --cfg=memchr_runtime_sse2 --cfg=memchr_runtime_sse42 --crate-name=memchr --crate-type=lib --edition=2015 --emit=dep-info,metadata,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cembed-bitcode=no -Cextra-filename=-475850c7c1acea40 -Cmetadata=475850c7c1acea40 -Copt-level=3 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/memchr-2.3.3/src/lib.rs \
+rustc --cap-lints=warn --cfg'=feature="default"' --cfg'=feature="std"' --cfg'=feature="use_std"' --cfg=memchr_runtime_simd --cfg=memchr_runtime_sse2 --cfg=memchr_runtime_sse42 --cfg=memchr_runtime_avx --crate-name=memchr --crate-type=lib --edition=2015 --emit=dep-info,metadata,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cembed-bitcode=no -Cextra-filename=-475850c7c1acea40 -Cmetadata=475850c7c1acea40 -Copt-level=3 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/memchr-2.3.3/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
 FROM scratch AS out-475850c7c1acea40
@@ -1741,7 +1741,7 @@ env \
   CARGO_PKG_VERSION_PRE= \
   OUT_DIR=/target/release/build/bitflags-89b608b581c2b310/out \
   CARGOGREEN=1 \
-rustc --cap-lints=warn --cfg=bitflags_const_fn --cfg'=feature="default"' --crate-name=bitflags --crate-type=lib --edition=2015 --emit=dep-info,metadata,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cembed-bitcode=no -Cextra-filename=-b57dfcb8ed5e6d6b -Cmetadata=b57dfcb8ed5e6d6b -Copt-level=3 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/bitflags-1.2.1/src/lib.rs \
+rustc --cap-lints=warn --cfg'=feature="default"' --cfg=bitflags_const_fn --crate-name=bitflags --crate-type=lib --edition=2015 --emit=dep-info,metadata,link --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cembed-bitcode=no -Cextra-filename=-b57dfcb8ed5e6d6b -Cmetadata=b57dfcb8ed5e6d6b -Copt-level=3 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/bitflags-1.2.1/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
 FROM scratch AS out-b57dfcb8ed5e6d6b
@@ -2392,7 +2392,7 @@ env \
   CARGO_PKG_VERSION_PRE= \
   OUT_DIR=/target/release/build/serde-78b0bf0036fb637d/out \
   CARGOGREEN=1 \
-rustc --cap-lints=warn --cfg=core_duration --cfg=core_reverse --cfg=core_try_from --cfg=de_boxed_c_str --cfg=de_rc_dst --cfg'=feature="default"' --cfg'=feature="derive"' --cfg'=feature="serde_derive"' --cfg'=feature="std"' --cfg=integer128 --cfg=num_nonzero --cfg=num_nonzero_signed --cfg=ops_bound --cfg=range_inclusive --cfg=std_atomic --cfg=std_atomic64 --crate-name=serde --crate-type=lib --edition=2015 --emit=dep-info,metadata,link --error-format=json --extern=serde_derive=/target/release/deps/libserde_derive-296cb14730fc64bc.so --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cembed-bitcode=no -Cextra-filename=-7ad4c7caefdd99c7 -Cmetadata=7ad4c7caefdd99c7 -Copt-level=3 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/serde-1.0.101/src/lib.rs \
+rustc --cap-lints=warn --cfg'=feature="default"' --cfg'=feature="derive"' --cfg'=feature="serde_derive"' --cfg'=feature="std"' --cfg=ops_bound --cfg=core_reverse --cfg=de_boxed_c_str --cfg=de_rc_dst --cfg=core_duration --cfg=integer128 --cfg=range_inclusive --cfg=num_nonzero --cfg=core_try_from --cfg=num_nonzero_signed --cfg=std_atomic64 --cfg=std_atomic --crate-name=serde --crate-type=lib --edition=2015 --emit=dep-info,metadata,link --error-format=json --extern=serde_derive=/target/release/deps/libserde_derive-296cb14730fc64bc.so --json=diagnostic-rendered-ansi,artifacts,future-incompat --out-dir=/target/release/deps -Cembed-bitcode=no -Cextra-filename=-7ad4c7caefdd99c7 -Cmetadata=7ad4c7caefdd99c7 -Copt-level=3 -Cstrip=debuginfo -Ldependency=/target/release/deps $CARGO_HOME/registry/src/index.crates.io-6f17d22bba15001f/serde-1.0.101/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
 FROM scratch AS out-7ad4c7caefdd99c7
