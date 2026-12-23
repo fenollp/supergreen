@@ -50,12 +50,12 @@ fn mounted(blocks: &str) -> BTreeMap<&str, BTreeSet<&str>> {
     mounted
 }
 
-/// The stage and `source=` of a `  --mount=from=..,.. \\` line
+/// The stage and `src=` of a `  --mount=from=..,.. \\` line
 #[must_use]
 fn mount_of(line: &str) -> Option<(&str, Option<&str>)> {
     let spec = line.trim().strip_prefix(MOUNT)?.trim_end_matches('\\').trim_end();
     let (from, options) = spec.split_once(',').unwrap_or((spec, ""));
-    let source = options.split(',').find_map(|option| option.strip_prefix("source="));
+    let source = options.split(',').find_map(|option| option.strip_prefix("src="));
     Some((from, source))
 }
 
@@ -84,10 +84,10 @@ fn remounted(blocks: &str, moved: &BTreeMap<&str, Moved<'_>>) -> String {
         if let Some(dir) = within {
             match source {
                 Some(source) => {
-                    let within = format!(",source=/{dir}{}", source.trim_end_matches('/'));
-                    line = line.replacen(&format!(",source={source}"), &within, 1);
+                    let within = format!(",src=/{dir}{}", source.trim_end_matches('/'));
+                    line = line.replacen(&format!(",src={source}"), &within, 1);
                 }
-                None => now.push_str(&format!(",source=/{dir}")),
+                None => now.push_str(&format!(",src=/{dir}")),
             }
         }
         remounted.push_str(&line.replacen(&former, &now, 1));
@@ -255,8 +255,8 @@ mod squeeze_play {
     const BLOCKS: &str = "\
 FROM rust-base AS dep-n-x
 RUN \\
-  --mount=from=out-1111111111111111,dst=/target/debug/deps/liba.rmeta,source=/deps/liba-1111111111111111.rmeta \\
-  --mount=from=out-2222222222222222,source=/b-2222222222222222/out,dst=/target/debug/build/b-2222222222222222/out \\
+  --mount=from=out-1111111111111111,dst=/target/debug/deps/liba.rmeta,src=/deps/liba-1111111111111111.rmeta \\
+  --mount=from=out-2222222222222222,src=/b-2222222222222222/out,dst=/target/debug/build/b-2222222222222222/out \\
   --mount=from=out-3333333333333333 \\
     echo --mount=from=out-1111111111111111
 ";
@@ -294,8 +294,8 @@ RUN \\
                 })
                 .collect();
         let blocks = "\
-  --mount=from=out-1111111111111111,dst=/a,source=/deps/liba.rmeta \\
-  --mount=from=out-2222222222222222,source=/b-2222222222222222/out,dst=/b \\
+  --mount=from=out-1111111111111111,dst=/a,src=/deps/liba.rmeta \\
+  --mount=from=out-2222222222222222,src=/b-2222222222222222/out,dst=/b \\
   --mount=from=out-3333333333333333,dst=/c \\
 ";
 
@@ -381,7 +381,7 @@ RUN \\
             BLOCKS.replacen("--mount=from=out-1111111111111111,", "--mount=from=layers-0,", 1);
         assert_eq!(remounted(BLOCKS, &layers), expected);
 
-        // Into dirs, with or without a source= to begin with
+        // Into dirs, with or without a src= to begin with
         let dirs: BTreeMap<_, _> = [
             ("out-1111111111111111", moved(Some("aa"))),
             ("out-2222222222222222", moved(Some("bb"))),
@@ -390,9 +390,9 @@ RUN \\
         .into();
         let expected = BLOCKS
             .replacen("from=out-1111111111111111,", "from=layers-0,", 1)
-            .replace("source=/deps/", "source=/aa/deps/")
-            .replace("from=out-2222222222222222,source=/b-", "from=layers-0,source=/bb/b-")
-            .replace("from=out-3333333333333333 ", "from=layers-0,source=/cc ");
+            .replace("src=/deps/", "src=/aa/deps/")
+            .replace("from=out-2222222222222222,src=/b-", "from=layers-0,src=/bb/b-")
+            .replace("from=out-3333333333333333 ", "from=layers-0,src=/cc ");
         assert_eq!(remounted(BLOCKS, &dirs), expected);
     }
 

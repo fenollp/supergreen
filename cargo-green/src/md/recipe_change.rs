@@ -110,7 +110,7 @@ fn name_of(had: &str, wants: &str) -> String {
 fn changes_are_named_after_what_their_line_is_about() {
     let recipe = "FROM rust AS rust-base
 RUN \\
-  --mount=from=out-1111111111111111,source=/libx.rlib,dst=/libx.rlib \\
+  --mount=from=out-1111111111111111,src=/libx.rlib,dst=/libx.rlib \\
     env CARGO_PKG_NAME=mycrate \\
       rustc --crate-name mycrate src/lib.rs
 ";
