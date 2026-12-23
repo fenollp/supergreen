@@ -429,6 +429,7 @@ WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/syn-1.0.85
 RUN --network=none \
   --mount=from=cratesio-syn-1.0.85,src=/syn-1.0.85,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/syn-1.0.85 \
+  --mount=from=cratesio-quote-1.0.14,src=/quote-1.0.14,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/quote-1.0.14 \
   --mount=from=out-8d738aa123947622,dst=/target/release/deps/libproc_macro2-8d738aa123947622.rmeta,src=/deps/libproc_macro2-8d738aa123947622.rmeta \
   --mount=from=out-265e4028c168062c,dst=/target/release/deps/libquote-265e4028c168062c.rmeta,src=/deps/libquote-265e4028c168062c.rmeta \
   --mount=from=out-b21c6e4f3d71f816,dst=/target/release/deps/libunicode_xid-b21c6e4f3d71f816.rmeta,src=/deps/libunicode_xid-b21c6e4f3d71f816.rmeta \
@@ -592,6 +593,7 @@ WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/proc-macro-error-attr-1.0.4
 RUN --network=none \
   --mount=from=cratesio-proc-macro-error-attr-1.0.4,src=/proc-macro-error-attr-1.0.4,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/proc-macro-error-attr-1.0.4 \
+  --mount=from=cratesio-quote-1.0.14,src=/quote-1.0.14,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/quote-1.0.14 \
   --mount=from=out-8d738aa123947622,dst=/target/release/deps/libproc_macro2-8d738aa123947622.rlib,src=/deps/libproc_macro2-8d738aa123947622.rlib \
   --mount=from=out-265e4028c168062c,dst=/target/release/deps/libquote-265e4028c168062c.rlib,src=/deps/libquote-265e4028c168062c.rlib \
   --mount=from=out-b21c6e4f3d71f816,dst=/target/release/deps/libunicode_xid-b21c6e4f3d71f816.rlib,src=/deps/libunicode_xid-b21c6e4f3d71f816.rlib \
@@ -724,6 +726,8 @@ WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/proc-macro-error-1.0.4
 RUN --network=none \
   --mount=from=cratesio-proc-macro-error-1.0.4,src=/proc-macro-error-1.0.4,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/proc-macro-error-1.0.4 \
+  --mount=from=cratesio-quote-1.0.14,src=/quote-1.0.14,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/quote-1.0.14 \
+  --mount=from=cratesio-syn-1.0.85,src=/syn-1.0.85,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/syn-1.0.85 \
   --mount=from=out-8d738aa123947622,dst=/target/release/deps/libproc_macro2-8d738aa123947622.rmeta,src=/deps/libproc_macro2-8d738aa123947622.rmeta \
   --mount=from=out-4ebd72c069bd33e1,dst=/target/release/deps/libproc_macro_error_attr-4ebd72c069bd33e1.so,src=/deps/libproc_macro_error_attr-4ebd72c069bd33e1.so \
   --mount=from=out-265e4028c168062c,dst=/target/release/deps/libquote-265e4028c168062c.rmeta,src=/deps/libquote-265e4028c168062c.rmeta \
@@ -799,6 +803,9 @@ WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/clap_derive-3.0.6
 RUN --network=none \
   --mount=from=cratesio-clap_derive-3.0.6,src=/clap_derive-3.0.6,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/clap_derive-3.0.6 \
+  --mount=from=cratesio-quote-1.0.14,src=/quote-1.0.14,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/quote-1.0.14 \
+  --mount=from=cratesio-syn-1.0.85,src=/syn-1.0.85,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/syn-1.0.85 \
+  --mount=from=cratesio-proc-macro-error-1.0.4,src=/proc-macro-error-1.0.4,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/proc-macro-error-1.0.4 \
   --mount=from=out-4a107cc512aa6a01,dst=/target/release/deps/libheck-4a107cc512aa6a01.rlib,src=/deps/libheck-4a107cc512aa6a01.rlib \
   --mount=from=out-8d738aa123947622,dst=/target/release/deps/libproc_macro2-8d738aa123947622.rlib,src=/deps/libproc_macro2-8d738aa123947622.rlib \
   --mount=from=out-35248dd35d46c08d,dst=/target/release/deps/libproc_macro_error-35248dd35d46c08d.rlib,src=/deps/libproc_macro_error-35248dd35d46c08d.rlib \
@@ -1787,6 +1794,12 @@ WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/clap-3.0.6
 RUN --network=none \
   --mount=from=cratesio-clap-3.0.6,src=/clap-3.0.6,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/clap-3.0.6 \
+  --mount=from=cratesio-bitflags-1.3.2,src=/bitflags-1.3.2,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/bitflags-1.3.2 \
+  --mount=from=cratesio-quote-1.0.14,src=/quote-1.0.14,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/quote-1.0.14 \
+  --mount=from=cratesio-syn-1.0.85,src=/syn-1.0.85,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/syn-1.0.85 \
+  --mount=from=cratesio-proc-macro-error-1.0.4,src=/proc-macro-error-1.0.4,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/proc-macro-error-1.0.4 \
+  --mount=from=cratesio-lazy_static-1.4.0,src=/lazy_static-1.4.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/lazy_static-1.4.0 \
+  --mount=from=cratesio-indexmap-1.8.0,src=/indexmap-1.8.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/indexmap-1.8.0 \
   --mount=from=out-b74d5829318f1286,dst=/target/release/deps/libatty-b74d5829318f1286.rmeta,src=/deps/libatty-b74d5829318f1286.rmeta \
   --mount=from=out-08c2dd43d57ed755,dst=/target/release/deps/libbitflags-08c2dd43d57ed755.rmeta,src=/deps/libbitflags-08c2dd43d57ed755.rmeta \
   --mount=from=out-133f12af011922cc,dst=/target/release/deps/libclap_derive-133f12af011922cc.so,src=/deps/libclap_derive-133f12af011922cc.so \
@@ -1917,6 +1930,13 @@ WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/vixargs-0.1.0
 RUN --network=none \
   --mount=from=cratesio-vixargs-0.1.0,src=/vixargs-0.1.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/vixargs-0.1.0 \
+  --mount=from=cratesio-bitflags-1.3.2,src=/bitflags-1.3.2,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/bitflags-1.3.2 \
+  --mount=from=cratesio-quote-1.0.14,src=/quote-1.0.14,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/quote-1.0.14 \
+  --mount=from=cratesio-syn-1.0.85,src=/syn-1.0.85,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/syn-1.0.85 \
+  --mount=from=cratesio-proc-macro-error-1.0.4,src=/proc-macro-error-1.0.4,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/proc-macro-error-1.0.4 \
+  --mount=from=cratesio-lazy_static-1.4.0,src=/lazy_static-1.4.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/lazy_static-1.4.0 \
+  --mount=from=cratesio-indexmap-1.8.0,src=/indexmap-1.8.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/indexmap-1.8.0 \
+  --mount=from=cratesio-clap-3.0.6,src=/clap-3.0.6,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/clap-3.0.6 \
   --mount=from=out-b74d5829318f1286,dst=/target/release/deps/libatty-b74d5829318f1286.rlib,src=/deps/libatty-b74d5829318f1286.rlib \
   --mount=from=out-08c2dd43d57ed755,dst=/target/release/deps/libbitflags-08c2dd43d57ed755.rlib,src=/deps/libbitflags-08c2dd43d57ed755.rlib \
   --mount=from=out-68baefa7937d6a1c,dst=/target/release/deps/libchrono-68baefa7937d6a1c.rlib,src=/deps/libchrono-68baefa7937d6a1c.rlib \

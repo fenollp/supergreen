@@ -159,6 +159,7 @@ WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/os_info-3.12.0
 RUN --network=none \
   --mount=from=cratesio-os_info-3.12.0,src=/os_info-3.12.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/os_info-3.12.0 \
+  --mount=from=cratesio-log-0.4.28,src=/log-0.4.28,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/log-0.4.28 \
   --mount=from=out-5d1f965d123fc9a9,dst=/target/release/deps/liblog-5d1f965d123fc9a9.rmeta,src=/deps/liblog-5d1f965d123fc9a9.rmeta \
   <<'EOR'
 env \
@@ -411,6 +412,8 @@ WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/kani-verifier-0.66.0
 RUN --network=none \
   --mount=from=cratesio-kani-verifier-0.66.0,src=/kani-verifier-0.66.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/kani-verifier-0.66.0 \
+  --mount=from=cratesio-log-0.4.28,src=/log-0.4.28,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/log-0.4.28 \
+  --mount=from=cratesio-anyhow-1.0.100,src=/anyhow-1.0.100,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/anyhow-1.0.100 \
   --mount=from=out-aa9a328f978a9bce,dst=/target/release/deps/libanyhow-aa9a328f978a9bce.rmeta,src=/deps/libanyhow-aa9a328f978a9bce.rmeta \
   --mount=from=out-384d1fb2cc99fe82,dst=/target/release/deps/libhome-384d1fb2cc99fe82.rmeta,src=/deps/libhome-384d1fb2cc99fe82.rmeta \
   --mount=from=out-5d1f965d123fc9a9,dst=/target/release/deps/liblog-5d1f965d123fc9a9.rmeta,src=/deps/liblog-5d1f965d123fc9a9.rmeta \
@@ -450,6 +453,8 @@ WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/kani-verifier-0.66.0
 RUN --network=none \
   --mount=from=cratesio-kani-verifier-0.66.0,src=/kani-verifier-0.66.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/kani-verifier-0.66.0 \
+  --mount=from=cratesio-log-0.4.28,src=/log-0.4.28,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/log-0.4.28 \
+  --mount=from=cratesio-anyhow-1.0.100,src=/anyhow-1.0.100,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/anyhow-1.0.100 \
   --mount=from=out-aa9a328f978a9bce,dst=/target/release/deps/libanyhow-aa9a328f978a9bce.rlib,src=/deps/libanyhow-aa9a328f978a9bce.rlib \
   --mount=from=out-384d1fb2cc99fe82,dst=/target/release/deps/libhome-384d1fb2cc99fe82.rlib,src=/deps/libhome-384d1fb2cc99fe82.rlib \
   --mount=from=out-e96a45def5cfa65b,dst=/target/release/deps/libkani_verifier-e96a45def5cfa65b.rlib,src=/deps/libkani_verifier-e96a45def5cfa65b.rlib \
@@ -491,6 +496,8 @@ WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/kani-verifier-0.66.0
 RUN --network=none \
   --mount=from=cratesio-kani-verifier-0.66.0,src=/kani-verifier-0.66.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/kani-verifier-0.66.0 \
+  --mount=from=cratesio-log-0.4.28,src=/log-0.4.28,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/log-0.4.28 \
+  --mount=from=cratesio-anyhow-1.0.100,src=/anyhow-1.0.100,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/anyhow-1.0.100 \
   --mount=from=out-aa9a328f978a9bce,dst=/target/release/deps/libanyhow-aa9a328f978a9bce.rlib,src=/deps/libanyhow-aa9a328f978a9bce.rlib \
   --mount=from=out-384d1fb2cc99fe82,dst=/target/release/deps/libhome-384d1fb2cc99fe82.rlib,src=/deps/libhome-384d1fb2cc99fe82.rlib \
   --mount=from=out-e96a45def5cfa65b,dst=/target/release/deps/libkani_verifier-e96a45def5cfa65b.rlib,src=/deps/libkani_verifier-e96a45def5cfa65b.rlib \

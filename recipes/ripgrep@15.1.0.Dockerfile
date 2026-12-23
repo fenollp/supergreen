@@ -127,6 +127,7 @@ WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/encoding_rs-0.8.35
 RUN --network=none \
   --mount=from=cratesio-encoding_rs-0.8.35,src=/encoding_rs-0.8.35,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/encoding_rs-0.8.35 \
+  --mount=from=cratesio-cfg-if-1.0.4,src=/cfg-if-1.0.4,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/cfg-if-1.0.4 \
   --mount=from=out-d567b433bab05b2b,dst=/target/release/deps/libcfg_if-d567b433bab05b2b.rmeta,src=/deps/libcfg_if-d567b433bab05b2b.rmeta \
   <<'EOR'
 env \
@@ -822,6 +823,7 @@ WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde_json-1.0.145
 RUN --network=none \
   --mount=from=cratesio-serde_json-1.0.145,src=/serde_json-1.0.145,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde_json-1.0.145 \
+  --mount=from=cratesio-serde_core-1.0.228,src=/serde_core-1.0.228,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde_core-1.0.228 \
   --mount=from=out-cb59d0f07a36cf05,dst=/target/release/deps/libitoa-cb59d0f07a36cf05.rmeta,src=/deps/libitoa-cb59d0f07a36cf05.rmeta \
   --mount=from=out-71b71c3175d9b595,dst=/target/release/deps/libmemchr-71b71c3175d9b595.rmeta,src=/deps/libmemchr-71b71c3175d9b595.rmeta \
   --mount=from=out-f00d222b56f48191,dst=/target/release/deps/libryu-f00d222b56f48191.rmeta,src=/deps/libryu-f00d222b56f48191.rmeta \
@@ -1006,6 +1008,7 @@ WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/globset-0.4.18
 RUN --network=none \
   --mount=from=cratesio-globset-0.4.18,src=/globset-0.4.18,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/globset-0.4.18 \
+  --mount=from=cratesio-log-0.4.28,src=/log-0.4.28,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/log-0.4.28 \
   --mount=from=out-59ec57bd3ada5282,dst=/target/release/deps/libaho_corasick-59ec57bd3ada5282.rmeta,src=/deps/libaho_corasick-59ec57bd3ada5282.rmeta \
   --mount=from=out-6db6e1997462fe8f,dst=/target/release/deps/libbstr-6db6e1997462fe8f.rmeta,src=/deps/libbstr-6db6e1997462fe8f.rmeta \
   --mount=from=out-f40dd673ae621588,dst=/target/release/deps/liblog-f40dd673ae621588.rmeta,src=/deps/liblog-f40dd673ae621588.rmeta \
@@ -1049,6 +1052,7 @@ WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/ignore-0.4.24
 RUN --network=none \
   --mount=from=cratesio-ignore-0.4.24,src=/ignore-0.4.24,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/ignore-0.4.24 \
+  --mount=from=cratesio-log-0.4.28,src=/log-0.4.28,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/log-0.4.28 \
   --mount=from=out-59ec57bd3ada5282,dst=/target/release/deps/libaho_corasick-59ec57bd3ada5282.rmeta,src=/deps/libaho_corasick-59ec57bd3ada5282.rmeta \
   --mount=from=out-6db6e1997462fe8f,dst=/target/release/deps/libbstr-6db6e1997462fe8f.rmeta,src=/deps/libbstr-6db6e1997462fe8f.rmeta \
   --mount=from=out-2ba3cc989780d2d3,dst=/target/release/deps/libcrossbeam_deque-2ba3cc989780d2d3.rmeta,src=/deps/libcrossbeam_deque-2ba3cc989780d2d3.rmeta \
@@ -1097,6 +1101,7 @@ WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/encoding_rs_io-0.1.7
 RUN --network=none \
   --mount=from=cratesio-encoding_rs_io-0.1.7,src=/encoding_rs_io-0.1.7,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/encoding_rs_io-0.1.7 \
+  --mount=from=cratesio-cfg-if-1.0.4,src=/cfg-if-1.0.4,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/cfg-if-1.0.4 \
   --mount=from=out-d567b433bab05b2b,dst=/target/release/deps/libcfg_if-d567b433bab05b2b.rmeta,src=/deps/libcfg_if-d567b433bab05b2b.rmeta \
   --mount=from=out-1b011bc469d47eda,dst=/target/release/deps/libencoding_rs-1b011bc469d47eda.rmeta,src=/deps/libencoding_rs-1b011bc469d47eda.rmeta \
   <<'EOR'
@@ -1331,6 +1336,8 @@ WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/grep-searcher-0.1.16
 RUN --network=none \
   --mount=from=cratesio-grep-searcher-0.1.16,src=/grep-searcher-0.1.16,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/grep-searcher-0.1.16 \
+  --mount=from=cratesio-cfg-if-1.0.4,src=/cfg-if-1.0.4,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/cfg-if-1.0.4 \
+  --mount=from=cratesio-log-0.4.28,src=/log-0.4.28,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/log-0.4.28 \
   --mount=from=out-59ec57bd3ada5282,dst=/target/release/deps/libaho_corasick-59ec57bd3ada5282.rmeta,src=/deps/libaho_corasick-59ec57bd3ada5282.rmeta \
   --mount=from=out-6db6e1997462fe8f,dst=/target/release/deps/libbstr-6db6e1997462fe8f.rmeta,src=/deps/libbstr-6db6e1997462fe8f.rmeta \
   --mount=from=out-d567b433bab05b2b,dst=/target/release/deps/libcfg_if-d567b433bab05b2b.rmeta,src=/deps/libcfg_if-d567b433bab05b2b.rmeta \
@@ -1469,6 +1476,7 @@ WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.228
 RUN --network=none \
   --mount=from=cratesio-serde-1.0.228,src=/serde-1.0.228,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.228 \
+  --mount=from=cratesio-serde_core-1.0.228,src=/serde_core-1.0.228,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde_core-1.0.228 \
   --mount=from=out-5abfee5fccb6e325,dst=/target/release/deps/libserde_core-5abfee5fccb6e325.rmeta,src=/deps/libserde_core-5abfee5fccb6e325.rmeta \
   --mount=from=out-b909dec124040da6,src=/serde-b909dec124040da6/out,dst=/target/release/build/serde-b909dec124040da6/out \
   --mount=from=out-ec583a3e31b333a5,src=/serde_core-ec583a3e31b333a5/out,dst=/target/release/build/serde_core-ec583a3e31b333a5/out \
@@ -1507,6 +1515,12 @@ WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/grep-printer-0.3.1
 RUN --network=none \
   --mount=from=cratesio-grep-printer-0.3.1,src=/grep-printer-0.3.1,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/grep-printer-0.3.1 \
+  --mount=from=cratesio-cfg-if-1.0.4,src=/cfg-if-1.0.4,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/cfg-if-1.0.4 \
+  --mount=from=cratesio-serde_core-1.0.228,src=/serde_core-1.0.228,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde_core-1.0.228 \
+  --mount=from=cratesio-serde_json-1.0.145,src=/serde_json-1.0.145,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde_json-1.0.145 \
+  --mount=from=cratesio-log-0.4.28,src=/log-0.4.28,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/log-0.4.28 \
+  --mount=from=cratesio-grep-searcher-0.1.16,src=/grep-searcher-0.1.16,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/grep-searcher-0.1.16 \
+  --mount=from=cratesio-serde-1.0.228,src=/serde-1.0.228,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.228 \
   --mount=from=out-59ec57bd3ada5282,dst=/target/release/deps/libaho_corasick-59ec57bd3ada5282.rmeta,src=/deps/libaho_corasick-59ec57bd3ada5282.rmeta \
   --mount=from=out-6db6e1997462fe8f,dst=/target/release/deps/libbstr-6db6e1997462fe8f.rmeta,src=/deps/libbstr-6db6e1997462fe8f.rmeta \
   --mount=from=out-d567b433bab05b2b,dst=/target/release/deps/libcfg_if-d567b433bab05b2b.rmeta,src=/deps/libcfg_if-d567b433bab05b2b.rmeta \
@@ -1564,6 +1578,7 @@ WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/grep-regex-0.1.14
 RUN --network=none \
   --mount=from=cratesio-grep-regex-0.1.14,src=/grep-regex-0.1.14,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/grep-regex-0.1.14 \
+  --mount=from=cratesio-log-0.4.28,src=/log-0.4.28,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/log-0.4.28 \
   --mount=from=out-59ec57bd3ada5282,dst=/target/release/deps/libaho_corasick-59ec57bd3ada5282.rmeta,src=/deps/libaho_corasick-59ec57bd3ada5282.rmeta \
   --mount=from=out-6db6e1997462fe8f,dst=/target/release/deps/libbstr-6db6e1997462fe8f.rmeta,src=/deps/libbstr-6db6e1997462fe8f.rmeta \
   --mount=from=out-f3125d9cf0c0bd5c,dst=/target/release/deps/libgrep_matcher-f3125d9cf0c0bd5c.rmeta,src=/deps/libgrep_matcher-f3125d9cf0c0bd5c.rmeta \
@@ -1767,6 +1782,7 @@ WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/grep-cli-0.1.12
 RUN --network=none \
   --mount=from=cratesio-grep-cli-0.1.12,src=/grep-cli-0.1.12,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/grep-cli-0.1.12 \
+  --mount=from=cratesio-log-0.4.28,src=/log-0.4.28,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/log-0.4.28 \
   --mount=from=out-59ec57bd3ada5282,dst=/target/release/deps/libaho_corasick-59ec57bd3ada5282.rmeta,src=/deps/libaho_corasick-59ec57bd3ada5282.rmeta \
   --mount=from=out-6db6e1997462fe8f,dst=/target/release/deps/libbstr-6db6e1997462fe8f.rmeta,src=/deps/libbstr-6db6e1997462fe8f.rmeta \
   --mount=from=out-e7175a4c861a104e,dst=/target/release/deps/libglobset-e7175a4c861a104e.rmeta,src=/deps/libglobset-e7175a4c861a104e.rmeta \
@@ -1811,6 +1827,13 @@ WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/grep-0.4.1
 RUN --network=none \
   --mount=from=cratesio-grep-0.4.1,src=/grep-0.4.1,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/grep-0.4.1 \
+  --mount=from=cratesio-cfg-if-1.0.4,src=/cfg-if-1.0.4,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/cfg-if-1.0.4 \
+  --mount=from=cratesio-serde_core-1.0.228,src=/serde_core-1.0.228,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde_core-1.0.228 \
+  --mount=from=cratesio-serde_json-1.0.145,src=/serde_json-1.0.145,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde_json-1.0.145 \
+  --mount=from=cratesio-log-0.4.28,src=/log-0.4.28,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/log-0.4.28 \
+  --mount=from=cratesio-grep-searcher-0.1.16,src=/grep-searcher-0.1.16,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/grep-searcher-0.1.16 \
+  --mount=from=cratesio-serde-1.0.228,src=/serde-1.0.228,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.228 \
+  --mount=from=cratesio-grep-printer-0.3.1,src=/grep-printer-0.3.1,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/grep-printer-0.3.1 \
   --mount=from=out-59ec57bd3ada5282,dst=/target/release/deps/libaho_corasick-59ec57bd3ada5282.rmeta,src=/deps/libaho_corasick-59ec57bd3ada5282.rmeta \
   --mount=from=out-6db6e1997462fe8f,dst=/target/release/deps/libbstr-6db6e1997462fe8f.rmeta,src=/deps/libbstr-6db6e1997462fe8f.rmeta \
   --mount=from=out-d567b433bab05b2b,dst=/target/release/deps/libcfg_if-d567b433bab05b2b.rmeta,src=/deps/libcfg_if-d567b433bab05b2b.rmeta \
@@ -2001,6 +2024,14 @@ WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/ripgrep-15.1.0
 RUN --network=none \
   --mount=from=cratesio-ripgrep-15.1.0,src=/ripgrep-15.1.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/ripgrep-15.1.0 \
+  --mount=from=cratesio-cfg-if-1.0.4,src=/cfg-if-1.0.4,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/cfg-if-1.0.4 \
+  --mount=from=cratesio-serde_core-1.0.228,src=/serde_core-1.0.228,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde_core-1.0.228 \
+  --mount=from=cratesio-serde_json-1.0.145,src=/serde_json-1.0.145,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde_json-1.0.145 \
+  --mount=from=cratesio-log-0.4.28,src=/log-0.4.28,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/log-0.4.28 \
+  --mount=from=cratesio-grep-searcher-0.1.16,src=/grep-searcher-0.1.16,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/grep-searcher-0.1.16 \
+  --mount=from=cratesio-serde-1.0.228,src=/serde-1.0.228,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.228 \
+  --mount=from=cratesio-grep-printer-0.3.1,src=/grep-printer-0.3.1,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/grep-printer-0.3.1 \
+  --mount=from=cratesio-anyhow-1.0.100,src=/anyhow-1.0.100,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/anyhow-1.0.100 \
   --mount=from=out-59ec57bd3ada5282,dst=/target/release/deps/libaho_corasick-59ec57bd3ada5282.rlib,src=/deps/libaho_corasick-59ec57bd3ada5282.rlib \
   --mount=from=out-65a0f421d3745334,dst=/target/release/deps/libanyhow-65a0f421d3745334.rlib,src=/deps/libanyhow-65a0f421d3745334.rlib \
   --mount=from=out-6db6e1997462fe8f,dst=/target/release/deps/libbstr-6db6e1997462fe8f.rlib,src=/deps/libbstr-6db6e1997462fe8f.rlib \

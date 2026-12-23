@@ -543,6 +543,7 @@ WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/getrandom-0.3.3
 RUN --network=none \
   --mount=from=cratesio-getrandom-0.3.3,src=/getrandom-0.3.3,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/getrandom-0.3.3 \
+  --mount=from=cratesio-cfg-if-1.0.0,src=/cfg-if-1.0.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/cfg-if-1.0.0 \
   --mount=from=out-b0660cb6153974f6,dst=/target/release/deps/libcfg_if-b0660cb6153974f6.rmeta,src=/deps/libcfg_if-b0660cb6153974f6.rmeta \
   --mount=from=out-aa61d831fb776ec5,dst=/target/release/deps/liblibc-aa61d831fb776ec5.rmeta,src=/deps/liblibc-aa61d831fb776ec5.rmeta \
   --mount=from=out-88997dab2d8da359,src=/getrandom-88997dab2d8da359/out,dst=/target/release/build/getrandom-88997dab2d8da359/out \
@@ -743,6 +744,8 @@ WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/ahash-0.8.12
 RUN --network=none \
   --mount=from=cratesio-ahash-0.8.12,src=/ahash-0.8.12,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/ahash-0.8.12 \
+  --mount=from=cratesio-zerocopy-0.8.25,src=/zerocopy-0.8.25,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/zerocopy-0.8.25 \
+  --mount=from=cratesio-cfg-if-1.0.0,src=/cfg-if-1.0.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/cfg-if-1.0.0 \
   --mount=from=out-b0660cb6153974f6,dst=/target/release/deps/libcfg_if-b0660cb6153974f6.rmeta,src=/deps/libcfg_if-b0660cb6153974f6.rmeta \
   --mount=from=out-91051784853296d7,dst=/target/release/deps/libgetrandom-91051784853296d7.rmeta,src=/deps/libgetrandom-91051784853296d7.rmeta \
   --mount=from=out-aa61d831fb776ec5,dst=/target/release/deps/liblibc-aa61d831fb776ec5.rmeta,src=/deps/liblibc-aa61d831fb776ec5.rmeta \
@@ -784,6 +787,9 @@ WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/hashbrown-0.14.5
 RUN --network=none \
   --mount=from=cratesio-hashbrown-0.14.5,src=/hashbrown-0.14.5,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/hashbrown-0.14.5 \
+  --mount=from=cratesio-zerocopy-0.8.25,src=/zerocopy-0.8.25,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/zerocopy-0.8.25 \
+  --mount=from=cratesio-allocator-api2-0.2.21,src=/allocator-api2-0.2.21,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/allocator-api2-0.2.21 \
+  --mount=from=cratesio-cfg-if-1.0.0,src=/cfg-if-1.0.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/cfg-if-1.0.0 \
   --mount=from=out-f78a03c9232f4b38,dst=/target/release/deps/libahash-f78a03c9232f4b38.rmeta,src=/deps/libahash-f78a03c9232f4b38.rmeta \
   --mount=from=out-54bd578cfa7662e7,dst=/target/release/deps/liballocator_api2-54bd578cfa7662e7.rmeta,src=/deps/liballocator_api2-54bd578cfa7662e7.rmeta \
   --mount=from=out-b0660cb6153974f6,dst=/target/release/deps/libcfg_if-b0660cb6153974f6.rmeta,src=/deps/libcfg_if-b0660cb6153974f6.rmeta \
@@ -896,6 +902,9 @@ WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/libflate_lz77-2.1.0
 RUN --network=none \
   --mount=from=cratesio-libflate_lz77-2.1.0,src=/libflate_lz77-2.1.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/libflate_lz77-2.1.0 \
+  --mount=from=cratesio-zerocopy-0.8.25,src=/zerocopy-0.8.25,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/zerocopy-0.8.25 \
+  --mount=from=cratesio-allocator-api2-0.2.21,src=/allocator-api2-0.2.21,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/allocator-api2-0.2.21 \
+  --mount=from=cratesio-cfg-if-1.0.0,src=/cfg-if-1.0.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/cfg-if-1.0.0 \
   --mount=from=out-f78a03c9232f4b38,dst=/target/release/deps/libahash-f78a03c9232f4b38.rmeta,src=/deps/libahash-f78a03c9232f4b38.rmeta \
   --mount=from=out-54bd578cfa7662e7,dst=/target/release/deps/liballocator_api2-54bd578cfa7662e7.rmeta,src=/deps/liballocator_api2-54bd578cfa7662e7.rmeta \
   --mount=from=out-b0660cb6153974f6,dst=/target/release/deps/libcfg_if-b0660cb6153974f6.rmeta,src=/deps/libcfg_if-b0660cb6153974f6.rmeta \
@@ -1208,6 +1217,7 @@ WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/syn-2.0.101
 RUN --network=none \
   --mount=from=cratesio-syn-2.0.101,src=/syn-2.0.101,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/syn-2.0.101 \
+  --mount=from=cratesio-quote-1.0.40,src=/quote-1.0.40,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/quote-1.0.40 \
   --mount=from=out-ee3017eaee4c59a1,dst=/target/release/deps/libproc_macro2-ee3017eaee4c59a1.rmeta,src=/deps/libproc_macro2-ee3017eaee4c59a1.rmeta \
   --mount=from=out-ffdf4406cd228e25,dst=/target/release/deps/libquote-ffdf4406cd228e25.rmeta,src=/deps/libquote-ffdf4406cd228e25.rmeta \
   --mount=from=out-acbf5eb31f9aaff9,dst=/target/release/deps/libunicode_ident-acbf5eb31f9aaff9.rmeta,src=/deps/libunicode_ident-acbf5eb31f9aaff9.rmeta \
@@ -1245,6 +1255,8 @@ WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde_derive-1.0.219
 RUN --network=none \
   --mount=from=cratesio-serde_derive-1.0.219,src=/serde_derive-1.0.219,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde_derive-1.0.219 \
+  --mount=from=cratesio-quote-1.0.40,src=/quote-1.0.40,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/quote-1.0.40 \
+  --mount=from=cratesio-syn-2.0.101,src=/syn-2.0.101,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/syn-2.0.101 \
   --mount=from=out-ee3017eaee4c59a1,dst=/target/release/deps/libproc_macro2-ee3017eaee4c59a1.rlib,src=/deps/libproc_macro2-ee3017eaee4c59a1.rlib \
   --mount=from=out-ffdf4406cd228e25,dst=/target/release/deps/libquote-ffdf4406cd228e25.rlib,src=/deps/libquote-ffdf4406cd228e25.rlib \
   --mount=from=out-e8ccc6ff80a62af0,dst=/target/release/deps/libsyn-e8ccc6ff80a62af0.rlib,src=/deps/libsyn-e8ccc6ff80a62af0.rlib \
@@ -1376,6 +1388,8 @@ WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.219
 RUN --network=none \
   --mount=from=cratesio-serde-1.0.219,src=/serde-1.0.219,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.219 \
+  --mount=from=cratesio-quote-1.0.40,src=/quote-1.0.40,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/quote-1.0.40 \
+  --mount=from=cratesio-syn-2.0.101,src=/syn-2.0.101,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/syn-2.0.101 \
   --mount=from=out-ee3017eaee4c59a1,dst=/target/release/deps/libproc_macro2-ee3017eaee4c59a1.rlib,src=/deps/libproc_macro2-ee3017eaee4c59a1.rlib \
   --mount=from=out-ffdf4406cd228e25,dst=/target/release/deps/libquote-ffdf4406cd228e25.rlib,src=/deps/libquote-ffdf4406cd228e25.rlib \
   --mount=from=out-0f2f8f05c94ff3e0,dst=/target/release/deps/libserde_derive-0f2f8f05c94ff3e0.so,src=/deps/libserde_derive-0f2f8f05c94ff3e0.so \
@@ -1975,6 +1989,9 @@ WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde_spanned-0.6.8
 RUN --network=none \
   --mount=from=cratesio-serde_spanned-0.6.8,src=/serde_spanned-0.6.8,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde_spanned-0.6.8 \
+  --mount=from=cratesio-quote-1.0.40,src=/quote-1.0.40,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/quote-1.0.40 \
+  --mount=from=cratesio-syn-2.0.101,src=/syn-2.0.101,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/syn-2.0.101 \
+  --mount=from=cratesio-serde-1.0.219,src=/serde-1.0.219,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.219 \
   --mount=from=out-ee3017eaee4c59a1,dst=/target/release/deps/libproc_macro2-ee3017eaee4c59a1.rmeta,src=/deps/libproc_macro2-ee3017eaee4c59a1.rmeta \
   --mount=from=out-ffdf4406cd228e25,dst=/target/release/deps/libquote-ffdf4406cd228e25.rmeta,src=/deps/libquote-ffdf4406cd228e25.rmeta \
   --mount=from=out-099c64780ea9d596,dst=/target/release/deps/libserde-099c64780ea9d596.rmeta,src=/deps/libserde-099c64780ea9d596.rmeta \
@@ -2049,6 +2066,8 @@ WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/clap_derive-4.5.32
 RUN --network=none \
   --mount=from=cratesio-clap_derive-4.5.32,src=/clap_derive-4.5.32,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/clap_derive-4.5.32 \
+  --mount=from=cratesio-quote-1.0.40,src=/quote-1.0.40,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/quote-1.0.40 \
+  --mount=from=cratesio-syn-2.0.101,src=/syn-2.0.101,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/syn-2.0.101 \
   --mount=from=out-93c7fa174c74aabf,dst=/target/release/deps/libheck-93c7fa174c74aabf.rlib,src=/deps/libheck-93c7fa174c74aabf.rlib \
   --mount=from=out-ee3017eaee4c59a1,dst=/target/release/deps/libproc_macro2-ee3017eaee4c59a1.rlib,src=/deps/libproc_macro2-ee3017eaee4c59a1.rlib \
   --mount=from=out-ffdf4406cd228e25,dst=/target/release/deps/libquote-ffdf4406cd228e25.rlib,src=/deps/libquote-ffdf4406cd228e25.rlib \
@@ -2445,6 +2464,7 @@ WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/env_filter-0.1.3
 RUN --network=none \
   --mount=from=cratesio-env_filter-0.1.3,src=/env_filter-0.1.3,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/env_filter-0.1.3 \
+  --mount=from=cratesio-log-0.4.27,src=/log-0.4.27,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/log-0.4.27 \
   --mount=from=out-c9bf50a322278878,dst=/target/release/deps/libaho_corasick-c9bf50a322278878.rmeta,src=/deps/libaho_corasick-c9bf50a322278878.rmeta \
   --mount=from=out-0d5f9f67130658f1,dst=/target/release/deps/liblog-0d5f9f67130658f1.rmeta,src=/deps/liblog-0d5f9f67130658f1.rmeta \
   --mount=from=out-40fac172f9f88bd4,dst=/target/release/deps/libmemchr-40fac172f9f88bd4.rmeta,src=/deps/libmemchr-40fac172f9f88bd4.rmeta \
@@ -2523,6 +2543,8 @@ WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/env_logger-0.11.8
 RUN --network=none \
   --mount=from=cratesio-env_logger-0.11.8,src=/env_logger-0.11.8,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/env_logger-0.11.8 \
+  --mount=from=cratesio-log-0.4.27,src=/log-0.4.27,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/log-0.4.27 \
+  --mount=from=cratesio-anstream-0.6.18,src=/anstream-0.6.18,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/anstream-0.6.18 \
   --mount=from=out-c9bf50a322278878,dst=/target/release/deps/libaho_corasick-c9bf50a322278878.rmeta,src=/deps/libaho_corasick-c9bf50a322278878.rmeta \
   --mount=from=out-30beab35bd3c54a3,dst=/target/release/deps/libanstream-30beab35bd3c54a3.rmeta,src=/deps/libanstream-30beab35bd3c54a3.rmeta \
   --mount=from=out-a8ce2b2ae8371e7b,dst=/target/release/deps/libanstyle-a8ce2b2ae8371e7b.rmeta,src=/deps/libanstyle-a8ce2b2ae8371e7b.rmeta \
@@ -2773,6 +2795,7 @@ WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/lock_api-0.4.12
 RUN --network=none \
   --mount=from=cratesio-lock_api-0.4.12,src=/lock_api-0.4.12,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/lock_api-0.4.12 \
+  --mount=from=cratesio-scopeguard-1.2.0,src=/scopeguard-1.2.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/scopeguard-1.2.0 \
   --mount=from=out-e2a46a01604b4060,dst=/target/release/deps/libscopeguard-e2a46a01604b4060.rmeta,src=/deps/libscopeguard-e2a46a01604b4060.rmeta \
   --mount=from=out-2d5e949e46bd0c1a,src=/lock_api-2d5e949e46bd0c1a/out,dst=/target/release/build/lock_api-2d5e949e46bd0c1a/out \
   <<'EOR'
@@ -2899,6 +2922,8 @@ WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/parking_lot_core-0.9.10
 RUN --network=none \
   --mount=from=cratesio-parking_lot_core-0.9.10,src=/parking_lot_core-0.9.10,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/parking_lot_core-0.9.10 \
+  --mount=from=cratesio-cfg-if-1.0.0,src=/cfg-if-1.0.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/cfg-if-1.0.0 \
+  --mount=from=cratesio-smallvec-1.15.0,src=/smallvec-1.15.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/smallvec-1.15.0 \
   --mount=from=out-b0660cb6153974f6,dst=/target/release/deps/libcfg_if-b0660cb6153974f6.rmeta,src=/deps/libcfg_if-b0660cb6153974f6.rmeta \
   --mount=from=out-aa61d831fb776ec5,dst=/target/release/deps/liblibc-aa61d831fb776ec5.rmeta,src=/deps/liblibc-aa61d831fb776ec5.rmeta \
   --mount=from=out-b9db3765c4319308,dst=/target/release/deps/libsmallvec-b9db3765c4319308.rmeta,src=/deps/libsmallvec-b9db3765c4319308.rmeta \
@@ -3065,6 +3090,11 @@ WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/dashmap-6.1.0
 RUN --network=none \
   --mount=from=cratesio-dashmap-6.1.0,src=/dashmap-6.1.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/dashmap-6.1.0 \
+  --mount=from=cratesio-zerocopy-0.8.25,src=/zerocopy-0.8.25,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/zerocopy-0.8.25 \
+  --mount=from=cratesio-allocator-api2-0.2.21,src=/allocator-api2-0.2.21,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/allocator-api2-0.2.21 \
+  --mount=from=cratesio-cfg-if-1.0.0,src=/cfg-if-1.0.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/cfg-if-1.0.0 \
+  --mount=from=cratesio-smallvec-1.15.0,src=/smallvec-1.15.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/smallvec-1.15.0 \
+  --mount=from=cratesio-scopeguard-1.2.0,src=/scopeguard-1.2.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/scopeguard-1.2.0 \
   --mount=from=out-f78a03c9232f4b38,dst=/target/release/deps/libahash-f78a03c9232f4b38.rmeta,src=/deps/libahash-f78a03c9232f4b38.rmeta \
   --mount=from=out-54bd578cfa7662e7,dst=/target/release/deps/liballocator_api2-54bd578cfa7662e7.rmeta,src=/deps/liballocator_api2-54bd578cfa7662e7.rmeta \
   --mount=from=out-b0660cb6153974f6,dst=/target/release/deps/libcfg_if-b0660cb6153974f6.rmeta,src=/deps/libcfg_if-b0660cb6153974f6.rmeta \
@@ -3147,6 +3177,8 @@ WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/bytemuck_derive-1.9.3
 RUN --network=none \
   --mount=from=cratesio-bytemuck_derive-1.9.3,src=/bytemuck_derive-1.9.3,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/bytemuck_derive-1.9.3 \
+  --mount=from=cratesio-quote-1.0.40,src=/quote-1.0.40,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/quote-1.0.40 \
+  --mount=from=cratesio-syn-2.0.101,src=/syn-2.0.101,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/syn-2.0.101 \
   --mount=from=out-ee3017eaee4c59a1,dst=/target/release/deps/libproc_macro2-ee3017eaee4c59a1.rlib,src=/deps/libproc_macro2-ee3017eaee4c59a1.rlib \
   --mount=from=out-ffdf4406cd228e25,dst=/target/release/deps/libquote-ffdf4406cd228e25.rlib,src=/deps/libquote-ffdf4406cd228e25.rlib \
   --mount=from=out-e8ccc6ff80a62af0,dst=/target/release/deps/libsyn-e8ccc6ff80a62af0.rlib,src=/deps/libsyn-e8ccc6ff80a62af0.rlib \
@@ -3185,6 +3217,8 @@ WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/bytemuck-1.23.0
 RUN --network=none \
   --mount=from=cratesio-bytemuck-1.23.0,src=/bytemuck-1.23.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/bytemuck-1.23.0 \
+  --mount=from=cratesio-quote-1.0.40,src=/quote-1.0.40,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/quote-1.0.40 \
+  --mount=from=cratesio-syn-2.0.101,src=/syn-2.0.101,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/syn-2.0.101 \
   --mount=from=out-90a68bf3f1cc8281,dst=/target/release/deps/libbytemuck_derive-90a68bf3f1cc8281.so,src=/deps/libbytemuck_derive-90a68bf3f1cc8281.so \
   --mount=from=out-ee3017eaee4c59a1,dst=/target/release/deps/libproc_macro2-ee3017eaee4c59a1.rlib,src=/deps/libproc_macro2-ee3017eaee4c59a1.rlib \
   --mount=from=out-ffdf4406cd228e25,dst=/target/release/deps/libquote-ffdf4406cd228e25.rlib,src=/deps/libquote-ffdf4406cd228e25.rlib \
@@ -3433,6 +3467,7 @@ WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/clap_builder-4.5.38
 RUN --network=none \
   --mount=from=cratesio-clap_builder-4.5.38,src=/clap_builder-4.5.38,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/clap_builder-4.5.38 \
+  --mount=from=cratesio-anstream-0.6.18,src=/anstream-0.6.18,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/anstream-0.6.18 \
   --mount=from=out-30beab35bd3c54a3,dst=/target/release/deps/libanstream-30beab35bd3c54a3.rmeta,src=/deps/libanstream-30beab35bd3c54a3.rmeta \
   --mount=from=out-a8ce2b2ae8371e7b,dst=/target/release/deps/libanstyle-a8ce2b2ae8371e7b.rmeta,src=/deps/libanstyle-a8ce2b2ae8371e7b.rmeta \
   --mount=from=out-19b19e1beaffd4f7,dst=/target/release/deps/libanstyle_parse-19b19e1beaffd4f7.rmeta,src=/deps/libanstyle_parse-19b19e1beaffd4f7.rmeta \
@@ -3476,6 +3511,10 @@ WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/clap-4.5.38
 RUN --network=none \
   --mount=from=cratesio-clap-4.5.38,src=/clap-4.5.38,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/clap-4.5.38 \
+  --mount=from=cratesio-quote-1.0.40,src=/quote-1.0.40,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/quote-1.0.40 \
+  --mount=from=cratesio-syn-2.0.101,src=/syn-2.0.101,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/syn-2.0.101 \
+  --mount=from=cratesio-anstream-0.6.18,src=/anstream-0.6.18,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/anstream-0.6.18 \
+  --mount=from=cratesio-clap_builder-4.5.38,src=/clap_builder-4.5.38,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/clap_builder-4.5.38 \
   --mount=from=out-30beab35bd3c54a3,dst=/target/release/deps/libanstream-30beab35bd3c54a3.rmeta,src=/deps/libanstream-30beab35bd3c54a3.rmeta \
   --mount=from=out-a8ce2b2ae8371e7b,dst=/target/release/deps/libanstyle-a8ce2b2ae8371e7b.rmeta,src=/deps/libanstyle-a8ce2b2ae8371e7b.rmeta \
   --mount=from=out-19b19e1beaffd4f7,dst=/target/release/deps/libanstyle_parse-19b19e1beaffd4f7.rmeta,src=/deps/libanstyle_parse-19b19e1beaffd4f7.rmeta \
@@ -3598,6 +3637,9 @@ WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/rgb-0.8.50
 RUN --network=none \
   --mount=from=cratesio-rgb-0.8.50,src=/rgb-0.8.50,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/rgb-0.8.50 \
+  --mount=from=cratesio-quote-1.0.40,src=/quote-1.0.40,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/quote-1.0.40 \
+  --mount=from=cratesio-syn-2.0.101,src=/syn-2.0.101,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/syn-2.0.101 \
+  --mount=from=cratesio-bytemuck-1.23.0,src=/bytemuck-1.23.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/bytemuck-1.23.0 \
   --mount=from=out-5a270b832692023e,dst=/target/release/deps/libbytemuck-5a270b832692023e.rmeta,src=/deps/libbytemuck-5a270b832692023e.rmeta \
   --mount=from=out-90a68bf3f1cc8281,dst=/target/release/deps/libbytemuck_derive-90a68bf3f1cc8281.so,src=/deps/libbytemuck_derive-90a68bf3f1cc8281.so \
   --mount=from=out-ee3017eaee4c59a1,dst=/target/release/deps/libproc_macro2-ee3017eaee4c59a1.rmeta,src=/deps/libproc_macro2-ee3017eaee4c59a1.rmeta \
@@ -3710,6 +3752,19 @@ WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/inferno-0.11.21
 RUN --network=none \
   --mount=from=cratesio-inferno-0.11.21,src=/inferno-0.11.21,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/inferno-0.11.21 \
+  --mount=from=cratesio-log-0.4.27,src=/log-0.4.27,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/log-0.4.27 \
+  --mount=from=cratesio-zerocopy-0.8.25,src=/zerocopy-0.8.25,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/zerocopy-0.8.25 \
+  --mount=from=cratesio-allocator-api2-0.2.21,src=/allocator-api2-0.2.21,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/allocator-api2-0.2.21 \
+  --mount=from=cratesio-cfg-if-1.0.0,src=/cfg-if-1.0.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/cfg-if-1.0.0 \
+  --mount=from=cratesio-quote-1.0.40,src=/quote-1.0.40,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/quote-1.0.40 \
+  --mount=from=cratesio-syn-2.0.101,src=/syn-2.0.101,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/syn-2.0.101 \
+  --mount=from=cratesio-anstream-0.6.18,src=/anstream-0.6.18,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/anstream-0.6.18 \
+  --mount=from=cratesio-smallvec-1.15.0,src=/smallvec-1.15.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/smallvec-1.15.0 \
+  --mount=from=cratesio-scopeguard-1.2.0,src=/scopeguard-1.2.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/scopeguard-1.2.0 \
+  --mount=from=cratesio-bytemuck-1.23.0,src=/bytemuck-1.23.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/bytemuck-1.23.0 \
+  --mount=from=cratesio-crossbeam-channel-0.5.15,src=/crossbeam-channel-0.5.15,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/crossbeam-channel-0.5.15 \
+  --mount=from=cratesio-indexmap-2.9.0,src=/indexmap-2.9.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/indexmap-2.9.0 \
+  --mount=from=cratesio-clap_builder-4.5.38,src=/clap_builder-4.5.38,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/clap_builder-4.5.38 \
   --mount=from=out-f78a03c9232f4b38,dst=/target/release/deps/libahash-f78a03c9232f4b38.rmeta,src=/deps/libahash-f78a03c9232f4b38.rmeta \
   --mount=from=out-c9bf50a322278878,dst=/target/release/deps/libaho_corasick-c9bf50a322278878.rmeta,src=/deps/libaho_corasick-c9bf50a322278878.rmeta \
   --mount=from=out-54bd578cfa7662e7,dst=/target/release/deps/liballocator_api2-54bd578cfa7662e7.rmeta,src=/deps/liballocator_api2-54bd578cfa7662e7.rmeta \
@@ -3798,6 +3853,9 @@ WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/toml_datetime-0.6.9
 RUN --network=none \
   --mount=from=cratesio-toml_datetime-0.6.9,src=/toml_datetime-0.6.9,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/toml_datetime-0.6.9 \
+  --mount=from=cratesio-quote-1.0.40,src=/quote-1.0.40,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/quote-1.0.40 \
+  --mount=from=cratesio-syn-2.0.101,src=/syn-2.0.101,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/syn-2.0.101 \
+  --mount=from=cratesio-serde-1.0.219,src=/serde-1.0.219,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.219 \
   --mount=from=out-ee3017eaee4c59a1,dst=/target/release/deps/libproc_macro2-ee3017eaee4c59a1.rmeta,src=/deps/libproc_macro2-ee3017eaee4c59a1.rmeta \
   --mount=from=out-ffdf4406cd228e25,dst=/target/release/deps/libquote-ffdf4406cd228e25.rmeta,src=/deps/libquote-ffdf4406cd228e25.rmeta \
   --mount=from=out-099c64780ea9d596,dst=/target/release/deps/libserde-099c64780ea9d596.rmeta,src=/deps/libserde-099c64780ea9d596.rmeta \
@@ -3974,6 +4032,7 @@ WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/crc32fast-1.4.2
 RUN --network=none \
   --mount=from=cratesio-crc32fast-1.4.2,src=/crc32fast-1.4.2,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/crc32fast-1.4.2 \
+  --mount=from=cratesio-cfg-if-1.0.0,src=/cfg-if-1.0.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/cfg-if-1.0.0 \
   --mount=from=out-b0660cb6153974f6,dst=/target/release/deps/libcfg_if-b0660cb6153974f6.rmeta,src=/deps/libcfg_if-b0660cb6153974f6.rmeta \
   <<'EOR'
 env \
@@ -4078,6 +4137,11 @@ WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/toml_edit-0.22.26
 RUN --network=none \
   --mount=from=cratesio-toml_edit-0.22.26,src=/toml_edit-0.22.26,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/toml_edit-0.22.26 \
+  --mount=from=cratesio-quote-1.0.40,src=/quote-1.0.40,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/quote-1.0.40 \
+  --mount=from=cratesio-syn-2.0.101,src=/syn-2.0.101,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/syn-2.0.101 \
+  --mount=from=cratesio-serde-1.0.219,src=/serde-1.0.219,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.219 \
+  --mount=from=cratesio-winnow-0.7.10,src=/winnow-0.7.10,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/winnow-0.7.10 \
+  --mount=from=cratesio-indexmap-2.9.0,src=/indexmap-2.9.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/indexmap-2.9.0 \
   --mount=from=out-a33f90f0e1324044,dst=/target/release/deps/libequivalent-a33f90f0e1324044.rmeta,src=/deps/libequivalent-a33f90f0e1324044.rmeta \
   --mount=from=out-d473813fb4cc952a,dst=/target/release/deps/libhashbrown-d473813fb4cc952a.rmeta,src=/deps/libhashbrown-d473813fb4cc952a.rmeta \
   --mount=from=out-9152dfe77c53c33e,dst=/target/release/deps/libindexmap-9152dfe77c53c33e.rmeta,src=/deps/libindexmap-9152dfe77c53c33e.rmeta \
@@ -4216,6 +4280,9 @@ WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde_json-1.0.140
 RUN --network=none \
   --mount=from=cratesio-serde_json-1.0.140,src=/serde_json-1.0.140,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde_json-1.0.140 \
+  --mount=from=cratesio-quote-1.0.40,src=/quote-1.0.40,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/quote-1.0.40 \
+  --mount=from=cratesio-syn-2.0.101,src=/syn-2.0.101,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/syn-2.0.101 \
+  --mount=from=cratesio-serde-1.0.219,src=/serde-1.0.219,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.219 \
   --mount=from=out-e6c46a8517f2ae5e,dst=/target/release/deps/libitoa-e6c46a8517f2ae5e.rmeta,src=/deps/libitoa-e6c46a8517f2ae5e.rmeta \
   --mount=from=out-40fac172f9f88bd4,dst=/target/release/deps/libmemchr-40fac172f9f88bd4.rmeta,src=/deps/libmemchr-40fac172f9f88bd4.rmeta \
   --mount=from=out-ee3017eaee4c59a1,dst=/target/release/deps/libproc_macro2-ee3017eaee4c59a1.rmeta,src=/deps/libproc_macro2-ee3017eaee4c59a1.rmeta \
@@ -4334,6 +4401,7 @@ WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/indicatif-0.17.11
 RUN --network=none \
   --mount=from=cratesio-indicatif-0.17.11,src=/indicatif-0.17.11,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/indicatif-0.17.11 \
+  --mount=from=cratesio-portable-atomic-1.11.0,src=/portable-atomic-1.11.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/portable-atomic-1.11.0 \
   --mount=from=out-a4ac762c746058fb,dst=/target/release/deps/libconsole-a4ac762c746058fb.rmeta,src=/deps/libconsole-a4ac762c746058fb.rmeta \
   --mount=from=out-aa61d831fb776ec5,dst=/target/release/deps/liblibc-aa61d831fb776ec5.rmeta,src=/deps/liblibc-aa61d831fb776ec5.rmeta \
   --mount=from=out-2066ed256eac2154,dst=/target/release/deps/libnumber_prefix-2066ed256eac2154.rmeta,src=/deps/libnumber_prefix-2066ed256eac2154.rmeta \
@@ -4766,6 +4834,7 @@ WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/rustix-1.0.7
 RUN --network=none \
   --mount=from=cratesio-rustix-1.0.7,src=/rustix-1.0.7,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/rustix-1.0.7 \
+  --mount=from=cratesio-bitflags-2.9.0,src=/bitflags-2.9.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/bitflags-2.9.0 \
   --mount=from=out-ee117781975f9a73,dst=/target/release/deps/libbitflags-ee117781975f9a73.rmeta,src=/deps/libbitflags-ee117781975f9a73.rmeta \
   --mount=from=out-931decdc2a1ae3fa,dst=/target/release/deps/liblinux_raw_sys-931decdc2a1ae3fa.rmeta,src=/deps/liblinux_raw_sys-931decdc2a1ae3fa.rmeta \
   --mount=from=out-3a5d530be9c11de5,src=/rustix-3a5d530be9c11de5/out,dst=/target/release/build/rustix-3a5d530be9c11de5/out \
@@ -4804,6 +4873,8 @@ WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/which-8.0.0
 RUN --network=none \
   --mount=from=cratesio-which-8.0.0,src=/which-8.0.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/which-8.0.0 \
+  --mount=from=cratesio-bitflags-2.9.0,src=/bitflags-2.9.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/bitflags-2.9.0 \
+  --mount=from=cratesio-rustix-1.0.7,src=/rustix-1.0.7,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/rustix-1.0.7 \
   --mount=from=out-ee117781975f9a73,dst=/target/release/deps/libbitflags-ee117781975f9a73.rmeta,src=/deps/libbitflags-ee117781975f9a73.rmeta \
   --mount=from=out-3f1211c5b2b830db,dst=/target/release/deps/libenv_home-3f1211c5b2b830db.rmeta,src=/deps/libenv_home-3f1211c5b2b830db.rmeta \
   --mount=from=out-931decdc2a1ae3fa,dst=/target/release/deps/liblinux_raw_sys-931decdc2a1ae3fa.rmeta,src=/deps/liblinux_raw_sys-931decdc2a1ae3fa.rmeta \
@@ -4842,6 +4913,11 @@ WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/toml-0.8.22
 RUN --network=none \
   --mount=from=cratesio-toml-0.8.22,src=/toml-0.8.22,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/toml-0.8.22 \
+  --mount=from=cratesio-quote-1.0.40,src=/quote-1.0.40,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/quote-1.0.40 \
+  --mount=from=cratesio-syn-2.0.101,src=/syn-2.0.101,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/syn-2.0.101 \
+  --mount=from=cratesio-serde-1.0.219,src=/serde-1.0.219,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.219 \
+  --mount=from=cratesio-winnow-0.7.10,src=/winnow-0.7.10,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/winnow-0.7.10 \
+  --mount=from=cratesio-indexmap-2.9.0,src=/indexmap-2.9.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/indexmap-2.9.0 \
   --mount=from=out-a33f90f0e1324044,dst=/target/release/deps/libequivalent-a33f90f0e1324044.rmeta,src=/deps/libequivalent-a33f90f0e1324044.rmeta \
   --mount=from=out-d473813fb4cc952a,dst=/target/release/deps/libhashbrown-d473813fb4cc952a.rmeta,src=/deps/libhashbrown-d473813fb4cc952a.rmeta \
   --mount=from=out-9152dfe77c53c33e,dst=/target/release/deps/libindexmap-9152dfe77c53c33e.rmeta,src=/deps/libindexmap-9152dfe77c53c33e.rmeta \
@@ -4988,6 +5064,7 @@ WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/rustix-0.38.44
 RUN --network=none \
   --mount=from=cratesio-rustix-0.38.44,src=/rustix-0.38.44,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/rustix-0.38.44 \
+  --mount=from=cratesio-bitflags-2.9.0,src=/bitflags-2.9.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/bitflags-2.9.0 \
   --mount=from=out-ee117781975f9a73,dst=/target/release/deps/libbitflags-ee117781975f9a73.rmeta,src=/deps/libbitflags-ee117781975f9a73.rmeta \
   --mount=from=out-577c19db16914cfb,dst=/target/release/deps/liblinux_raw_sys-577c19db16914cfb.rmeta,src=/deps/liblinux_raw_sys-577c19db16914cfb.rmeta \
   --mount=from=out-f45f5c0303b79aa2,src=/rustix-f45f5c0303b79aa2/out,dst=/target/release/build/rustix-f45f5c0303b79aa2/out \
@@ -5026,6 +5103,9 @@ WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/tempfile-3.14.0
 RUN --network=none \
   --mount=from=cratesio-tempfile-3.14.0,src=/tempfile-3.14.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/tempfile-3.14.0 \
+  --mount=from=cratesio-cfg-if-1.0.0,src=/cfg-if-1.0.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/cfg-if-1.0.0 \
+  --mount=from=cratesio-bitflags-2.9.0,src=/bitflags-2.9.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/bitflags-2.9.0 \
+  --mount=from=cratesio-rustix-0.38.44,src=/rustix-0.38.44,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/rustix-0.38.44 \
   --mount=from=out-ee117781975f9a73,dst=/target/release/deps/libbitflags-ee117781975f9a73.rmeta,src=/deps/libbitflags-ee117781975f9a73.rmeta \
   --mount=from=out-b0660cb6153974f6,dst=/target/release/deps/libcfg_if-b0660cb6153974f6.rmeta,src=/deps/libcfg_if-b0660cb6153974f6.rmeta \
   --mount=from=out-08abeebef48dda13,dst=/target/release/deps/libfastrand-08abeebef48dda13.rmeta,src=/deps/libfastrand-08abeebef48dda13.rmeta \
@@ -5101,6 +5181,9 @@ WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/libflate-2.1.0
 RUN --network=none \
   --mount=from=cratesio-libflate-2.1.0,src=/libflate-2.1.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/libflate-2.1.0 \
+  --mount=from=cratesio-zerocopy-0.8.25,src=/zerocopy-0.8.25,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/zerocopy-0.8.25 \
+  --mount=from=cratesio-allocator-api2-0.2.21,src=/allocator-api2-0.2.21,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/allocator-api2-0.2.21 \
+  --mount=from=cratesio-cfg-if-1.0.0,src=/cfg-if-1.0.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/cfg-if-1.0.0 \
   --mount=from=out-7628f4e86f6d0d20,dst=/target/release/deps/libadler32-7628f4e86f6d0d20.rmeta,src=/deps/libadler32-7628f4e86f6d0d20.rmeta \
   --mount=from=out-f78a03c9232f4b38,dst=/target/release/deps/libahash-f78a03c9232f4b38.rmeta,src=/deps/libahash-f78a03c9232f4b38.rmeta \
   --mount=from=out-54bd578cfa7662e7,dst=/target/release/deps/liballocator_api2-54bd578cfa7662e7.rmeta,src=/deps/liballocator_api2-54bd578cfa7662e7.rmeta \
@@ -5147,6 +5230,14 @@ WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/git/checkouts/asterinas-afa2d1b9c5178441/48c7c37/ostd/libs/linux-bzimage/builder
 RUN --network=none \
   --mount=from=checkout-asterinas-afa2d1b9c5178441-48c7c37f50fe80689a04e14d7075c56a17ca6d52,dst=$CARGO_HOME/git/checkouts/asterinas-afa2d1b9c5178441/48c7c37 \
+  --mount=from=cratesio-zerocopy-0.8.25,src=/zerocopy-0.8.25,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/zerocopy-0.8.25 \
+  --mount=from=cratesio-allocator-api2-0.2.21,src=/allocator-api2-0.2.21,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/allocator-api2-0.2.21 \
+  --mount=from=cratesio-cfg-if-1.0.0,src=/cfg-if-1.0.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/cfg-if-1.0.0 \
+  --mount=from=cratesio-bitflags-1.3.2,src=/bitflags-1.3.2,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/bitflags-1.3.2 \
+  --mount=from=cratesio-quote-1.0.40,src=/quote-1.0.40,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/quote-1.0.40 \
+  --mount=from=cratesio-syn-2.0.101,src=/syn-2.0.101,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/syn-2.0.101 \
+  --mount=from=cratesio-serde-1.0.219,src=/serde-1.0.219,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.219 \
+  --mount=from=cratesio-bytemuck-1.23.0,src=/bytemuck-1.23.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/bytemuck-1.23.0 \
   --mount=from=out-7628f4e86f6d0d20,dst=/target/release/deps/libadler32-7628f4e86f6d0d20.rmeta,src=/deps/libadler32-7628f4e86f6d0d20.rmeta \
   --mount=from=out-f78a03c9232f4b38,dst=/target/release/deps/libahash-f78a03c9232f4b38.rmeta,src=/deps/libahash-f78a03c9232f4b38.rmeta \
   --mount=from=out-2241b30df34fc9ce,dst=/target/release/deps/libalign_ext-2241b30df34fc9ce.rmeta,src=/deps/libalign_ext-2241b30df34fc9ce.rmeta \
@@ -5206,6 +5297,7 @@ WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/syn-2.0.101
 RUN --network=none \
   --mount=from=cratesio-syn-2.0.101,src=/syn-2.0.101,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/syn-2.0.101 \
+  --mount=from=cratesio-quote-1.0.40,src=/quote-1.0.40,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/quote-1.0.40 \
   --mount=from=out-dff60ca755d35f59,dst=/target/release/deps/libproc_macro2-dff60ca755d35f59.rmeta,src=/deps/libproc_macro2-dff60ca755d35f59.rmeta \
   --mount=from=out-14bdbb1009916c71,dst=/target/release/deps/libquote-14bdbb1009916c71.rmeta,src=/deps/libquote-14bdbb1009916c71.rmeta \
   --mount=from=out-f114a002adda86f8,dst=/target/release/deps/libunicode_ident-f114a002adda86f8.rmeta,src=/deps/libunicode_ident-f114a002adda86f8.rmeta \
@@ -5275,6 +5367,29 @@ WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/git/checkouts/asterinas-afa2d1b9c5178441/48c7c37/osdk
 RUN --network=none \
   --mount=from=checkout-asterinas-afa2d1b9c5178441-48c7c37f50fe80689a04e14d7075c56a17ca6d52,dst=$CARGO_HOME/git/checkouts/asterinas-afa2d1b9c5178441/48c7c37 \
+  --mount=from=cratesio-zerocopy-0.8.25,src=/zerocopy-0.8.25,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/zerocopy-0.8.25 \
+  --mount=from=cratesio-allocator-api2-0.2.21,src=/allocator-api2-0.2.21,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/allocator-api2-0.2.21 \
+  --mount=from=cratesio-cfg-if-1.0.0,src=/cfg-if-1.0.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/cfg-if-1.0.0 \
+  --mount=from=cratesio-bitflags-1.3.2,src=/bitflags-1.3.2,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/bitflags-1.3.2 \
+  --mount=from=cratesio-quote-1.0.40,src=/quote-1.0.40,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/quote-1.0.40 \
+  --mount=from=cratesio-syn-2.0.101,src=/syn-2.0.101,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/syn-2.0.101 \
+  --mount=from=cratesio-serde-1.0.219,src=/serde-1.0.219,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.219 \
+  --mount=from=cratesio-log-0.4.27,src=/log-0.4.27,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/log-0.4.27 \
+  --mount=from=cratesio-portable-atomic-1.11.0,src=/portable-atomic-1.11.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/portable-atomic-1.11.0 \
+  --mount=from=cratesio-anstream-0.6.18,src=/anstream-0.6.18,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/anstream-0.6.18 \
+  --mount=from=cratesio-smallvec-1.15.0,src=/smallvec-1.15.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/smallvec-1.15.0 \
+  --mount=from=cratesio-scopeguard-1.2.0,src=/scopeguard-1.2.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/scopeguard-1.2.0 \
+  --mount=from=cratesio-bytemuck-1.23.0,src=/bytemuck-1.23.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/bytemuck-1.23.0 \
+  --mount=from=cratesio-crossbeam-channel-0.5.15,src=/crossbeam-channel-0.5.15,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/crossbeam-channel-0.5.15 \
+  --mount=from=cratesio-indexmap-2.9.0,src=/indexmap-2.9.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/indexmap-2.9.0 \
+  --mount=from=cratesio-clap_builder-4.5.38,src=/clap_builder-4.5.38,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/clap_builder-4.5.38 \
+  --mount=from=cratesio-winnow-0.7.10,src=/winnow-0.7.10,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/winnow-0.7.10 \
+  --mount=from=cratesio-serde_json-1.0.140,src=/serde_json-1.0.140,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde_json-1.0.140 \
+  --mount=from=cratesio-chrono-0.4.41,src=/chrono-0.4.41,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/chrono-0.4.41 \
+  --mount=from=cratesio-bitflags-2.9.0,src=/bitflags-2.9.0,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/bitflags-2.9.0 \
+  --mount=from=cratesio-rustix-1.0.7,src=/rustix-1.0.7,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/rustix-1.0.7 \
+  --mount=from=cratesio-toml-0.8.22,src=/toml-0.8.22,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/toml-0.8.22 \
+  --mount=from=cratesio-rustix-0.38.44,src=/rustix-0.38.44,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/rustix-0.38.44 \
   --mount=from=out-7628f4e86f6d0d20,dst=/target/release/deps/libadler32-7628f4e86f6d0d20.rlib,src=/deps/libadler32-7628f4e86f6d0d20.rlib \
   --mount=from=out-f78a03c9232f4b38,dst=/target/release/deps/libahash-f78a03c9232f4b38.rlib,src=/deps/libahash-f78a03c9232f4b38.rlib \
   --mount=from=out-c9bf50a322278878,dst=/target/release/deps/libaho_corasick-c9bf50a322278878.rlib,src=/deps/libaho_corasick-c9bf50a322278878.rlib \
