@@ -159,8 +159,8 @@ fn givable(mds: &[Rc<Md>]) -> impl Iterator<Item = &Rc<Md>> {
     mds.iter().filter(move |md| !local.contains(&md.this) && !md.deps().any(|d| local.contains(&d)))
 }
 
-/// What gets used of the stages these blocks use: `--mount=from=<stage>,source=<path>` takes
-/// a path, anything else (eg. `COPY --from=` or a mount without `source=`) the whole stage.
+/// What gets used of the stages these blocks use: `--mount=from=<stage>,src=<path>` takes
+/// a path, anything else (eg. `COPY --from=` or a mount without `src=`) the whole stage.
 #[must_use]
 fn taken_from(blocks: &str) -> BTreeMap<String, Taken> {
     let mut taken: BTreeMap<String, Taken> = BTreeMap::new();
@@ -168,7 +168,7 @@ fn taken_from(blocks: &str) -> BTreeMap<String, Taken> {
         let (from, path) = if let Some(flags) = word.strip_prefix("--mount=") {
             let kvs = || flags.split(',');
             let Some(from) = kvs().find_map(|kv| kv.strip_prefix("from=")) else { continue };
-            let path = kvs().find_map(|kv| kv.strip_prefix("source=").or(kv.strip_prefix("src=")));
+            let path = kvs().find_map(|kv| kv.strip_prefix("src="));
             // Anything but a plain absolute path: let it all be there
             let plain =
                 |p: &&str| p.starts_with('/') && p.split('/').all(|c| !matches!(c, "." | ".."));
@@ -238,7 +238,7 @@ fn given_dependencies_are_their_results_others_keep_their_recipe() {
     this.push_block(
         &run,
         &format!(
-            "FROM rust AS {run}\nRUN \\\n  --mount=from=out-1111111111111111,dst=/d/a,source=/deps/a \\\n  --mount=from=out-2222222222222222,dst=/d/b,source=/deps/b \\\n  --mount=from=out-1111111111111111,source=/out,dst=/o \\\n  rustc"
+            "FROM rust AS {run}\nRUN \\\n  --mount=from=out-1111111111111111,dst=/d/a,src=/deps/a \\\n  --mount=from=out-2222222222222222,dst=/d/b,src=/deps/b \\\n  --mount=from=out-1111111111111111,src=/out,dst=/o \\\n  rustc"
         ),
     );
     let blocks = this.blocks_given(
@@ -260,9 +260,9 @@ COPY --link --from=dep-2222222222222222 /t /
 
 FROM rust AS dep-3333333333333333
 RUN \\
-  --mount=from=out-1111111111111111,dst=/d/a,source=/deps/a \\
-  --mount=from=out-2222222222222222,dst=/d/b,source=/deps/b \\
-  --mount=from=out-1111111111111111,source=/out,dst=/o \\
+  --mount=from=out-1111111111111111,dst=/d/a,src=/deps/a \\
+  --mount=from=out-2222222222222222,dst=/d/b,src=/deps/b \\
+  --mount=from=out-1111111111111111,src=/out,dst=/o \\
   rustc
 "
     );
@@ -323,11 +323,11 @@ fn what_is_taken_of_stages() {
     let taken = taken_from(
         "\
 FROM rust AS x
-RUN --mount=from=a,dst=/1,source=/deps/1 \\
+RUN --mount=from=a,dst=/1,src=/deps/1 \\
   --mount=from=a,src=/deps/2,dst=/2 \\
   --mount=from=b,dst=/b \\
-  --mount=from=c,source=/deps/../etc,dst=/c \\
-  --mount=from=d,source=/x,dst=/d \\
+  --mount=from=c,src=/deps/../etc,dst=/c \\
+  --mount=from=d,src=/x,dst=/d \\
   --mount=type=cache,dst=/cache true
 COPY --link --from=d /y /
 ",
@@ -395,7 +395,7 @@ async fn results_are_given_once_too_big() {
     let mut md = Md::from(MdId::from(0x2222222222222222));
     md.push_block(
         &md.output_stage(),
-        "FROM scratch AS out-2222222222222222\nRUN --mount=from=out-1111111111111111,source=/x,dst=/x true",
+        "FROM scratch AS out-2222222222222222\nRUN --mount=from=out-1111111111111111,src=/x,dst=/x true",
     );
     let mds = [Rc::new(dep)];
     let mut green = Green { runner: Runner::Docker, ..Default::default() };
