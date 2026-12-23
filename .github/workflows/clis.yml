@@ -87,6 +87,7 @@ jobs:
         runner:
         - docker
         - nix
+        - bwrap
         exclude:
         - toolchain: ${{ github.ref != 'refs/heads/main' && '1.96.0' }}
         # FIXME(apt-snapshot): these need OS packages ($CARGOGREEN_ADD_APT), which Nix builds don't install yet
@@ -260,6 +261,8 @@ jobs:
       run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
     - if: ${{ matrix.runner == 'nix' }}
       uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+    - if: ${{ matrix.runner == 'bwrap' }}
+      run: sudo apt-get install -y --no-install-recommends bubblewrap
     - if: ${{ matrix.runner != 'docker' }}
       run: cargo green supergreen doctor
     - name: 🔵 Envs
