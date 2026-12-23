@@ -63,7 +63,7 @@
 //!
 //! A dependent only refers to a dependency by the name of its output stage:
 //! ```text
-//! --mount=from=out-a39581e46fd24859,…,source=/deps/libasync_task-a39581e46fd24859.rmeta
+//! --mount=from=out-a39581e46fd24859,…,src=/deps/libasync_task-a39581e46fd24859.rmeta
 //! ```
 //! In the full Containerfile, `out-a395…` copies from `dep-n-async-task-…`, which runs `rustc` on
 //! the downloaded source. A build context with the same name replaces `out-a395…` with a ready-made

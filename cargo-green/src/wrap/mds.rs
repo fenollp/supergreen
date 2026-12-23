@@ -631,7 +631,7 @@ FROM rust-7298ec5d11aecc1d AS dep-n-mycrate-0.1.0
         md.push_block(&Stage::new(X86_64), "FROM rust AS rust-9ef82522f11b51bd");
         md.push_block(
             &Stage::output(mdid),
-            "FROM scratch AS out-3333333333333333\nRUN \\\n  --mount=from=out-4444444444444444,source=/deps/libdep.rmeta,dst=/x \\\n    true",
+            "FROM scratch AS out-3333333333333333\nRUN \\\n  --mount=from=out-4444444444444444,src=/deps/libdep.rmeta,dst=/x \\\n    true",
         );
         let mut dep: Md = dep_id.into();
         dep.push_block(&Stage::output(dep_id), "FROM scratch AS out-4444444444444444");

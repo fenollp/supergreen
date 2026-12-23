@@ -7,7 +7,7 @@
 //! --build-context=unpacked=$XDG_CACHE_HOME/cargo-green/unpacked
 //!
 //! FROM unpacked AS bundled
-//! RUN --mount=from=bundled,source=/<layer digest>/deps/libitoa-….rlib,dst=…
+//! RUN --mount=from=bundled,src=/<layer digest>/deps/libitoa-….rlib,dst=…
 //! ```
 //! `buildx` sends the runner only what gets mounted, and only what changed since last time. No layer
 //! gets unpacked there, and nothing is done per result. On the other hand the runner's copy follows
