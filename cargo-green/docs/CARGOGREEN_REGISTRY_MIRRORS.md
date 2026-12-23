@@ -1,5 +1,7 @@
 Registry mirrors for Docker Hub (docker.io). Defaults to GCP & AWS mirrors.
 
+BuildKit pulls through them, and so does runner `bwrap`: in order, then from Docker Hub itself.
+
 See <https://docs.docker.com/build/buildkit/configure/#registry-mirror>
 
 Namely hosts with maybe a port and a path:

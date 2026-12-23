@@ -97,21 +97,34 @@ struct Registry {
     token: Option<String>,
 }
 
-impl Registry {
-    fn new(img: &ImageUri) -> Result<Self> {
-        let host = img.host();
-        let (path, _) = path_and_tag(img.noscheme());
-        let repo = path.strip_prefix(&format!("{host}/")).unwrap_or(path).to_owned();
-        let api = if host == "docker.io" { "registry-1.docker.io" } else { host };
+/// Where to pull `img` from, in order: Docker Hub's images from its `mirrors` first (as BuildKit
+/// does), as many jobs pulling from Docker Hub soon get `429 Too Many Requests`.
+fn sources(img: &ImageUri, mirrors: &[String]) -> Result<Vec<Registry>> {
+    let host = img.host();
+    let (path, _) = path_and_tag(img.noscheme());
+    let repo = path.strip_prefix(&format!("{host}/")).unwrap_or(path);
+    let client = Client::builder()
+        .connect_timeout(Duration::from_secs(10))
+        .build()
+        .map_err(|e| anyhow!("Cannot create HTTP(s) client: {e}"))?;
+    let at = |api: &str| {
+        // A mirror may have a path: public.ecr.aws/docker
+        let (api, repo) = match api.split_once('/') {
+            Some((api, prefix)) => (api, format!("{}/{repo}", prefix.trim_matches('/'))),
+            None => (api, repo.to_owned()),
+        };
         let scheme =
             if api.starts_with("localhost") || api.starts_with("127.") { "http" } else { "https" };
-        let client = Client::builder()
-            .connect_timeout(Duration::from_secs(10))
-            .build()
-            .map_err(|e| anyhow!("Cannot create HTTP(s) client: {e}"))?;
-        Ok(Self { client, base: format!("{scheme}://{api}/v2/{repo}"), repo, token: None })
+        let base = format!("{scheme}://{api}/v2/{repo}");
+        Registry { client: client.clone(), base, repo, token: None }
+    };
+    if host != "docker.io" {
+        return Ok(vec![at(host)]);
     }
+    Ok(mirrors.iter().map(|mirror| at(mirror)).chain([at("registry-1.docker.io")]).collect())
+}
 
+impl Registry {
     async fn get(&mut self, path: &str, accept: &str) -> Result<reqwest::Response> {
         let url = format!("{}/{path}", self.base);
         for _ in 0..2 {
@@ -208,12 +221,34 @@ impl Registry {
     }
 }
 
-/// Pulls `image` (e.g. `docker.io/library/debian:trixie-slim@sha256:..`), once, under `cache`.
-pub(super) async fn pull(cache: &Utf8Path, image: &str) -> Result<Image> {
+/// Pulls `image` (e.g. `docker.io/library/debian:trixie-slim@sha256:..`), once, under `cache`:
+/// from the first of its sources that has it.
+pub(super) async fn pull(cache: &Utf8Path, image: &str, mirrors: &[String]) -> Result<Image> {
     let img = ImageUri::try_new(format!("docker-image://{image}"))
         .map_err(|e| anyhow!("Unsupported image {image:?}: {e}"))?;
-    let mut registry = Registry::new(&img)?;
+    if img.locked() && std::fs::exists(images(cache, img.digest()).join(CONFIG))? {
+        return pulled(&images(cache, img.digest()), image);
+    }
 
+    let mut errors = vec![];
+    for mut registry in sources(&img, mirrors)? {
+        match pull_from(&mut registry, cache, &img, image).await {
+            Ok(pulled) => return Ok(pulled),
+            Err(e) => {
+                warn!("Failed pulling {image} from {}: {e}", registry.base);
+                errors.push(e.to_string());
+            }
+        }
+    }
+    bail!("Failed pulling {image}: {}", errors.join(", then "))
+}
+
+async fn pull_from(
+    registry: &mut Registry,
+    cache: &Utf8Path,
+    img: &ImageUri,
+    image: &str,
+) -> Result<Image> {
     // Every wrapper wants its stages' images, many at once: one of them pulls each image,
     // others wait for it then read it off disk, as later ones do, without asking any registry.
     let (dir, _lock, fetched) = if img.locked() {
@@ -233,7 +268,7 @@ pub(super) async fn pull(cache: &Utf8Path, image: &str) -> Result<Image> {
     let config_path = dir.join(CONFIG);
 
     if !std::fs::exists(&config_path)? {
-        info!("pulling {image} into {dir}");
+        info!("pulling {image} from {} into {dir}", registry.base);
         let mut bytes = match fetched {
             Some(bytes) => bytes,
             None => registry.manifest(img.digest()).await?.1,
@@ -362,4 +397,56 @@ fn paths_and_tags() {
     );
     assert_eq!(path_and_tag("localhost:5000/a/b@sha256:ab"), ("localhost:5000/a/b", "latest"));
     assert_eq!(path_and_tag("localhost:5000/a/b:t"), ("localhost:5000/a/b", "t"));
+}
+
+#[test]
+fn docker_hub_through_its_mirrors() {
+    let _ = rustls::crypto::aws_lc_rs::default_provider().install_default(); // As main does
+    let bases = |img: &str| -> Vec<(String, String)> {
+        let img = ImageUri::try_new(format!("docker-image://{img}")).unwrap();
+        let mirrors = ["mirror.gcr.io".to_owned(), "public.ecr.aws/docker/".to_owned()];
+        sources(&img, &mirrors).unwrap().into_iter().map(|r| (r.base, r.repo)).collect()
+    };
+    assert_eq!(
+        bases("docker.io/tonistiigi/xx@sha256:ab"),
+        [
+            ("https://mirror.gcr.io/v2/tonistiigi/xx", "tonistiigi/xx"),
+            ("https://public.ecr.aws/v2/docker/tonistiigi/xx", "docker/tonistiigi/xx"),
+            ("https://registry-1.docker.io/v2/tonistiigi/xx", "tonistiigi/xx"),
+        ]
+        .map(|(b, r)| (b.to_owned(), r.to_owned()))
+    );
+    assert_eq!(
+        bases("localhost:5000/a/b:t"),
+        [("http://localhost:5000/v2/a/b".to_owned(), "a/b".to_owned())]
+    );
+}
+
+#[cfg(test)]
+mod sources_for_all {
+    use proptest::prelude::*;
+
+    use super::sources;
+    use crate::image_uri::ImageUri;
+
+    proptest! {
+        #[test]
+        fn docker_hub_last_after_mirrors_in_order(
+            repo in "[a-z0-9]{1,8}/[a-z0-9]{1,8}",
+            mirrors in prop::collection::vec("[a-z]{1,8}\\.[a-z]{2,3}(/[a-z]{1,8})?", 0..4),
+        ) {
+            let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
+            let img = ImageUri::try_new(format!("docker-image://docker.io/{repo}:t")).unwrap();
+            let got = sources(&img, &mirrors).unwrap();
+            prop_assert_eq!(got.len(), mirrors.len() + 1);
+            for (registry, mirror) in got.iter().zip(&mirrors) {
+                // A mirror's path goes before the repository
+                let (host, prefix) = mirror.split_once('/').unwrap_or((mirror, ""));
+                prop_assert_eq!(&registry.base, &format!("https://{host}/v2/{}", registry.repo));
+                prop_assert_eq!(&registry.repo, &format!("{prefix}{}{repo}", if prefix.is_empty() { "" } else { "/" }));
+            }
+            let hub = got.last().unwrap();
+            prop_assert_eq!(&hub.base, &format!("https://registry-1.docker.io/v2/{repo}"));
+        }
+    }
 }

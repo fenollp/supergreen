@@ -114,6 +114,7 @@ impl Green {
                 stages: parse(&txt)?,
                 args: global_args(&txt),
                 contexts: &contexts,
+                mirrors: &self.registry_mirrors,
                 root: cache.join("bwrap"),
                 tmp: tmp.clone(),
                 built: HashMap::new(),
@@ -148,6 +149,8 @@ struct Builder<'a> {
     /// Values of global `ARG`s
     args: BTreeMap<String, String>,
     contexts: &'a BTreeSet<BuildContext>,
+    /// Docker Hub's, to pull its images from
+    mirrors: &'a [String],
     /// Where stages and images are kept
     root: Utf8PathBuf,
     /// Where stages that aren't kept get built
@@ -266,7 +269,8 @@ impl Builder<'_> {
         } else if let Some(parent) = self.built.get(&stage.from) {
             parent.clone()
         } else {
-            let Image { rootfs, env } = registry::pull(&self.root, &stage.from).await?;
+            let Image { rootfs, env } =
+                registry::pull(&self.root, &stage.from, self.mirrors).await?;
             Built {
                 layers: vec![rootfs],
                 env: env.into_iter().collect(),
@@ -914,6 +918,7 @@ COPY --link --parents --from=dep-n-b-0.1.0-2222222222222222 /target/release/./de
             stages: parse(CONTAINERFILE).unwrap(),
             args: BTreeMap::new(),
             contexts,
+            mirrors: &[],
             root: "/cache".into(),
             tmp: "/tmp".into(),
             built: HashMap::new(),
