@@ -58,7 +58,7 @@ stored.
 
 * `norewrite`:
   - Builds see the host's paths: the target dir, `$CARGO_HOME`, `$RUSTUP_HOME` and the workspace's,
-    rather than `/target`, `/usr/local/cargo`, `/usr/local/rustup` and `/work`.
+    rather than `/target`, `/usr/local/cargo`, `/usr/local/rustup` and `/cargo-green`.
   - Results are neither reused nor stored: they are named as usual but hold the host's paths.
   - Helps find what makes builds differ: a crate built with and without a runner should then be
     the same, bit for bit (see `./hack/norewrite.sh`).
