@@ -265,3 +265,39 @@ mod tests {
         );
     }
 }
+
+#[cfg(test)]
+mod expanding_for_all {
+    use std::collections::BTreeMap;
+
+    use proptest::prelude::*;
+
+    use super::expand;
+
+    proptest! {
+        #[test]
+        fn text_without_vars_stays(txt in "[^$]{0,64}") {
+            prop_assert_eq!(expand(&txt, &BTreeMap::new()).unwrap(), txt);
+        }
+
+        #[test]
+        fn vars_get_their_values(
+            pre in "[^$]{0,16}",
+            name in "[A-Za-z_][A-Za-z0-9_]{0,15}",
+            val in "[^$]{0,16}",
+            post in "[^$]{0,16}",
+        ) {
+            let env = [(name.clone(), val.clone())].into();
+            prop_assert_eq!(expand(&format!("{pre}${{{name}}}{post}"), &env).unwrap(), format!("{pre}{val}{post}"));
+            // Unbraced: the name ends where a char that can't be in one is
+            let post = format!("/{post}");
+            prop_assert_eq!(expand(&format!("{pre}${name}{post}"), &env).unwrap(), format!("{pre}{val}{post}"));
+        }
+
+        #[test]
+        fn unset_vars_are_errors(name in "[A-Za-z_][A-Za-z0-9_]{0,15}", post in "/[^$]{0,16}") {
+            let err = expand(&format!("${name}{post}"), &BTreeMap::new()).unwrap_err().to_string();
+            prop_assert!(err.contains(&format!("Unset ${name}")), "{}", err);
+        }
+    }
+}

@@ -376,8 +376,7 @@ impl Builder<'_> {
                     if lowers.is_empty() {
                         bail!("Unsupported RUN in {name:?}: FROM scratch")
                     }
-                    let mut env = args.clone();
-                    env.extend(built.env.clone());
+                    let env = scoped(&args, &built.env);
                     let run = Run {
                         lowers: &lowers,
                         upper: &upper,
@@ -400,12 +399,15 @@ impl Builder<'_> {
                     add(&self.root, flags, &src, &upper.join(dst.trim_start_matches('/'))).await?;
                 }
                 Instr::Copy { flags, srcs, dst } => {
-                    let dst = expand(dst, &args)?;
+                    let env = scoped(&args, &built.env);
+                    let srcs =
+                        srcs.iter().map(|src| expand(src, &env)).collect::<Result<Vec<_>>>()?;
+                    let dst = expand(dst, &env)?;
                     if flags.iter().any(|f| f == "--parents") && (!lowers.is_empty() || dst != "/")
                     {
                         bail!("Unsupported COPY --parents in {name:?}: not to / FROM scratch")
                     }
-                    self.copy(name, flags, srcs, &dst, &upper).await?;
+                    self.copy(name, flags, &srcs, &dst, &upper).await?;
                 }
                 Instr::Other => {}
             }
@@ -431,15 +433,25 @@ impl Builder<'_> {
             .ok_or_else(|| anyhow!("No /{source} in {from}"))
     }
 
-    async fn run(&self, name: &str, run: Run<'_>, mounts: &[Mount]) -> Result<()> {
-        let Run { lowers, upper, work, network, workdirs, cwd, env, shell, script } = run;
+    /// Where mounts go, what host path each reads, and whether it is writable: parents first
+    fn binds(
+        &self,
+        mounts: &[Mount],
+        env: &BTreeMap<String, String>,
+    ) -> Result<Vec<(String, Utf8PathBuf, bool)>> {
         let mut binds = vec![];
         for Mount { from, source, dst, rw } in mounts {
+            let source = source.as_deref().map(|source| expand(source, env)).transpose()?;
             let src = self.source_of(from, source.as_deref())?;
             binds.push((expand(dst, env)?, src, *rw));
         }
-        // Parents before what's in them
         binds.sort();
+        Ok(binds)
+    }
+
+    async fn run(&self, name: &str, run: Run<'_>, mounts: &[Mount]) -> Result<()> {
+        let Run { lowers, upper, work, network, workdirs, cwd, env, shell, script } = run;
+        let binds = self.binds(mounts, env)?;
 
         let mut cmd = Command::new("/bin/sh");
         // As BuildKit's RUNs create files
@@ -650,6 +662,17 @@ struct Run<'a> {
     env: &'a BTreeMap<String, String>,
     shell: &'a [String],
     script: &'a str,
+}
+
+/// What a stage's instructions expand: its ARGs and ENVs, the latter first (as BuildKit does)
+#[must_use]
+fn scoped(
+    args: &BTreeMap<String, String>,
+    env: &BTreeMap<String, String>,
+) -> BTreeMap<String, String> {
+    let mut scoped = args.clone();
+    scoped.extend(env.iter().map(|(k, v)| (k.clone(), v.clone())));
+    scoped
 }
 
 fn workdir(current: &str, dir: &str, env: &BTreeMap<String, String>) -> Result<String> {
@@ -879,8 +902,12 @@ mod tests {
 
     use camino::Utf8PathBuf;
 
-    use super::{Builder, Built, tarball, workdir};
-    use crate::{dialect::parse, md::BuildContext, stage::Stage};
+    use super::{Builder, Built, scoped, tarball, workdir};
+    use crate::{
+        dialect::{Instr, expand, parse},
+        md::BuildContext,
+        stage::Stage,
+    };
 
     const CONTAINERFILE: &str = r#"ARG SOURCE_DATE_EPOCH=8
 FROM scratch AS cratesio-a-1.0.0
@@ -988,6 +1015,63 @@ COPY --link --parents --from=dep-n-b-0.1.0-2222222222222222 /target/release/./de
     }
 
     #[test]
+    fn writable_sources_go_where_the_base_env_says() {
+        const WRITABLE: &str = r#"FROM docker.io/library/debian:trixie-slim@sha256:cedb AS rust-0123456789abcdef
+ENV CARGO_HOME=/usr/local/cargo
+FROM scratch AS cratesio-a-1.0.0
+ADD --chown=0:0 --unpack --checksum=sha256:aa https://static.crates.io/crates/a/a-1.0.0.crate /
+FROM rust-0123456789abcdef AS run-z-a-1.0.0-1111111111111111
+COPY --link --from=cratesio-a-1.0.0 /a-1.0.0 $CARGO_HOME/registry/src/a-1.0.0
+RUN --network=none <<'EOR'
+./build-script-build
+EOR
+FROM rust-0123456789abcdef AS dep-n-a-1.0.0-2222222222222222
+ARG ROOT=/registry
+RUN --network=none \
+  --mount=from=run-z-a-1.0.0-1111111111111111,src=$CARGO_HOME${ROOT}/src/a-1.0.0,dst=$CARGO_HOME/registry/src/a-1.0.0,rw \
+  <<'EOR'
+rustc a
+EOR
+"#;
+        let layer = Utf8PathBuf::try_from(
+            std::env::temp_dir().join(format!("cargo-green-test-bwrap-w-{}", std::process::id())),
+        )
+        .unwrap();
+        let written = layer.join("usr/local/cargo/registry/src/a-1.0.0");
+        std::fs::create_dir_all(&written).unwrap();
+
+        let contexts = [].into();
+        let mut b = builder(&contexts, "dep-n-a-1.0.0-2222222222222222");
+        b.stages = parse(WRITABLE).unwrap();
+        let mut base =
+            Built { layers: vec![], env: [].into(), shell: vec![], workdir: "/".into(), key: None };
+        b.settings("rust-0123456789abcdef", &mut base).unwrap();
+
+        let Instr::Copy { srcs, dst, .. } = &b.stages["run-z-a-1.0.0-1111111111111111"].instrs[0]
+        else {
+            panic!("not a COPY")
+        };
+        let env = scoped(&[].into(), &base.env);
+        assert_eq!(expand(&srcs[0], &env).unwrap(), "/a-1.0.0");
+        assert_eq!(expand(dst, &env).unwrap(), "/usr/local/cargo/registry/src/a-1.0.0");
+
+        let mut run_z = base.clone();
+        run_z.layers.push(layer.clone());
+        let _ = b.built.insert("run-z-a-1.0.0-1111111111111111".into(), run_z);
+        let Instr::Run { mounts, .. } = &b.stages["dep-n-a-1.0.0-2222222222222222"].instrs[1]
+        else {
+            panic!("not a RUN")
+        };
+        let args = [("ROOT".to_owned(), "/registry".to_owned())].into();
+        let binds = b.binds(mounts, &scoped(&args, &base.env));
+        std::fs::remove_dir_all(&layer).unwrap();
+        assert_eq!(
+            binds.unwrap(),
+            [("/usr/local/cargo/registry/src/a-1.0.0".to_owned(), written, true)]
+        );
+    }
+
+    #[test]
     fn workdirs() {
         let env = [("H".to_owned(), "/h".to_owned())].into();
         assert_eq!(workdir("/", "$H/x", &env).unwrap(), "/h/x");
@@ -1029,5 +1113,29 @@ COPY --link --parents --from=dep-n-b-0.1.0-2222222222222222 /target/release/./de
                 ("deps/x".into(), b'0', b"0000755".to_vec()),
             ]
         );
+    }
+}
+
+#[cfg(test)]
+mod scopes_for_all {
+    use std::collections::BTreeMap;
+
+    use proptest::prelude::*;
+
+    use super::scoped;
+
+    proptest! {
+        #[test]
+        fn envs_win_over_args(
+            args in prop::collection::btree_map("[A-Z_]{1,3}", "[a-z/]{0,8}", 0..8),
+            env in prop::collection::btree_map("[A-Z_]{1,3}", "[a-z/]{0,8}", 0..8),
+        ) {
+            let scoped = scoped(&args, &env);
+            let keys: BTreeMap<_, _> = args.keys().chain(env.keys()).map(|k| (k, ())).collect();
+            prop_assert_eq!(scoped.len(), keys.len());
+            for (k, v) in &scoped {
+                prop_assert_eq!(Some(v), env.get(k).or_else(|| args.get(k)));
+            }
+        }
     }
 }
