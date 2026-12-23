@@ -9,6 +9,10 @@ on:
         description: Minutes each property runs for
         default: '30'
 name: Props
+# Optimized tests run more cases in the time given, still checking overflows and debug assertions
+env:
+  CARGO_PROFILE_RELEASE_DEBUG_ASSERTIONS: 'true'
+  CARGO_PROFILE_RELEASE_OVERFLOW_CHECKS: 'true'
 jobs:
 
 
@@ -27,7 +31,7 @@ jobs:
         tool: nextest
     - id: list
       run: |
-        props=$(cargo nextest list --all-features --locked --message-format json -E "$(./hack/crashers.sh filter)" 2>/dev/null \
+        props=$(cargo nextest list --release --all-features --locked --message-format json -E "$(./hack/crashers.sh filter)" 2>/dev/null \
           | jq -c '[."rust-suites"[].testcases | to_entries[] | select(.value."filter-match".status == "matches") | .key]')
         echo "$props"
         echo "props=$props" >>"$GITHUB_OUTPUT"
@@ -55,7 +59,7 @@ jobs:
     - uses: ./.github/actions/install-action
       with:
         tool: nextest
-    - run: cargo nextest run --all-features --locked --no-run
+    - run: cargo nextest run --release --all-features --locked --no-run
     - name: Run for ${{ env.MINUTES }} minutes
       id: run
       run: |
@@ -63,7 +67,7 @@ jobs:
         ./hack/crashers.sh params >params.env
         # Out of time (124) is a pass: the cases are bounded by the time, not by their count
         rc=0
-        timeout "${MINUTES}m" cargo nextest run --all-features --locked --no-fail-fast \
+        timeout "${MINUTES}m" cargo nextest run --release --all-features --locked --no-fail-fast \
           -E "test(=${{ matrix.test }})" 2>&1 | tee props.log || rc=${PIPESTATUS[0]}
         if [[ "$rc" -ne 0 && "$rc" -ne 124 ]]; then
             TEST='${{ matrix.test }}' ./hack/crashers.sh collect >crashers.tsv
