@@ -157,7 +157,7 @@ workflow() {
   # GitHub expressions have no string replace function: these come from the "Names" step
   local install_x="\$INSTALL"
   # Runners other than the default one: their recipes aren't kept
-  local runners=(nix)
+  local runners=(nix bwrap)
   local buildkit="matrix.runner == 'docker'"
   local reuses="matrix.runner != 'nix'"
 
@@ -282,6 +282,8 @@ $(cargo_green_setup)
       run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
     - if: \${{ matrix.runner == 'nix' }}
       uses: $action__install_nix
+    - if: \${{ matrix.runner == 'bwrap' }}
+      run: sudo apt-get install -y --no-install-recommends bubblewrap
     - if: \${{ matrix.runner != 'docker' }}
       run: cargo green supergreen doctor
     - name: 🔵 Envs
