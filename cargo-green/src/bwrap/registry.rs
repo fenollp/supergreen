@@ -214,19 +214,30 @@ pub(super) async fn pull(cache: &Utf8Path, image: &str) -> Result<Image> {
         .map_err(|e| anyhow!("Unsupported image {image:?}: {e}"))?;
     let mut registry = Registry::new(&img)?;
 
-    let reference = if img.locked() {
-        img.digest().to_owned()
+    // Every wrapper wants its stages' images, many at once: one of them pulls each image,
+    // others wait for it then read it off disk, as later ones do, without asking any registry.
+    let (dir, _lock, fetched) = if img.locked() {
+        let dir = images(cache, img.digest());
+        if std::fs::exists(dir.join(CONFIG))? {
+            return pulled(&dir, image);
+        }
+        let lock = locked(&dir.with_extension("lock")).await?;
+        (dir, lock, None)
     } else {
         warn!("Pulling {image} by tag: it isn't locked to a digest");
-        path_and_tag(img.noscheme()).1.to_owned()
+        let (digest, bytes) = registry.manifest(path_and_tag(img.noscheme()).1).await?;
+        let dir = images(cache, &digest);
+        let lock = locked(&dir.with_extension("lock")).await?;
+        (dir, lock, Some(bytes))
     };
-    let (digest, mut bytes) = registry.manifest(&reference).await?;
-    let dir = cache.join("images").join(digest.replace(':', "-"));
-    let config_path = dir.join("config.json");
+    let config_path = dir.join(CONFIG);
 
-    let _lock = locked(&dir.with_extension("lock")).await?;
     if !std::fs::exists(&config_path)? {
         info!("pulling {image} into {dir}");
+        let mut bytes = match fetched {
+            Some(bytes) => bytes,
+            None => registry.manifest(img.digest()).await?.1,
+        };
         let mut manifest: Manifest =
             serde_json::from_slice(&bytes).map_err(|e| anyhow!("Bad manifest of {image}: {e}"))?;
         if !manifest.manifests.is_empty() {
@@ -262,10 +273,26 @@ pub(super) async fn pull(cache: &Utf8Path, image: &str) -> Result<Image> {
         if !std::fs::exists(&config_blob)? {
             registry.blob(&config.digest, &config_blob).await?;
         }
-        std::fs::copy(&config_blob, &config_path)
+        // Written last, and whole: its presence says the image is all there
+        let tmp = config_path.with_extension(format!("tmp-{}", std::process::id()));
+        std::fs::copy(&config_blob, &tmp)
             .map_err(|e| anyhow!("Failed copying {config_blob}: {e}"))?;
+        std::fs::rename(&tmp, &config_path).map_err(|e| anyhow!("Failed renaming {tmp}: {e}"))?;
     }
+    pulled(&dir, image)
+}
 
+const CONFIG: &str = "config.json";
+
+/// Where an image (its index or manifest `digest`) gets pulled
+#[must_use]
+fn images(cache: &Utf8Path, digest: &str) -> Utf8PathBuf {
+    cache.join("images").join(digest.replace(':', "-"))
+}
+
+/// An image pulled into `dir`
+fn pulled(dir: &Utf8Path, image: &str) -> Result<Image> {
+    let config_path = dir.join(CONFIG);
     let config =
         std::fs::read(&config_path).map_err(|e| anyhow!("Failed reading {config_path}: {e}"))?;
     let Config { config } =
