@@ -186,7 +186,7 @@ env \
   CARGO_PKG_VERSION_PRE= \
   OUT_DIR=/target/release/build/libc-5d43481845bc6817/out \
   CARGOGREEN=1 \
-rustc --cap-lints=warn --cfg=core_cvoid --cfg'=feature="default"' --cfg'=feature="use_std"' --color=never --crate-name=libc --crate-type=lib --emit=dep-info,link --out-dir=/target/release/deps -Ccodegen-units=1 -Cextra-filename=-271e6b34e585122e -Cmetadata=271e6b34e585122e -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/libc-0.2.48/src/lib.rs \
+rustc --cap-lints=warn --cfg'=feature="default"' --cfg'=feature="use_std"' --cfg=core_cvoid --color=never --crate-name=libc --crate-type=lib --emit=dep-info,link --out-dir=/target/release/deps -Ccodegen-units=1 -Cextra-filename=-271e6b34e585122e -Cmetadata=271e6b34e585122e -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/libc-0.2.48/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
 FROM scratch AS out-271e6b34e585122e
@@ -363,6 +363,8 @@ WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/nix-0.11.0
 RUN --network=none \
   --mount=from=cratesio-nix-0.11.0,src=/nix-0.11.0,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/nix-0.11.0 \
+  --mount=from=cratesio-cfg-if-0.1.6,src=/cfg-if-0.1.6,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/cfg-if-0.1.6 \
+  --mount=from=cratesio-bitflags-1.0.4,src=/bitflags-1.0.4,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/bitflags-1.0.4 \
   --mount=from=out-a2c3b9c1a117463a,dst=/target/release/deps/libbitflags-a2c3b9c1a117463a.rlib,src=/deps/libbitflags-a2c3b9c1a117463a.rlib \
   --mount=from=out-52ca71bdaa52fbcf,dst=/target/release/deps/libcfg_if-52ca71bdaa52fbcf.rlib,src=/deps/libcfg_if-52ca71bdaa52fbcf.rlib \
   --mount=from=out-271e6b34e585122e,dst=/target/release/deps/liblibc-271e6b34e585122e.rlib,src=/deps/liblibc-271e6b34e585122e.rlib \
@@ -397,6 +399,9 @@ WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/ctrlc-3.1.1
 RUN --network=none \
   --mount=from=cratesio-ctrlc-3.1.1,src=/ctrlc-3.1.1,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/ctrlc-3.1.1 \
+  --mount=from=cratesio-cfg-if-0.1.6,src=/cfg-if-0.1.6,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/cfg-if-0.1.6 \
+  --mount=from=cratesio-bitflags-1.0.4,src=/bitflags-1.0.4,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/bitflags-1.0.4 \
+  --mount=from=cratesio-nix-0.11.0,src=/nix-0.11.0,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/nix-0.11.0 \
   --mount=from=out-a2c3b9c1a117463a,dst=/target/release/deps/libbitflags-a2c3b9c1a117463a.rlib,src=/deps/libbitflags-a2c3b9c1a117463a.rlib \
   --mount=from=out-52ca71bdaa52fbcf,dst=/target/release/deps/libcfg_if-52ca71bdaa52fbcf.rlib,src=/deps/libcfg_if-52ca71bdaa52fbcf.rlib \
   --mount=from=out-271e6b34e585122e,dst=/target/release/deps/liblibc-271e6b34e585122e.rlib,src=/deps/liblibc-271e6b34e585122e.rlib \
@@ -546,6 +551,8 @@ WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/crossbeam-utils-0.6.5
 RUN --network=none \
   --mount=from=cratesio-crossbeam-utils-0.6.5,src=/crossbeam-utils-0.6.5,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/crossbeam-utils-0.6.5 \
+  --mount=from=cratesio-lazy_static-1.2.0,src=/lazy_static-1.2.0,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/lazy_static-1.2.0 \
+  --mount=from=cratesio-cfg-if-0.1.6,src=/cfg-if-0.1.6,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/cfg-if-0.1.6 \
   --mount=from=out-52ca71bdaa52fbcf,dst=/target/release/deps/libcfg_if-52ca71bdaa52fbcf.rlib,src=/deps/libcfg_if-52ca71bdaa52fbcf.rlib \
   --mount=from=out-297f321e65e0331b,dst=/target/release/deps/liblazy_static-297f321e65e0331b.rlib,src=/deps/liblazy_static-297f321e65e0331b.rlib \
   <<'EOR'
@@ -576,6 +583,9 @@ WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/crossbeam-channel-0.3.8
 RUN --network=none \
   --mount=from=cratesio-crossbeam-channel-0.3.8,src=/crossbeam-channel-0.3.8,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/crossbeam-channel-0.3.8 \
+  --mount=from=cratesio-lazy_static-1.2.0,src=/lazy_static-1.2.0,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/lazy_static-1.2.0 \
+  --mount=from=cratesio-cfg-if-0.1.6,src=/cfg-if-0.1.6,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/cfg-if-0.1.6 \
+  --mount=from=cratesio-smallvec-0.6.8,src=/smallvec-0.6.8,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/smallvec-0.6.8 \
   --mount=from=out-52ca71bdaa52fbcf,dst=/target/release/deps/libcfg_if-52ca71bdaa52fbcf.rlib,src=/deps/libcfg_if-52ca71bdaa52fbcf.rlib \
   --mount=from=out-d6bba018b8caf5c8,dst=/target/release/deps/libcrossbeam_utils-d6bba018b8caf5c8.rlib,src=/deps/libcrossbeam_utils-d6bba018b8caf5c8.rlib \
   --mount=from=out-297f321e65e0331b,dst=/target/release/deps/liblazy_static-297f321e65e0331b.rlib,src=/deps/liblazy_static-297f321e65e0331b.rlib \
@@ -696,6 +706,7 @@ WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/thread_local-0.3.6
 RUN --network=none \
   --mount=from=cratesio-thread_local-0.3.6,src=/thread_local-0.3.6,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/thread_local-0.3.6 \
+  --mount=from=cratesio-lazy_static-1.2.0,src=/lazy_static-1.2.0,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/lazy_static-1.2.0 \
   --mount=from=out-297f321e65e0331b,dst=/target/release/deps/liblazy_static-297f321e65e0331b.rlib,src=/deps/liblazy_static-297f321e65e0331b.rlib \
   <<'EOR'
 env \
@@ -913,7 +924,7 @@ env \
   CARGO_PKG_VERSION_PRE= \
   OUT_DIR=/target/release/build/memchr-836ff84f177edb50/out \
   CARGOGREEN=1 \
-rustc --cap-lints=warn --cfg'=feature="default"' --cfg'=feature="use_std"' --cfg=memchr_runtime_avx --cfg=memchr_runtime_simd --cfg=memchr_runtime_sse2 --cfg=memchr_runtime_sse42 --color=never --crate-name=memchr --crate-type=lib --emit=dep-info,link --out-dir=/target/release/deps -Ccodegen-units=1 -Cextra-filename=-f1ccdce966d96e91 -Cmetadata=f1ccdce966d96e91 -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/memchr-2.2.0/src/lib.rs \
+rustc --cap-lints=warn --cfg'=feature="default"' --cfg'=feature="use_std"' --cfg=memchr_runtime_simd --cfg=memchr_runtime_sse2 --cfg=memchr_runtime_sse42 --cfg=memchr_runtime_avx --color=never --crate-name=memchr --crate-type=lib --emit=dep-info,link --out-dir=/target/release/deps -Ccodegen-units=1 -Cextra-filename=-f1ccdce966d96e91 -Cmetadata=f1ccdce966d96e91 -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/memchr-2.2.0/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
 FROM scratch AS out-f1ccdce966d96e91
@@ -1152,6 +1163,7 @@ WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/regex-1.1.0
 RUN --network=none \
   --mount=from=cratesio-regex-1.1.0,src=/regex-1.1.0,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/regex-1.1.0 \
+  --mount=from=cratesio-lazy_static-1.2.0,src=/lazy_static-1.2.0,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/lazy_static-1.2.0 \
   --mount=from=out-3956534c143f8691,dst=/target/release/deps/libaho_corasick-3956534c143f8691.rlib,src=/deps/libaho_corasick-3956534c143f8691.rlib \
   --mount=from=out-297f321e65e0331b,dst=/target/release/deps/liblazy_static-297f321e65e0331b.rlib,src=/deps/liblazy_static-297f321e65e0331b.rlib \
   --mount=from=out-f1ccdce966d96e91,dst=/target/release/deps/libmemchr-f1ccdce966d96e91.rlib,src=/deps/libmemchr-f1ccdce966d96e91.rlib \
@@ -1177,7 +1189,7 @@ finite automata and guarantees linear time matching on all inputs.
   CARGO_PKG_VERSION_PRE= \
   OUT_DIR=/target/release/build/regex-7883b37cc79acb16/out \
   CARGOGREEN=1 \
-rustc --cap-lints=warn --cfg'=feature="default"' --cfg'=feature="use_std"' --cfg=regex_runtime_teddy_avx2 --cfg=regex_runtime_teddy_ssse3 --color=never --crate-name=regex --crate-type=lib --emit=dep-info,link --extern=aho_corasick=/target/release/deps/libaho_corasick-3956534c143f8691.rlib --extern=memchr=/target/release/deps/libmemchr-f1ccdce966d96e91.rlib --extern=regex_syntax=/target/release/deps/libregex_syntax-4be1653ecb0a209f.rlib --extern=thread_local=/target/release/deps/libthread_local-217a046e66f7ea3a.rlib --extern=utf8_ranges=/target/release/deps/libutf8_ranges-b35f4c8d5056dc89.rlib --out-dir=/target/release/deps -Ccodegen-units=1 -Cextra-filename=-aad520a6238d731f -Cmetadata=aad520a6238d731f -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/regex-1.1.0/src/lib.rs \
+rustc --cap-lints=warn --cfg'=feature="default"' --cfg'=feature="use_std"' --cfg=regex_runtime_teddy_ssse3 --cfg=regex_runtime_teddy_avx2 --color=never --crate-name=regex --crate-type=lib --emit=dep-info,link --extern=aho_corasick=/target/release/deps/libaho_corasick-3956534c143f8691.rlib --extern=memchr=/target/release/deps/libmemchr-f1ccdce966d96e91.rlib --extern=regex_syntax=/target/release/deps/libregex_syntax-4be1653ecb0a209f.rlib --extern=thread_local=/target/release/deps/libthread_local-217a046e66f7ea3a.rlib --extern=utf8_ranges=/target/release/deps/libutf8_ranges-b35f4c8d5056dc89.rlib --out-dir=/target/release/deps -Ccodegen-units=1 -Cextra-filename=-aad520a6238d731f -Cmetadata=aad520a6238d731f -Copt-level=3 -Ldependency=/target/release/deps $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/regex-1.1.0/src/lib.rs \
   1>/target/release/1 2>/target/release/2 || echo $? >/target/release/_
 EOR
 FROM scratch AS out-aad520a6238d731f
@@ -1191,6 +1203,7 @@ WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/log-0.4.6
 RUN --network=none \
   --mount=from=cratesio-log-0.4.6,src=/log-0.4.6,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/log-0.4.6 \
+  --mount=from=cratesio-cfg-if-0.1.6,src=/cfg-if-0.1.6,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/cfg-if-0.1.6 \
   --mount=from=out-52ca71bdaa52fbcf,dst=/target/release/deps/libcfg_if-52ca71bdaa52fbcf.rlib,src=/deps/libcfg_if-52ca71bdaa52fbcf.rlib \
   <<'EOR'
 env \
@@ -1221,6 +1234,9 @@ WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/globset-0.4.2
 RUN --network=none \
   --mount=from=cratesio-globset-0.4.2,src=/globset-0.4.2,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/globset-0.4.2 \
+  --mount=from=cratesio-lazy_static-1.2.0,src=/lazy_static-1.2.0,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/lazy_static-1.2.0 \
+  --mount=from=cratesio-cfg-if-0.1.6,src=/cfg-if-0.1.6,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/cfg-if-0.1.6 \
+  --mount=from=cratesio-log-0.4.6,src=/log-0.4.6,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/log-0.4.6 \
   --mount=from=out-3956534c143f8691,dst=/target/release/deps/libaho_corasick-3956534c143f8691.rlib,src=/deps/libaho_corasick-3956534c143f8691.rlib \
   --mount=from=out-52ca71bdaa52fbcf,dst=/target/release/deps/libcfg_if-52ca71bdaa52fbcf.rlib,src=/deps/libcfg_if-52ca71bdaa52fbcf.rlib \
   --mount=from=out-2e0a46a26ec292cb,dst=/target/release/deps/libfnv-2e0a46a26ec292cb.rlib,src=/deps/libfnv-2e0a46a26ec292cb.rlib \
@@ -1292,6 +1308,11 @@ WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/ignore-0.4.6
 RUN --network=none \
   --mount=from=cratesio-ignore-0.4.6,src=/ignore-0.4.6,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/ignore-0.4.6 \
+  --mount=from=cratesio-lazy_static-1.2.0,src=/lazy_static-1.2.0,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/lazy_static-1.2.0 \
+  --mount=from=cratesio-cfg-if-0.1.6,src=/cfg-if-0.1.6,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/cfg-if-0.1.6 \
+  --mount=from=cratesio-smallvec-0.6.8,src=/smallvec-0.6.8,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/smallvec-0.6.8 \
+  --mount=from=cratesio-crossbeam-channel-0.3.8,src=/crossbeam-channel-0.3.8,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/crossbeam-channel-0.3.8 \
+  --mount=from=cratesio-log-0.4.6,src=/log-0.4.6,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/log-0.4.6 \
   --mount=from=out-3956534c143f8691,dst=/target/release/deps/libaho_corasick-3956534c143f8691.rlib,src=/deps/libaho_corasick-3956534c143f8691.rlib \
   --mount=from=out-52ca71bdaa52fbcf,dst=/target/release/deps/libcfg_if-52ca71bdaa52fbcf.rlib,src=/deps/libcfg_if-52ca71bdaa52fbcf.rlib \
   --mount=from=out-0afff5b336909569,dst=/target/release/deps/libcrossbeam_channel-0afff5b336909569.rlib,src=/deps/libcrossbeam_channel-0afff5b336909569.rlib \
@@ -1370,6 +1391,7 @@ WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/humantime-1.2.0
 RUN --network=none \
   --mount=from=cratesio-humantime-1.2.0,src=/humantime-1.2.0,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/humantime-1.2.0 \
+  --mount=from=cratesio-quick-error-1.2.2,src=/quick-error-1.2.2,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/quick-error-1.2.2 \
   --mount=from=out-8eb0d045a9ae8823,dst=/target/release/deps/libquick_error-8eb0d045a9ae8823.rlib,src=/deps/libquick_error-8eb0d045a9ae8823.rlib \
   <<'EOR'
 env \
@@ -1487,6 +1509,7 @@ WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/clap-2.32.0
 RUN --network=none \
   --mount=from=cratesio-clap-2.32.0,src=/clap-2.32.0,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/clap-2.32.0 \
+  --mount=from=cratesio-bitflags-1.0.4,src=/bitflags-1.0.4,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/bitflags-1.0.4 \
   --mount=from=out-12899878a4d2ece4,dst=/target/release/deps/libansi_term-12899878a4d2ece4.rlib,src=/deps/libansi_term-12899878a4d2ece4.rlib \
   --mount=from=out-96e97e71e6378e4c,dst=/target/release/deps/libatty-96e97e71e6378e4c.rlib,src=/deps/libatty-96e97e71e6378e4c.rlib \
   --mount=from=out-a2c3b9c1a117463a,dst=/target/release/deps/libbitflags-a2c3b9c1a117463a.rlib,src=/deps/libbitflags-a2c3b9c1a117463a.rlib \
@@ -1553,6 +1576,8 @@ WORKDIR /target/release/build/fd-find-41f0ff73a20cd75b
 WORKDIR $CARGO_HOME/git/checkouts/fd-9d671bc4b2af369e/7f58e8f
 RUN --network=none \
   --mount=from=checkout-fd-9d671bc4b2af369e-7f58e8f7064346ffe569563b657fe92f24830e6a,dst=$CARGO_HOME/git/checkouts/fd-9d671bc4b2af369e/7f58e8f \
+  --mount=from=cratesio-bitflags-1.0.4,src=/bitflags-1.0.4,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/bitflags-1.0.4 \
+  --mount=from=cratesio-clap-2.32.0,src=/clap-2.32.0,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/clap-2.32.0 \
   --mount=from=out-12899878a4d2ece4,dst=/target/release/deps/libansi_term-12899878a4d2ece4.rlib,src=/deps/libansi_term-12899878a4d2ece4.rlib \
   --mount=from=out-96e97e71e6378e4c,dst=/target/release/deps/libatty-96e97e71e6378e4c.rlib,src=/deps/libatty-96e97e71e6378e4c.rlib \
   --mount=from=out-a2c3b9c1a117463a,dst=/target/release/deps/libbitflags-a2c3b9c1a117463a.rlib,src=/deps/libbitflags-a2c3b9c1a117463a.rlib \
@@ -1640,6 +1665,15 @@ WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/git/checkouts/fd-9d671bc4b2af369e/7f58e8f
 RUN --network=none \
   --mount=from=checkout-fd-9d671bc4b2af369e-7f58e8f7064346ffe569563b657fe92f24830e6a,dst=$CARGO_HOME/git/checkouts/fd-9d671bc4b2af369e/7f58e8f \
+  --mount=from=cratesio-cfg-if-0.1.6,src=/cfg-if-0.1.6,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/cfg-if-0.1.6 \
+  --mount=from=cratesio-bitflags-1.0.4,src=/bitflags-1.0.4,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/bitflags-1.0.4 \
+  --mount=from=cratesio-nix-0.11.0,src=/nix-0.11.0,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/nix-0.11.0 \
+  --mount=from=cratesio-lazy_static-1.2.0,src=/lazy_static-1.2.0,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/lazy_static-1.2.0 \
+  --mount=from=cratesio-smallvec-0.6.8,src=/smallvec-0.6.8,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/smallvec-0.6.8 \
+  --mount=from=cratesio-crossbeam-channel-0.3.8,src=/crossbeam-channel-0.3.8,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/crossbeam-channel-0.3.8 \
+  --mount=from=cratesio-log-0.4.6,src=/log-0.4.6,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/log-0.4.6 \
+  --mount=from=cratesio-quick-error-1.2.2,src=/quick-error-1.2.2,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/quick-error-1.2.2 \
+  --mount=from=cratesio-clap-2.32.0,src=/clap-2.32.0,dst=$CARGO_HOME/registry/src/github.com-1ecc6299db9ec823/clap-2.32.0 \
   --mount=from=out-3956534c143f8691,dst=/target/release/deps/libaho_corasick-3956534c143f8691.rlib,src=/deps/libaho_corasick-3956534c143f8691.rlib \
   --mount=from=out-12899878a4d2ece4,dst=/target/release/deps/libansi_term-12899878a4d2ece4.rlib,src=/deps/libansi_term-12899878a4d2ece4.rlib \
   --mount=from=out-96e97e71e6378e4c,dst=/target/release/deps/libatty-96e97e71e6378e4c.rlib,src=/deps/libatty-96e97e71e6378e4c.rlib \

@@ -479,6 +479,7 @@ WORKDIR /target/wasm32-wasip1/release/deps
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/pulldown-cmark-0.13.6
 RUN --network=none \
   --mount=from=cratesio-pulldown-cmark-0.13.6,src=/pulldown-cmark-0.13.6,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/pulldown-cmark-0.13.6 \
+  --mount=from=cratesio-bitflags-2.13.2,src=/bitflags-2.13.2,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/bitflags-2.13.2 \
   --mount=from=out-7f02604465049f8d,dst=/target/wasm32-wasip1/release/deps/libbitflags-7f02604465049f8d.rmeta,src=/deps/libbitflags-7f02604465049f8d.rmeta \
   --mount=from=out-85e60e53206f4bbb,dst=/target/wasm32-wasip1/release/deps/libgetopts-85e60e53206f4bbb.rmeta,src=/deps/libgetopts-85e60e53206f4bbb.rmeta \
   --mount=from=out-861d7e4febf44455,dst=/target/wasm32-wasip1/release/deps/libmemchr-861d7e4febf44455.rmeta,src=/deps/libmemchr-861d7e4febf44455.rmeta \
@@ -519,6 +520,7 @@ WORKDIR /target/wasm32-wasip1/release/deps
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/pulldown-cmark-0.13.6
 RUN --network=none \
   --mount=from=cratesio-pulldown-cmark-0.13.6,src=/pulldown-cmark-0.13.6,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/pulldown-cmark-0.13.6 \
+  --mount=from=cratesio-bitflags-2.13.2,src=/bitflags-2.13.2,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/bitflags-2.13.2 \
   --mount=from=out-7f02604465049f8d,dst=/target/wasm32-wasip1/release/deps/libbitflags-7f02604465049f8d.rlib,src=/deps/libbitflags-7f02604465049f8d.rlib \
   --mount=from=out-85e60e53206f4bbb,dst=/target/wasm32-wasip1/release/deps/libgetopts-85e60e53206f4bbb.rlib,src=/deps/libgetopts-85e60e53206f4bbb.rlib \
   --mount=from=out-861d7e4febf44455,dst=/target/wasm32-wasip1/release/deps/libmemchr-861d7e4febf44455.rlib,src=/deps/libmemchr-861d7e4febf44455.rlib \
