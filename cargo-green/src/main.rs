@@ -66,6 +66,7 @@ mod progress;
 mod proxies;
 mod rechrome;
 mod redact;
+mod registry;
 mod relative;
 mod remote;
 mod retrier;

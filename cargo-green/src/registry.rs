@@ -11,15 +11,18 @@ use sha2::{Digest, Sha256};
 use tokio::{io::AsyncWriteExt, process::Command};
 use url::Url;
 
-use super::{locked, rm_rf};
-use crate::{ext::hex, image_uri::ImageUri};
+use crate::{
+    bwrap::{locked, rm_rf},
+    ext::hex,
+    image_uri::ImageUri,
+};
 
 const ACCEPT: &str = "application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.v2+json";
 
 /// An image's files, all its layers applied, and its config's `Env`
-pub(super) struct Image {
-    pub(super) rootfs: Utf8PathBuf,
-    pub(super) env: Vec<(String, String)>,
+pub(crate) struct Image {
+    pub(crate) rootfs: Utf8PathBuf,
+    pub(crate) env: Vec<(String, String)>,
 }
 
 #[derive(Deserialize)]
@@ -77,7 +80,7 @@ fn path_and_tag(image: &str) -> (&str, &str) {
 /// Only Linux hosts run this runner. Rust names these differently: x86_64 is amd64, arm is
 /// 32-bit ARM (taken as v7, which official toolchains target)...
 #[must_use]
-pub(super) fn goarch() -> (&'static str, &'static str) {
+pub(crate) fn goarch() -> (&'static str, &'static str) {
     match std::env::consts::ARCH {
         "x86_64" => ("amd64", ""),
         "aarch64" => ("arm64", ""),
@@ -223,7 +226,7 @@ impl Registry {
 
 /// Pulls `image` (e.g. `docker.io/library/debian:trixie-slim@sha256:..`), once, under `cache`:
 /// from the first of its sources that has it.
-pub(super) async fn pull(cache: &Utf8Path, image: &str, mirrors: &[String]) -> Result<Image> {
+pub(crate) async fn pull(cache: &Utf8Path, image: &str, mirrors: &[String]) -> Result<Image> {
     let img = ImageUri::try_new(format!("docker-image://{image}"))
         .map_err(|e| anyhow!("Unsupported image {image:?}: {e}"))?;
     if img.locked() && std::fs::exists(images(cache, img.digest()).join(CONFIG))? {

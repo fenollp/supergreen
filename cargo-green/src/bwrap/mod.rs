@@ -25,7 +25,6 @@ use log::{info, warn};
 use rustix::fs::{FlockOperation, flock};
 use tokio::process::Command;
 
-use self::registry::Image;
 use crate::{
     build::Effects,
     cache::result::{self, ResultWriter},
@@ -33,11 +32,10 @@ use crate::{
     ext::sha256_hex,
     green::Green,
     md::BuildContext,
+    registry::{self, Image},
     stage::Stage,
     ustar::{self, Entry},
 };
-
-mod registry;
 
 /// Changes whenever what stages are made of changes meaning
 const KEYS_VERSION: &str = "1";
@@ -58,7 +56,7 @@ struct Built {
 }
 
 /// An exclusive lock, held until dropped
-pub(super) async fn locked(path: &Utf8Path) -> Result<File> {
+pub(crate) async fn locked(path: &Utf8Path) -> Result<File> {
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir).map_err(|e| anyhow!("Failed `mkdir -p {dir}`: {e}"))?;
     }
@@ -73,7 +71,7 @@ pub(super) async fn locked(path: &Utf8Path) -> Result<File> {
 }
 
 /// `rm -rf`, even of what overlayfs left unwritable (its work dirs)
-pub(super) async fn rm_rf(path: &Utf8Path) -> Result<()> {
+pub(crate) async fn rm_rf(path: &Utf8Path) -> Result<()> {
     if std::fs::symlink_metadata(path).is_err() {
         return Ok(());
     }
