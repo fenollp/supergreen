@@ -156,7 +156,7 @@ workflow() {
   local args_x="\${{ matrix.bin.args }}"
   # GitHub expressions have no string replace function: these come from the "Names" step
   local install_x="\$INSTALL"
-  # Runners other than the default one: their recipes aren't kept
+  # Runners other than the default one: they write no recipe (see the "Names" step)
   local runners=(nix bwrap)
   local buildkit="matrix.runner == 'docker'"
   local reuses="matrix.runner != 'nix'"
@@ -196,7 +196,6 @@ $bins
     env:
     # CARGOGREEN_CACHE_FROM_IMAGES: docker-image://localhost:12345/\${{ github.repository }}
     # CARGOGREEN_CACHE_TO_IMAGES: docker-image://localhost:23456/\${{ github.repository }}
-      CARGOGREEN_FINAL_PATH: recipes/\${{ matrix.bin.nv }}.Dockerfile
       CARGOGREEN_EXPERIMENT: finalpathnonprimary,rerunsfail # dumps on each build call, and fails when cached steps run again
       CARGOGREEN_LOG: debug
       CARGOGREEN_LOG_PATH: logs.txt
@@ -215,6 +214,10 @@ $bins
         slug=\$(sed 's%@%_%g;s%+%_%g;s%\\.%-%g;s%/%%g;s%:%%g' <<<"\$nv")
         echo "INSTALL=\$install" >>"\$GITHUB_ENV"
         echo "CARGO_TARGET_DIR=/tmp/clis-\$slug" >>"\$GITHUB_ENV"
+        # Recipes are BuildKit's: only the default runner writes (and checks) them
+        if [[ '\${{ matrix.runner }}' = docker ]]; then
+          echo "CARGOGREEN_FINAL_PATH=recipes/\$nv.Dockerfile" >>"\$GITHUB_ENV"
+        fi
     - name: Cache the Rust toolchain
       uses: ./.github/actions/cache
       with:
@@ -314,11 +317,11 @@ $(unset_action_envs)
         $(bin_envs_snippet)
         env "\${envs[@]}" \\
           $cargo_x green -vv install --jobs=1 --locked --force --root=$root $install_x $args_x |& tee _ && printf '' >_
-    - if: \${{ always() && matrix.toolchain != '$stable' }}
+    - if: \${{ always() && matrix.toolchain != '$stable' && env.CARGOGREEN_FINAL_PATH != '' }}
       uses: ./.github/actions/upload-artifact
       name: Upload recipe
       with:
-        name: \${{ matrix.bin.nv }}\${{ matrix.runner != 'docker' && format('.{0}', matrix.runner) || '' }}.Dockerfile
+        name: \${{ matrix.bin.nv }}.Dockerfile
         path: \${{ env.CARGOGREEN_FINAL_PATH }}
 $(postconds _)
 $(cache_usage "$buildkit")
