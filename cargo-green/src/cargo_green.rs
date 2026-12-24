@@ -142,6 +142,10 @@ async fn init(
         } else {
             match green.pin_debs(&image, &packages).await {
                 Ok(debs) => green.base.debs = Some(debs),
+                // Else Nix would build without them, linking against Nix's own
+                Err(e) if green.runner.is_nix() && !green.nixcrates() => {
+                    bail!("Nix builds have no network: OS packages must get pinned, yet {e}")
+                }
                 Err(e) => green.warn(&format!(
                     "installing OS packages online, as they couldn't be pinned: {e}"
                 )),
@@ -166,6 +170,14 @@ async fn init(
     green.base.dist = Some(toolchain.dist(&green.components, rustup_home).map_err(|e| {
         anyhow!("Failed finding toolchain {name}'s archives, please report to {REPO}: {e}")
     })?);
+    if green.runner.is_nix()
+        && !green.nixcrates()
+        && green.base.debs.is_some()
+        && let Some(dirs) = green.paths.dirs.as_mut()
+    {
+        // Nix then builds bases whole, from their image: results are BuildKit's bits
+        dirs.results_suffix = None;
+    }
     green.base.rust = Some(green.make_rust_base(None)?);
 
     let unknowns = find_unknowns(&green.env);

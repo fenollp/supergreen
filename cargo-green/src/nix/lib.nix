@@ -60,6 +60,182 @@ rec {
         autoPatchelf $(find $out -type f \( -perm -u+x -o -name '*.so*' \) -not -path "$out/lib/rustlib/*/lib/*")
       '';
 
+  # An image layer, as its registry serves it: fixed by its digest, so fetched with network.
+  blob =
+    {
+      url, # .../v2/<repo>/blobs/sha256:<hex>
+      repo,
+      sha256,
+    }:
+    pkgs.stdenvNoCC.mkDerivation {
+      name = "blob-${sha256}";
+      outputHashMode = "flat";
+      outputHashAlgo = "sha256";
+      outputHash = sha256;
+      nativeBuildInputs = [ pkgs.curl ];
+      SSL_CERT_FILE = "${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt";
+      impureEnvVars = lib.fetchers.proxyImpureEnvVars;
+      buildCommand = ''
+        auth=()
+        code=$(curl -sS -o /dev/null -D headers -w '%{http_code}' ${url})
+        if [ "$code" = 401 ]; then
+          # Anonymous pull token, from what `WWW-Authenticate: Bearer realm=..,service=..` says
+          h=$(grep -i '^www-authenticate:' headers | tr -d '\r')
+          realm=$(echo "$h" | sed -n 's/.*realm="\([^"]*\)".*/\1/p')
+          service=$(echo "$h" | sed -n 's/.*service="\([^"]*\)".*/\1/p')
+          token=$(curl -fsSL "$realm?service=$service&scope=repository:${repo}:pull" \
+            | sed -n 's/.*"\(access_\)\{0,1\}token" *: *"\([^"]*\)".*/\2/p' | head -n1)
+          auth=(-H "Authorization: Bearer $token")
+        fi
+        curl -fsSL "''${auth[@]}" -o $out ${url}
+      '';
+    };
+
+  # An image's files: its layers applied in order, whiteouts first (as the bwrap runner does).
+  image =
+    { name, blobs }:
+    pkgs.runCommand "image-${name}"
+      {
+        nativeBuildInputs = [
+          pkgs.gnutar
+          pkgs.gzip
+          pkgs.zstd
+        ];
+      }
+      ''
+        mkdir $out
+        for blob in ${lib.concatStringsSep " " blobs}; do
+          tar -tf "$blob" | while IFS= read -r p; do
+            p=''${p#./}; d=$(dirname "$p"); n=$(basename "$p")
+            case "$n" in
+              .wh..wh..opq) find "$out/$d" -mindepth 1 -maxdepth 1 -exec rm -rf {} + ;;
+              .wh.*) rm -rf "$out/$d/''${n#.wh.}" ;;
+            esac
+          done
+          # The store forbids setuid & setgid bits: modes are kept but for these
+          (umask 0 && tar -xf "$blob" -C $out --no-same-owner --no-same-permissions --delay-directory-restore \
+            --exclude='.wh.*' --exclude='./dev/*' --exclude='dev/*')
+          chmod -R u+w $out
+        done
+      '';
+
+  # A stage FROM scratch of ADD --checksum=sha256:<hex>s: [ { url; sha256; dst; file; unpack; } ].
+  # A dst ending with / is a directory: a download goes in it, as `file` (what BuildKit names it).
+  adds =
+    { name, files }:
+    pkgs.runCommand name { nativeBuildInputs = [ pkgs.xz ]; } (
+      "mkdir $out\n"
+      + lib.concatMapStrings (
+        f:
+        let
+          src = pkgs.fetchurl { inherit (f) url sha256; };
+          dst = if lib.hasSuffix "/" f.dst then "${f.dst}${f.file}" else f.dst;
+        in
+        if f.unpack then
+          ''
+            mkdir -p "$out${f.dst}"
+            tar -xf ${src} -C "$out${f.dst}" --no-same-owner
+          ''
+        else
+          ''
+            mkdir -p "$(dirname "$out${dst}")"
+            cp ${src} "$out${dst}"
+            chmod 0600 "$out${dst}"
+          ''
+      ) files
+    );
+
+  # How apt drops privileges can't work in a namespace of one uid
+  aptConf = pkgs.writeText "00cargo-green" ''
+    APT::Sandbox::User "root";
+  '';
+
+  # A COPY { srcs; dst; chmod ? null; excludes ? [ ]; } into $out, srcs being globs. As the bwrap
+  # runner does: a directory gives its contents, a file itself.
+  copyInto =
+    c:
+    let
+      q = lib.escapeShellArg;
+    in
+    lib.concatMapStrings (src: ''
+      for f in ${src}; do
+        [ -e "$f" ] || [ -L "$f" ] || continue
+        staged=$(mktemp -d)
+        if [ -d "$f" ] && [ ! -L "$f" ]; then
+          cp -a "$f"/. $staged/ && chmod -R u+w $staged
+          ${lib.concatMapStrings (ex: "rm -rf $staged/${ex}\n") (c.excludes or [ ])}
+          ${lib.optionalString (c.chmod or null != null) "chmod -R ${c.chmod} $staged"}
+          mkdir -p $out${q c.dst}
+          cp -a $staged/. $out${q c.dst}/
+        else
+          cp -a "$f" $staged/ && chmod -R u+w $staged
+          ${lib.optionalString (c.chmod or null != null) "chmod -R ${c.chmod} $staged"}
+          mkdir -p "$(dirname $out${q c.dst}x)"
+          cp -a $staged/"$(basename "$f")" $out${q c.dst}
+        fi
+        rm -rf $staged
+      done
+    '') c.srcs;
+
+  # A Rust base: an image's files, then its RUNs (that need no network: what they install is
+  # pinned) and COPYs, as BuildKit would. All of it, unlike `toolchain`: so what gets built atop
+  # it is the same bits as with BuildKit, linked outputs included.
+  base =
+    {
+      name,
+      image,
+      # [ { run = { env; shell; mounts = [ { src; dst; } ]; script; }; } ]
+      # or [ { copy = { srcs; dst; chmod ? null; excludes ? [ ]; }; } ]: srcs may be globs
+      steps,
+    }:
+    let
+      q = lib.escapeShellArg;
+      run =
+        r:
+        let
+          binds = r.mounts ++ [
+            {
+              src = "${aptConf}";
+              dst = "/etc/apt/apt.conf.d/00cargo-green";
+            }
+          ];
+        in
+        ''
+          # Mount points that don't exist get created: remember where, to remove them after
+          stubs=()
+          ${lib.concatMapStrings (m: ''
+            p=${q m.dst}
+            while [ ! -e "$out$p" ] && [ ! -e "$out$(dirname "$p")" ]; do p=$(dirname "$p"); done
+            [ -e "$out$p" ] || stubs+=("$p")
+          '') binds}
+          bwrap \
+            --bind $out / \
+            --dev /dev --proc /proc \
+            --unshare-all --uid 0 --gid 0 --hostname buildkitsandbox \
+            ${lib.concatMapStrings (m: "--ro-bind ${q m.src} ${q m.dst} ") binds} \
+            --clearenv \
+            ${lib.concatStrings (lib.mapAttrsToList (k: v: "--setenv ${q k} ${q v} ") r.env)} \
+            --chdir / \
+            ${lib.concatMapStringsSep " " q r.shell} ${q r.script}
+          for p in "''${stubs[@]}"; do rm -rf "$out$p"; done
+        '';
+    in
+    pkgs.runCommand name { nativeBuildInputs = [ pkgs.bubblewrap ]; } ''
+      mkdir $out
+      cp -a ${image}/. $out/
+      chmod -R u+w $out
+      umask 022
+      ${lib.concatMapStrings (s: if s ? run then run s.run else copyInto s.copy) steps}
+    '';
+
+  # A stage FROM scratch of COPY --from=<stage FROM scratch>s, e.g. what merges `debs-<h>-<i>`s
+  copies =
+    { name, steps }:
+    pkgs.runCommand name { } ''
+      mkdir $out
+      ${lib.concatMapStrings (s: copyInto s.copy) steps}
+    '';
+
   # ADD --unpack --checksum=sha256:<hex> https://static.crates.io/crates/<name>/<name>-<version>.crate /
   crate =
     { url, sha256 }:
@@ -69,10 +245,13 @@ rec {
     '';
 
   # A RUN of a stage FROM a Rust base, with its WORKDIRs and mounts, keeping what COPYs take.
+  # Either atop a whole `base` (its files bound read-only, but along the paths to mounts,
+  # WORKDIRs and what gets COPYed), or with only a `rust` toolchain and Nix's C toolchain.
   run =
     {
       name,
-      rust, # the toolchain
+      rust ? null, # the toolchain
+      base ? null,
       env, # the base's ENVs
       workdirs, # in order: the last one is the RUN's
       adds ? [ ], # COPY [ { src; dst; } ] before the RUN: it may write there, the stage keeps them
@@ -87,7 +266,7 @@ rec {
           ln -s "${env.RUSTUP_HOME}/toolchains/${env.RUSTUP_TOOLCHAIN}/bin/''${f##*/}" $out/
         done
       '';
-      binds = [
+      binds = lib.optionals (base == null) [
         {
           src = "${rust}";
           dst = "${env.RUSTUP_HOME}/toolchains/${env.RUSTUP_TOOLCHAIN}";
@@ -107,6 +286,32 @@ rec {
       ]
       ++ mounts;
       q = lib.escapeShellArg;
+      along = map (m: m.dst) mounts ++ workdirs ++ map (a: a.dst) adds;
+      root =
+        if base == null then
+          ''
+            ln -s usr/bin $root/bin
+            ln -s usr/lib64 $root/lib64
+          ''
+        else
+          ''
+            along=(${lib.concatMapStringsSep " " q along})
+            leads() { for a in "''${along[@]}"; do case "$a/" in "$1"/*) return 0;; esac; done; return 1; }
+            bindtree() {
+              local e rel
+              for e in ${base}$1/* ${base}$1/.[!.]*; do
+                [ -e "$e" ] || [ -L "$e" ] || continue
+                rel="$1/''${e##*/}"
+                case "$rel" in /proc|/dev|/sys|/tmp) continue;; esac
+                if [ -L "$e" ]; then ln -s "$(readlink "$e")" "$root$rel"
+                elif [ -d "$e" ] && leads "$rel"; then mkdir -p "$root$rel"; bindtree "$rel"
+                elif [ -d "$e" ]; then mkdir -p "$root$rel"; based+=(--ro-bind "$e" "$rel")
+                else touch "$root$rel"; based+=(--ro-bind "$e" "$rel")
+                fi
+              done
+            }
+            bindtree ""
+          '';
     in
     pkgs.runCommand name
       {
@@ -117,8 +322,8 @@ rec {
       ''
         root=$PWD/root
         mkdir -p $root/tmp
-        ln -s usr/bin $root/bin
-        ln -s usr/lib64 $root/lib64
+        based=()
+        ${root}
         ${lib.concatMapStrings (w: "mkdir -p $root${q w}\n") workdirs}
         ${lib.concatMapStrings (a: ''
           if [ -d ${q a.src} ]; then
@@ -134,6 +339,7 @@ rec {
         ) binds}
         bwrap \
           --bind $root / \
+          "''${based[@]}" \
           --ro-bind /nix/store /nix/store \
           --dev /dev --proc /proc --tmpfs /tmp \
           --unshare-all --uid 0 --gid 0 \

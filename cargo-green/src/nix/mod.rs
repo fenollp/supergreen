@@ -4,11 +4,16 @@
 //! become derivations running the same `RUN`s, at the same paths (in a `bwrap` sandbox within
 //! Nix's), with the same official Rust toolchains. Their outputs are what BuildKit's tar exporter
 //! would export: read back (as a NAR) and turned into the same tarball (see [`crate::ustar`]), they make
-//! the same results. Crates that don't link (rlibs, rmetas) come out the same bits from either
-//! runner. What links (bins, proc-macros, build scripts) uses another C toolchain (Nix's).
+//! the same results.
+//!
+//! Bases whose RUNs need no network (their OS packages and toolchain are pinned, then `ADD`ed by
+//! checksum) are built whole, from their image's layers: then everything comes out the same bits
+//! as BuildKit's. Otherwise (or with experiment `nixcrates`) only their toolchain is taken: crates
+//! that don't link (rlibs, rmetas) still come out the same, but what links (bins, proc-macros,
+//! build scripts) uses another C toolchain (Nix's), so these results are named apart.
 
 use std::{
-    collections::{BTreeSet, VecDeque},
+    collections::{BTreeSet, HashMap, VecDeque},
     io::Cursor,
     os::unix::process::ExitStatusExt,
     process::{ExitStatus, Stdio},
@@ -23,8 +28,17 @@ use tokio::{
 };
 
 use crate::{
-    build::Effects, cache::result::ResultWriter, dirs::hash, green::Green, md::BuildContext,
-    runner::Runner, stage::Stage, sys::fs, ustar,
+    build::Effects,
+    cache::result::ResultWriter,
+    dialect::{Instr, ParsedStage, parse},
+    dirs::hash,
+    green::Green,
+    md::BuildContext,
+    registry::{Layers, layers},
+    runner::Runner,
+    stage::Stage,
+    sys::fs,
+    ustar,
 };
 
 mod nar;
@@ -70,8 +84,22 @@ impl Green {
         let expr = containerfile.with_extension("nix");
         let call = format!("nix-build --no-out-link {expr}");
         let built = async {
-            self.write_nix_expression(containerfile, target, contexts, &expr)?;
+            let txt = fs()
+                .read_to_string(containerfile)
+                .map_err(|e| anyhow!("Failed reading {containerfile}: {e}"))?;
+            let images = self.images_of(&txt).await?;
+            self.write_nix_expression(
+                &txt,
+                containerfile,
+                target,
+                contexts,
+                &expr,
+                images.as_ref(),
+            )?;
             let path = self.run_nix_build(&call, &[expr.as_str()]).await?;
+            if self.nixcrates() {
+                self.keep(target, &path).await?;
+            }
             let built = ExitStatus::from_raw(0);
             let Some((out_dir, result)) = out else { return Ok((built, Effects::default(), None)) };
 
@@ -91,12 +119,55 @@ impl Green {
         (call, built)
     }
 
+    /// The layers of the images bases are `FROM`, when results are to be BuildKit's bits (they
+    /// aren't named apart): these bases then get built whole, as BuildKit would. Otherwise none:
+    /// bases only lend their toolchain.
+    async fn images_of(&self, containerfile: &str) -> Result<Option<HashMap<String, Layers>>> {
+        let Some(dirs) = &self.paths.dirs else { bail!("No cache dir: no valid $HOME") };
+        if dirs.results_suffix.is_some() {
+            return Ok(None);
+        }
+        let Some(cache) = dirs.results.parent() else { bail!("No cache dir") };
+        let cache = cache.join("nix");
+        let stages = parse(containerfile)?;
+        let mut images = HashMap::new();
+        for ParsedStage { from, instrs } in stages.values() {
+            if from == "scratch" || stages.contains_key(from) || images.contains_key(from) {
+                continue;
+            }
+            if !instrs.iter().any(|i| matches!(i, Instr::Run { .. })) {
+                continue; // Not a base, e.g. xx
+            }
+            let layers = layers(&cache, from, &self.registry_mirrors).await?;
+            let _ = images.insert(from.clone(), layers);
+        }
+        Ok(Some(images))
+    }
+
+    /// Keeps a built store path from Nix's garbage collection, for binary caches to serve it
+    async fn keep(&self, target: &Stage, path: &Utf8Path) -> Result<()> {
+        let Some(dirs) = &self.paths.dirs else { bail!("No cache dir: no valid $HOME") };
+        let Some(cache) = dirs.results.parent() else { bail!("No cache dir") };
+        let roots = cache.join("nix").join("gcroots");
+        fs().create_dir_all(&roots).map_err(|e| anyhow!("Failed `mkdir -p {roots}`: {e}"))?;
+        let root = roots.join(target.as_str());
+        let mut cmd = self.nix_cmd("nix-store")?;
+        cmd.arg("--add-root").arg(&root).arg("--realise").arg(path);
+        let out = cmd.output().await.map_err(|e| anyhow!("Failed rooting {path}: {e}"))?;
+        if !out.status.success() {
+            bail!("Failed rooting {path}: {}", String::from_utf8_lossy(&out.stderr))
+        }
+        Ok(())
+    }
+
     fn write_nix_expression(
         &self,
+        txt: &str,
         containerfile: &Utf8Path,
         target: &Stage,
         contexts: &BTreeSet<BuildContext>,
         expr: &Utf8Path,
+        images: Option<&HashMap<String, Layers>>,
     ) -> Result<()> {
         // Written once, next to what uses it
         let lib = containerfile.with_file_name(format!("green-{}.nix", hash(LIB)));
@@ -104,10 +175,7 @@ impl Green {
             fs().write_atomic(&lib, LIB).map_err(|e| anyhow!("Failed writing {lib}: {e}"))?;
         }
 
-        let txt = fs()
-            .read_to_string(containerfile)
-            .map_err(|e| anyhow!("Failed reading {containerfile}: {e}"))?;
-        let nix = translate::translate(&txt, target, contexts, &lib, NIXPKGS)
+        let nix = translate::translate(txt, target, contexts, &lib, NIXPKGS, images)
             .map_err(|e| anyhow!("Unable to build {target} with Nix: {e}"))?;
         fs().write_atomic(expr, &nix).map_err(|e| anyhow!("Failed writing {expr}: {e}"))
     }

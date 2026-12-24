@@ -755,7 +755,7 @@ fn instr_dst_is_dir(instr: &Instr) -> bool {
 
 /// What BuildKit names a file it downloads into a directory: the last segment of the URL's path,
 /// percent-decoded (as Go's `url.URL.Path` is)
-fn url_basename(url: &str) -> Result<String> {
+pub(crate) fn url_basename(url: &str) -> Result<String> {
     let path = url.split(['?', '#']).next().unwrap_or(url);
     let Some(name) = path.rsplit('/').next().filter(|name| !name.is_empty()) else {
         bail!("No file name in URL {url:?}")
@@ -1216,6 +1216,32 @@ mod scopes_for_all {
             for (k, v) in &scoped {
                 prop_assert_eq!(Some(v), env.get(k).or_else(|| args.get(k)));
             }
+        }
+    }
+}
+
+#[cfg(test)]
+mod url_names_for_all {
+    use std::fmt::Write;
+
+    use proptest::prelude::*;
+
+    use super::url_basename;
+
+    proptest! {
+        #[test]
+        fn percent_encoded_names_decode_back(name in "[^/?#]{1,24}", all in any::<bool>()) {
+            // Encoded as a URL may be: some or all of its bytes
+            let mut encoded = String::new();
+            for b in name.bytes() {
+                if all || !b.is_ascii_alphanumeric() {
+                    write!(encoded, "%{b:02X}").unwrap();
+                } else {
+                    encoded.push(char::from(b));
+                }
+            }
+            let url = format!("https://snapshot.debian.org/pool/{encoded}?x=1");
+            prop_assert_eq!(url_basename(&url).unwrap(), name);
         }
     }
 }
