@@ -394,7 +394,11 @@ impl Builder<'_> {
                         bail!("Unsupported ADD in {name:?}: not FROM scratch")
                     }
                     let src = expand(src, &args)?;
-                    add(&self.root, flags, &src, &upper.join(dst.trim_start_matches('/'))).await?;
+                    let mut dst = upper.join(dst.trim_start_matches('/'));
+                    if instr_dst_is_dir(instr) {
+                        dst.push(url_basename(&src)?);
+                    }
+                    add(&self.root, flags, &src, &dst).await?;
                 }
                 Instr::Copy { flags, srcs, dst } => {
                     let env = scoped(&args, &built.env);
@@ -468,17 +472,18 @@ impl Builder<'_> {
         if network {
             cmd.args(["--ro-bind", "/etc/resolv.conf", "/etc/resolv.conf"]);
             stubs.push("/etc/resolv.conf".to_owned());
-            // apt can't drop privileges in a namespace of one uid. A mount: not kept.
-            const APT_CONF: &str = "/etc/apt/apt.conf.d/00cargo-green-bwrap";
-            if lowers.iter().any(|l| l.join("etc/apt/apt.conf.d").is_dir()) {
-                let apt = self.root.join("apt.conf");
-                if !apt.exists() {
-                    std::fs::write(&apt, "APT::Sandbox::User \"root\";\n")
-                        .map_err(|e| anyhow!("Failed writing {apt}: {e}"))?;
-                }
-                cmd.arg("--ro-bind").arg(&apt).arg(APT_CONF);
-                stubs.push(APT_CONF.to_owned());
+        }
+        // apt can't drop privileges in a namespace of one uid, even to install offline (pinned
+        // .debs). A mount: not kept.
+        const APT_CONF: &str = "/etc/apt/apt.conf.d/00cargo-green-bwrap";
+        if lowers.iter().any(|l| l.join("etc/apt/apt.conf.d").is_dir()) {
+            let apt = self.root.join("apt.conf");
+            if !apt.exists() {
+                std::fs::write(&apt, "APT::Sandbox::User \"root\";\n")
+                    .map_err(|e| anyhow!("Failed writing {apt}: {e}"))?;
             }
+            cmd.arg("--ro-bind").arg(&apt).arg(APT_CONF);
+            stubs.push(APT_CONF.to_owned());
         }
         for dir in workdirs {
             cmd.arg("--dir").arg(dir);
@@ -725,6 +730,41 @@ async fn add(root: &Utf8Path, flags: &[String], src: &str, dst: &Utf8Path) -> Re
     bail!("Unsupported ADD {src:?}")
 }
 
+/// Whether an `ADD` downloads a file into a directory, which BuildKit names after its URL. Not
+/// git checkouts nor archives: these get put in their destination.
+#[must_use]
+fn instr_dst_is_dir(instr: &Instr) -> bool {
+    matches!(instr, Instr::Add { flags, dst, .. }
+        if dst.ends_with('/')
+            && flags.iter().any(|f| f.starts_with("--checksum="))
+            && !flags.iter().any(|f| f == "--unpack"))
+}
+
+/// What BuildKit names a file it downloads into a directory: the last segment of the URL's path,
+/// percent-decoded (as Go's `url.URL.Path` is)
+fn url_basename(url: &str) -> Result<String> {
+    let path = url.split(['?', '#']).next().unwrap_or(url);
+    let Some(name) = path.rsplit('/').next().filter(|name| !name.is_empty()) else {
+        bail!("No file name in URL {url:?}")
+    };
+    let mut bytes = vec![];
+    let mut rest = name.as_bytes();
+    while let Some((&b, tail)) = rest.split_first() {
+        let hex = |at: usize| tail.get(at).and_then(|c| char::from(*c).to_digit(16));
+        match (b, hex(0), hex(1)) {
+            (b'%', Some(hi), Some(lo)) => {
+                bytes.push(u8::try_from(hi * 16 + lo)?);
+                rest = &tail[2..];
+            }
+            _ => {
+                bytes.push(b);
+                rest = tail;
+            }
+        }
+    }
+    String::from_utf8(bytes).map_err(|e| anyhow!("Bad file name in URL {url:?}: {e}"))
+}
+
 /// Downloads `url` once, checking its digest
 async fn fetch(root: &Utf8Path, url: &str, sha256: &str) -> Result<Utf8PathBuf> {
     let blobs = root.join("blobs");
@@ -900,7 +940,7 @@ mod tests {
 
     use camino::Utf8PathBuf;
 
-    use super::{Builder, Built, scoped, tarball, workdir};
+    use super::{Builder, Built, instr_dst_is_dir, scoped, tarball, url_basename, workdir};
     use crate::{
         dialect::{Instr, expand, parse},
         md::BuildContext,
@@ -1067,6 +1107,35 @@ EOR
             binds.unwrap(),
             [("/usr/local/cargo/registry/src/a-1.0.0".to_owned(), written, true)]
         );
+    }
+
+    #[test]
+    fn downloads_into_dirs_are_named_after_their_url() {
+        assert_eq!(
+            url_basename("https://snapshot.debian.org/archive/debian/20260421T000000Z/pool/main/o/openssl/openssl_3.5.5-1%7edeb13u2_amd64.deb").unwrap(),
+            "openssl_3.5.5-1~deb13u2_amd64.deb"
+        );
+        assert_eq!(url_basename("https://x/a%2bb%zz?q=1#f").unwrap(), "a+b%zz");
+        assert!(url_basename("https://x/dir/").is_err());
+
+        let add = |flags: &[&str], src: &str, dst: &str| Instr::Add {
+            flags: flags.iter().map(|&f| f.to_owned()).collect(),
+            src: src.to_owned(),
+            dst: dst.to_owned(),
+        };
+        let deb = "https://snapshot.debian.org/pool/main/o/openssl/openssl_3.5.5_amd64.deb";
+        assert!(instr_dst_is_dir(&add(&["--checksum=sha256:8f86"], deb, "/debs/")));
+        assert!(!instr_dst_is_dir(&add(&["--checksum=sha256:8f86"], deb, "/debs/o.deb")));
+        let dist = "https://static.rust-lang.org/dist/cargo.tar.xz";
+        assert!(!instr_dst_is_dir(&add(
+            &["--link", "--unpack", "--checksum=sha256:8e17"],
+            dist,
+            "/"
+        )));
+        // A git checkout goes in its destination, as is
+        let git =
+            "https://github.com/fenollp/buildxargs.git#0060a682a2f84b295cfd2cff36602784f36ed9cf";
+        assert!(!instr_dst_is_dir(&add(&["--keep-git-dir=false"], git, "/")));
     }
 
     #[test]

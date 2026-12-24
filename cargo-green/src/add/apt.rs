@@ -80,7 +80,7 @@ impl Green {
 
     /// Pins `packages` atop `image`: as found among our cache dirs or, failing that, resolved by a
     /// build then written there.
-    pub(crate) async fn pin_debs(&mut self, image: &ImageUri, packages: &[String]) -> Result<Debs> {
+    pub(crate) async fn pin_debs(&self, image: &ImageUri, packages: &[String]) -> Result<Debs> {
         if let Some(debs) = self.pinned_debs(image, packages) {
             return Ok(debs);
         }
@@ -110,7 +110,7 @@ impl Green {
     }
 
     /// Runs apt in the image, its sources pointed at the snapshot it was made from
-    async fn resolve_debs(&mut self, resolving: &str) -> Result<Debs> {
+    async fn resolve_debs(&self, resolving: &str) -> Result<Debs> {
         let hash = sha256_hex(resolving);
         let target = Stage::apt_pins(&hash[..16]);
         let containerfile = format!(
@@ -126,9 +126,8 @@ impl Green {
         fs().write(&path, &containerfile).map_err(|e| anyhow!("Failed writing {path}: {e}"))?;
 
         let contexts: BTreeSet<BuildContext> = [].into();
-        let dirs = self.paths.dirs.take(); // Not a result to keep
+        // No result to keep, yet runners keep what they build in our dirs (e.g. bwrap's images)
         let built = self.build_out(&path, &target, &contexts, &out_dir, None).await;
-        self.paths.dirs = dirs;
         if let Err(e) = built.built {
             bail!("{e}")
         }
@@ -245,7 +244,7 @@ impl Debs {
         let Self { arch, .. } = self;
         format!(
             r#"RUN --network=none \
-  --mount=from={stage},source=/debs,dst=/debs \
+  --mount=from={stage},src=/debs,dst=/debs \
   <<'EOR'
 test "$(dpkg --print-architecture)" = {arch}
 DEBIAN_FRONTEND=noninteractive apt-get install -qq -y --no-install-recommends /debs/*.deb >/dev/null
@@ -320,7 +319,7 @@ mod tests {
         fs.file(path.as_str(), toml::to_string_pretty(&debs).unwrap());
 
         let paths = Paths { dirs: Some(dirs), ..Default::default() };
-        let mut green = Green { paths, ..Default::default() };
+        let green = Green { paths, ..Default::default() };
         assert_eq!(green.pin_debs(&image, &packages).await.unwrap(), debs);
     }
 
@@ -375,7 +374,7 @@ mod tests {
             )
         );
         assert!(debs.as_block(false).starts_with(&format!(
-            "RUN --network=none \\\n  --mount=from={stage},source=/debs,dst=/debs \\\n"
+            "RUN --network=none \\\n  --mount=from={stage},src=/debs,dst=/debs \\\n"
         )));
     }
 }
