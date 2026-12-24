@@ -6,7 +6,7 @@ use anyhow::{Result, anyhow, bail};
 use camino::{Utf8Path, Utf8PathBuf};
 use log::{info, warn};
 use reqwest::{Client, StatusCode, header};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use tokio::{io::AsyncWriteExt, process::Command};
 use url::Url;
@@ -272,27 +272,11 @@ async fn pull_from(
 
     if !std::fs::exists(&config_path)? {
         info!("pulling {image} from {} into {dir}", registry.base);
-        let mut bytes = match fetched {
+        let bytes = match fetched {
             Some(bytes) => bytes,
             None => registry.manifest(img.digest()).await?.1,
         };
-        let mut manifest: Manifest =
-            serde_json::from_slice(&bytes).map_err(|e| anyhow!("Bad manifest of {image}: {e}"))?;
-        if !manifest.manifests.is_empty() {
-            let Some(Platformed { digest, .. }) = manifest.manifests.iter().find(|m| {
-                m.platform.as_ref().is_some_and(|p| {
-                    let (arch, variant) = goarch();
-                    p.os == "linux"
-                        && p.architecture == arch
-                        && (variant.is_empty() || p.variant == variant)
-                })
-            }) else {
-                bail!("No linux/{} image in {image}", goarch().0)
-            };
-            (_, bytes) = registry.manifest(&digest.clone()).await?;
-            manifest = serde_json::from_slice(&bytes)
-                .map_err(|e| anyhow!("Bad manifest {digest} of {image}: {e}"))?;
-        }
+        let manifest = platform_manifest(registry, bytes, image).await?;
         let Some(config) = manifest.config else { bail!("No config in manifest of {image}") };
 
         let blobs = cache.join("blobs");
@@ -320,6 +304,119 @@ async fn pull_from(
     pulled(&dir, image)
 }
 
+/// The host platform's manifest, from an image's manifest (`bytes`) or its index
+async fn platform_manifest(
+    registry: &mut Registry,
+    bytes: Vec<u8>,
+    image: &str,
+) -> Result<Manifest> {
+    let manifest: Manifest =
+        serde_json::from_slice(&bytes).map_err(|e| anyhow!("Bad manifest of {image}: {e}"))?;
+    if manifest.manifests.is_empty() {
+        return Ok(manifest);
+    }
+    let Some(Platformed { digest, .. }) = manifest.manifests.iter().find(|m| {
+        m.platform.as_ref().is_some_and(|p| {
+            let (arch, variant) = goarch();
+            p.os == "linux"
+                && p.architecture == arch
+                && (variant.is_empty() || p.variant == variant)
+        })
+    }) else {
+        bail!("No linux/{} image in {image}", goarch().0)
+    };
+    let (_, bytes) = registry.manifest(digest).await?;
+    serde_json::from_slice(&bytes).map_err(|e| anyhow!("Bad manifest {digest} of {image}: {e}"))
+}
+
+/// Where an image's layers are, by digest, and its config's `Env`: without downloading layers
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub(crate) struct Layers {
+    /// Where the registry that served its manifest serves its blobs, e.g.
+    /// `https://mirror.gcr.io/v2/library/debian/blobs`
+    pub(crate) blobs: String,
+    /// The repository's path on that registry, e.g. `library/debian`
+    pub(crate) repo: String,
+    /// Bottom first, e.g. `sha256:..`
+    pub(crate) digests: Vec<String>,
+    pub(crate) env: Vec<(String, String)>,
+}
+
+/// Lists a locked `image`'s layers (for the host's platform), once, under `cache`: from the first
+/// of its sources that has it.
+pub(crate) async fn layers(cache: &Utf8Path, image: &str, mirrors: &[String]) -> Result<Layers> {
+    let img = ImageUri::try_new(format!("docker-image://{image}"))
+        .map_err(|e| anyhow!("Unsupported image {image:?}: {e}"))?;
+    if !img.locked() {
+        bail!("Unsupported image {image}: not locked to a digest")
+    }
+    // As with pulls: one wrapper lists each image, the others then read that off disk
+    let path = cache.join("layers").join(format!("{}.json", img.digest().replace(':', "-")));
+    let read = || -> Option<Layers> { serde_json::from_slice(&std::fs::read(&path).ok()?).ok() };
+    if let Some(layers) = read() {
+        return Ok(layers);
+    }
+    let _lock = locked(&path.with_extension("lock")).await?;
+    if let Some(layers) = read() {
+        return Ok(layers);
+    }
+
+    let mut errors = vec![];
+    for mut registry in sources(&img, mirrors)? {
+        match layers_from(&mut registry, cache, &img, image).await {
+            Ok(layers) => {
+                let json = serde_json::to_vec(&layers)?;
+                let tmp = path.with_extension(format!("tmp-{}", std::process::id()));
+                std::fs::write(&tmp, json).map_err(|e| anyhow!("Failed writing {tmp}: {e}"))?;
+                std::fs::rename(&tmp, &path).map_err(|e| anyhow!("Failed renaming {tmp}: {e}"))?;
+                return Ok(layers);
+            }
+            Err(e) => {
+                warn!("Failed listing layers of {image} from {}: {e}", registry.base);
+                errors.push(e.to_string());
+            }
+        }
+    }
+    bail!("Failed listing layers of {image}: {}", errors.join(", then "))
+}
+
+async fn layers_from(
+    registry: &mut Registry,
+    cache: &Utf8Path,
+    img: &ImageUri,
+    image: &str,
+) -> Result<Layers> {
+    info!("listing layers of {image} from {}", registry.base);
+    let (_, bytes) = registry.manifest(img.digest()).await?;
+    let manifest = platform_manifest(registry, bytes, image).await?;
+    let Some(config) = manifest.config else { bail!("No config in manifest of {image}") };
+    let blobs = cache.join("blobs");
+    std::fs::create_dir_all(&blobs).map_err(|e| anyhow!("Failed `mkdir -p {blobs}`: {e}"))?;
+    let config_blob = blobs.join(config.digest.replace(':', "-"));
+    if !std::fs::exists(&config_blob)? {
+        registry.blob(&config.digest, &config_blob).await?;
+    }
+    Ok(Layers {
+        blobs: format!("{}/blobs", registry.base),
+        repo: registry.repo.clone(),
+        digests: manifest.layers.into_iter().map(|Descriptor { digest }| digest).collect(),
+        env: config_env(&config_blob, image)?,
+    })
+}
+
+/// An image config's `Env`
+fn config_env(path: &Utf8Path, image: &str) -> Result<Vec<(String, String)>> {
+    let config = std::fs::read(path).map_err(|e| anyhow!("Failed reading {path}: {e}"))?;
+    let Config { config } =
+        serde_json::from_slice(&config).map_err(|e| anyhow!("Bad config of {image}: {e}"))?;
+    Ok(config
+        .map(|c| c.env)
+        .unwrap_or_default()
+        .into_iter()
+        .filter_map(|kv| kv.split_once('=').map(|(k, v)| (k.to_owned(), v.to_owned())))
+        .collect())
+}
+
 const CONFIG: &str = "config.json";
 
 /// Where an image (its index or manifest `digest`) gets pulled
@@ -330,18 +427,7 @@ fn images(cache: &Utf8Path, digest: &str) -> Utf8PathBuf {
 
 /// An image pulled into `dir`
 fn pulled(dir: &Utf8Path, image: &str) -> Result<Image> {
-    let config_path = dir.join(CONFIG);
-    let config =
-        std::fs::read(&config_path).map_err(|e| anyhow!("Failed reading {config_path}: {e}"))?;
-    let Config { config } =
-        serde_json::from_slice(&config).map_err(|e| anyhow!("Bad config of {image}: {e}"))?;
-    let env = config
-        .map(|c| c.env)
-        .unwrap_or_default()
-        .into_iter()
-        .filter_map(|kv| kv.split_once('=').map(|(k, v)| (k.to_owned(), v.to_owned())))
-        .collect();
-    Ok(Image { rootfs: dir.join("rootfs"), env })
+    Ok(Image { rootfs: dir.join("rootfs"), env: config_env(&dir.join(CONFIG), image)? })
 }
 
 /// Applies a layer (a possibly compressed tarball) onto `rootfs`: first what its whiteouts
@@ -451,5 +537,34 @@ mod sources_for_all {
             let hub = got.last().unwrap();
             prop_assert_eq!(&hub.base, &format!("https://registry-1.docker.io/v2/{repo}"));
         }
+    }
+}
+
+#[cfg(test)]
+mod listing {
+    use camino::Utf8PathBuf;
+
+    use super::{Layers, layers};
+
+    #[tokio::test]
+    async fn listed_layers_are_read_off_disk_without_asking() {
+        let cache =
+            std::env::temp_dir().join(format!("cargo-green-test-layers-{}", std::process::id()));
+        let cache = Utf8PathBuf::try_from(cache).unwrap();
+        let listed = Layers {
+            blobs: "https://mirror.gcr.io/v2/library/debian/blobs".to_owned(),
+            repo: "library/debian".to_owned(),
+            digests: vec!["sha256:aa".to_owned()],
+            env: vec![("PATH".to_owned(), "/bin".to_owned())],
+        };
+        std::fs::create_dir_all(cache.join("layers")).unwrap();
+        std::fs::write(cache.join("layers/sha256-cedb.json"), serde_json::to_vec(&listed).unwrap())
+            .unwrap();
+        // No such registry: only the disk gets read
+        let got = layers(&cache, "nowhere.invalid/library/debian:t@sha256:cedb", &[]).await;
+        let unlocked = layers(&cache, "nowhere.invalid/library/debian:t", &[]).await;
+        std::fs::remove_dir_all(&cache).unwrap();
+        assert_eq!(got.unwrap(), listed);
+        assert!(unlocked.unwrap_err().to_string().contains("not locked"));
     }
 }

@@ -62,16 +62,16 @@ When building locally, ensure a runner is installed (see [`$CARGOGREEN_RUNNER`](
 
 | Runner | Linux | macOS | Windows | Results shared with |
 |---|---|---|---|---|
-| `docker` (default) | yes | yes, BuildKit runs in a Linux VM | yes, BuildKit runs in WSL 2 | `podman` and `bwrap`, across all 3 platforms, for the same CPU architecture |
-| `podman` | yes | yes, in a `podman machine` VM | yes, in a `podman machine` (WSL 2) | `docker` and `bwrap` |
-| `bwrap` | yes | no | within WSL 2 | `docker` and `podman` |
-| `nix` | yes | no | within WSL 2 | none: all its results are named apart (`out-….nix.tar.zst`), as what it links isn't BuildKit's bits; those of crates that don't link are, yet aren't shared either |
+| `docker` (default) | yes | yes, BuildKit runs in a Linux VM | yes, BuildKit runs in WSL 2 | `podman`, `bwrap` and `nix`, across all 3 platforms, for the same CPU architecture |
+| `podman` | yes | yes, in a `podman machine` VM | yes, in a `podman machine` (WSL 2) | `docker`, `bwrap` and `nix` |
+| `bwrap` | yes | no | within WSL 2 | `docker`, `podman` and `nix` |
+| `nix` | yes | no | within WSL 2 | `docker`, `podman` and `bwrap`, when OS packages get pinned (the default on Debian images). Else, or with experiment `nixcrates`: none, its results are named apart (`out-….nix.tar.zst`), as what it links isn't BuildKit's bits |
 | `none` | yes | yes | yes | reads what any runner stored |
 
 * `docker`: on Linux, install [Docker Engine](https://docs.docker.com/engine/install/) (with its `buildx` plugin), or point `$DOCKER_HOST` at a remote one. On macOS and Windows, install [Docker Desktop](https://docs.docker.com/desktop/) (on Windows, with its WSL 2 backend).
 * `podman`: see [Podman's installation guide](https://podman.io/docs/installation): a distribution package on Linux; on macOS and Windows, Podman Desktop or `podman machine init && podman machine start`.
 * `bwrap`: install [bubblewrap](https://github.com/containers/bubblewrap) 0.10 or later from your distribution (e.g. `apt install bubblewrap`: Debian 13 has it, Ubuntu 24.04's is too old), along with `tar` and `git`. It needs unprivileged user namespaces: on Ubuntu 23.10+, [AppArmor restricts them](https://ubuntu.com/blog/ubuntu-23-10-restricted-unprivileged-user-namespaces). Works within WSL 2 too.
-* `nix`: install [Nix](https://nixos.org/download/) as a multi-user (daemon) install, on Linux or WSL 2, or your distribution's package (e.g. Debian's `nix-setup-systemd`, then join the `nix-users` group). Keep its sandbox on (the default on Linux). Nix fetches everything else (bubblewrap, a C toolchain) from a pinned nixpkgs.
+* `nix`: install [Nix](https://nixos.org/download/) as a multi-user (daemon) install, on Linux or WSL 2, or your distribution's package (e.g. Debian's `nix-setup-systemd`, then join the `nix-users` group). Keep its sandbox on (the default on Linux). Nix fetches everything else (bubblewrap, a C toolchain) from a pinned nixpkgs. OS packages get pinned with bubblewrap: `bwrap` from `$PATH`, else that pinned nixpkgs'.
 
 Minimum requirements:
 * `Ubuntu 22.04`
@@ -324,7 +324,7 @@ Per runner:
 * `none`: the above runner-specific environment variables are ineffective and they are ignored.
   This includes those picking where builds run (eg. `$DOCKER_HOST` or `$BUILDX_BUILDER`): nothing gets built there.
   `rustc` and build scripts run directly on the host, and the results cache is only read: what previous runs with a runner stored gets reused, nothing new is stored. Only a result made by the very recipe a runner would build with, its dependencies' recipes included, gets reused (results of other recipes are kept, until unused for long, so going back to another `cargo-green` reuses its results), and none of local code, as its edits change no names: the rest runs on the host.
-* `nix`: the stages BuildKit would build get built by `nix-build` (found on `$PATH`), as derivations running the same commands at the same paths, with the same official Rust toolchains: crates that don't link (libraries' `.rlib`s and `.rmeta`s) come out the same bits as with BuildKit. What links (binaries, proc-macros, build scripts) gets linked with Nix's C toolchain: these are Nix's own, and don't run outside of it. So is C code that build scripts compile (e.g. with the `cc` crate), which ends up in their crate's `.rlib`. So `nix` results get stored under names of their own (`out-<hash>.nix.tar.zst`): `nix` builds share results with each other only. The above runner-specific environment variables are ignored, Nix's own (`$NIX_*`, `$XDG_*`, `$HOME`, `$USER`, `$TMPDIR`) are forwarded: Nix's settings (e.g. `$NIX_REMOTE`, `builders`, `substituters`) pick where builds run and where results get cached. Packages added with `$CARGOGREEN_ADD_APT` or `$CARGOGREEN_ADD_APK` are not installed, nor do builds have network access. Nix needs to have its sandbox on and to allow user namespaces within it: `cargo green supergreen doctor` checks that.
+* `nix`: the stages BuildKit would build get built by `nix-build` (found on `$PATH`), as derivations running the same commands at the same paths. When the base's OS packages get pinned (on Debian images, see [`add`](#cargogreen_add_apt): the default; Nix builds having no network, bubblewrap resolves them), its image's layers get fetched by digest (from Docker Hub's [mirrors](#cargogreen_registry_mirrors) first) and its RUNs replayed, offline, within Nix's sandbox: what gets built atop it then comes out the same bits as with BuildKit, so results are shared with the other runners, and reused with runner `none`. Otherwise only the base's official Rust toolchain is kept: crates that don't link (libraries' `.rlib`s and `.rmeta`s) still come out the same bits, but what links (binaries, proc-macros, build scripts, and C code build scripts compile) gets linked with Nix's C toolchain, and doesn't run outside of Nix. These results get stored under names of their own (`out-<hash>.nix.tar.zst`): `nix` builds share them with each other only. With experiment [`nixcrates`](#cargogreen_experiment), that second way is always taken, so crates get shared across Nix projects. The above runner-specific environment variables are ignored, Nix's own (`$NIX_*`, `$XDG_*`, `$HOME`, `$USER`, `$TMPDIR`) are forwarded: Nix's settings (e.g. `$NIX_REMOTE`, `builders`, `substituters`) pick where builds run and where results get cached. Builds have no network access. Nix needs to have its sandbox on and to allow user namespaces within it: `cargo green supergreen doctor` checks that.
 * `bwrap`: stages get built right on the host by [bubblewrap](https://github.com/containers/bubblewrap) (`bwrap`, found on `$PATH`), without a daemon: base images are pulled from their registry (Docker Hub's through [`$CARGOGREEN_REGISTRY_MIRRORS`](#cargogreen_registry_mirrors) first), then each RUN writes to a directory of its own, through an overlay mount, as root in a user namespace: a root that is your own user outside of it, that sees the image's files and none of the host's (but for what the stage mounts, read-only). Packages get installed into these directories, never onto the host, which only needs `bwrap`, `tar` and `git`. Same base image, same commands, same paths: results (linked outputs included) are the same bits as with BuildKit. Stages that don't depend on your local code are kept under `$XDG_CACHE_HOME/cargo-green/bwrap`. This needs unprivileged user namespaces, overlayfs within them (Linux 5.11+), bubblewrap 0.10+, and `tar` and `git` on the host: `cargo green supergreen doctor` checks the first two.
 
 *Use by setting this environment variable (no `Cargo.toml` setting):*
@@ -786,6 +786,17 @@ being stored.
   - When disabled: `$CARGO_INCREMENTAL` is set to `0`, as incremental compilation passes
     `-Cincremental=<random path>`, making for different bits, busting cache.
   - See <https://doc.rust-lang.org/cargo/reference/config.html#buildincremental>
+
+* `nixcrates`:
+  - With the `nix` runner: build crates the way Nix projects do, to share them across projects.
+  - Each crate is a derivation made only of its sources, its dependencies' derivations, the
+    official toolchain and Nixpkgs' C toolchain (not of the base image): the same crate, with the
+    same features and flags, gets the same store path in any project, so a binary cache
+    (`nix copy`, Cachix, ...) serves it to all.
+  - These store paths are kept from Nix's garbage collection (under `nix/gcroots/` in the cache
+    directory), and results get named apart (`.nix.tar.zst`): what links isn't BuildKit's bits.
+  - When disabled: bases are built whole, from their image's layers, when their OS packages
+    get pinned: results are then the same bits as BuildKit's.
 
 * `norewrite`:
   - Builds see the host's paths: the target dir, `$CARGO_HOME`, `$RUSTUP_HOME` and the workspace's,

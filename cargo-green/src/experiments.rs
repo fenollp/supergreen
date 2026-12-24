@@ -13,6 +13,7 @@ pub(crate) const EXPERIMENTS: &[&str] = &[
     "finalpathcomments",
     "finalpathnonprimary",
     "incremental",
+    "nixcrates",
     "norewrite",
     "norwsources",
     "repro",
@@ -29,6 +30,8 @@ const KEEP_RESULTS: &[&str] = &[
     "compactimages",
     "finalpathcomments",
     "finalpathnonprimary",
+    // Changes what builds make, but its results are named apart (`.nix`)
+    "nixcrates",
     "rerunsfail",
     "unpackedresults",
 ];
@@ -50,6 +53,7 @@ impl Green {
     experiment!(finalpathcomments);
     experiment!(finalpathnonprimary);
     experiment!(incremental);
+    experiment!(nixcrates);
     experiment!(norewrite);
     experiment!(norwsources);
     experiment!(repro);
@@ -151,6 +155,8 @@ mod keeps_results {
                 "rerunsfail" => true,
                 // How dependencies are handed to builds: as their results, which hold the same bits
                 "unpackedresults" => true,
+                // Nix builds what links its own way, but then names results apart (`.nix`)
+                "nixcrates" => true,
                 // Rebuild to check builds make the same bits: reusing results would skip that
                 "bitrepro" | "repro" => false,
                 // Builds see more, which they may make use of

@@ -57,6 +57,17 @@ being stored.
     `-Cincremental=<random path>`, making for different bits, busting cache.
   - See <https://doc.rust-lang.org/cargo/reference/config.html#buildincremental>
 
+* `nixcrates`:
+  - With the `nix` runner: build crates the way Nix projects do, to share them across projects.
+  - Each crate is a derivation made only of its sources, its dependencies' derivations, the
+    official toolchain and Nixpkgs' C toolchain (not of the base image): the same crate, with the
+    same features and flags, gets the same store path in any project, so a binary cache
+    (`nix copy`, Cachix, ...) serves it to all.
+  - These store paths are kept from Nix's garbage collection (under `nix/gcroots/` in the cache
+    directory), and results get named apart (`.nix.tar.zst`): what links isn't BuildKit's bits.
+  - When disabled: bases are built whole, from their image's layers, when their OS packages
+    get pinned: results are then the same bits as BuildKit's.
+
 * `norewrite`:
   - Builds see the host's paths: the target dir, `$CARGO_HOME`, `$RUSTUP_HOME` and the workspace's,
     rather than `/target`, `/usr/local/cargo`, `/usr/local/rustup` and `/cargo-green`.
