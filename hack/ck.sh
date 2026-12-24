@@ -149,16 +149,11 @@ cat <<EOF
 EOF
 }
 
-# Optionally: only if the given GitHub expression holds
 check_bins_hashes() {
     local root=$1; shift
-    local cond=${1:-}
-    [[ $# -le 1 ]]
-    local if=''
-    [[ -n "$cond" ]] && if="
-      if: \${{ $cond }}"
+    [[ $# -eq 0 ]]
 cat <<EOF
-    - name: Check that generated binaries match their sha256, none missing nor added$if
+    - name: Check that generated binaries match their sha256, none missing nor added
       run: |
         sha256sum $root/bin/* | diff $root/bins.sha256 -
 EOF
