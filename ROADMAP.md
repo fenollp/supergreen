@@ -60,7 +60,6 @@ Found by the corpus/property tests.
 
 ## 6. Test and CI coverage
 
-- [ ] **Test build** [plotextract v1.2.0](https://github.com/rajatmo/plotextract/blob/v1.2.0/Cargo.toml).
 - [ ] **ESP32 build** and a special build for Raspberry Pi.
 - [ ] **Paused time for retries** — `#[tokio::test(start_paused = true)]` or an injectable clock in `Retrier` to test counts/backoff without waiting.
 - [ ] **Run tests remotely**, like [`cross`](https://github.com/cross-rs/cross/blob/49cd054de9b832dfc11a4895c72b0aef533b5c6a/README.md#supported-targets) (README).
