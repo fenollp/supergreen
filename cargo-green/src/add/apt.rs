@@ -127,8 +127,17 @@ impl Green {
 
         let contexts: BTreeSet<BuildContext> = [].into();
         // No result to keep, yet runners keep what they build in our dirs (e.g. bwrap's images)
-        let built = self.build_out(&path, &target, &contexts, &out_dir, None).await;
-        if let Err(e) = built.built {
+        if self.runner.is_nix() {
+            // Nix builds have no network: bwrap resolves, from the same image
+            let (call, built) =
+                self.bwrap_build(&path, &target, &contexts, Some((&out_dir, None))).await;
+            match built {
+                Ok((status, ..)) if status.success() => {}
+                Ok((status, ..)) => bail!("`{call}` failed: {status}"),
+                Err(e) => bail!("{e}"),
+            }
+        } else if let Err(e) = self.build_out(&path, &target, &contexts, &out_dir, None).await.built
+        {
             bail!("{e}")
         }
 

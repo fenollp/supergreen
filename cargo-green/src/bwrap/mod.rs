@@ -85,6 +85,19 @@ pub(crate) async fn rm_rf(path: &Utf8Path) -> Result<()> {
 }
 
 impl Green {
+    /// The runner's `bwrap` or, for the nix runner (which resolves OS packages with it, as its
+    /// builds have no network): `bwrap` from `$PATH`, else Nixpkgs'
+    async fn bwrap_executable(&self) -> Result<Utf8PathBuf> {
+        if !self.runner.is_nix() {
+            return Ok(self.runner.executable()?.to_owned());
+        }
+        if let Ok(bwrap) = which::which("bwrap") {
+            return bwrap.try_into().map_err(|e| anyhow!("Path to bwrap is not utf-8: {e}"));
+        }
+        let path = self.nix_build_expr("(import nixpkgs { }).bubblewrap").await?;
+        Ok(path.join("bin/bwrap"))
+    }
+
     /// Builds `target`, then hands what it exports over as the tar exporter would.
     pub(crate) async fn bwrap_build(
         &self,
@@ -97,7 +110,7 @@ impl Green {
         let built = async {
             let Some(dirs) = &self.paths.dirs else { bail!("No cache dir: no valid $HOME") };
             let Some(cache) = dirs.results.parent() else { bail!("No cache dir") };
-            let bwrap = self.runner.executable()?.to_owned();
+            let bwrap = self.bwrap_executable().await?;
 
             let txt = std::fs::read_to_string(containerfile)
                 .map_err(|e| anyhow!("Failed reading {containerfile}: {e}"))?;
