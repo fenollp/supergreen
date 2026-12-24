@@ -50,10 +50,10 @@ ADD --checksum=sha256:079dcfdd1325428673b4d84f7ca2b4e4047b03c63f88f01826eee0de0a
 ADD --checksum=sha256:98e2333aea8d64ca68f9b75c16256d3a05492fd8f9e6dba96adbc6f19e4f5a09 https://snapshot.debian.org/archive/debian/20260421T000000Z/pool/main/libx/libxcrypt/libcrypt-dev_4.4.38-1_amd64.deb /debs/
 ADD --checksum=sha256:32ac0692694f8a34cc90c895f4fc739680fb2ef0e2d4870a68833682bf1c81a3 https://snapshot.debian.org/archive/debian/20260421T000000Z/pool/main/r/rpcsvc-proto/rpcsvc-proto_1.4.3-1_amd64.deb /debs/
 ADD --checksum=sha256:eb4699442ec3ee4cac5cfc59e74792d02de819c9285459b48965e7dab3b793de https://snapshot.debian.org/archive/debian/20260421T000000Z/pool/main/g/glibc/libc6-dev_2.41-12%2bdeb13u2_amd64.deb /debs/
-FROM --platform=$BUILDPLATFORM docker.io/library/debian:trixie-slim@sha256:cedb1ef40439206b673ee8b33a46a03a0c9fa90bf3732f54704f99cb061d2c5a AS rust-7626425fef8c77b0
+FROM --platform=$BUILDPLATFORM docker.io/library/debian:trixie-slim@sha256:cedb1ef40439206b673ee8b33a46a03a0c9fa90bf3732f54704f99cb061d2c5a AS rust-36291ff186d9baea
 SHELL ["/bin/sh", "-eux", "-c"]
 RUN --network=none \
-  --mount=from=debs-b142861d8da1c77c,source=/debs,dst=/debs \
+  --mount=from=debs-b142861d8da1c77c,src=/debs,dst=/debs \
   <<'EOR'
 test "$(dpkg --print-architecture)" = amd64
 DEBIAN_FRONTEND=noninteractive apt-get install -qq -y --no-install-recommends /debs/*.deb >/dev/null
@@ -121,7 +121,7 @@ EOR
 FROM scratch AS cratesio-unicode-width-0.2.3
 ADD --chown=0:0 --unpack --checksum=sha256:ca718471876992059f251e33aafc334346ada08042b7661dd1fe313a9bced557 \
   https://static.crates.io/crates/unicode-width/unicode-width-0.2.3.crate /
-FROM rust-7626425fef8c77b0 AS dep-n-unicode-width-0.2.3-24984f39434f7b19
+FROM rust-36291ff186d9baea AS dep-n-unicode-width-0.2.3-24984f39434f7b19
 WORKDIR /target/wasm32-wasip1/release/deps
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/unicode-width-0.2.3
 RUN --network=none \
@@ -157,7 +157,7 @@ COPY --link --parents --from=dep-n-unicode-width-0.2.3-24984f39434f7b19 /target/
 FROM scratch AS cratesio-bitflags-2.13.2
 ADD --chown=0:0 --unpack --checksum=sha256:3ded4057c258ba199e2d26386d3af3780957ecaee6c4ef4041c6b4b8b97c0b06 \
   https://static.crates.io/crates/bitflags/bitflags-2.13.2.crate /
-FROM rust-7626425fef8c77b0 AS dep-n-bitflags-2.13.2-7f02604465049f8d
+FROM rust-36291ff186d9baea AS dep-n-bitflags-2.13.2-7f02604465049f8d
 WORKDIR /target/wasm32-wasip1/release/deps
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/bitflags-2.13.2
 RUN --network=none \
@@ -192,7 +192,7 @@ COPY --link --parents --from=dep-n-bitflags-2.13.2-7f02604465049f8d /target/wasm
 FROM scratch AS cratesio-getopts-0.2.24
 ADD --chown=0:0 --unpack --checksum=sha256:cfe4fbac503b8d1f88e6676011885f34b7174f46e59956bba534ba83abded4df \
   https://static.crates.io/crates/getopts/getopts-0.2.24.crate /
-FROM rust-7626425fef8c77b0 AS dep-n-getopts-0.2.24-85e60e53206f4bbb
+FROM rust-36291ff186d9baea AS dep-n-getopts-0.2.24-85e60e53206f4bbb
 WORKDIR /target/wasm32-wasip1/release/deps
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/getopts-0.2.24
 RUN --network=none \
@@ -227,7 +227,7 @@ COPY --link --parents --from=dep-n-getopts-0.2.24-85e60e53206f4bbb /target/wasm3
 FROM scratch AS cratesio-memchr-2.8.3
 ADD --chown=0:0 --unpack --checksum=sha256:cf8baf1c55e62ffcace7a9f06f4bd9cd3f0c4beb022d3b367256b91b87513d98 \
   https://static.crates.io/crates/memchr/memchr-2.8.3.crate /
-FROM rust-7626425fef8c77b0 AS dep-n-memchr-2.8.3-861d7e4febf44455
+FROM rust-36291ff186d9baea AS dep-n-memchr-2.8.3-861d7e4febf44455
 WORKDIR /target/wasm32-wasip1/release/deps
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/memchr-2.8.3
 RUN --network=none \
@@ -263,7 +263,7 @@ COPY --link --parents --from=dep-n-memchr-2.8.3-861d7e4febf44455 /target/wasm32-
 FROM scratch AS cratesio-unicase-2.10.0
 ADD --chown=0:0 --unpack --checksum=sha256:357cc3acc6a036009fd6c973ed009037c732d60d0b4f6c673e9041497482a28f \
   https://static.crates.io/crates/unicase/unicase-2.10.0.crate /
-FROM rust-7626425fef8c77b0 AS dep-n-unicase-2.10.0-ce5cfa1f90a27892
+FROM rust-36291ff186d9baea AS dep-n-unicase-2.10.0-ce5cfa1f90a27892
 WORKDIR /target/wasm32-wasip1/release/deps
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/unicase-2.10.0
 RUN --network=none \
@@ -297,7 +297,7 @@ COPY --link --parents --from=dep-n-unicase-2.10.0-ce5cfa1f90a27892 /target/wasm3
 FROM scratch AS cratesio-pulldown-cmark-escape-0.11.0
 ADD --chown=0:0 --unpack --checksum=sha256:007d8adb5ddab6f8e3f491ac63566a7d5002cc7ed73901f72057943fa71ae1ae \
   https://static.crates.io/crates/pulldown-cmark-escape/pulldown-cmark-escape-0.11.0.crate /
-FROM rust-7626425fef8c77b0 AS dep-n-pulldown-cmark-escape-0.11.0-cf8e0cef9528b240
+FROM rust-36291ff186d9baea AS dep-n-pulldown-cmark-escape-0.11.0-cf8e0cef9528b240
 WORKDIR /target/wasm32-wasip1/release/deps
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/pulldown-cmark-escape-0.11.0
 RUN --network=none \
@@ -334,10 +334,10 @@ ADD --link --unpack --checksum=sha256:8e17624f3de39e079845bfb25ed15a042f4b50ceca
 ADD --link --unpack --checksum=sha256:dd33653107c36e040082050d9e547e64dac5b456ba74069430d838c00c189a05 $RUSTUP_DIST_SERVER/dist/2026-03-05/rust-std-1.94.0-x86_64-unknown-linux-gnu.tar.xz /
 ADD --link --unpack --checksum=sha256:31a0d3ac9383dfdeb4fce86eeed5ade3230131c635264c0eab7252dbf235f28e $RUSTUP_DIST_SERVER/dist/2026-03-05/rustc-1.94.0-x86_64-unknown-linux-gnu.tar.xz /
 
-FROM --platform=$BUILDPLATFORM docker.io/library/debian:trixie-slim@sha256:cedb1ef40439206b673ee8b33a46a03a0c9fa90bf3732f54704f99cb061d2c5a AS rust-5f3623ca84b7393a
+FROM --platform=$BUILDPLATFORM docker.io/library/debian:trixie-slim@sha256:cedb1ef40439206b673ee8b33a46a03a0c9fa90bf3732f54704f99cb061d2c5a AS rust-468750b0cf2f4543
 SHELL ["/bin/sh", "-eux", "-c"]
 RUN --network=none \
-  --mount=from=debs-b142861d8da1c77c,source=/debs,dst=/debs \
+  --mount=from=debs-b142861d8da1c77c,src=/debs,dst=/debs \
   <<'EOR'
 test "$(dpkg --print-architecture)" = amd64
 DEBIAN_FRONTEND=noninteractive apt-get install -qq -y --no-install-recommends /debs/*.deb >/dev/null
@@ -397,7 +397,7 @@ EOR
 FROM scratch AS cratesio-pulldown-cmark-0.13.6
 ADD --chown=0:0 --unpack --checksum=sha256:3db2be46835f013dd3f4fa7f5f7402c537787b54ebb6fe2b94bbdd7e2669bb7b \
   https://static.crates.io/crates/pulldown-cmark/pulldown-cmark-0.13.6.crate /
-FROM rust-5f3623ca84b7393a AS dep-x-pulldown-cmark-0.13.6-c1eae137e4295b63
+FROM rust-468750b0cf2f4543 AS dep-x-pulldown-cmark-0.13.6-c1eae137e4295b63
 WORKDIR /target/release/build/pulldown-cmark-c1eae137e4295b63
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/pulldown-cmark-0.13.6
 RUN --network=none \
@@ -434,7 +434,7 @@ EOR
 FROM scratch AS out-c1eae137e4295b63
 COPY --link --parents --from=dep-x-pulldown-cmark-0.13.6-c1eae137e4295b63 /target/release/build/./pulldown-cmark-c1eae137e4295b63 /target/release/build/./[_12] /
 
-FROM rust-7626425fef8c77b0 AS run-z-pulldown-cmark-0.13.6-120d0566fb86c3d5
+FROM rust-36291ff186d9baea AS run-z-pulldown-cmark-0.13.6-120d0566fb86c3d5
 WORKDIR /target/wasm32-wasip1/release/build/pulldown-cmark-120d0566fb86c3d5/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/pulldown-cmark-0.13.6
 RUN --network=none \
@@ -490,7 +490,7 @@ EOR
 FROM scratch AS out-120d0566fb86c3d5
 COPY --link --parents --from=run-z-pulldown-cmark-0.13.6-120d0566fb86c3d5 /target/wasm32-wasip1/release/build/./pulldown-cmark-120d0566fb86c3d5/out /target/wasm32-wasip1/release/build/pulldown-cmark-120d0566fb86c3d5/./[_12] /
 
-FROM rust-7626425fef8c77b0 AS dep-n-pulldown-cmark-0.13.6-67e7b859f8f1d20d
+FROM rust-36291ff186d9baea AS dep-n-pulldown-cmark-0.13.6-67e7b859f8f1d20d
 WORKDIR /target/wasm32-wasip1/release/deps
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/pulldown-cmark-0.13.6
 RUN --network=none \
@@ -531,7 +531,7 @@ EOR
 FROM scratch AS out-67e7b859f8f1d20d
 COPY --link --parents --from=dep-n-pulldown-cmark-0.13.6-67e7b859f8f1d20d /target/wasm32-wasip1/release/./deps /target/wasm32-wasip1/release/./[_12] /
 
-FROM rust-7626425fef8c77b0 AS dep-n-pulldown-cmark-0.13.6-78a4e82cd19097a4
+FROM rust-36291ff186d9baea AS dep-n-pulldown-cmark-0.13.6-78a4e82cd19097a4
 WORKDIR /target/wasm32-wasip1/release/deps
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/pulldown-cmark-0.13.6
 RUN --network=none \

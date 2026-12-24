@@ -49,10 +49,10 @@ ADD --checksum=sha256:079dcfdd1325428673b4d84f7ca2b4e4047b03c63f88f01826eee0de0a
 ADD --checksum=sha256:98e2333aea8d64ca68f9b75c16256d3a05492fd8f9e6dba96adbc6f19e4f5a09 https://snapshot.debian.org/archive/debian/20260421T000000Z/pool/main/libx/libxcrypt/libcrypt-dev_4.4.38-1_amd64.deb /debs/
 ADD --checksum=sha256:32ac0692694f8a34cc90c895f4fc739680fb2ef0e2d4870a68833682bf1c81a3 https://snapshot.debian.org/archive/debian/20260421T000000Z/pool/main/r/rpcsvc-proto/rpcsvc-proto_1.4.3-1_amd64.deb /debs/
 ADD --checksum=sha256:eb4699442ec3ee4cac5cfc59e74792d02de819c9285459b48965e7dab3b793de https://snapshot.debian.org/archive/debian/20260421T000000Z/pool/main/g/glibc/libc6-dev_2.41-12%2bdeb13u2_amd64.deb /debs/
-FROM --platform=$BUILDPLATFORM docker.io/library/debian:trixie-slim@sha256:cedb1ef40439206b673ee8b33a46a03a0c9fa90bf3732f54704f99cb061d2c5a AS rust-d6fbd2dd15fbc9ab
+FROM --platform=$BUILDPLATFORM docker.io/library/debian:trixie-slim@sha256:cedb1ef40439206b673ee8b33a46a03a0c9fa90bf3732f54704f99cb061d2c5a AS rust-70b4d30944f968c9
 SHELL ["/bin/sh", "-eux", "-c"]
 RUN --network=none \
-  --mount=from=debs-b142861d8da1c77c,source=/debs,dst=/debs \
+  --mount=from=debs-b142861d8da1c77c,src=/debs,dst=/debs \
   <<'EOR'
 test "$(dpkg --print-architecture)" = amd64
 DEBIAN_FRONTEND=noninteractive apt-get install -qq -y --no-install-recommends /debs/*.deb >/dev/null
@@ -112,7 +112,7 @@ EOR
 FROM scratch AS cratesio-libc-0.2.172
 ADD --chown=0:0 --unpack --checksum=sha256:d750af042f7ef4f724306de029d18836c26c1765a54a6a3f094cbd23a7267ffa \
   https://static.crates.io/crates/libc/libc-0.2.172.crate /
-FROM rust-d6fbd2dd15fbc9ab AS dep-x-libc-0.2.172-511472849bd6a7b9
+FROM rust-70b4d30944f968c9 AS dep-x-libc-0.2.172-511472849bd6a7b9
 WORKDIR /target/release/build/libc-511472849bd6a7b9
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/libc-0.2.172
 RUN --network=none \
@@ -149,7 +149,7 @@ EOR
 FROM scratch AS out-511472849bd6a7b9
 COPY --link --parents --from=dep-x-libc-0.2.172-511472849bd6a7b9 /target/release/build/./libc-511472849bd6a7b9 /target/release/build/./[_12] /
 
-FROM rust-d6fbd2dd15fbc9ab AS run-z-libc-0.2.172-04a03301ee2772a2
+FROM rust-70b4d30944f968c9 AS run-z-libc-0.2.172-04a03301ee2772a2
 WORKDIR /target/release/build/libc-04a03301ee2772a2/out
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/libc-0.2.172
 RUN --network=none \
@@ -216,7 +216,7 @@ EOR
 FROM scratch AS out-04a03301ee2772a2
 COPY --link --parents --from=run-z-libc-0.2.172-04a03301ee2772a2 /target/release/build/./libc-04a03301ee2772a2/out /target/release/build/libc-04a03301ee2772a2/./[_12] /
 
-FROM rust-d6fbd2dd15fbc9ab AS dep-n-libc-0.2.172-392aeff92c0e8f19
+FROM rust-70b4d30944f968c9 AS dep-n-libc-0.2.172-392aeff92c0e8f19
 WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/libc-0.2.172
 RUN --network=none \
@@ -253,7 +253,7 @@ COPY --link --parents --from=dep-n-libc-0.2.172-392aeff92c0e8f19 /target/release
 FROM scratch AS checkout-edit-d235d8189188b09c-91a9a5f808af7711810b0d0f9df23c42884263e2
 ADD --keep-git-dir=false \
   https://github.com/microsoft/edit.git#91a9a5f808af7711810b0d0f9df23c42884263e2 /
-FROM rust-d6fbd2dd15fbc9ab AS dep-x-edit-1.2.1-ef0e44c03f8f6e35
+FROM rust-70b4d30944f968c9 AS dep-x-edit-1.2.1-ef0e44c03f8f6e35
 WORKDIR /target/release/build/edit-ef0e44c03f8f6e35
 WORKDIR $CARGO_HOME/git/checkouts/edit-d235d8189188b09c/91a9a5f
 RUN --network=none \
@@ -290,7 +290,7 @@ EOR
 FROM scratch AS out-ef0e44c03f8f6e35
 COPY --link --parents --from=dep-x-edit-1.2.1-ef0e44c03f8f6e35 /target/release/build/./edit-ef0e44c03f8f6e35 /target/release/build/./[_12] /
 
-FROM rust-d6fbd2dd15fbc9ab AS run-z-edit-1.2.1-5229da92903ebe58
+FROM rust-70b4d30944f968c9 AS run-z-edit-1.2.1-5229da92903ebe58
 WORKDIR /target/release/build/edit-5229da92903ebe58/out
 WORKDIR $CARGO_HOME/git/checkouts/edit-d235d8189188b09c/91a9a5f
 RUN --network=none \
@@ -354,7 +354,7 @@ EOR
 FROM scratch AS out-5229da92903ebe58
 COPY --link --parents --from=run-z-edit-1.2.1-5229da92903ebe58 /target/release/build/./edit-5229da92903ebe58/out /target/release/build/edit-5229da92903ebe58/./[_12] /
 
-FROM rust-d6fbd2dd15fbc9ab AS dep-n-edit-1.2.1-7a81b7a4ac7326d1
+FROM rust-70b4d30944f968c9 AS dep-n-edit-1.2.1-7a81b7a4ac7326d1
 WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/git/checkouts/edit-d235d8189188b09c/91a9a5f
 RUN --network=none \
@@ -389,7 +389,7 @@ EOR
 FROM scratch AS out-7a81b7a4ac7326d1
 COPY --link --parents --from=dep-n-edit-1.2.1-7a81b7a4ac7326d1 /target/release/./deps /target/release/./[_12] /
 
-FROM rust-d6fbd2dd15fbc9ab AS dep-n-edit-1.2.1-08c0b4c9bb99f4a2
+FROM rust-70b4d30944f968c9 AS dep-n-edit-1.2.1-08c0b4c9bb99f4a2
 WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/git/checkouts/edit-d235d8189188b09c/91a9a5f
 RUN --network=none \

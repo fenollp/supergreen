@@ -49,10 +49,10 @@ ADD --checksum=sha256:079dcfdd1325428673b4d84f7ca2b4e4047b03c63f88f01826eee0de0a
 ADD --checksum=sha256:98e2333aea8d64ca68f9b75c16256d3a05492fd8f9e6dba96adbc6f19e4f5a09 https://snapshot.debian.org/archive/debian/20260421T000000Z/pool/main/libx/libxcrypt/libcrypt-dev_4.4.38-1_amd64.deb /debs/
 ADD --checksum=sha256:32ac0692694f8a34cc90c895f4fc739680fb2ef0e2d4870a68833682bf1c81a3 https://snapshot.debian.org/archive/debian/20260421T000000Z/pool/main/r/rpcsvc-proto/rpcsvc-proto_1.4.3-1_amd64.deb /debs/
 ADD --checksum=sha256:eb4699442ec3ee4cac5cfc59e74792d02de819c9285459b48965e7dab3b793de https://snapshot.debian.org/archive/debian/20260421T000000Z/pool/main/g/glibc/libc6-dev_2.41-12%2bdeb13u2_amd64.deb /debs/
-FROM --platform=$BUILDPLATFORM docker.io/library/debian:trixie-slim@sha256:cedb1ef40439206b673ee8b33a46a03a0c9fa90bf3732f54704f99cb061d2c5a AS rust-5f3623ca84b7393a
+FROM --platform=$BUILDPLATFORM docker.io/library/debian:trixie-slim@sha256:cedb1ef40439206b673ee8b33a46a03a0c9fa90bf3732f54704f99cb061d2c5a AS rust-468750b0cf2f4543
 SHELL ["/bin/sh", "-eux", "-c"]
 RUN --network=none \
-  --mount=from=debs-b142861d8da1c77c,source=/debs,dst=/debs \
+  --mount=from=debs-b142861d8da1c77c,src=/debs,dst=/debs \
   <<'EOR'
 test "$(dpkg --print-architecture)" = amd64
 DEBIAN_FRONTEND=noninteractive apt-get install -qq -y --no-install-recommends /debs/*.deb >/dev/null
@@ -112,7 +112,7 @@ EOR
 FROM scratch AS cratesio-pico-args-0.5.0
 ADD --chown=0:0 --unpack --checksum=sha256:5be167a7af36ee22fe3115051bc51f6e6c7054c9348e28deb4f49bd6f705a315 \
   https://static.crates.io/crates/pico-args/pico-args-0.5.0.crate /
-FROM rust-5f3623ca84b7393a AS dep-n-pico-args-0.5.0-032c3c86f219fdca
+FROM rust-468750b0cf2f4543 AS dep-n-pico-args-0.5.0-032c3c86f219fdca
 WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/pico-args-0.5.0
 RUN --network=none \
@@ -146,7 +146,7 @@ COPY --link --parents --from=dep-n-pico-args-0.5.0-032c3c86f219fdca /target/rele
 FROM scratch AS cratesio-shlex-1.3.0
 ADD --chown=0:0 --unpack --checksum=sha256:0fda2ff0d084019ba4d7c6f371c95d8fd75ce3524c3cb8fb653a3023f6323e64 \
   https://static.crates.io/crates/shlex/shlex-1.3.0.crate /
-FROM rust-5f3623ca84b7393a AS dep-n-shlex-1.3.0-0a241a4d93417b0d
+FROM rust-468750b0cf2f4543 AS dep-n-shlex-1.3.0-0a241a4d93417b0d
 WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/shlex-1.3.0
 RUN --network=none \
@@ -180,7 +180,7 @@ COPY --link --parents --from=dep-n-shlex-1.3.0-0a241a4d93417b0d /target/release/
 FROM scratch AS checkout-buildxargs-76dd4ee9dadcdcf0-0060a682a2f84b295cfd2cff36602784f36ed9cf
 ADD --keep-git-dir=false \
   https://github.com/fenollp/buildxargs.git#0060a682a2f84b295cfd2cff36602784f36ed9cf /
-FROM rust-5f3623ca84b7393a AS dep-n-buildxargs-1.4.0-0cc8c700f758d6b3
+FROM rust-468750b0cf2f4543 AS dep-n-buildxargs-1.4.0-0cc8c700f758d6b3
 WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/git/checkouts/buildxargs-76dd4ee9dadcdcf0/0060a68
 RUN --network=none \
@@ -214,7 +214,7 @@ EOR
 FROM scratch AS out-0cc8c700f758d6b3
 COPY --link --parents --from=dep-n-buildxargs-1.4.0-0cc8c700f758d6b3 /target/release/./deps /target/release/./[_12] /
 
-FROM rust-5f3623ca84b7393a AS dep-n-buildxargs-1.4.0-e4b32e5f783993ac
+FROM rust-468750b0cf2f4543 AS dep-n-buildxargs-1.4.0-e4b32e5f783993ac
 WORKDIR /target/release/deps
 WORKDIR $CARGO_HOME/git/checkouts/buildxargs-76dd4ee9dadcdcf0/0060a68
 RUN --network=none \
