@@ -10,7 +10,6 @@ use log::info;
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    all_our_envs::CARGOGREEN_FINAL_PATH,
     green::Green,
     md::{BuildContext, DIESES, Md, MdId, Mds},
     sys::fs,
@@ -223,14 +222,8 @@ impl Green {
             return;
         };
 
-        match self.paths.chitchat() {
-            Some(chitchat) => chitchat.final_part(part),
-            // The plugin has no socket: it said so, once
-            None if self.paths.chitchat_sock.is_none() => {}
-            None => self.warn(&format!(
-                "{CARGOGREEN_FINAL_PATH} will lack what {} builds: could not tell cargo green",
-                md.this(),
-            )),
+        if let Some(chitchat) = self.paths.chitchat() {
+            chitchat.final_part(part);
         }
     }
 

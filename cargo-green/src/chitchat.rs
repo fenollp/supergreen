@@ -1,7 +1,10 @@
 //! `<cargo green plugin>` <--> many `<cargo green rustc wrappers>`
 //!
-//! Assumption is server may not always run nor be reliable: wrappers then do without.
+//! Always on, as it's all on this machine: the plugin stops when it can't listen, and so does a
+//! wrapper that can't reach it.
 //!
+//! * hands wrappers the plugin's settings: an env var can't hold them all, as exec fails once a
+//!   single env string is past 128KiB (`MAX_ARG_STRLEN`, eg. with hundreds of pinned OS packages)
 //! * serves Md.s from plugin memory and wrappers fallback to disk
 //! * wrappers hold a lifeline to the plugin: they stop once it is gone
 //! * wrappers tell the plugin what their builds cost, for its report and for replays' to come
@@ -42,6 +45,7 @@ use tokio::{
 use crate::{
     dirs::Paths,
     r#final::{Finals, Part},
+    green::Green,
     md::{Md, MdId},
     stats::{BuildStats, Missed, ReplayStats, Report},
     sys::{SysFs, fs},
@@ -51,6 +55,9 @@ use crate::{
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 enum Ask {
+    /// Answered with the plugin's settings: a [`Green`].
+    Settings,
+
     /// Answered with an `Option<Md>`: on `None` the wrapper reads that Md off disk itself.
     ReadMd(Utf8PathBuf),
 
@@ -92,17 +99,36 @@ fn name(sock: &str) -> Option<Name<'_>> {
     .ok()
 }
 
-impl Paths {
-    /// Starts chitchatting with wrappers, when we can have a socket.
-    pub(crate) fn new_chitchat(&self) -> Option<Server> {
+/// This wrapper's (single) connection to the plugin, once made.
+static CLIENT: OnceLock<Option<Client>> = OnceLock::new();
+
+impl Green {
+    /// Starts chitchatting with wrappers, handing them these settings (and where to chitchat).
+    pub(crate) fn new_chitchat(&mut self) -> Result<Server> {
         let file = format!("chitchat-{}.sock", std::process::id());
         #[cfg(windows)]
         let sock = format!("{}-{file}", crate::PKG);
         #[cfg(not(windows))]
-        let sock = self.dirs.as_ref()?.var_run.join(file).into_string();
-        Server::start(sock).inspect_err(|e| warn!("Not chitchatting: {e}")).ok()
+        let sock = {
+            let Some(dirs) = self.paths.dirs.as_ref() else { bail!("No dir to chitchat in") };
+            dirs.var_run.join(file).into_string()
+        };
+        self.paths.chitchat_sock = Some(sock.clone());
+        Server::start(sock, serde_json::to_string(self)?)
     }
 
+    /// A wrapper's settings, from the plugin listening on `sock`: this wrapper's connection.
+    pub(crate) fn from_chitchat(sock: &str) -> Result<Self> {
+        let Some(client) = Client::connect(sock) else { bail!("Failed reaching cargo green") };
+        let Some(green) = client.ask(&Ask::Settings) else { bail!("cargo green hung up") };
+        if CLIENT.set(Some(client)).is_err() {
+            bail!("BUG: settings asked twice")
+        }
+        Ok(green)
+    }
+}
+
+impl Paths {
     /// Stops this wrapper as soon as the plugin is gone (crashed, killed, ...)
     ///
     /// Does not steal ^C signals handling for this.
@@ -121,7 +147,6 @@ impl Paths {
 
     /// This wrapper's (lazy, single) connection to the plugin, if any.
     pub(crate) fn chitchat(&self) -> Option<&'static Client> {
-        static CLIENT: OnceLock<Option<Client>> = OnceLock::new();
         CLIENT.get_or_init(|| self.chitchat_sock.as_deref().and_then(Client::connect)).as_ref()
     }
 
@@ -149,7 +174,7 @@ impl Drop for Server {
 }
 
 impl Server {
-    fn start(sock: String) -> Result<Self> {
+    fn start(sock: String, settings: String) -> Result<Self> {
         let Some(name) = name(&sock) else { bail!("Bad socket name {sock}") };
         let listener = ListenerOptions::new()
             .name(name)
@@ -158,6 +183,7 @@ impl Server {
             .map_err(|e| anyhow!("Failed listening on {sock}: {e}"))?;
         info!("chitchatting on {sock}");
         let mind = Arc::new(Mind {
+            settings,
             fs: fs(),
             mds: Mutex::default(),
             built: Mutex::default(),
@@ -222,6 +248,8 @@ impl Server {
 
 /// What the plugin knows, shared by all chats.
 struct Mind {
+    /// The plugin's settings, as JSON
+    settings: String,
     /// Spawned tasks do not see `fs()`: hold on to it.
     fs: SysFs,
     /// A plugin-owned Mds cache
@@ -248,6 +276,7 @@ impl Mind {
     /// `None`: nothing to answer.
     fn answer(&self, ask: Ask) -> serde_json::Result<Option<String>> {
         match ask {
+            Ask::Settings => Ok(Some(self.settings.clone())),
             Ask::ReadMd(path) => serde_json::to_string(&self.read_md(path).as_deref()).map(Some),
             Ask::EvictMd(path) => serde_json::to_string(&self.evict_md(&path)).map(Some),
             Ask::Built { this, stats, file, stored } => {
@@ -518,14 +547,32 @@ mod tests {
 
     use camino::Utf8Path;
 
-    use super::{Client, Server, until_hung_up};
+    use super::{Ask, Client, Server, until_hung_up};
     use crate::{
+        add::Add,
+        green::Green,
         md::{Change, Md, MdId},
         stats::{BuildStats, Missed, ReplayStats, Report},
         sys::{Sys, fake::FakeFs},
     };
 
     const MD: &str = "/w/target/debug/0123456789abcdef.toml";
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn wrappers_get_settings_too_big_for_an_env_var() {
+        // Hundreds of pinned OS packages: past what exec takes of a single env string (128KiB)
+        let apt = (0..4000).map(|i| format!("libsomething{i}-dev(=1.2.3-4~deb13u{i})")).collect();
+        let green = Green { add: Add { apt, ..Default::default() }, ..Default::default() };
+        let json = serde_json::to_string(&green).unwrap();
+        assert!(json.len() > 128 * 1024);
+
+        let _guard = Sys::install(Sys::fake());
+        let server = Server::start(test_sock(), json).unwrap();
+        let client = Client::connect(&server.sock()).unwrap();
+        let got =
+            tokio::task::spawn_blocking(move || client.ask::<Green>(&Ask::Settings)).await.unwrap();
+        assert_eq!(got, Some(green));
+    }
 
     #[tokio::test(flavor = "multi_thread")]
     async fn wrappers_read_mds_until_evicted() {
@@ -535,7 +582,7 @@ mod tests {
         fs.file(MD, toml::to_string(&md).unwrap());
         fs.file("/w/Cargo.toml", "[package]\n");
 
-        let server = Server::start(test_sock()).unwrap();
+        let server = Server::start(test_sock(), String::new()).unwrap();
         let client = Client::connect(&server.sock()).unwrap();
 
         // Wrappers are blocking clients, each a process of its own
@@ -564,7 +611,7 @@ mod tests {
     #[tokio::test(flavor = "multi_thread")]
     async fn lifelines_end_with_the_plugin() {
         let _guard = Sys::install(Sys::fake());
-        let server = Server::start(test_sock()).unwrap();
+        let server = Server::start(test_sock(), String::new()).unwrap();
         let conn = Client::lifeline(&server.sock()).await.unwrap();
 
         let held = tokio::spawn(until_hung_up(conn));
@@ -583,7 +630,7 @@ mod tests {
         let other = MdId::from("fedcba9876543210");
         let file = Utf8Path::new("/cache/stats/eb/stage.toml");
 
-        let run = Server::start(test_sock()).unwrap();
+        let run = Server::start(test_sock(), String::new()).unwrap();
         let client = Client::connect(&run.sock()).unwrap();
         tokio::task::spawn_blocking(move || {
             let stats = BuildStats { remote: true, building_ms: 4_242 };
@@ -603,7 +650,7 @@ mod tests {
         assert_eq!(built.len(), 2);
         assert!(replayed.is_empty());
 
-        let next = Server::start(format!("next-{}", test_sock())).unwrap();
+        let next = Server::start(format!("next-{}", test_sock()), String::new()).unwrap();
         let client = Client::connect(&next.sock()).unwrap();
         tokio::task::spawn_blocking(move || {
             let replay = ReplayStats { replaying_ms: 40, read_bytes: 3_000 };
@@ -626,7 +673,7 @@ mod tests {
     #[tokio::test(flavor = "multi_thread")]
     async fn wrappers_warnings_get_told_once() {
         let _guard = Sys::install(Sys::fake());
-        let run = Server::start(test_sock()).unwrap();
+        let run = Server::start(test_sock(), String::new()).unwrap();
         for _ in 0..2 {
             let client = Client::connect(&run.sock()).unwrap();
             tokio::task::spawn_blocking(move || {
