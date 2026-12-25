@@ -14,7 +14,7 @@ This takes the sting out of **common software supply chain attacks**, where a co
 * `rustdoc` (`cargo doc`, doctests) and `clippy-driver` (`cargo clippy`) run on your machine, along with the procedural macros they expand.
 * A local crate's sandbox sees all of its directory but what `.dockerignore` excludes, files you don't commit included.
 * A project's own `[package.metadata.green]` is trusted: it can pick the base image, add OS packages and grant network access. Read it before building a project you didn't write.
-* OS packages ([`add`](#cargogreen_add_apt)) only get pinned on Debian images. On others, or when pinning them fails (with a warning), base stages install whatever is current, with network access. Whatever a dependency granted network access downloads isn't locked.
+* OS packages ([`add`](#cargogreen_add_apt)) only get pinned on Debian images. On others, or when pinning them fails (with a warning), base stages install whatever is current, with network access: unless some ask for an exact version (`name=1.2`), then builds fail. Whatever a dependency granted network access downloads isn't locked.
 * Cached results are trusted: only use caches that people you trust can write.
 * These are containers, not virtual machines: the kernel is shared.
 * `$CARGOGREEN_RUNNER=none` is **not** a way to avoid running foreign code. It only reuses what earlier containerized builds stored: everything else is compiled and run on your machine, without any sandbox.

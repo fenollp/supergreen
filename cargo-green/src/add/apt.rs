@@ -152,6 +152,13 @@ impl Green {
     }
 }
 
+/// Whether a package asks for one exact version (`name=1.2` or `name(=1.2)`), not a range
+#[must_use]
+pub(crate) fn exactly_versioned(package: &str) -> bool {
+    let Some(at) = package.find('=') else { return false };
+    !package[..at].ends_with(['<', '>'])
+}
+
 /// As many layers as a stage should have: somewhere past 400, mounting it fails with `mount options
 /// is too long` (and other snapshotters or kernels may take less)
 const MOST_LAYERS: usize = 127;
@@ -426,6 +433,27 @@ mod pins_for_all {
             let green = Green { paths: Paths { dirs: Some(dirs), ..Default::default() }, ..Default::default() };
             let got = green.pinned_debs(&image, &wanted);
             prop_assert_eq!(got, (wanted == pinned).then_some(debs));
+        }
+    }
+}
+
+#[cfg(test)]
+mod exact_versions_for_all {
+    use proptest::prelude::*;
+
+    use super::exactly_versioned;
+
+    proptest! {
+        #[test]
+        fn only_equals_is_exact(name in "[a-z0-9][a-z0-9.+-]{0,20}", version in "[0-9][0-9a-z.+~:-]{0,12}") {
+            let (exact, also) = (format!("{name}={version}"), format!("{name}(={version})"));
+            prop_assert!(exactly_versioned(&exact), "{}", exact);
+            prop_assert!(exactly_versioned(&also), "{}", also);
+            prop_assert!(!exactly_versioned(&name), "{}", name);
+            for op in [">=", "<=", ">>", "<<"] {
+                let range = format!("{name}({op}{version})");
+                prop_assert!(!exactly_versioned(&range), "{}", range);
+            }
         }
     }
 }

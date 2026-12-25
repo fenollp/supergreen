@@ -6,7 +6,7 @@ use log::{debug, info, warn};
 
 use crate::{
     PKG, REPO, VSN,
-    add::is_alpine,
+    add::{apt::exactly_versioned, is_alpine},
     all_our_envs::{
         CARGOGREEN_BUILDER_IMAGE, CARGOGREEN_EXPERIMENT, CARGOGREEN_FINAL_PATH,
         CARGOGREEN_SYNTAX_IMAGE, find_unknowns,
@@ -142,6 +142,13 @@ async fn init(
         } else {
             match green.pin_debs(&image, &packages).await {
                 Ok(debs) => green.base.debs = Some(debs),
+                // Installing online would get these from elsewhere than the image's snapshot, if at all
+                Err(e) if packages.iter().any(|p| exactly_versioned(p)) => {
+                    let exact: Vec<_> = packages.iter().filter(|p| exactly_versioned(p)).collect();
+                    bail!(
+                        "Failed pinning OS packages, some asking for exact versions {exact:?}: {e}"
+                    )
+                }
                 // Else Nix would build without them, linking against Nix's own
                 Err(e) if green.runner.is_nix() && !green.nixcrates() => {
                     bail!("Nix builds have no network: OS packages must get pinned, yet {e}")
