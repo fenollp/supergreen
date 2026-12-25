@@ -6,8 +6,9 @@
 //! commands, same paths as with BuildKit: so the same bits, linked outputs included. RUNs that
 //! BuildKit gives network access to (e.g. the base's `apt-get` and `rustup-init`) get it too.
 //!
-//! Stages that don't depend on build contexts are kept, under `$XDG_CACHE_HOME/cargo-green/bwrap`,
-//! named after what they're made of (as BuildKit's cache keys are).
+//! Stages are kept, under `$XDG_CACHE_HOME/cargo-green/bwrap`, named after what they're made of
+//! (as BuildKit's cache keys are): what they read of build contexts (e.g. a local crate's files)
+//! is hashed by contents.
 //! What a target's out stage holds is handed over as the tar exporter would (see [`crate::ustar`]).
 
 use std::{
@@ -51,8 +52,8 @@ struct Built {
     env: BTreeMap<String, String>,
     shell: Vec<String>,
     workdir: String,
-    /// What it's made of. None: not kept, as it depends on a build context.
-    key: Option<String>,
+    /// What it's made of
+    key: String,
 }
 
 /// An exclusive lock, held until dropped
@@ -114,11 +115,6 @@ impl Green {
 
             let txt = std::fs::read_to_string(containerfile)
                 .map_err(|e| anyhow!("Failed reading {containerfile}: {e}"))?;
-            let tmp = cache.join("bwrap").join("tmp").join(format!(
-                "{target}-{}-{}",
-                std::process::id(),
-                std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH)?.as_nanos()
-            ));
             let (contexts, results) = unpacked_results(&cache.join("bwrap"), contexts).await?;
             let mut b = Builder {
                 bwrap,
@@ -127,14 +123,14 @@ impl Green {
                 contexts: &contexts,
                 mirrors: &self.registry_mirrors,
                 root: cache.join("bwrap"),
-                tmp: tmp.clone(),
                 built: HashMap::new(),
                 target: target.to_string(),
                 results,
             };
-            let exported = b.export().await;
-            rm_rf(&tmp).await?;
-            let tar = exported.map_err(|e| anyhow!("Unable to build {target} with bwrap: {e}"))?;
+            let tar = b
+                .export()
+                .await
+                .map_err(|e| anyhow!("Unable to build {target} with bwrap: {e}"))?;
 
             let built = ExitStatus::from_raw(0);
             let Some((out_dir, result)) = out else { return Ok((built, Effects::default(), None)) };
@@ -164,8 +160,6 @@ struct Builder<'a> {
     mirrors: &'a [String],
     /// Where stages and images are kept
     root: Utf8PathBuf,
-    /// Where stages that aren't kept get built
-    tmp: Utf8PathBuf,
     built: HashMap<String, Built>,
     target: String,
     /// Of contexts that are results: what keys them, their file's name (see [`unpacked_results`])
@@ -240,31 +234,39 @@ impl Builder<'_> {
         tarball(layer)
     }
 
-    /// What a stage is made of, unless it depends on a build context
-    fn key(&self, name: &str, parent: &str) -> Result<Option<String>> {
+    /// What a stage is made of: its instructions, its parent's and its sources' keys, and the
+    /// contents of what it reads of build contexts (e.g. a local crate's files)
+    fn key(&self, name: &str, parent: &str) -> Result<String> {
         let stage = self.stage(name)?;
         let mut what = format!("{KEYS_VERSION}\n{parent}\n{:?}\n{:?}\n", self.args, stage.instrs);
         for instr in &stage.instrs {
-            let froms: Vec<&str> = match instr {
-                Instr::Run { mounts, .. } => mounts.iter().map(|m| m.from.as_str()).collect(),
-                Instr::Copy { flags, .. } => {
-                    flags.iter().filter_map(|f| f.strip_prefix("--from=")).collect()
+            let froms: Vec<(&str, Option<&str>)> = match instr {
+                Instr::Run { mounts, .. } => {
+                    mounts.iter().map(|m| (m.from.as_str(), m.source.as_deref())).collect()
                 }
+                // What it reads of it may depend on its ENVs: all of it then
+                Instr::Copy { flags, .. } => flags
+                    .iter()
+                    .filter_map(|f| f.strip_prefix("--from="))
+                    .map(|f| (f, None))
+                    .collect(),
                 _ => vec![],
             };
-            for from in froms {
+            for (from, source) in froms {
                 if let Some(result) = self.results.get(from) {
                     writeln!(what, "{from} {result}")?;
                     continue;
                 }
-                if self.context(from).is_some() {
-                    return Ok(None);
+                if let Some(BuildContext { uri, .. }) = self.context(from) {
+                    let source = source.filter(|s| !s.contains('$'));
+                    let hash = context_hash(&Utf8PathBuf::from(uri.as_str()), source)?;
+                    writeln!(what, "{from} {source:?} {hash}")?;
+                    continue;
                 }
-                let Some(key) = &self.built[from].key else { return Ok(None) };
-                writeln!(what, "{from} {key}")?;
+                writeln!(what, "{from} {}", self.built[from].key)?;
             }
         }
-        Ok(Some(sha256_hex(what)))
+        Ok(sha256_hex(what))
     }
 
     async fn build(&self, name: &str) -> Result<Built> {
@@ -275,7 +277,7 @@ impl Builder<'_> {
                 env: [].into(),
                 shell: DEFAULT_SHELL.map(Into::into).to_vec(),
                 workdir: "/".to_owned(),
-                key: Some("scratch".to_owned()),
+                key: "scratch".to_owned(),
             }
         } else if let Some(parent) = self.built.get(&stage.from) {
             parent.clone()
@@ -287,13 +289,10 @@ impl Builder<'_> {
                 env: env.into_iter().collect(),
                 shell: DEFAULT_SHELL.map(Into::into).to_vec(),
                 workdir: "/".to_owned(),
-                key: Some(format!("image {}", stage.from)),
+                key: format!("image {}", stage.from),
             }
         };
-        let key = match &built.key {
-            Some(parent) => self.key(name, parent)?,
-            None => None,
-        };
+        let key = self.key(name, &built.key)?;
         built.key = key.clone();
 
         let writes = stage
@@ -304,13 +303,6 @@ impl Builder<'_> {
             self.settings(name, &mut built)?;
             return Ok(built);
         }
-
-        let Some(key) = key else {
-            let dir = self.tmp.join(name);
-            self.make(name, &mut built, &dir).await?;
-            built.layers.push(dir.join("upper"));
-            return Ok(built);
-        };
 
         let dir = self.root.join("stages").join(&key);
         let _lock = locked(&dir.with_extension("lock")).await?;
@@ -898,6 +890,68 @@ async fn unpack_result(src: &Utf8Path, dst: &Utf8Path) -> Result<()> {
     Ok(())
 }
 
+/// Hashes what a stage reads of a build context: what's under `source` (all of it if None), names,
+/// kinds, exec bits and contents. The same files, the same key: so stages reading a local crate get
+/// kept too. Not what its `.dockerignore` names (as [`crate::relative`] writes it: `/path`s), nor
+/// what that leaves out anyway (`.git`, dirs tagged `CACHEDIR.TAG` such as target dirs): builds
+/// write there.
+fn context_hash(root: &Utf8Path, source: Option<&str>) -> Result<String> {
+    fn walk(
+        root: &Utf8Path,
+        rel: &str,
+        ignored: &BTreeSet<String>,
+        acc: &mut String,
+    ) -> Result<()> {
+        let path = root.join(rel);
+        let md =
+            std::fs::symlink_metadata(&path).map_err(|e| anyhow!("Failed to stat {path}: {e}"))?;
+        if md.is_symlink() {
+            let target = std::fs::read_link(&path)?;
+            writeln!(acc, "l {rel:?} {:?}", target.to_string_lossy())?;
+        } else if md.is_file() {
+            let executable = md.permissions().mode() & 0o111 != 0;
+            let contents =
+                std::fs::read(&path).map_err(|e| anyhow!("Failed reading {path}: {e}"))?;
+            writeln!(acc, "f {rel:?} {executable} {}", sha256_hex(contents))?;
+        } else if md.is_dir() {
+            if path.join("CACHEDIR.TAG").exists() {
+                return Ok(());
+            }
+            writeln!(acc, "d {rel:?}")?;
+            let mut names = vec![];
+            for entry in path.read_dir_utf8().map_err(|e| anyhow!("Failed listing {path}: {e}"))? {
+                names.push(entry?.file_name().to_owned());
+            }
+            names.sort();
+            for name in names {
+                let rel = if rel.is_empty() { name } else { format!("{rel}/{name}") };
+                if !ignored.contains(&rel) {
+                    walk(root, &rel, ignored, acc)?;
+                }
+            }
+        } else {
+            bail!("Unsupported file type: {path}")
+        }
+        Ok(())
+    }
+    let mut ignored: BTreeSet<String> = [".dockerignore", ".git"].map(Into::into).into();
+    if let Ok(txt) = std::fs::read_to_string(root.join(".dockerignore")) {
+        // Patterns other than plain paths only make for keys that change more often
+        ignored.extend(
+            txt.lines()
+                .map(|l| l.trim().trim_matches('/'))
+                .filter(|l| !l.is_empty() && !l.contains(['*', '?', '[', '!', '#']))
+                .map(Into::into),
+        );
+    }
+    let rel = source.unwrap_or_default().trim_matches('/');
+    let mut acc = String::new();
+    if !ignored.contains(rel) {
+        walk(root, rel, &ignored, &mut acc)?;
+    }
+    Ok(sha256_hex(acc))
+}
+
 /// A directory's files, as the tar exporter gives them
 fn tarball(dir: &Utf8Path) -> Result<Vec<u8>> {
     enum Kind {
@@ -953,7 +1007,9 @@ mod tests {
 
     use camino::Utf8PathBuf;
 
-    use super::{Builder, Built, instr_dst_is_dir, scoped, tarball, url_basename, workdir};
+    use super::{
+        Builder, Built, context_hash, instr_dst_is_dir, scoped, tarball, url_basename, workdir,
+    };
     use crate::{
         dialect::{Instr, expand, parse},
         md::BuildContext,
@@ -998,7 +1054,6 @@ COPY --link --parents --from=dep-n-b-0.1.0-2222222222222222 /target/release/./de
             contexts,
             mirrors: &[],
             root: "/cache".into(),
-            tmp: "/tmp".into(),
             built: HashMap::new(),
             target: target.to_owned(),
             results: HashMap::new(),
@@ -1025,23 +1080,82 @@ COPY --link --parents --from=dep-n-b-0.1.0-2222222222222222 /target/release/./de
         );
     }
 
+    /// A fresh dir of a local crate, with what it must not be keyed by
+    fn local_crate(name: &str) -> Utf8PathBuf {
+        let dir =
+            std::env::temp_dir().join(format!("cargo-green-test-{name}-{}", std::process::id()));
+        let dir = Utf8PathBuf::try_from(dir).unwrap();
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("src")).unwrap();
+        std::fs::write(dir.join("src/lib.rs"), "pub fn f() {}").unwrap();
+        std::fs::create_dir_all(dir.join("target/release")).unwrap();
+        std::fs::write(
+            dir.join("target/CACHEDIR.TAG"),
+            "Signature: 8a477f597d28d172789f06886806bc55",
+        )
+        .unwrap();
+        std::fs::create_dir_all(dir.join(".git")).unwrap();
+        std::fs::create_dir_all(dir.join("lost")).unwrap();
+        std::fs::write(dir.join(".dockerignore"), "/.dockerignore\n/lost\n").unwrap();
+        dir
+    }
+
     #[test]
-    fn what_reads_a_context_isnt_kept() {
-        let contexts = contexts();
+    fn what_reads_a_context_is_keyed_by_its_contents() {
+        let dir = local_crate("ctx");
+        let contexts =
+            [BuildContext { name: Stage::new("cwd-2222222222222222"), uri: dir.as_str().into() }]
+                .into();
         let mut b = builder(&contexts, "out-2222222222222222");
-        let built = |key: Option<&str>| Built {
+        let built = |key: &str| Built {
             layers: vec![],
             env: [].into(),
             shell: vec![],
             workdir: "/".into(),
-            key: key.map(Into::into),
+            key: key.into(),
         };
-        let _ = b.built.insert("cratesio-a-1.0.0".into(), built(Some("k")));
-        let _ = b.built.insert("out-1111111111111111".into(), built(Some("k")));
+        let _ = b.built.insert("cratesio-a-1.0.0".into(), built("k"));
+        let _ = b.built.insert("out-1111111111111111".into(), built("k"));
         let a = b.key("dep-n-a-1.0.0-1111111111111111", "image").unwrap();
-        assert!(a.is_some());
         assert_ne!(a, b.key("dep-n-a-1.0.0-1111111111111111", "other image").unwrap());
-        assert_eq!(b.key("dep-n-b-0.1.0-2222222222222222", "image").unwrap(), None);
+
+        let key = || b.key("dep-n-b-0.1.0-2222222222222222", "image").unwrap();
+        let kept = key();
+        assert_eq!(kept, key());
+        // What builds write, and what isn't part of the context, change nothing
+        std::fs::write(dir.join("target/release/x"), "built").unwrap();
+        std::fs::write(dir.join(".git/HEAD"), "ref").unwrap();
+        std::fs::write(dir.join("lost/x"), "ignored").unwrap();
+        std::fs::write(dir.join(".dockerignore"), "/.dockerignore\n/lost\n# more\n").unwrap();
+        assert_eq!(kept, key(), "unread");
+
+        std::fs::write(dir.join("src/lib.rs"), "pub fn g() {}").unwrap();
+        assert_ne!(kept, key(), "edited");
+        std::fs::write(dir.join("src/lib.rs"), "pub fn f() {}").unwrap();
+        assert_eq!(kept, key(), "reverted");
+        std::fs::set_permissions(dir.join("src/lib.rs"), std::fs::Permissions::from_mode(0o755))
+            .unwrap();
+        assert_ne!(kept, key(), "chmod +x");
+        std::fs::set_permissions(dir.join("src/lib.rs"), std::fs::Permissions::from_mode(0o644))
+            .unwrap();
+        std::fs::write(dir.join("src/new.rs"), "").unwrap();
+        assert_ne!(kept, key(), "added");
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn what_mounts_read_of_a_context_keys_them() {
+        let dir = local_crate("ctx-src");
+        std::fs::write(dir.join("README.md"), "hi").unwrap();
+        let src = || context_hash(&dir, Some("/src")).unwrap();
+        let (all, of_src) = (context_hash(&dir, None).unwrap(), src());
+        assert_ne!(all, of_src);
+        std::fs::write(dir.join("README.md"), "hello").unwrap();
+        assert_ne!(all, context_hash(&dir, None).unwrap());
+        assert_eq!(of_src, src(), "not under /src");
+        std::fs::write(dir.join("src/lib.rs"), "").unwrap();
+        assert_ne!(of_src, src());
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]
@@ -1060,7 +1174,6 @@ COPY --link --parents --from=dep-n-b-0.1.0-2222222222222222 /target/release/./de
             b.key("dep-n-b-0.1.0-2222222222222222", "image").unwrap()
         };
         let kept = key("aaaaaaaaaaaaaaaa");
-        assert!(kept.is_some());
         assert_eq!(kept, key("aaaaaaaaaaaaaaaa"));
         assert_ne!(kept, key("bbbbbbbbbbbbbbbb"), "another recipe of a");
     }
@@ -1094,8 +1207,13 @@ EOR
         let contexts = [].into();
         let mut b = builder(&contexts, "dep-n-a-1.0.0-2222222222222222");
         b.stages = parse(WRITABLE).unwrap();
-        let mut base =
-            Built { layers: vec![], env: [].into(), shell: vec![], workdir: "/".into(), key: None };
+        let mut base = Built {
+            layers: vec![],
+            env: [].into(),
+            shell: vec![],
+            workdir: "/".into(),
+            key: "k".into(),
+        };
         b.settings("rust-0123456789abcdef", &mut base).unwrap();
 
         let Instr::Copy { srcs, dst, .. } = &b.stages["run-z-a-1.0.0-1111111111111111"].instrs[0]
@@ -1242,6 +1360,54 @@ mod url_names_for_all {
             }
             let url = format!("https://snapshot.debian.org/pool/{encoded}?x=1");
             prop_assert_eq!(url_basename(&url).unwrap(), name);
+        }
+    }
+}
+
+#[cfg(test)]
+mod context_keys_for_all {
+    use std::collections::BTreeMap;
+
+    use camino::Utf8PathBuf;
+    use proptest::prelude::*;
+
+    use super::context_hash;
+
+    proptest! {
+        #![proptest_config(ProptestConfig { cases: 32, ..ProptestConfig::default() })]
+
+        #[test]
+        fn only_read_files_key_contexts(
+            files in prop::collection::btree_map("[a-z]{1,8}", prop::collection::vec(any::<u8>(), 0..64), 1..8),
+            pick in any::<prop::sample::Index>(),
+            junk in prop::collection::vec(any::<u8>(), 0..64),
+        ) {
+            let files: BTreeMap<String, Vec<u8>> = files;
+            let dir = std::env::temp_dir()
+                .join(format!("cargo-green-test-ctxs-{}-{:?}", std::process::id(), std::thread::current().id()));
+            let dir = Utf8PathBuf::try_from(dir).unwrap();
+            let _ = std::fs::remove_dir_all(&dir);
+            std::fs::create_dir_all(dir.join("src")).unwrap();
+            std::fs::create_dir_all(dir.join("t")).unwrap();
+            std::fs::write(dir.join("t/CACHEDIR.TAG"), "").unwrap();
+            for (name, contents) in &files {
+                std::fs::write(dir.join("src").join(name), contents).unwrap();
+            }
+            let key = context_hash(&dir, None).unwrap();
+
+            std::fs::write(dir.join("t/out"), &junk).unwrap();
+            std::fs::write(dir.join(".dockerignore"), &junk).unwrap();
+            let unread = context_hash(&dir, None).unwrap();
+
+            let (name, contents) = pick.get(&files.iter().collect::<Vec<_>>()).to_owned();
+            let mut edited = contents.clone();
+            edited.push(0);
+            std::fs::write(dir.join("src").join(name), &edited).unwrap();
+            let changed = context_hash(&dir, None).unwrap();
+            std::fs::remove_dir_all(&dir).unwrap();
+
+            prop_assert_eq!(&key, &unread);
+            prop_assert_ne!(&key, &changed);
         }
     }
 }
