@@ -1,12 +1,13 @@
-use std::iter::once;
+use std::{collections::BTreeSet, fmt::Write as _, io::Read as _, iter::once};
 
-use anyhow::{Result, anyhow};
+use anyhow::{Result, anyhow, bail};
 use camino::{Utf8Path, Utf8PathBuf};
 use log::{debug, info, warn};
 use serde::{Deserialize, Serialize};
 
 use crate::{
     dirs::virtual_target_dir,
+    ext::sha256_hex,
     md::MdId,
     stage::{AsBlock, AsStage, NamedStage, Stage},
     sys::fs,
@@ -98,6 +99,69 @@ impl Drop for Relative {
             }
         }
     }
+}
+
+/// Hashes what a stage reads of a build context: what's under `source` (all of it if None), names,
+/// kinds, exec bits and contents. The same files, the same digest: so results of local code can be
+/// named after what it is, as cargo names it the same across edits. Not what its `.dockerignore`
+/// names (as [`Relative`] writes it: `/path`s), nor what that leaves out anyway (`.git`, dirs
+/// tagged `CACHEDIR.TAG` such as target dirs): builds write there.
+pub(crate) fn contents_hash(root: &Utf8Path, source: Option<&str>) -> Result<String> {
+    fn walk(
+        root: &Utf8Path,
+        rel: &str,
+        ignored: &BTreeSet<String>,
+        acc: &mut String,
+    ) -> Result<()> {
+        let path = root.join(rel);
+        if fs().is_symlink(&path) {
+            let target = fs().read_link(&path)?;
+            writeln!(acc, "l {rel:?} {target:?}")?;
+        } else if fs().is_dir(&path) {
+            if fs().exists(&path.join("CACHEDIR.TAG")) {
+                return Ok(());
+            }
+            writeln!(acc, "d {rel:?}")?;
+            let mut names: Vec<_> = (fs().read_dir(&path))
+                .map_err(|e| anyhow!("Failed listing {path}: {e}"))?
+                .into_iter()
+                .filter_map(|p| p.file_name().map(ToOwned::to_owned))
+                .collect();
+            names.sort();
+            for name in names {
+                let rel = if rel.is_empty() { name } else { format!("{rel}/{name}") };
+                if !ignored.contains(&rel) {
+                    walk(root, &rel, ignored, acc)?;
+                }
+            }
+        } else if fs().is_socket(&path) {
+            bail!("Unsupported file type: {path}")
+        } else {
+            let mode = fs().mode(&path).map_err(|e| anyhow!("Failed to stat {path}: {e}"))?;
+            let mut contents = vec![];
+            let _ = (fs().open(&path))
+                .and_then(|mut f| f.read_to_end(&mut contents))
+                .map_err(|e| anyhow!("Failed reading {path}: {e}"))?;
+            writeln!(acc, "f {rel:?} {} {}", mode & 0o111 != 0, sha256_hex(contents))?;
+        }
+        Ok(())
+    }
+    let mut ignored: BTreeSet<String> = [".dockerignore", ".git"].map(Into::into).into();
+    if let Ok(txt) = fs().read_to_string(&root.join(".dockerignore")) {
+        // Patterns other than plain paths only make for digests that change more often
+        ignored.extend(
+            txt.lines()
+                .map(|l| l.trim().trim_matches('/'))
+                .filter(|l| !l.is_empty() && !l.contains(['*', '?', '[', '!', '#']))
+                .map(Into::into),
+        );
+    }
+    let rel = source.unwrap_or_default().trim_matches('/');
+    let mut acc = String::new();
+    if !ignored.contains(rel) {
+        walk(root, rel, &ignored, &mut acc)?;
+    }
+    Ok(sha256_hex(acc))
 }
 
 /// NOTE: build contexts have to be directories, can't be files.
@@ -443,6 +507,56 @@ dockerignore = "/home/u/mycrate/.dockerignore"
                 assert_eq!(keep, &["Cargo.toml", "src"]);
                 assert!(lose.is_empty(), "{lose:?}");
             });
+        }
+    }
+}
+
+#[cfg(test)]
+mod context_keys_for_all {
+    use std::collections::BTreeMap;
+
+    use camino::Utf8PathBuf;
+    use proptest::prelude::*;
+
+    use super::contents_hash;
+    use crate::sys::Sys;
+
+    proptest! {
+        #![proptest_config(ProptestConfig { cases: 32, ..ProptestConfig::default() })]
+
+        #[test]
+        fn only_read_files_key_contexts(
+            files in prop::collection::btree_map("[a-z]{1,8}", prop::collection::vec(any::<u8>(), 0..64), 1..8),
+            pick in any::<prop::sample::Index>(),
+            junk in prop::collection::vec(any::<u8>(), 0..64),
+        ) {
+            let _guard = Sys::install(Sys::real());
+            let files: BTreeMap<String, Vec<u8>> = files;
+            let dir = std::env::temp_dir()
+                .join(format!("cargo-green-test-ctxs-{}-{:?}", std::process::id(), std::thread::current().id()));
+            let dir = Utf8PathBuf::try_from(dir).unwrap();
+            let _ = std::fs::remove_dir_all(&dir);
+            std::fs::create_dir_all(dir.join("src")).unwrap();
+            std::fs::create_dir_all(dir.join("t")).unwrap();
+            std::fs::write(dir.join("t/CACHEDIR.TAG"), "").unwrap();
+            for (name, contents) in &files {
+                std::fs::write(dir.join("src").join(name), contents).unwrap();
+            }
+            let key = contents_hash(&dir, None).unwrap();
+
+            std::fs::write(dir.join("t/out"), &junk).unwrap();
+            std::fs::write(dir.join(".dockerignore"), &junk).unwrap();
+            let unread = contents_hash(&dir, None).unwrap();
+
+            let (name, contents) = pick.get(&files.iter().collect::<Vec<_>>()).to_owned();
+            let mut edited = contents.clone();
+            edited.push(0);
+            std::fs::write(dir.join("src").join(name), &edited).unwrap();
+            let changed = contents_hash(&dir, None).unwrap();
+            std::fs::remove_dir_all(&dir).unwrap();
+
+            prop_assert_eq!(&key, &unread);
+            prop_assert_ne!(&key, &changed);
         }
     }
 }

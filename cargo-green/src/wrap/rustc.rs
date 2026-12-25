@@ -13,7 +13,7 @@ use crate::{
     green::Green,
     incremental::Incremental,
     md::{BuildContext, Md, MdId, NamedMount},
-    relative,
+    relative::{self, contents_hash},
     rustc_arguments::{Arg, RustcArgs, as_rustc},
     stage::{AsStage, Stage},
     sys::fs,
@@ -132,6 +132,10 @@ async fn do_wrap_rustc(
 
     if let Some((name, uri)) = code_stage.context() {
         info!("loading {name:?}: {uri}");
+        if name.is_local() {
+            // Once its .dockerignore is written (see `Relative::context`): read as runners do
+            md.local_code = Some(contents_hash(&uri, None)?);
+        }
         md.contexts = [BuildContext { name, uri }].into();
         info!("loading 1 build context");
     }

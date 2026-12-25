@@ -34,6 +34,7 @@ use crate::{
     green::Green,
     md::BuildContext,
     registry::{self, Image},
+    relative::contents_hash,
     stage::Stage,
     ustar::{self, Entry},
 };
@@ -259,7 +260,7 @@ impl Builder<'_> {
                 }
                 if let Some(BuildContext { uri, .. }) = self.context(from) {
                     let source = source.filter(|s| !s.contains('$'));
-                    let hash = context_hash(&Utf8PathBuf::from(uri.as_str()), source)?;
+                    let hash = contents_hash(&Utf8PathBuf::from(uri.as_str()), source)?;
                     writeln!(what, "{from} {source:?} {hash}")?;
                     continue;
                 }
@@ -890,68 +891,6 @@ async fn unpack_result(src: &Utf8Path, dst: &Utf8Path) -> Result<()> {
     Ok(())
 }
 
-/// Hashes what a stage reads of a build context: what's under `source` (all of it if None), names,
-/// kinds, exec bits and contents. The same files, the same key: so stages reading a local crate get
-/// kept too. Not what its `.dockerignore` names (as [`crate::relative`] writes it: `/path`s), nor
-/// what that leaves out anyway (`.git`, dirs tagged `CACHEDIR.TAG` such as target dirs): builds
-/// write there.
-fn context_hash(root: &Utf8Path, source: Option<&str>) -> Result<String> {
-    fn walk(
-        root: &Utf8Path,
-        rel: &str,
-        ignored: &BTreeSet<String>,
-        acc: &mut String,
-    ) -> Result<()> {
-        let path = root.join(rel);
-        let md =
-            std::fs::symlink_metadata(&path).map_err(|e| anyhow!("Failed to stat {path}: {e}"))?;
-        if md.is_symlink() {
-            let target = std::fs::read_link(&path)?;
-            writeln!(acc, "l {rel:?} {:?}", target.to_string_lossy())?;
-        } else if md.is_file() {
-            let executable = md.permissions().mode() & 0o111 != 0;
-            let contents =
-                std::fs::read(&path).map_err(|e| anyhow!("Failed reading {path}: {e}"))?;
-            writeln!(acc, "f {rel:?} {executable} {}", sha256_hex(contents))?;
-        } else if md.is_dir() {
-            if path.join("CACHEDIR.TAG").exists() {
-                return Ok(());
-            }
-            writeln!(acc, "d {rel:?}")?;
-            let mut names = vec![];
-            for entry in path.read_dir_utf8().map_err(|e| anyhow!("Failed listing {path}: {e}"))? {
-                names.push(entry?.file_name().to_owned());
-            }
-            names.sort();
-            for name in names {
-                let rel = if rel.is_empty() { name } else { format!("{rel}/{name}") };
-                if !ignored.contains(&rel) {
-                    walk(root, &rel, ignored, acc)?;
-                }
-            }
-        } else {
-            bail!("Unsupported file type: {path}")
-        }
-        Ok(())
-    }
-    let mut ignored: BTreeSet<String> = [".dockerignore", ".git"].map(Into::into).into();
-    if let Ok(txt) = std::fs::read_to_string(root.join(".dockerignore")) {
-        // Patterns other than plain paths only make for keys that change more often
-        ignored.extend(
-            txt.lines()
-                .map(|l| l.trim().trim_matches('/'))
-                .filter(|l| !l.is_empty() && !l.contains(['*', '?', '[', '!', '#']))
-                .map(Into::into),
-        );
-    }
-    let rel = source.unwrap_or_default().trim_matches('/');
-    let mut acc = String::new();
-    if !ignored.contains(rel) {
-        walk(root, rel, &ignored, &mut acc)?;
-    }
-    Ok(sha256_hex(acc))
-}
-
 /// A directory's files, as the tar exporter gives them
 fn tarball(dir: &Utf8Path) -> Result<Vec<u8>> {
     enum Kind {
@@ -1008,12 +947,13 @@ mod tests {
     use camino::Utf8PathBuf;
 
     use super::{
-        Builder, Built, context_hash, instr_dst_is_dir, scoped, tarball, url_basename, workdir,
+        Builder, Built, contents_hash, instr_dst_is_dir, scoped, tarball, url_basename, workdir,
     };
     use crate::{
         dialect::{Instr, expand, parse},
         md::BuildContext,
         stage::Stage,
+        sys::Sys,
     };
 
     const CONTAINERFILE: &str = r#"ARG SOURCE_DATE_EPOCH=8
@@ -1102,6 +1042,7 @@ COPY --link --parents --from=dep-n-b-0.1.0-2222222222222222 /target/release/./de
 
     #[test]
     fn what_reads_a_context_is_keyed_by_its_contents() {
+        let _guard = Sys::install(Sys::real());
         let dir = local_crate("ctx");
         let contexts =
             [BuildContext { name: Stage::new("cwd-2222222222222222"), uri: dir.as_str().into() }]
@@ -1145,13 +1086,14 @@ COPY --link --parents --from=dep-n-b-0.1.0-2222222222222222 /target/release/./de
 
     #[test]
     fn what_mounts_read_of_a_context_keys_them() {
+        let _guard = Sys::install(Sys::real());
         let dir = local_crate("ctx-src");
         std::fs::write(dir.join("README.md"), "hi").unwrap();
-        let src = || context_hash(&dir, Some("/src")).unwrap();
-        let (all, of_src) = (context_hash(&dir, None).unwrap(), src());
+        let src = || contents_hash(&dir, Some("/src")).unwrap();
+        let (all, of_src) = (contents_hash(&dir, None).unwrap(), src());
         assert_ne!(all, of_src);
         std::fs::write(dir.join("README.md"), "hello").unwrap();
-        assert_ne!(all, context_hash(&dir, None).unwrap());
+        assert_ne!(all, contents_hash(&dir, None).unwrap());
         assert_eq!(of_src, src(), "not under /src");
         std::fs::write(dir.join("src/lib.rs"), "").unwrap();
         assert_ne!(of_src, src());
@@ -1360,54 +1302,6 @@ mod url_names_for_all {
             }
             let url = format!("https://snapshot.debian.org/pool/{encoded}?x=1");
             prop_assert_eq!(url_basename(&url).unwrap(), name);
-        }
-    }
-}
-
-#[cfg(test)]
-mod context_keys_for_all {
-    use std::collections::BTreeMap;
-
-    use camino::Utf8PathBuf;
-    use proptest::prelude::*;
-
-    use super::context_hash;
-
-    proptest! {
-        #![proptest_config(ProptestConfig { cases: 32, ..ProptestConfig::default() })]
-
-        #[test]
-        fn only_read_files_key_contexts(
-            files in prop::collection::btree_map("[a-z]{1,8}", prop::collection::vec(any::<u8>(), 0..64), 1..8),
-            pick in any::<prop::sample::Index>(),
-            junk in prop::collection::vec(any::<u8>(), 0..64),
-        ) {
-            let files: BTreeMap<String, Vec<u8>> = files;
-            let dir = std::env::temp_dir()
-                .join(format!("cargo-green-test-ctxs-{}-{:?}", std::process::id(), std::thread::current().id()));
-            let dir = Utf8PathBuf::try_from(dir).unwrap();
-            let _ = std::fs::remove_dir_all(&dir);
-            std::fs::create_dir_all(dir.join("src")).unwrap();
-            std::fs::create_dir_all(dir.join("t")).unwrap();
-            std::fs::write(dir.join("t/CACHEDIR.TAG"), "").unwrap();
-            for (name, contents) in &files {
-                std::fs::write(dir.join("src").join(name), contents).unwrap();
-            }
-            let key = context_hash(&dir, None).unwrap();
-
-            std::fs::write(dir.join("t/out"), &junk).unwrap();
-            std::fs::write(dir.join(".dockerignore"), &junk).unwrap();
-            let unread = context_hash(&dir, None).unwrap();
-
-            let (name, contents) = pick.get(&files.iter().collect::<Vec<_>>()).to_owned();
-            let mut edited = contents.clone();
-            edited.push(0);
-            std::fs::write(dir.join("src").join(name), &edited).unwrap();
-            let changed = context_hash(&dir, None).unwrap();
-            std::fs::remove_dir_all(&dir).unwrap();
-
-            prop_assert_eq!(&key, &unread);
-            prop_assert_ne!(&key, &changed);
         }
     }
 }
