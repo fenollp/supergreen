@@ -152,6 +152,14 @@ impl Green {
     }
 }
 
+/// `name(=1.2)` for `name=1.2`: `apt-get install`'s syntax, which `apt-get satisfy` doesn't take
+/// (it only takes dependencies': it then has no package by that name, nor says so).
+#[must_use]
+pub(crate) fn as_dependency(package: &str) -> Option<String> {
+    let (name, version) = package.split_once('=')?;
+    (!name.contains('(') && !name.ends_with(['<', '>'])).then(|| format!("{name}(={version})"))
+}
+
 /// Whether a package asks for one exact version (`name=1.2` or `name(=1.2)`), not a range
 #[must_use]
 pub(crate) fn exactly_versioned(package: &str) -> bool {
@@ -441,7 +449,7 @@ mod pins_for_all {
 mod exact_versions_for_all {
     use proptest::prelude::*;
 
-    use super::exactly_versioned;
+    use super::{as_dependency, exactly_versioned};
 
     proptest! {
         #[test]
@@ -453,6 +461,12 @@ mod exact_versions_for_all {
             for op in [">=", "<=", ">>", "<<"] {
                 let range = format!("{name}({op}{version})");
                 prop_assert!(!exactly_versioned(&range), "{}", range);
+            }
+            prop_assert_eq!(as_dependency(&exact), Some(also.clone()));
+            prop_assert_eq!(as_dependency(&also), None);
+            prop_assert_eq!(as_dependency(&name), None);
+            for op in [">=", "<=", ">>", "<<"] {
+                prop_assert_eq!(as_dependency(&format!("{name}({op}{version})")), None);
             }
         }
     }

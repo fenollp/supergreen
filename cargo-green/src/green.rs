@@ -8,7 +8,7 @@ use toml::{Table, Value};
 
 use crate::{
     PKG,
-    add::Add,
+    add::{Add, apt::as_dependency},
     all_our_envs::{self, CARGOGREEN_TOML},
     base_image::{BaseImage, RustBase},
     builder::Builder,
@@ -346,6 +346,13 @@ impl Green {
             green.warn(&format!("config {origin} is missing version constraints on {f:?}"));
         }
         let origin = validate_csv(&mut green.add.apt, CARGOGREEN_ADD_APT!(), &green.env)?;
+        if let Some((package, dependency)) =
+            green.add.apt.iter().find_map(|p| Some((p, as_dependency(p)?)))
+        {
+            bail!(
+                "{origin} takes dependencies' syntax, as `apt-get satisfy` does: {dependency:?}, not {package:?}"
+            )
+        }
         for f in green.add.apt.iter().filter(|f| !f.contains('=')) {
             green.warn(&format!("config {origin} is missing version constraints on {f:?}"));
         }
@@ -1235,15 +1242,33 @@ nope = 1
 later = { a = true }
 
 [package.metadata.green.add]
-apt = [ "x=1" ]
+apt = [ "x(=1)" ]
 apk-later = [ "y" ]
 "#,
         )
         .unwrap();
         let green = Green::try_new(&manifest, [].into()).unwrap();
         assert_eq!(green.set_envs, ["A"]);
-        assert_eq!(green.add.apt, ["x=1"]);
+        assert_eq!(green.add.apt, ["x(=1)"]);
         assert_eq!(green.unused_keys(), ["later", "nope", "add.apk-later"]);
+    }
+
+    /// `apt-get satisfy` finds no package named `x=1`, and doesn't say so.
+    #[test]
+    fn apt_packages_are_in_dependencies_syntax() {
+        let manifest = |apt: &str| {
+            let toml =
+                format!("[package]\nname = \"t\"\n[package.metadata.green.add]\napt = [ {apt:?} ]");
+            Manifest::from_str(&toml).unwrap()
+        };
+        let (bad, good) = ("libssl-dev=3.5.5-1~deb13u2", "libssl-dev(=3.5.5-1~deb13u2)");
+        let err = Green::try_new(&manifest(bad), [].into()).unwrap_err().to_string();
+        assert!(err.contains(&format!("{good:?}, not {bad:?}")), "{err}");
+        assert_eq!(Green::try_new(&manifest(good), [].into()).unwrap().add.apt, [good]);
+
+        let env = [("CARGOGREEN_ADD_APT".to_owned(), format!("ok,{bad}"))].into_iter().collect();
+        let err = Green::try_new(&manifest(good), env).unwrap_err().to_string();
+        assert!(err.contains("$CARGOGREEN_ADD_APT takes dependencies' syntax"), "{err}");
     }
 }
 
@@ -1261,7 +1286,7 @@ members = [ "member" ]
 
 [workspace.metadata.green]
 set-envs = [ "A" ]
-add.apt = [ "x=1" ]
+add.apt = [ "x(=1)" ]
 components = [ "rust-src" ]
 [workspace.metadata.green.pkg.a]
 network = true
@@ -1300,7 +1325,7 @@ network = true
         assert_eq!(green.components, ["rust-src"]);
         assert_eq!(
             (green.add.apt.as_slice(), green.add.apk.as_slice()),
-            (&["x=1".to_owned()][..], &["y=2".to_owned()][..])
+            (&["x(=1)".to_owned()][..], &["y=2".to_owned()][..])
         );
         assert_eq!(green.pkg, pkgs("[a]\nnetwork = true\n[c]\nnetwork = true"));
     }
@@ -1351,7 +1376,10 @@ network = true
         let toml = "[package.metadata.green.add]\nworkspace = true\napk = [ \"z\" ]";
         let (root, member) = manifests(&format!("{}\n{toml}", MEMBER.replace("add.", "#")));
         let green = Green::try_new_under(&member, Some(&root), [].into()).unwrap();
-        assert_eq!((green.add.apt, green.add.apk), (vec!["x=1".to_owned()], vec!["z".to_owned()]));
+        assert_eq!(
+            (green.add.apt, green.add.apk),
+            (vec!["x(=1)".to_owned()], vec!["z".to_owned()])
+        );
     }
 
     #[test]

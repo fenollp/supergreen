@@ -78,7 +78,7 @@ name = "test-package"
 
 [package.metadata.green]
 set-envs = [ "B" ]
-add = { apt = [ "x=1" ] }
+add = { apt = [ "x(=1)" ] }
 
 [package.metadata.green.pkg.a]
 network = false
