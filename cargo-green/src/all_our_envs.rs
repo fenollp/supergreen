@@ -67,7 +67,7 @@ envname!(CARGOGREEN_LOG);
 envname!(CARGOGREEN_LOG_PATH);
 envname!(CARGOGREEN_LOG_STYLE);
 envname!(CARGOGREEN_PKG_); // Prefix: one variable per package expression
-envname!(CARGOGREEN_PLUGINSETTINGS); // Internal env used to pass config from cargo plugin to rustc wrapper
+envname!(CARGOGREEN_PLUGINSETTINGS); // Internal: where rustc wrappers get the cargo plugin's settings from (see `chitchat`)
 envname!(CARGOGREEN_REGISTRY_MIRRORS);
 envname!(CARGOGREEN_RUNNER);
 envname!(CARGOGREEN_SET_ENVS);

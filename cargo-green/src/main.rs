@@ -7,10 +7,7 @@ use anyhow::{Result, anyhow, bail};
 use tokio::{join, process::Command, runtime::Builder};
 
 use crate::{
-    all_our_envs::{
-        CARGOGREEN_FINAL_PATH, CARGOGREEN_LOG_PATH, CARGOGREEN_PKG_, CARGOGREEN_PLUGINSETTINGS,
-        CARGOGREEN_RUNNER, RUSTC_WRAPPER,
-    },
+    all_our_envs::{CARGOGREEN_LOG_PATH, CARGOGREEN_PKG_, CARGOGREEN_RUNNER, RUSTC_WRAPPER},
     cargo_green::Startup,
     coloring::Paint,
     dirs::{Dirs, create_current_target_dir, hashed_args, our_dirs, tmp},
@@ -20,7 +17,6 @@ use crate::{
     redact::Vars,
     remote::RemotePool,
     runner::Runner,
-    stats::Report,
     sys::ONLY_OURS_MODE,
     workspace::Pointed,
 };
@@ -126,14 +122,13 @@ fn actual_main() -> Result<bool> {
             bail!("A {RUSTC_WRAPPER} other than `{PKG}` is already set: {wrapper}")
         }
 
-        let Some(green) = env.get(CARGOGREEN_PLUGINSETTINGS!()) else {
+        let Some(sock) = env.get(CARGOGREEN_PLUGINSETTINGS!()) else {
             bail!(
                 "`{PKG}` is not to be set as {RUSTC_WRAPPER} by hand: it is a cargo plugin.
 Unset {RUSTC_WRAPPER}={wrapper:?} then run e.g. `cargo green build` (instead of `cargo build`)"
             )
         };
-        let mut green: Green = serde_json::from_str(green)
-            .map_err(|e| anyhow!("BUG: {CARGOGREEN_PLUGINSETTINGS} is unreadable: {e}"))?;
+        let mut green = Green::from_chitchat(sock)?;
 
         if let Some(weird) = env.get(CARGOGREEN!()) {
             bail!("It's turtles all the way down! ({weird:?})")
@@ -380,17 +375,12 @@ async fn really_actual_main(arg0: String, mut args: env::Args, env: Vars) -> Res
                 )?;
                 cmd.env(CARGO_TARGET_DIR!(), target_dir.as_str());
 
-                let chitchat = green.paths.new_chitchat();
-                green.paths.chitchat_sock = chitchat.as_ref().map(chitchat::Server::sock);
-                if chitchat.is_none() && green.r#final.path.is_some() {
-                    green.warn(&format!(
-                        "{CARGOGREEN_FINAL_PATH} won't be written: wrappers have no socket to tell its parts to"
-                    ));
-                }
                 green.paths.host_target_dir = Some(target_dir);
 
+                // Wrappers get these settings from there
+                let chitchat = green.new_chitchat()?;
                 cmd.env(RUSTC_WRAPPER!(), arg0);
-                cmd.env(CARGOGREEN_PLUGINSETTINGS!(), serde_json::to_string(&green)?);
+                cmd.env(CARGOGREEN_PLUGINSETTINGS!(), chitchat.sock());
 
                 let upkeep = green.paths.dirs.as_ref().map(Dirs::upkeep);
                 let start = Instant::now();
@@ -398,10 +388,7 @@ async fn really_actual_main(arg0: String, mut args: env::Args, env: Vars) -> Res
                 let wall_ms = stats::ms_since(start);
                 drop(upkeep); // Done or not
 
-                let mut report = match chitchat {
-                    Some(chitchat) => chitchat.shutdown(wall_ms).await,
-                    None => Report::default(),
-                };
+                let mut report = chitchat.shutdown(wall_ms).await;
                 green.paths.chitchat_sock = None; // Over: we're the one printing warnings now
                 report.warnings().for_each(|warning| green.warn(&warning));
 
