@@ -108,6 +108,7 @@ jobs:
         - {"nv":"cargo-authors@0.5.5","envs":{"CARGOGREEN_ADD_APT":"libcurl4-openssl-dev,libssl-dev(>=3.5),pkg-config"},"sha1":"27722bf35ff2490e217050c66c8aed92fe0c6a0f"}
         - {"nv":"vixargs@0.1.0","sha1":"a3a2e9c9177ac01af414626d275c9f1941d2eca2"}
         - {"nv":"cargo-config2@0.1.39","args":"--example=get","sha1":"e972967bc6bd61cc0584d887a226f383984eb04a"}
+        - {"nv":"privaxy@main","args":"--git https://github.com/Barre/privaxy.git --rev=5dad688538bc7397d71d1c9cfd9d9d53bcf68032","envs":{"CARGOGREEN_ADD_APT":"build-essential,libayatana-appindicator3-dev,libgtk-3-dev,librsvg2-dev,libsoup2.4-dev,libssl-dev(=3.5.5-1~deb13u2),pkg-config","CARGOGREEN_EXPERIMENT":"buildscriptsources"},"sha1":"056b5e6e665f3204026c1d15a2e7902854aa46dc"}
         - {"nv":"a-mir-formality@main","args":"--git https://github.com/rust-lang/a-mir-formality.git --rev=3fc2f38319bb729fbf2f59c38e15e23a9b774716 a-mir-formality","sha1":"6a764801fae99c4b229a5d9b2f9a7b0759ee8207"}
         - {"nv":"kani-verifier@0.66.0","args":"--bin=cargo-kani --bin=kani","sha1":"7f92271b21b2af36a60e085720272e16a582d1ed"}
         - {"nv":"CreuSAT@master","args":"--git https://github.com/sarsko/creusat.git --rev=0758fe729d52d8289f3db3508940662e2969ec97","sha1":"9e3f1d4c2e7bdc917f1db4daff7fb2d29341b705"}
