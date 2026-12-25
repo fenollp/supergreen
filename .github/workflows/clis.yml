@@ -101,11 +101,11 @@ jobs:
         - {"nv":"cross@0.2.5","args":"--git https://github.com/cross-rs/cross.git --rev=49cd054de9b832dfc11a4895c72b0aef533b5c6a --bin=cross","sha1":"9db9c5c08690addbe00bf7c8e1951ecad65b0a30"}
         - {"nv":"dbcc@2.2.1","sha1":"eb06bf9e17827d9b542ad1ca023803bff8d624ea"}
         - {"nv":"diesel_cli@2.3.4","args":"--no-default-features --features=postgres","envs":{"CARGOGREEN_ADD_APT":"libpq-dev"},"sha1":"37056ed57f89e6eba9258551d0eb092a8d4623e4"}
-        - {"nv":"mussh@3.1.3","envs":{"CARGOGREEN_ADD_APT":"libsqlite3-dev,libssl-dev(=3.5.10-1~deb13u1),pkg-config,zlib1g-dev"},"sha1":"ced41bc8ca4390e09c640ace914b846eb60aca19"}
+        - {"nv":"mussh@3.1.3","envs":{"CARGOGREEN_ADD_APT":"libsqlite3-dev,libssl-dev(>=3.5),pkg-config,zlib1g-dev"},"sha1":"b91c801af1cc14250747a35b8a6cb557ab817d97"}
         - {"nv":"ntpd@1.7.1","args":"--bin=ntp-daemon","envs":{"NTPD_RS_GIT_REV":"c7945250c378f65f65b2a75748132edf75063b3b","NTPD_RS_GIT_DATE":"2025-05-09"},"sha1":"aad436407ff5f5b88deb4b887488369ca93e912a"}
         - {"nv":"ripgrep@15.1.0","sha1":"5133dd80050b50327b2a65d7b686865bfde14426"}
         - {"nv":"rublk@0.2.13","envs":{"CARGOGREEN_ADD_APT":"libclang-dev"},"sha1":"808c95d2162604dd3c8f57e203494c085815fd2c"}
-        - {"nv":"cargo-authors@0.5.5","envs":{"CARGOGREEN_ADD_APT":"libcurl4-openssl-dev,libssl-dev(=3.5.10-1~deb13u1),pkg-config"},"sha1":"ad67b22e6ede3489716600fbc7196704ede6eb2d"}
+        - {"nv":"cargo-authors@0.5.5","envs":{"CARGOGREEN_ADD_APT":"libcurl4-openssl-dev,libssl-dev(>=3.5),pkg-config"},"sha1":"27722bf35ff2490e217050c66c8aed92fe0c6a0f"}
         - {"nv":"vixargs@0.1.0","sha1":"a3a2e9c9177ac01af414626d275c9f1941d2eca2"}
         - {"nv":"cargo-config2@0.1.39","args":"--example=get","sha1":"e972967bc6bd61cc0584d887a226f383984eb04a"}
         - {"nv":"a-mir-formality@main","args":"--git https://github.com/rust-lang/a-mir-formality.git --rev=3fc2f38319bb729fbf2f59c38e15e23a9b774716 a-mir-formality","sha1":"6a764801fae99c4b229a5d9b2f9a7b0759ee8207"}
