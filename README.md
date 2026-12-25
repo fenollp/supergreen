@@ -686,6 +686,7 @@ Supported syntax:
 * `libssl-dev`
 * `libssl-dev(>=3.5)`
 * `libssl-dev(=3.5.5-1~deb13u2)` *is the encouraged usage for better build cache hits*
+* `libssl-dev=3.5.5-1~deb13u2`, as `apt-get install` takes it, is refused: `apt-get satisfy` only takes dependencies' syntax
 
 See also:
 * `add.apk`
