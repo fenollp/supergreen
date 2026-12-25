@@ -4520,7 +4520,7 @@ RUN --network=none \
   --mount=from=out-b21c6e4f3d71f816,dst=/target/release/deps/libunicode_xid-b21c6e4f3d71f816.rlib,src=/deps/libunicode_xid-b21c6e4f3d71f816.rlib \
   --mount=from=out-093bc6f19c14384c,dst=/target/release/deps/libwalkdir-093bc6f19c14384c.rlib,src=/deps/libwalkdir-093bc6f19c14384c.rlib \
   --mount=from=out-1d53628ac72d5f10,src=/indexmap-1d53628ac72d5f10/out,dst=/target/release/build/indexmap-1d53628ac72d5f10/out \
-  --mount=from=out-8591756216551157,src=/spidior-8591756216551157/out,dst=/target/release/build/spidior-8591756216551157/out \
+  --mount=from=out-8591756216551157,src=/spidior-8591756216551157/out,dst=/target/release/build/spidior-8591756216551157/out,rw \
   <<'EOR'
 env \
   CARGO_BIN_NAME=spidior \

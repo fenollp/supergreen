@@ -215,7 +215,7 @@ EOR
         mounts(&num_traits, "dep-n-num-traits"),
         snapbox::str![[r#"
   --mount=from=run-z-num-traits-0.2.14-3333333333333333,src=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/num-traits-0.2.14,dst=$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/num-traits-0.2.14,rw
-  --mount=from=out-3333333333333333,src=/num-traits-3333333333333333/out,dst=/target/debug/build/num-traits-3333333333333333/out
+  --mount=from=out-3333333333333333,src=/num-traits-3333333333333333/out,dst=/target/debug/build/num-traits-3333333333333333/out,rw
 
 "#]]
     );
