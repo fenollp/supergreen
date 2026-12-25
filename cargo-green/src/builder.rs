@@ -11,6 +11,7 @@ use version_compare::Version;
 
 use crate::{
     all_our_envs::{BUILDKIT_HOST, BUILDX_BUILDER, BUILDX_CONFIG, CARGOGREEN_BUILDER_IMAGE},
+    build::transient,
     buildkitd,
     green::Green,
     image_uri::{ImageUri, fetch_digest},
@@ -590,13 +591,23 @@ Try `docker buildx inspect --bootstrap {name}`
         if cmd.exec().await?.0 {
             return Ok(());
         }
-        let mut cmd = self.cmd()?;
-        cmd.args(["pull", img]);
-        let (succeeded, _, stderr) = cmd.exec().await?;
-        if !succeeded {
-            bail!("Failed pulling builder image {img}: {}", String::from_utf8_lossy(&stderr))
+        let mut retrier = Retrier::with_max_attempts(5);
+        loop {
+            let mut cmd = self.cmd()?;
+            cmd.args(["pull", img]);
+            let (succeeded, _, stderr) = cmd.exec().await?;
+            if succeeded {
+                return Ok(());
+            }
+            let stderr = String::from_utf8_lossy(&stderr);
+            if let Some(again) = transient(stderr.lines())
+                && retrier.continues()
+            {
+                retrier.backoff("pull", again).await;
+                continue;
+            }
+            bail!("Failed pulling builder image {img}: {stderr}")
         }
-        Ok(())
     }
 
     pub(crate) async fn create_builder(&mut self, prepared: Prepared) -> Result<()> {

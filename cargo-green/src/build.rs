@@ -1240,8 +1240,11 @@ fn hide_credentials_from_final_log() {
 }
 
 #[must_use]
-fn transient<'a>(lines: impl Iterator<Item = &'a str>) -> Option<Error> {
+pub(crate) fn transient<'a>(lines: impl Iterator<Item = &'a str>) -> Option<Error> {
     for line in lines {
+        if registry_hiccup(line) {
+            return Some(anyhow!("A registry is having a moment, trying again"));
+        }
         if failed_downloading(line) {
             return Some(anyhow!(
                 "Failed while downloading a crate's source code, please check your connection and try again"
@@ -1282,6 +1285,15 @@ fn un_rewrites_target_dir_before_outputting_to_cargo() {
     hi!
     "#
     );
+}
+
+/// A registry answering 5xx (e.g. `502 Bad Gateway`) or `429 Too Many Requests`: worth retrying
+#[must_use]
+fn registry_hiccup(line: &str) -> bool {
+    let Some((_, rest)) = line.split_once("unexpected status from ") else { return false };
+    let Some((_, status)) = rest.rsplit_once(": ") else { return false };
+    let code = status.split(' ').next().unwrap_or_default();
+    code.len() == 3 && (code.starts_with('5') || code == "429") && code.parse::<u16>().is_ok()
 }
 
 #[must_use]
@@ -2041,10 +2053,16 @@ no compiler
             "#5 0.1 read: connection reset by peer",
             "ERROR: error reading from server: EOF",
             "#5 http2: received prior goaway: code: NO_ERROR",
+            "error: unknown: failed to copy: httpReadSeeker: failed open: unexpected status from GET request to https://registry-1.docker.io/v2/moby/buildkit/manifests/sha256:8733a13224e377fe2559853a728b8fe73f07aa810a159bfd8120b0e83750c483: 502 Bad Gateway",
+            "#3 ERROR: unexpected status from HEAD request to https://x/v2/a/manifests/b: 429 Too Many Requests",
         ] {
             assert!(verdict(&[], &[stderr]).0, "{stderr}");
         }
         assert!(!verdict(&[], &["error[E0425]: cannot find value `x`"]).0);
+        // Not found is no hiccup
+        let missing =
+            "unexpected status from GET request to https://x/v2/a/manifests/b: 404 Not Found";
+        assert!(!verdict(&[], &[missing]).0);
     }
 
     #[test]
