@@ -194,7 +194,7 @@ This takes the sting out of **common software supply chain attacks**, where a co
 * `rustdoc` (`cargo doc`, doctests) and `clippy-driver` (`cargo clippy`) run on your machine, along with the procedural macros they expand.
 * A local crate's sandbox sees all of its directory but what `.dockerignore` excludes, files you don't commit included.
 * A project's own `[package.metadata.green]` is trusted: it can pick the base image, add OS packages and grant network access. Read it before building a project you didn't write.
-* OS packages ([`add`](#cargogreen_add_apt)) only get pinned on Debian images. On others, or when pinning them fails (with a warning), base stages install whatever is current, with network access. Whatever a dependency granted network access downloads isn't locked.
+* OS packages ([`add`](#cargogreen_add_apt)) only get pinned on Debian images. On others, or when pinning them fails (with a warning), base stages install whatever is current, with network access: unless some ask for an exact version (`name=1.2`), then builds fail. Whatever a dependency granted network access downloads isn't locked.
 * Cached results are trusted: only use caches that people you trust can write.
 * These are containers, not virtual machines: the kernel is shared.
 * `$CARGOGREEN_RUNNER=none` is **not** a way to avoid running foreign code. It only reuses what earlier containerized builds stored: everything else is compiled and run on your machine, without any sandbox.
@@ -680,7 +680,7 @@ export CARGOGREEN_COMPONENTS="rust-src,llvm-tools-preview"
 
 Adds OS packages to the base image with `apt install`.
 
-These, and the packages every base installs (`ca-certificates gcc libc6-dev`), get pinned: on Debian images (which say which [snapshot](https://snapshot.debian.org) of the Debian archive they were made from), a build resolves them once against that snapshot and lists each `.deb`'s URL and SHA256. Bases then `ADD --checksum` these and install them without network: the same files anywhere, any time. There is nothing to commit: the (locked) base image decides which packages these are. `~/.cache/cargo-green/debs/` keeps these lists only to save time. Security updates published since the base image come with a newer base image. On other images, or when resolving fails, apt installs whatever is current (with a warning).
+These, and the packages every base installs (`ca-certificates gcc libc6-dev`), get pinned: on Debian images (which say which [snapshot](https://snapshot.debian.org) of the Debian archive they were made from), a build resolves them once against that snapshot and lists each `.deb`'s URL and SHA256. Bases then `ADD --checksum` these and install them without network: the same files anywhere, any time. There is nothing to commit: the (locked) base image decides which packages these are. `~/.cache/cargo-green/debs/` keeps these lists only to save time. Security updates published since the base image come with a newer base image. On other images, or when resolving fails, apt installs whatever is current (with a warning). Except when some packages ask for an exact version (e.g. `libssl-dev(=3.5.5-1~deb13u2)`) and resolving fails (e.g. that version isn't in the image's snapshot): then builds fail, rather than install something else.
 
 Supported syntax:
 * `libssl-dev`
