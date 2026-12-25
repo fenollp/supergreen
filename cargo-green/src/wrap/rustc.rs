@@ -191,9 +191,16 @@ async fn do_wrap_rustc(
         let dst = dst.strip_prefix(&workdir).unwrap_or(&dst);
         rustc_block.push_str(&format!("  --mount=from={name},dst={dst},src=/deps/{mount} \\\n"));
     }
+    // Its own `$OUT_DIR` too: some write there as they compile (eg. tauri's `generate_context!`)
+    let own_out_dir = green.out_dir().map(|p| green.paths.rewrite_target_dir(p));
     for NamedMount { name, mount } in md.out_dir_mounts() {
+        let rw = if own_out_dir.as_ref().is_some_and(|own| own.as_str() == mount.as_str()) {
+            rw
+        } else {
+            ""
+        };
         rustc_block.push_str(&format!(
-            "  --mount=from={name},src=/{source},dst={mount} \\\n",
+            "  --mount=from={name},src=/{source},dst={mount}{rw} \\\n",
             source = in_result(mount)
         ));
     }

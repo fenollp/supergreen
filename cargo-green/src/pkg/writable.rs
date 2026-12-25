@@ -4,8 +4,9 @@
 //! (as rustcs it calls may make temp dirs there), though what it writes there gets dropped.
 //! Some build scripts write next to their code (eg. `npm install` putting `node_modules`
 //! in a crate's `webui/`). A grant copies that crate's sources into the stage running its build
-//! script, for `rustc` to then see what got written there. `rustc` mounts them with `rw`: what it
-//! writes is thrown away once its `RUN` is done. None of this reaches the host's sources.
+//! script, for `rustc` to then see what got written there. `rustc` mounts them with `rw`, along
+//! with that crate's `$OUT_DIR` (eg. tauri's `generate_context!` writes there): what it writes is
+//! thrown away once its `RUN` is done. None of this reaches the host's sources.
 
 use crate::green::Green;
 

@@ -643,7 +643,7 @@ export CARGOGREEN_PKG_SOMETHING_ELSE_0_11_NETWORK=true ; export CARGOGREEN_PKG_S
 
 #### `$CARGOGREEN_PKG_<expr>_WRITABLE`
 
-By default, crates sources are read-only for `rustc` calls, and what a build script writes into its own gets thrown away once it is done. `writable = true` lets a package keep what it writes into its own sources (eg. a build script running `npm install`), as `cargo` would: what its build script writes there is then accessible at compilation. What gets written never reaches your sources nor your `$CARGO_HOME`.
+By default, crates sources are read-only for `rustc` calls, and what a build script writes into its own gets thrown away once it is done. `writable = true` lets a package keep what it writes into its own sources (eg. a build script running `npm install`), as `cargo` would: what its build script writes there is then accessible at compilation. Compiling it may then write into its sources and its build script's `$OUT_DIR` (eg. tauri's `generate_context!`), though that gets thrown away once done. What gets written never reaches your sources nor your `$CARGO_HOME`.
 
 ```toml
 [package.metadata.green.pkg.librqbit]
