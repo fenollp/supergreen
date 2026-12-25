@@ -328,7 +328,8 @@ deps = [
 ]
 exports_macros = false
 buildrs_runs = ["3333333333333333"]
-recipe = "fb18c2c969338165bc799cb25731956050b9d0e063b6c3beed266ee4691e449c"
+local_code = "a004ddbdf33b98fa3e3adfb5688511653199491c0834a9ad7b306e332bd2a160"
+recipe = "a182ef8833fcd3ae7eb14223edad7fa4c967413d38f5a8b3d27f2f5fe5efa662"
 writes = [
     "mycrate-5555555555555555",
     "mycrate-5555555555555555.d",

@@ -125,6 +125,11 @@ pub(crate) struct Md {
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     pub(crate) contexts: BTreeSet<BuildContext>,
 
+    /// Digest of the local code this builds (eg. a workspace member's), as its build context holds
+    /// it (see [`crate::relative::contents_hash`]): cargo names it the same across edits of it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) local_code: Option<String>,
+
     /// An IndexSet, not a BTreeSet: stages get written in this order.
     stages: IndexSet<NamedStage>,
 
@@ -174,6 +179,7 @@ impl From<MdId> for Md {
             set_envs: IndexMap::new(),
             rustc_envs: IndexMap::new(),
             contexts: BTreeSet::new(),
+            local_code: None,
             stages: IndexSet::new(),
             recipe: String::new(),
             recipes: BTreeMap::new(),
@@ -291,6 +297,9 @@ impl Md {
             let (why, [had, wants]) = recipe_change::first_change(&blocks(&stored), &blocks(self));
             debug!("recipes differ on {why}:\n{had}\n{wants}");
             return Some(Change::Own(why));
+        }
+        if self.local_code != stored.local_code {
+            return own("local code");
         }
         if self.set_envs != stored.set_envs {
             let var = (self.set_envs.iter().chain(&stored.set_envs))
@@ -488,17 +497,17 @@ impl Md {
     }
 
     /// Whether results of this recipe may be reused: not if any of it builds local code (eg. a
-    /// workspace member's), as cargo's hash stays the same across edits of it and recipes only
-    /// name its files. Crates.io crates' code never changes, git dependencies' recipes name their
-    /// commit.
+    /// workspace member's) of no known contents, as cargo's hash stays the same across edits of it
+    /// and stages only name its files. Recipes cover the digests of what local code holds,
+    /// crates.io crates' code never changes, git dependencies' recipes name their commit.
     #[must_use]
     pub(crate) fn reusable(&self, deps: &[Rc<Self>]) -> bool {
-        !self.of_local_code() && !deps.iter().any(|dep| dep.of_local_code())
+        !self.of_unknown_local_code() && !deps.iter().any(|dep| dep.of_unknown_local_code())
     }
 
     #[must_use]
-    fn of_local_code(&self) -> bool {
-        self.code_stage().is_some_and(|ns| ns.name().is_local())
+    fn of_unknown_local_code(&self) -> bool {
+        self.local_code.is_none() && self.code_stage().is_some_and(|ns| ns.name().is_local())
     }
 
     #[must_use]
@@ -655,10 +664,15 @@ impl Md {
     /// dependency it started from. Short ones: telling a change apart needs no more.
     pub(crate) fn set_recipe(&mut self, green: &Green, mds: &[Rc<Self>]) {
         let blocks = Self::blocks_along_with_predecessors([(&*self, mds)], &BTreeSet::new(), false);
-        self.recipe = sha256_hex(format!("{}\n{blocks}", green.syntax.noscheme()));
+        // What local code holds, as its stages only name its files: nothing for any other code
+        let local_code: String = (mds.iter().map(|md| &**md).chain([&*self]))
+            .filter_map(|md| Some(format!("{} {}\n", md.this, md.local_code.as_ref()?)))
+            .collect();
+        self.recipe = sha256_hex(format!("{}\n{blocks}{local_code}", green.syntax.noscheme()));
         self.recipes = (mds.iter())
             .map(|md| {
-                let own: Vec<_> = md.own_blocks().map(|(_, block)| block).collect();
+                let mut own: Vec<_> = md.own_blocks().map(|(_, block)| block).collect();
+                own.extend(md.local_code.clone());
                 let mut digest = sha256_hex(own.join("\n"));
                 digest.truncate(16);
                 (md.this, digest)
@@ -932,6 +946,52 @@ fn results_of_local_code_are_not_reusable() {
     assert!(cratesio(1).reusable(&[Rc::new(cratesio(2))]));
     assert!(!local(1).reusable(&[]), "its code may have changed");
     assert!(!cratesio(1).reusable(&[Rc::new(local(2))]), "a dependency's may have (eg. [patch]ed)");
+
+    let known = |mdid: u64| Md { local_code: Some("c0de".to_owned()), ..local(mdid) };
+    assert!(known(1).reusable(&[]), "its recipe covers what its code holds");
+    assert!(cratesio(1).reusable(&[Rc::new(known(2))]), "and so do those built on it");
+    assert!(!known(1).reusable(&[Rc::new(local(2))]));
+}
+
+#[test]
+fn edits_of_local_code_change_the_recipes_built_on_it() {
+    let green = Green::default();
+    let local = |code: Option<&str>| {
+        let mut md: Md = MdId::from(0x1111111111111111).into();
+        md.push_block(&Stage::local(md.this), "FROM scratch AS y\nCOPY . /");
+        md.local_code = code.map(ToOwned::to_owned);
+        md.set_recipe(&green, &[]);
+        md
+    };
+    let on = |dep: &Md| {
+        let mut md: Md = MdId::from(0x711ba64e1183a234).into();
+        md.push_block(&md.output_stage(), "FROM rust AS x\nRUN rustc");
+        md.deps.push(dep.this);
+        md.set_recipe(&green, &[Rc::new(dep.clone())]);
+        md
+    };
+
+    let (was, is) = (local(Some("c0de")), local(Some("edited")));
+    let stored = toml::to_string(&was).unwrap();
+    assert_eq!(local(Some("c0de")).recipe_change(&stored), None);
+    assert_eq!(is.recipe_change(&stored), Some(Change::Own("local code".to_owned())));
+    assert_ne!(was.recipe(), is.recipe());
+
+    let stored = toml::to_string(&on(&was)).unwrap();
+    assert_eq!(on(&was).recipe_change(&stored), None);
+    assert_eq!(on(&is).recipe_change(&stored), Some(Change::Dep(was.this)));
+
+    // No local code, no change: results of other code keep their names
+    let mut cratesio: Md = MdId::from(0x711ba64e1183a234).into();
+    cratesio.push_block(&cratesio.output_stage(), "FROM rust AS x\nRUN rustc");
+    cratesio.set_recipe(&green, &[]);
+    let blocks = Md::blocks_along_with_predecessors(
+        [(&cratesio, &[] as &[Rc<Md>])],
+        &BTreeSet::new(),
+        false,
+    );
+    let digest = sha256_hex(format!("{}\n{blocks}", green.syntax.noscheme()));
+    assert_eq!(cratesio.recipe(), digest);
 }
 
 #[test]
@@ -986,6 +1046,7 @@ fn md_ser() {
         rustc_envs: [].into(),
         contexts: [BuildContext { name: Stage::new("rust"), uri: "/some/local/path".into() }]
             .into(),
+        local_code: None,
         stages: [NamedStage::Script(Script {
             stage: rust,
             script: format!("FROM rust AS {X86_64}"),
@@ -1132,6 +1193,41 @@ mod dependents {
         assert!(own.contains(&format!("/deps/libgifski-{LIB}.rlib \\\n")), "{own}");
         for ext in ["so", "a"] {
             assert!(!own.contains(&format!("/deps/libgifski-{LIB}.{ext} \\\n")), "{ext} in {own}");
+        }
+    }
+}
+
+#[cfg(test)]
+mod local_code_for_all {
+    use std::rc::Rc;
+
+    use proptest::prelude::*;
+
+    use super::{Md, MdId};
+    use crate::{green::Green, stage::Stage};
+
+    proptest! {
+        #[test]
+        fn recipes_built_on_local_code_differ_as_its_contents_do(
+            a in "[0-9a-f]{64}",
+            b in "[0-9a-f]{64}",
+        ) {
+            let green = Green::default();
+            let recipes = |code: &str| {
+                let mut local: Md = MdId::from(0x1111111111111111).into();
+                local.push_block(&Stage::local(local.this), "FROM scratch AS y\nCOPY . /");
+                local.local_code = Some(code.to_owned());
+                local.set_recipe(&green, &[]);
+                let mut on: Md = MdId::from(0x711ba64e1183a234).into();
+                on.push_block(&on.output_stage(), "FROM rust AS x\nRUN rustc");
+                on.deps.push(local.this);
+                on.set_recipe(&green, &[Rc::new(local.clone())]);
+                (local.recipe().to_owned(), on.recipe().to_owned())
+            };
+            let ((la, oa), (lb, ob)) = (recipes(&a), recipes(&b));
+            prop_assert_eq!(la == lb, a == b);
+            prop_assert_eq!(oa == ob, a == b);
+            prop_assert_ne!(la, oa);
         }
     }
 }

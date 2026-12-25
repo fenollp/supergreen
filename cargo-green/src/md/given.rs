@@ -151,11 +151,12 @@ enum Taken {
     Paths(BTreeSet<String>),
 }
 
-/// Dependencies whose results may be given: none of local code, nor any built on some (see
-/// [`Md::reusable`]). Such results are only ever as their crate's code first was: their names
-/// stay the same across its edits, and the first result of a name stays.
+/// Dependencies whose results may be given: none of local code of unknown contents, nor any built
+/// on some (see [`Md::reusable`]). Such results are only ever as their crate's code first was:
+/// their names stay the same across its edits, and the first result of a name stays.
 fn givable(mds: &[Rc<Md>]) -> impl Iterator<Item = &Rc<Md>> {
-    let local: BTreeSet<_> = mds.iter().filter(|md| md.of_local_code()).map(|md| md.this).collect();
+    let local: BTreeSet<_> =
+        mds.iter().filter(|md| md.of_unknown_local_code()).map(|md| md.this).collect();
     mds.iter().filter(move |md| !local.contains(&md.this) && !md.deps().any(|d| local.contains(&d)))
 }
 
