@@ -129,9 +129,9 @@ impl Md {
         let mut needed = BTreeSet::new();
         loop {
             let blocks = compose(&needed, None);
-            let (defined, used) = stages_of(&blocks);
+            // Also those defined too late: kept stages build on others (eg. the Rust base)
             let missing: Vec<_> =
-                used.difference(&defined).filter(|name| givens.contains(*name)).cloned().collect();
+                used_undefined(&blocks).into_iter().filter(|name| givens.contains(name)).collect();
             let before = needed.len();
             needed.extend(missing);
             if needed.len() == before {
@@ -191,20 +191,27 @@ fn taken_from(blocks: &str) -> BTreeMap<String, Taken> {
     taken
 }
 
-/// The stages these blocks define, and the ones they use (some of these may be images).
+/// What these blocks use that isn't defined above where it's used: images, and stages missing or
+/// defined too late (BuildKit then takes them for images).
 #[must_use]
-fn stages_of(blocks: &str) -> (BTreeSet<String>, BTreeSet<String>) {
+fn used_undefined(blocks: &str) -> BTreeSet<String> {
     let (mut defined, mut used) = (BTreeSet::new(), BTreeSet::new());
+    let mut uses = |from: &str, defined: &BTreeSet<String>| {
+        if !defined.contains(from) {
+            let _ = used.insert(from.to_owned());
+        }
+    };
     for line in blocks.lines() {
         let words: Vec<_> = line.split_whitespace().collect();
+        let mut named = None;
         if let ["FROM", rest @ ..] = words.as_slice() {
             // FROM [--platform=..] <stage or image> [AS <name>]
             let mut rest = rest.iter().skip_while(|word| word.starts_with("--"));
             if let Some(from) = rest.next() {
-                let _ = used.insert((*from).to_owned());
+                uses(from, &defined);
             }
             if let (Some(&"AS"), Some(name)) = (rest.next(), rest.next()) {
-                let _ = defined.insert((*name).to_owned());
+                named = Some((*name).to_owned());
             }
         }
         for word in words {
@@ -214,11 +221,12 @@ fn stages_of(blocks: &str) -> (BTreeSet<String>, BTreeSet<String>) {
                 .find_map(|kv| kv.strip_prefix("from="))
                 .or_else(|| word.strip_prefix("--from="))
             {
-                let _ = used.insert(from.to_owned());
+                uses(from, &defined);
             }
         }
+        defined.extend(named);
     }
-    (defined, used)
+    used
 }
 
 #[test]
@@ -348,7 +356,7 @@ COPY --link --from=d /y /
 
 #[test]
 fn stages_are_told_from_images() {
-    let (defined, used) = stages_of(
+    let used = used_undefined(
         "\
 FROM --platform=$BUILDPLATFORM docker.io/library/rust:1 AS rust-base
 FROM rust-base AS dep-x
@@ -356,14 +364,51 @@ RUN --mount=from=src-x,dst=/s \\
   --mount=type=cache,dst=/c true
 FROM scratch AS out-x
 COPY --link --from=dep-x /t /
+FROM late AS dep-y
+FROM scratch AS late
 ",
     );
-    assert_eq!(defined, ["dep-x", "out-x", "rust-base"].map(str::to_owned).into());
     assert_eq!(
         used,
-        ["dep-x", "docker.io/library/rust:1", "rust-base", "scratch", "src-x"]
-            .map(str::to_owned)
-            .into()
+        ["docker.io/library/rust:1", "late", "scratch", "src-x"].map(str::to_owned).into()
+    );
+}
+
+/// A kept stage comes after the stages it builds on, even when others' recipes use these later.
+/// (corpus: RapidRAW's crate mounted its build script run's stage, as it writes into its sources:
+/// that run came before the Rust base it builds on, then taken for an image)
+#[test]
+fn kept_stages_of_given_dependencies_come_after_their_own() {
+    let (base, run) = (Stage::new("rust-base"), Stage::new("run-x"));
+    let ran = {
+        let mut md: Md = MdId::from(0x1111111111111111).into();
+        md.push_block(&base, &format!("FROM docker.io/library/rust:1 AS {base}"));
+        md.push_block(&run, &format!("FROM {base} AS {run}\nRUN ./build"));
+        let out = Stage::output(md.this());
+        md.push_block(&out, &format!("FROM scratch AS {out}\nCOPY --link --from={run} /o /"));
+        md
+    };
+    let other = {
+        let mut md: Md = MdId::from(0x2222222222222222).into();
+        md.push_block(&base, &format!("FROM docker.io/library/rust:1 AS {base}"));
+        let dep = Stage::new("dep-y");
+        md.push_block(&dep, &format!("FROM {base} AS {dep}\nRUN rustc"));
+        md
+    };
+    let mut md: Md = MdId::from(0x3333333333333333).into();
+    let dep = Stage::new("dep-z");
+    md.push_block(&dep, &format!("FROM {base} AS {dep}\nRUN --mount=from={run},dst=/s rustc"));
+
+    let blocks = md.blocks_given(
+        &[Rc::new(ran.clone()), Rc::new(other)],
+        &[(ran.this(), "e5e8".to_owned())].into(),
+    );
+    let at = |name: &str| blocks.find(&format!(" AS {name}\n")).unwrap();
+    assert!(at("rust-base") < at("run-x"), "{blocks}");
+    assert_eq!(
+        used_undefined(&blocks),
+        ["docker.io/library/rust:1", "unpacked"].map(str::to_owned).into(),
+        "{blocks}"
     );
 }
 
