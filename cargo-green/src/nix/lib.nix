@@ -145,6 +145,12 @@ rec {
       ) files
     );
 
+  # Chowns succeed, doing nothing, in a namespace of one uid, and so do chmods setting setuid or
+  # setgid bits, which Nix's sandbox refuses (see cargo-green's bwrap/seccomp.rs)
+  chownsSucceed = pkgs.runCommand "cargo-green-chowns-succeed.bpf" { } ''
+    printf '\x20\x00\x00\x00\x04\x00\x00\x00\x15\x00\x00\x0e\x3e\x00\x00\xc0\x20\x00\x00\x00\x00\x00\x00\x00\x15\x00\x0d\x00\x5c\x00\x00\x00\x15\x00\x0c\x00\x5d\x00\x00\x00\x15\x00\x0b\x00\x5e\x00\x00\x00\x15\x00\x0a\x00\x04\x01\x00\x00\x15\x00\x04\x00\x5a\x00\x00\x00\x15\x00\x03\x00\x5b\x00\x00\x00\x15\x00\x04\x00\x0c\x01\x00\x00\x15\x00\x03\x00\xc4\x01\x00\x00\x06\x00\x00\x00\x00\x00\xff\x7f\x20\x00\x00\x00\x18\x00\x00\x00\x45\x00\x03\x02\x00\x0c\x00\x00\x20\x00\x00\x00\x20\x00\x00\x00\x45\x00\x01\x00\x00\x0c\x00\x00\x06\x00\x00\x00\x00\x00\xff\x7f\x06\x00\x00\x00\x00\x00\x05\x00' >$out
+  '';
+
   # How apt drops privileges can't work in a namespace of one uid
   aptConf = pkgs.writeText "00cargo-green" ''
     APT::Sandbox::User "root";
@@ -212,11 +218,12 @@ rec {
             --bind $out / \
             --dev /dev --proc /proc \
             --unshare-all --uid 0 --gid 0 --hostname buildkitsandbox \
+            --seccomp 9 \
             ${lib.concatMapStrings (m: "--ro-bind ${q m.src} ${q m.dst} ") binds} \
             --clearenv \
             ${lib.concatStrings (lib.mapAttrsToList (k: v: "--setenv ${q k} ${q v} ") r.env)} \
             --chdir / \
-            ${lib.concatMapStringsSep " " q r.shell} ${q r.script}
+            ${lib.concatMapStringsSep " " q r.shell} ${q r.script} 9<${chownsSucceed}
           for p in "''${stubs[@]}"; do rm -rf "$out$p"; done
         '';
     in
@@ -343,6 +350,7 @@ rec {
           --ro-bind /nix/store /nix/store \
           --dev /dev --proc /proc --tmpfs /tmp \
           --unshare-all --uid 0 --gid 0 \
+          --seccomp 9 \
           ${
             lib.concatImapStrings (
               i: m:
@@ -357,7 +365,7 @@ rec {
           ${lib.concatStrings (lib.mapAttrsToList (k: v: "--setenv ${q k} ${q v} ") env)} \
           --setenv HOME /root \
           --chdir ${q (lib.last workdirs)} \
-          /bin/sh -c 'exec /bin/sh -eux -c "$(cat /.script)"'
+          /bin/sh -c 'exec /bin/sh -eux -c "$(cat /.script)"' 9<${chownsSucceed}
         rm $root/.script
         # Drop mount points: what they hid isn't the RUN's
         ${lib.concatMapStrings (m: ''
