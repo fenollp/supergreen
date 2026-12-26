@@ -525,6 +525,38 @@ mod a_build_script_run {
         assert_eq!(srcs(mounts(&run, "run-z-x-")), Vec::<String>::new());
     }
 
+    /// Results of builds with it are kept: named after recipes with its mounts, they're apart
+    #[test]
+    fn with_buildscriptsources_runs_are_of_other_recipes() {
+        let recipe = |on: bool| {
+            let mut t = Tree::new();
+            t.experiments.extend(on.then_some("buildscriptsources"));
+            let (version, mdid) = ("0.5.0", "aaaa000000000001");
+            t.compile(Krate {
+                pkg: "pb",
+                version,
+                mdid,
+                src: Src::Git("pb"),
+                ..Default::default()
+            });
+            let externs = vec![ext("pb", mdid, "rlib")];
+            let built = "aaaa000000000003";
+            t.buildrs(Krate {
+                pkg: "x",
+                version: "1.0.0",
+                mdid: built,
+                externs,
+                ..Default::default()
+            });
+            let mdid = "aaaa000000000004";
+            let _ = t.run(Run { pkg: "x", version: "1.0.0", built, mdid, ..Default::default() });
+            let md = t.md(mdid);
+            md.lines().find(|l| l.starts_with("recipe = ")).unwrap().to_owned()
+        };
+        assert_ne!(recipe(true), recipe(false));
+        assert_eq!(recipe(true), recipe(true));
+    }
+
     #[test]
     fn with_buildscriptsources_mounts_checkouts_but_only_once() {
         let mut t = Tree::new();

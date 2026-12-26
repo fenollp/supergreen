@@ -2,8 +2,9 @@ A comma-separated list of names of features to activate.
 
 A name that does not match exactly is ignored, with a warning.
 
-With experiments on other than `cachebuildkit`, `compactcontexts`, `compactfolder`,
-`compactimages`, `finalpathcomments`, `finalpathnonprimary` and `rerunsfail`, results are neither
+With experiments on other than `buildscriptsources`, `cachebuildkit`, `compactcontexts`,
+`compactfolder`, `compactimages`, `finalpathcomments`, `finalpathnonprimary` and `rerunsfail`
+(and `nixcrates` and `unpackedresults`), results are neither
 reused nor stored: these may change what builds make (or check that they make the same), and results
 would get reused without them.
 
@@ -24,6 +25,7 @@ being stored.
   - Mounts build scripts' dependencies' sources so build scripts that
     read a dependency's bundled files at execution time may find them
     (eg. <https://lib.rs/crates/protoc-bin-vendored> ships `protoc` binaries).
+  - Results are kept: these mounts are part of the recipes they're named after.
 
 * `cachebuildkit`:
   - Write BuildKit build cache to disk
