@@ -11,6 +11,8 @@
 //! is hashed by contents.
 //! What a target's out stage holds is handed over as the tar exporter would (see [`crate::ustar`]).
 
+mod seccomp;
+
 use std::{
     collections::{BTreeMap, BTreeSet, HashMap},
     fmt::Write as _,
@@ -457,13 +459,32 @@ impl Builder<'_> {
         Ok(binds)
     }
 
+    /// Where the filter making chowns succeed is, if we have one (see [`seccomp`])
+    fn chowns_succeed(&self) -> Result<Option<Utf8PathBuf>> {
+        let Some(bpf) = seccomp::chowns_succeed(false) else { return Ok(None) };
+        let path = self.root.join("chowns.bpf");
+        if std::fs::read(&path).ok().as_ref() != Some(&bpf) {
+            // Whole, as other builds may be reading it
+            let tmp = path.with_extension(format!("{}.tmp", std::process::id()));
+            std::fs::write(&tmp, bpf).map_err(|e| anyhow!("Failed writing {tmp}: {e}"))?;
+            std::fs::rename(&tmp, &path).map_err(|e| anyhow!("Failed renaming {tmp}: {e}"))?;
+        }
+        Ok(Some(path))
+    }
+
     async fn run(&self, name: &str, run: Run<'_>, mounts: &[Mount]) -> Result<()> {
         let Run { lowers, upper, work, network, workdirs, cwd, env, shell, script } = run;
         let binds = self.binds(mounts, env)?;
 
         let mut cmd = Command::new("/bin/sh");
         // As BuildKit's RUNs create files
-        cmd.arg("-c").arg(r#"umask 022 && exec "$@""#).arg("sh").arg(&self.bwrap);
+        match self.chowns_succeed()? {
+            Some(bpf) => {
+                cmd.arg("-c").arg(r#"umask 022 && exec "$@" 9<"$0""#).arg(bpf).arg(&self.bwrap);
+                cmd.args(["--seccomp", "9"]);
+            }
+            None => _ = cmd.arg("-c").arg(r#"umask 022 && exec "$@""#).arg("sh").arg(&self.bwrap),
+        }
         cmd.args(["--die-with-parent", "--unshare-all", "--uid", "0", "--gid", "0"]);
         cmd.args(["--hostname", "buildkitsandbox"]);
         if network {
