@@ -7,6 +7,79 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.30.0](https://github.com/fenollp/supergreen/compare/v0.29.0...v0.30.0) - 2026-12-26
+
+### Added
+
+- *(pkg)* writable crates also get their own $OUT_DIR writable as they compile, as tauri's generate_context! writes there
+- name results of local code after its files' contents, so these get stored and reused too, by any runner
+- *(bwrap)* key stages reading build contexts by their files' contents, so local crates' get kept too
+- *(nix)* build pinned bases whole from their image's layers, so results are BuildKit's bits under its names, and experiment nixcrates to share crates across Nix projects
+- *(nix)* pin OS packages with bubblewrap, as Nix builds have no network: bwrap from $PATH, else Nixpkgs'
+- *(add)* pin Debian packages to the base image's snapshot, then install them offline from ADD --checksum'd .debs
+- *(bwrap)* pull Docker Hub images through $CARGOGREEN_REGISTRY_MIRRORS first, as BuildKit does
+- *(bwrap)* name all the architectures images do, and match arm's variant
+- bwrap runner: builds stages with bubblewrap on the host, results are BuildKit's bits
+- *(nix)* name nix results apart (out-<hash>.nix.tar.zst), as what Nix links isn't BuildKit's bits
+- *(doctor)* check what the nix runner needs of Nix: nix-store, a sandbox, bwrap within it
+- nix runner: builds stages with nix-build, results of crates that don't link are BuildKit's bits
+- give dependencies' results instead of their recipes when a Containerfile may be or is too big for BuildKit, not only with unpackedresults
+- *(unpackedresults)* give a dependency's result as only the paths mounted from it, and none nothing mounts
+- *(unpackedresults)* reuse stored results without the runner, which then only builds what has none
+- unpackedresults experiment: give the runner dependencies' results, unpacked in one local build context, instead of their recipes
+- experiment norewrite: builds see the host's paths and skip results, so ./hack/norewrite.sh can check they're the same bits with and without a runner
+- *(hack)* rustcorder.sh tells whether a rustc builds other bits when arguments cargo-green sorts come in another order
+- *(results)* name results after their recipe too, keeping them all: going back to one finds its result
+- *(results)* put the recipe's digest in results' head, so one of another recipe is told from its head alone
+- *(stats)* name the crates rebuilt and why, down to the dependency whose recipe changed, and count those compiled on the host
+- *(stats)* say why stored results were not reused, in the words of the recipe (eg. env FOO, a dependency's recipe)
+- *(md)* digest the whole recipe, dependencies' included, so a result built on their older outputs is not reused
+- *(results)* only reuse a result made by the very recipe it would be built with, else run it on the host
+- experiment compactfolder: when compacting, hand results over unpacked, in one local build context (with compactimages: those not grouped)
+- experiment compactimages: when compacting, group results into reusable images of many layers
+- experiment compactcontexts: failing on BuildKit's 16MiB gRPC limit, pass dep results as OCI layout build contexts from a cas dir doctor checks, and say so at the end of the final path
+- keep --cfgs and --check-cfgs in cargo's order only for a rustc that writes them in order into .rmeta files (as 1.73 to 1.98 do), as a challenge tells
+- challenge the base's rustc ahead of builds, as the plugin prebuilds, storing its answers by base and version until unused, and doctor asks again
+- experiment norwsources: mount read-only the sources build scripts run in, to find those that write there
+- [**breaking**] store build scripts' OUT_DIR files along with their package's dir, so no two results share file names
+- neither reuse nor store results when experiments that may change what builds make are on
+- [**breaking**] name the workspace's root /cargo-green in builds rather than /work, a path hosts may have too
+
+### Fixed
+
+- *(bwrap,nix)* chowns succeed doing nothing in namespaces of one uid, and in Nix's sandbox setid chmods too, as packages' scripts do these (e.g. dbus's)
+- *(experiments)* keep results with buildscriptsources, as its mounts are part of the recipes they're named after
+- *(given)* keep stages of given dependencies after those they build on, else BuildKit takes these for images (e.g. writable RapidRAW)
+- wrappers get the plugin's settings over chitchat, now always on, as exec fails with env strings past 128KiB (e.g. hundreds of pinned packages)
+- *(apt)* refuse name=version packages, as apt-get satisfy only takes dependencies' syntax: name(=version)
+- *(apt)* fail when packages asking for exact versions can't get pinned, rather than install others online
+- *(builder)* retry pulling its image when registries answer 5xx or 429
+- *(bwrap)* pin Debian packages then install them offline too, from src=/debs, as BuildKit names what it ADDs into a dir
+- *(bwrap)* expand COPY paths and RUN mount sources with the stage's ENVs too, as writable sources need
+- *(bwrap)* pull each image once, wrappers then read it off disk without asking its registry
+- *(given)* read mounts' paths from src= only, as written since a9326f4e
+- *(compact)* remount from src=, as mounts are written since a9326f4e, not source=
+- *(unpackedresults)* never give results of local code, nor of crates built on some, as these may be of its code before edits
+- *(rustc)* mount the sources of the crates it depends on that export macros, for a base rustc that reads them (since 1.70, for format_args! in their macros) and makes different bits without them, as a challenge tells
+- *(challenges)* without a runner, still read the answers stored for the base, for recipes to be written as with one and its results reused
+- *(tests)* projects_share_stages skips homes that are also paths in containers, as /usr whose xx tools passed for host paths
+- *(builder)* test races to create builders through the shell's noclobber, as uutils' mkdir lets two racing ones succeed
+- *(build)* pass on what builds print as they printed it, not trimmed nor without blank lines: cargo keeps build scripts' output, and only reads directives that start lines
+- *(rustup)* read a pinned toolchain's manifest and components where rustup installed it, eg. stable-aarch64-unknown-linux-gnu rather than 1.93.1-aarch64-unknown-linux-gnu
+
+### Other
+
+- move the registry client out of bwrap/, for the nix runner to list images' layers too
+- *(add)* name the check for apk images is_alpine
+- *(add)* move add.rs to add/mod.rs
+- *(runner)* list what each runner does, one item per runner
+- *(README)* how to install the bwrap runner, and that it installs nothing on the host
+- share the Containerfile dialect parser and the tar exporter writer between runners
+- *(README)* how to install each runner, per platform, and which share results
+- *(challenges)* why reading macros' sources is a rustc bug, its two causes and their fixes, with full links
+- *(norewrite)* the workspace is at /cargo-green in builds, not /work
+- *(tests)* drop replays of recipes, run by hand only and seldom
+
 ## [0.29.0](https://github.com/fenollp/supergreen/compare/v0.28.0...v0.29.0) - 2026-12-19
 
 ### Added
