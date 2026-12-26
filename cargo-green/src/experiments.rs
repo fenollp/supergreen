@@ -24,6 +24,8 @@ pub(crate) const EXPERIMENTS: &[&str] = &[
 /// Experiments that change neither what builds make nor whether they run: with any other on,
 /// results are neither reused nor stored, as they're named the same either way.
 const KEEP_RESULTS: &[&str] = &[
+    // Changes what build scripts see, but their stages say so: results are named after these
+    "buildscriptsources",
     "cachebuildkit",
     "compactcontexts",
     "compactfolder",
@@ -159,8 +161,8 @@ mod keeps_results {
                 "nixcrates" => true,
                 // Rebuild to check builds make the same bits: reusing results would skip that
                 "bitrepro" | "repro" => false,
-                // Builds see more, which they may make use of
-                "buildscriptsources" => false,
+                // Build scripts see more, through mounts their recipes have
+                "buildscriptsources" => true,
                 // Builds get wrapped that otherwise don't
                 "incremental" => false,
                 // Builds see the host's paths, so results hold them
