@@ -25,8 +25,11 @@ use tokio_stream::StreamExt;
 
 use crate::{
     PKG,
-    cache::result::{
-        self, Blocking, MD_TOML, ResultWriter, Seen, Tee, new_result, unexpected_header_field,
+    cache::{
+        remote::Remote,
+        result::{
+            self, Blocking, MD_TOML, ResultWriter, Seen, Tee, new_result, unexpected_header_field,
+        },
     },
     cmd::Cmd,
     dirs::{Paths, virtual_wroot},
@@ -60,11 +63,13 @@ impl Paths {
     /// then its Md gets written at the path given (for dependents to find). Without one of this
     /// recipe, the latest result of another one tells what changed. Without `expected`: the latest
     /// result gets reused.
+    /// A result of this recipe missing here gets fetched from the results `store`, if any.
     pub(crate) async fn reuse_out(
         &self,
         mdid: MdId,
         out_dir: &Utf8Path,
         expected: Option<(&Md, &Utf8Path)>,
+        store: &Remote,
     ) -> Result<bool> {
         let target = Stage::output(mdid);
         debug!("trying to reuse exported result for {target}");
@@ -78,7 +83,8 @@ impl Paths {
                 latest
             }
         };
-        if !fs().exists(&src) {
+        // Only a result named after this recipe gets fetched: what's in the store is never listed
+        if !fs().exists(&src) && !(expected.is_some() && store.fetch(dirs, &src).await?) {
             if let Some((expected, _)) = expected
                 && let Some(latest) = dirs.results_of(&target).into_iter().next()
             {
@@ -1460,6 +1466,7 @@ mod s_un_tarring {
         build::{STDCOD, STDERR, STDOUT, Untarred},
         cache::{
             compressing::head::Head,
+            remote::Remote,
             result::{self, MD_TOML, header_for, stored_for_tests},
         },
         dirs::{Dirs, Paths},
@@ -1479,16 +1486,16 @@ mod s_un_tarring {
         let paths = Paths { dirs: Some(dirs), ..Default::default() };
         let out_dir = Utf8Path::new("/target/debug/deps");
 
-        assert!(!paths.reuse_out(mdid, out_dir, None).await?, "nothing there");
+        assert!(!paths.reuse_out(mdid, out_dir, None, &Remote::default()).await?, "nothing there");
 
         fs.file(&src, "nonsense");
-        assert!(!paths.reuse_out(mdid, out_dir, None).await?, "not a result");
+        assert!(!paths.reuse_out(mdid, out_dir, None, &Remote::default()).await?, "not a result");
         assert_eq!(fs.written(), [] as [Utf8PathBuf; 0], "nothing extracted, bad result removed");
 
         // Can't write what it holds
         let _ = stored_for_tests(src.as_str()).await?;
         fs.readonly("/ro");
-        assert!(!paths.reuse_out(mdid, "/ro".into(), None).await?);
+        assert!(!paths.reuse_out(mdid, "/ro".into(), None, &Remote::default()).await?);
         assert!(!fs.exists(&src));
         Ok(())
     }
@@ -1514,14 +1521,15 @@ mod s_un_tarring {
         fakefs.file(&src, &zst);
 
         fakefs.free_space_left(tar.len() as u64 - 1);
-        let e = paths.reuse_out(mdid, out_dir, None).await.unwrap_err().to_string();
+        let e =
+            paths.reuse_out(mdid, out_dir, None, &Remote::default()).await.unwrap_err().to_string();
         assert!(e.starts_with("Not enough disk space for /target/debug/deps: "), "{e}");
         assert!(e.ends_with(&format!(" needed to extract {src}")), "{e}");
         assert!(!fakefs.exists(&src));
 
         fakefs.file(&src, &zst);
         fakefs.free_space_left(tar.len() as u64);
-        assert!(paths.reuse_out(mdid, out_dir, None).await?);
+        assert!(paths.reuse_out(mdid, out_dir, None, &Remote::default()).await?);
         Ok(())
     }
 
@@ -1552,9 +1560,9 @@ mod s_un_tarring {
         };
 
         stored(&built).await?;
-        assert!(paths.reuse_out(mdid, out_dir, None).await?);
+        assert!(paths.reuse_out(mdid, out_dir, None, &Remote::default()).await?);
         assert_eq!(fakefs.read(&md_path), None);
-        assert!(paths.reuse_out(mdid, out_dir, Some((&md, &md_path))).await?);
+        assert!(paths.reuse_out(mdid, out_dir, Some((&md, &md_path)), &Remote::default()).await?);
         assert_eq!(fakefs.read(&md_path).as_deref(), Some(built.as_str()));
         Ok(())
     }
@@ -1590,14 +1598,16 @@ mod s_un_tarring {
         };
 
         fakefs.file(&src_old, stored(old.recipe_sha256()));
-        assert!(!paths.reuse_out(mdid, out_dir, Some((&md, &md_path))).await?);
+        assert!(!paths.reuse_out(mdid, out_dir, Some((&md, &md_path)), &Remote::default()).await?);
         assert_eq!(fakefs.read(&md_path), None, "no Md given back");
         assert!(fs().exists(&src_old), "kept, for going back to that recipe");
 
         // Named after this recipe, yet of another: told by its head, else by its md.toml
         for recipe in [old.recipe_sha256(), md.recipe_sha256()] {
             fakefs.file(&src, stored(recipe));
-            assert!(!paths.reuse_out(mdid, out_dir, Some((&md, &md_path))).await?);
+            assert!(
+                !paths.reuse_out(mdid, out_dir, Some((&md, &md_path)), &Remote::default()).await?
+            );
             assert_eq!(fakefs.read(&md_path), None, "no Md given back");
             assert!(!fs().exists(&src), "for this build's result to take its place");
         }

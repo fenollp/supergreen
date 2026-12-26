@@ -304,9 +304,14 @@ impl Md {
                     info!("stored result in {}ms", ms_since(storing));
                     if let Some(ref layer) = layer
                         && let Some(ref dirs) = green.paths.dirs
-                        && let Err(e) = dirs.write_layout(layer)
                     {
-                        warn!("{e}");
+                        if let Err(e) = dirs.write_layout(layer) {
+                            warn!("{e}");
+                        }
+                        // Local code stays local: its results would carry it over
+                        if self.local_code.is_none() {
+                            green.results_store()?.publish(dirs, layer).await;
+                        }
                     }
                     Ok::<_, anyhow::Error>(layer.is_some())
                 };

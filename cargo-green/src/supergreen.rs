@@ -11,7 +11,8 @@ use tokio::io::BufReader;
 
 use crate::{
     PKG, REPO, VSN, all_our_envs::CARGOGREEN_RUNNER, doctor, green::Green, image_uri::ImageUri,
-    proxies::redact_inspected, remote::RemoteDaemon, runner_limits::reserve_for, wrap::safeify,
+    proxies::redact_inspected, redact::redact, remote::RemoteDaemon, runner_limits::reserve_for,
+    wrap::safeify,
 };
 
 macro_rules! description {
@@ -395,6 +396,18 @@ pub(crate) fn all_envs(green: &Green) -> Vec<(String, &'static str, Option<Strin
         var!(CARGOGREEN_ADD_APT, csv(&green.add.apt)),
         var!(CARGOGREEN_ADD_APK, csv(&green.add.apk)),
         var!(CARGOGREEN_EXPERIMENT, csv(&green.experiment)),
+        var!(CARGOGREEN_RESULTS_BASE_URL, redacted(green, CARGOGREEN_RESULTS_BASE_URL!())),
+        var!(CARGOGREEN_RESULTS_S3_ENDPOINT, redacted(green, CARGOGREEN_RESULTS_S3_ENDPOINT!())),
+        var!(CARGOGREEN_RESULTS_S3_BUCKET, redacted(green, CARGOGREEN_RESULTS_S3_BUCKET!())),
+        var!(CARGOGREEN_RESULTS_S3_REGION, redacted(green, CARGOGREEN_RESULTS_S3_REGION!())),
+        var!(
+            CARGOGREEN_RESULTS_S3_ACCESS_KEY_ID,
+            redacted(green, CARGOGREEN_RESULTS_S3_ACCESS_KEY_ID!())
+        ),
+        var!(
+            CARGOGREEN_RESULTS_S3_SECRET_ACCESS_KEY,
+            redacted(green, CARGOGREEN_RESULTS_S3_SECRET_ACCESS_KEY!())
+        ),
         var!(CARGOGREEN_TOML, green.env(CARGOGREEN_TOML!()).map(ToOwned::to_owned)),
     ];
     if !green.pkg_vars.is_empty() {
@@ -403,6 +416,11 @@ pub(crate) fn all_envs(green: &Green) -> Vec<(String, &'static str, Option<Strin
         let _ = envs.splice(at..=at, green.pkg_vars.vars().map(|(var, val)| (var, doc, Some(val))));
     }
     envs
+}
+
+/// Redacted, as some are secrets
+fn redacted(green: &Green, var: &str) -> Option<String> {
+    green.env(var).map(|val| redact(var, val))
 }
 
 fn for_all_or_filtered(

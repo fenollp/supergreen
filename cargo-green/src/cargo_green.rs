@@ -83,6 +83,9 @@ pub(crate) async fn main(
 
     green.paths.norewrite = green.norewrite();
 
+    // Fails early on a bad config, rather than in every wrapper
+    let _ = green.results_store()?;
+
     match init(green, &toolchain, &rustup_home, remote).await {
         Err(e) if supergreen::doctoring() => Ok(Some(e)),
         res => res.map(|()| None),
@@ -138,7 +141,7 @@ async fn init(
         let image = green.base.image.clone();
         if green.runner.is_none() {
             // Nothing to resolve them with, yet results of bases that pinned them are reused
-            green.base.debs = green.pinned_debs(&image, &packages);
+            green.base.debs = green.pinned_or_fetched_debs(&image, &packages).await?;
         } else {
             match green.pin_debs(&image, &packages).await {
                 Ok(debs) => green.base.debs = Some(debs),
