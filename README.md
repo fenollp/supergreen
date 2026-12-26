@@ -194,7 +194,7 @@ This takes the sting out of **common software supply chain attacks**, where a co
 
 * What you run isn't sandboxed: `cargo green run`, `test` and `bench` execute what was built, malicious code included.
 * `rustdoc` (`cargo doc`, doctests) and `clippy-driver` (`cargo clippy`) run on your machine, along with the procedural macros they expand.
-* A local crate's sandbox sees all of its directory but what `.dockerignore` excludes, files you don't commit included.
+* A local crate's sandbox sees what `cargo package --list` gives for its package, files you don't commit included, and the workspace root's own files (see [local packages](#cargogreen_runner)).
 * A project's own `[package.metadata.green]` is trusted: it can pick the base image, add OS packages and grant network access. Read it before building a project you didn't write.
 * OS packages ([`add`](#cargogreen_add_apt)) only get pinned on Debian images. On others, or when pinning them fails (with a warning), base stages install whatever is current, with network access: unless some ask for an exact version (`name(=1.2)`), then builds fail. Whatever a dependency granted network access downloads isn't locked.
 * Cached results are trusted: only use caches that people you trust can write.
@@ -319,6 +319,8 @@ When builds run on the local daemon, these proxy settings also go to:
 * the steps of a build, when some have [network access](#cargogreen_pkg_expr_network). Changing them doesn't miss the cache, and they don't get written to [`$CARGOGREEN_FINAL_PATH`](#cargogreen_final_path).
 
 Results of local code (eg. workspace members or path dependencies), and of crates built on some, are named after what that code's files hold: `cargo` names these the same across edits, results' names don't. These are the files of its build context (not what `.dockerignore` names, nor `.git` or target dirs): their names, kinds, exec bits and contents. So reverting an edit, or building a checkout as it was, reuses what was stored.
+
+**Local packages see their own files**: their builds see what `cargo package --list` gives under the package (so not what it `exclude`s, nor what `.gitignore` names), the workspace root's own files (e.g. `Cargo.toml`, a `README.md` some `include_str!` reads) and the dir of the crate's root when that's out of the package. These get copied under `$XDG_CACHE_HOME/cargo-green/picked`, to a dir named after them: that's the build context. So edits to other workspace members, or to files the package doesn't list, neither rename nor rebuild its results. Builds reading other files fail (e.g. a `build.rs` reading `../proto/`): list these in the package (see [`include`](https://doc.rust-lang.org/cargo/reference/manifest.html#the-exclude-and-include-fields)).
 
 When a build takes over 5 seconds, a background thread looks at a few stored results: it removes bad ones, and those no build wanted for 30 days. Builds never wait on it.
 

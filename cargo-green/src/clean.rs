@@ -266,6 +266,7 @@ mod spring {
             results: "/cache/cargo-green/results".into(),
             cas: "/cache/cargo-green/cas".into(),
             unpacked: "/cache/cargo-green/unpacked".into(),
+            picked: "/cache/cargo-green/picked".into(),
             stats: "/cache/cargo-green/stats".into(),
             answers: "/cache/cargo-green/answers".into(),
             buildkit: "/cache/cargo-green/buildkit".into(),

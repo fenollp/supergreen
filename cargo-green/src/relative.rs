@@ -1,13 +1,15 @@
-use std::{collections::BTreeSet, fmt::Write as _, io::Read as _, iter::once};
+use std::{collections::BTreeSet, fmt::Write as _, io::Read as _, iter::once, process::Stdio};
 
 use anyhow::{Result, anyhow, bail};
 use camino::{Utf8Path, Utf8PathBuf};
 use log::{debug, info, warn};
 use serde::{Deserialize, Serialize};
+use tokio::process::Command;
 
 use crate::{
     dirs::virtual_target_dir,
     ext::sha256_hex,
+    green::Green,
     md::MdId,
     stage::{AsBlock, AsStage, NamedStage, Stage},
     sys::fs,
@@ -28,6 +30,11 @@ pub(crate) struct Relative {
     /// What got appended to a user's `.dockerignore`, to remove once done.
     #[serde(skip)]
     appended: Option<String>,
+
+    /// Where picked files got copied (see [`Picks`]): the build context, in place of `pwd`.
+    /// As each `.dockerignore` serves all of a dir's contexts, which then would lose each other's.
+    #[serde(skip)]
+    picked: Option<Utf8PathBuf>,
 }
 
 const APPEND_HEAD: &str = "\n# Added by cargo-green, while it builds\n";
@@ -47,6 +54,9 @@ impl AsStage for Relative {
     }
 
     fn context(&mut self) -> Option<(Stage, Utf8PathBuf)> {
+        if let Some(ref picked) = self.picked {
+            return Some((self.stage.to_owned(), picked.to_owned()));
+        }
         let Self { stage, lose, pwd, .. } = self;
         if !lose.is_empty() {
             let dockerignore = pwd.join(".dockerignore");
@@ -174,6 +184,7 @@ pub(crate) async fn as_stage(
     mdid: MdId,
     pwd: &Utf8Path,
     target_dir: &Utf8Path,
+    picks: Option<(&Picks, &Utf8Path)>,
 ) -> Result<NamedStage> {
     info!("mounting {}files under {pwd}", if fs().is_dir(&pwd.join(".git")) { "git " } else { "" });
     let inside = target_dir.strip_prefix(pwd).ok().filter(|rel| !rel.as_str().is_empty());
@@ -210,6 +221,27 @@ pub(crate) async fn as_stage(
     for fname in &keep {
         lose_tagged_dirs(&pwd.join(fname), Utf8PathBuf::from(fname), 1, &mut lose);
     }
+    let mut keep = keep;
+    let mut picked = None;
+    if let Some((picks, into)) = picks {
+        info!("picking files under {pwd} through {picks:?}");
+        keep.retain(|fname| {
+            let rel = Utf8Path::new(fname);
+            let dir = fs().is_dir(&pwd.join(rel)) && !fs().is_symlink(&pwd.join(rel));
+            if dir && !picks.descend(rel) {
+                debug!("excluding {fname}: no picked files there");
+                lose.push(fname.to_owned());
+                return false;
+            }
+            if dir && !picks.whole(rel) {
+                lose_unpicked(pwd, rel, picks, &mut lose);
+            }
+            true
+        });
+        lose.sort();
+        lose.dedup();
+        picked = Some(copy_picked(pwd, &keep, &lose, into)?);
+    }
     if let Some(rel) = inside    // However deep
         && keep.iter().any(|fname| rel.starts_with(fname))
         && !lose.iter().any(|lost| rel == lost)
@@ -225,7 +257,225 @@ pub(crate) async fn as_stage(
         lose,
         dockerignore: None,
         appended: None,
+        picked,
     }))
+}
+
+/// Copies what's kept of `pwd` into a dir of `root`'s named after its contents (see
+/// [`contents_hash`]), unless one already is: then its files are these.
+fn copy_picked(
+    pwd: &Utf8Path,
+    keep: &[String],
+    lose: &[String],
+    root: &Utf8Path,
+) -> Result<Utf8PathBuf> {
+    fn copy(pwd: &Utf8Path, rel: &Utf8Path, lose: &[String], into: &Utf8Path) -> Result<()> {
+        let (src, dst) = (pwd.join(rel), into.join(rel));
+        if lose.iter().any(|lost| rel == lost) || rel.file_name() == Some(".git") {
+            return Ok(());
+        }
+        if fs().is_symlink(&src) {
+            let target = fs().read_link(&src)?;
+            fs().symlink_file(&target, &dst).map_err(|e| anyhow!("Failed linking {dst}: {e}"))?;
+        } else if fs().is_dir(&src) {
+            if fs().exists(&src.join("CACHEDIR.TAG")) {
+                return Ok(()); // However deep: as contents_hash
+            }
+            fs().create_dir_all(&dst).map_err(|e| anyhow!("Failed to `mkdir -p {dst}`: {e}"))?;
+            let mut names: Vec<_> = (fs().read_dir(&src))
+                .map_err(|e| anyhow!("Failed listing {src}: {e}"))?
+                .into_iter()
+                .filter_map(|p| p.file_name().map(ToOwned::to_owned))
+                .collect();
+            names.sort();
+            for name in names {
+                copy(pwd, &rel.join(name), lose, into)?;
+            }
+        } else {
+            let mode = fs().mode(&src).map_err(|e| anyhow!("Failed to stat {src}: {e}"))?;
+            let mut contents = vec![];
+            let _ = (fs().open(&src))
+                .and_then(|mut f| f.read_to_end(&mut contents))
+                .map_err(|e| anyhow!("Failed reading {src}: {e}"))?;
+            (fs().write_atomic_bytes(&dst, &contents, mode & 0o7777))
+                .map_err(|e| anyhow!("Failed writing {dst}: {e}"))?;
+        }
+        Ok(())
+    }
+
+    let new = root.join(format!(".new-{}", std::process::id()));
+    let _ = fs().remove_dir_all(&new);
+    fs().create_dir_all(&new).map_err(|e| anyhow!("Failed to `mkdir -p {new}`: {e}"))?;
+    let copied = keep.iter().try_for_each(|fname| copy(pwd, fname.as_str().into(), lose, &new));
+    let hash = copied.and_then(|()| contents_hash(&new, None));
+    let dir = match hash {
+        Ok(hash) => root.join(hash),
+        Err(e) => {
+            let _ = fs().remove_dir_all(&new);
+            return Err(e);
+        }
+    };
+    if fs().is_dir(&dir) {
+        let _ = fs().remove_dir_all(&new);
+        return Ok(dir);
+    }
+    if let Err(e) = fs().rename(&new, &dir) {
+        let _ = fs().remove_dir_all(&new);
+        // Another build was quicker
+        if !fs().is_dir(&dir) {
+            bail!("Failed moving {new} to {dir}: {e}")
+        }
+    }
+    info!("picked files of {pwd} copied to {dir}");
+    Ok(dir)
+}
+
+/// Which of `$PWD`'s files a local package's builds see. Those that `cargo package --list` names
+/// under the package, `$PWD`'s own files (e.g. a workspace's `Cargo.toml` or a `README.md` that
+/// some `include_str!` reads) and the dir of the crate's root when that's outside the package.
+/// The rest is left out (see [`Relative`]'s `lose`): edits there change neither what the
+/// package's results are named after nor whether they're reused.
+///
+/// NOTE: a build reading files out of these fails (e.g. a `build.rs` reading `../proto/`).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(crate) struct Picks {
+    /// The package's dir, under `$PWD`. Everything when empty.
+    pkg: Utf8PathBuf,
+    /// Dirs kept whole
+    also: Vec<Utf8PathBuf>,
+    /// Sorted: the package's files, under `$PWD`. All of the package's when empty.
+    listed: Vec<Utf8PathBuf>,
+}
+
+impl Picks {
+    /// Whether some picked file may be under (or be) `rel`
+    #[must_use]
+    fn descend(&self, rel: &Utf8Path) -> bool {
+        let towards = |dir: &Utf8Path| rel.starts_with(dir) || dir.starts_with(rel);
+        if self.also.iter().any(|dir| towards(dir)) {
+            return true;
+        }
+        if self.listed.is_empty() || !rel.starts_with(&self.pkg) {
+            return towards(&self.pkg);
+        }
+        self.listed.iter().any(|file| file.starts_with(rel))
+    }
+
+    /// Whether all that's under `rel` is picked
+    #[must_use]
+    fn whole(&self, rel: &Utf8Path) -> bool {
+        self.also.iter().any(|dir| rel.starts_with(dir))
+            || (self.listed.is_empty() && rel.starts_with(&self.pkg))
+    }
+
+    /// Whether file `rel` is picked
+    #[must_use]
+    fn keep(&self, rel: &Utf8Path) -> bool {
+        if rel.parent().is_none_or(|parent| parent.as_str().is_empty()) {
+            return true; // $PWD's own files
+        }
+        if self.whole(rel) {
+            return true;
+        }
+        rel.starts_with(&self.pkg) && self.listed.binary_search_by(|had| (**had).cmp(rel)).is_ok()
+    }
+}
+
+impl Green {
+    /// Picks local package `pkg_manifest_dir`'s files (see [`Picks`]), compiling `input`
+    pub(crate) async fn picks(
+        &self,
+        pwd: &Utf8Path,
+        pkg_manifest_dir: &Utf8Path,
+        input: &Utf8Path,
+    ) -> Picks {
+        let listed = self.cargo_lists(pkg_manifest_dir).await;
+        pick(pwd, pkg_manifest_dir, input, listed)
+    }
+
+    /// The package's files, as `cargo package --list` gives them: relative to the package's dir
+    async fn cargo_lists(&self, pkg_manifest_dir: &Utf8Path) -> Option<Vec<String>> {
+        let cargo = self.env.get(CARGO!()).map_or("cargo", String::as_str);
+        let manifest_path = pkg_manifest_dir.join("Cargo.toml");
+        let mut cmd = Command::new(cargo);
+        cmd.kill_on_drop(true)
+            // Calls rustc to learn of it: through no wrapper, as there's nothing to build
+            .env_remove(RUSTC_WRAPPER!())
+            .env_remove("RUSTC_WORKSPACE_WRAPPER")
+            .args(["package", "--list", "--frozen", "--allow-dirty"])
+            .arg(format!("--manifest-path={manifest_path}"))
+            .stdin(Stdio::null());
+        let call = format!("{cargo} package --list --manifest-path={manifest_path}");
+        debug!("Calling {call}");
+        let output = match cmd.output().await {
+            Ok(output) => output,
+            Err(e) => {
+                warn!("Failed to spawn `{call}`: {e}");
+                return None;
+            }
+        };
+        if !output.status.success() {
+            warn!("`{call}` failed: {}", String::from_utf8_lossy(&output.stderr).trim());
+            return None;
+        }
+        let Ok(listing) = String::from_utf8(output.stdout) else {
+            warn!("`{call}` did not answer in UTF-8");
+            return None;
+        };
+        Some(listing.lines().filter(|file| !file.is_empty()).map(ToOwned::to_owned).collect())
+    }
+}
+
+/// Without a listing, the whole package gets picked
+#[must_use]
+fn pick(
+    pwd: &Utf8Path,
+    pkg_manifest_dir: &Utf8Path,
+    input: &Utf8Path,
+    listed: Option<Vec<String>>,
+) -> Picks {
+    let Ok(pkg) = pkg_manifest_dir.strip_prefix(pwd).map(ToOwned::to_owned) else {
+        warn!("{pkg_manifest_dir} lies outside {pwd}: picking all of it");
+        return Picks::default();
+    };
+    let mut also = vec![];
+    if let Some(root) = input.parent().filter(|root| !root.starts_with(&pkg)) {
+        also.push(root.to_owned());
+    }
+    let mut listed: Vec<_> = listed
+        .unwrap_or_default()
+        .into_iter()
+        .map(|file| pkg.join(file))
+        // Some are generated (e.g. Cargo.toml.orig, .cargo_vcs_info.json)
+        .filter(|rel| fs().exists(&pwd.join(rel)) || fs().is_symlink(&pwd.join(rel)))
+        .collect();
+    listed.sort();
+    listed.dedup();
+    Picks { pkg, also, listed }
+}
+
+/// Loses what's under `dir` (relative to `pwd`) that's not picked: dirs as a whole when possible
+fn lose_unpicked(pwd: &Utf8Path, dir: &Utf8Path, picks: &Picks, lose: &mut Vec<String>) {
+    let Ok(entries) = fs().read_dir(&pwd.join(dir)) else { return };
+    let mut entries: Vec<_> =
+        entries.iter().filter_map(|p| p.file_name()).map(ToOwned::to_owned).collect();
+    entries.sort(); // deterministic iteration
+    for fname in entries {
+        let rel = dir.join(&fname);
+        if fname == ".git" || lose.iter().any(|lost| rel == *lost) {
+            continue;
+        }
+        let path = pwd.join(&rel);
+        if fs().is_dir(&path) && !fs().is_symlink(&path) {
+            if !picks.descend(&rel) {
+                lose.push(rel.into_string());
+            } else if !picks.whole(&rel) {
+                lose_unpicked(pwd, &rel, picks, lose);
+            }
+        } else if !picks.keep(&rel) {
+            lose.push(rel.into_string());
+        }
+    }
 }
 
 /// Tagged dirs (have a "CACHEDIR.TAG" file) MAY be nested (deep) under the crate's ./local/path
@@ -289,7 +539,8 @@ mod as_stage {
         let _guard = Sys::install(Sys { fs: fs.clone(), ..Sys::fake() });
         tokio::runtime::Builder::new_current_thread().build().unwrap().block_on(async {
             let mdid = 0x5555555555555555_u64;
-            let stage = as_stage(mdid.into(), CWD!("").into(), target_dir.into()).await.unwrap();
+            let stage =
+                as_stage(mdid.into(), CWD!("").into(), target_dir.into(), None).await.unwrap();
             f(stage, fs).await;
         });
     }
@@ -423,7 +674,7 @@ dockerignore = "/home/u/mycrate/.dockerignore"
             // Another call for the same crate, at the same time
             let mdid = 0x5555555555555555_u64;
             let mut sibling =
-                as_stage(mdid.into(), CWD!("").into(), CWD!("/target").into()).await.unwrap();
+                as_stage(mdid.into(), CWD!("").into(), CWD!("/target").into(), None).await.unwrap();
             let _ = sibling.context();
             drop(sibling);
             drop(stage);
@@ -557,6 +808,181 @@ mod context_keys_for_all {
 
             prop_assert_eq!(&key, &unread);
             prop_assert_ne!(&key, &changed);
+        }
+    }
+}
+
+#[cfg(test)]
+mod picks {
+    use std::sync::Arc;
+
+    use camino::{Utf8Path, Utf8PathBuf};
+    use proptest::prelude::*;
+
+    use super::{Picks, as_stage, contents_hash, pick};
+    use crate::{
+        stage::{AsStage, NamedStage},
+        sys::{Sys, fake::FakeFs},
+    };
+
+    const PWD: &str = "/home/u/ws";
+
+    const WORKSPACE: &[&str] = &[
+        "Cargo.toml",
+        "Cargo.lock",
+        "README.md",
+        ".git/HEAD",
+        "target/CACHEDIR.TAG",
+        "crates/a/Cargo.toml",
+        "crates/a/src/lib.rs",
+        "crates/a/src/b/mod.rs",
+        "crates/a/notes.txt",
+        "crates/a/benches/data.bin",
+        "crates/b/Cargo.toml",
+        "crates/b/src/lib.rs",
+        "docs/x.md",
+        "shared/main.rs",
+    ];
+
+    /// What `cargo package --list` gives crates/a: some generated, so not on disk
+    const LISTED: &[&str] =
+        &[".cargo_vcs_info.json", "Cargo.toml", "Cargo.toml.orig", "src/b/mod.rs", "src/lib.rs"];
+
+    fn with<T>(files: &[&str], f: impl FnOnce(Arc<FakeFs>) -> T) -> T {
+        let fs = FakeFs::new();
+        fs.pushd(PWD);
+        for fname in files {
+            fs.file(format!("/{fname}"), fname.as_bytes());
+        }
+        fs.popd();
+        let _guard = Sys::install(Sys { fs: fs.clone(), ..Sys::fake() });
+        f(fs)
+    }
+
+    fn listing() -> Vec<String> {
+        LISTED.iter().map(|&file| file.to_owned()).collect()
+    }
+
+    fn picks(pkg: &str, input: &str, listed: Option<Vec<String>>) -> Picks {
+        pick(PWD.into(), &Utf8Path::new(PWD).join(pkg), input.into(), listed)
+    }
+
+    /// The stage's keep and lose, then its build context and the digest of what's there
+    fn stage(picks: &Picks) -> (Vec<String>, Vec<String>, Utf8PathBuf, String) {
+        let rt = tokio::runtime::Builder::new_current_thread().build().unwrap();
+        let (target_dir, into) = ("/home/u/ws/target".into(), "/picked".into());
+        let mut stage = rt
+            .block_on(as_stage(0x5555_u64.into(), PWD.into(), target_dir, Some((picks, into))))
+            .unwrap();
+        let (_, uri) = stage.context().unwrap();
+        let hash = contents_hash(&uri, None).unwrap();
+        assert_eq!(uri.file_name(), Some(hash.as_str()));
+        let NamedStage::Relative(ref relative) = stage else { unreachable!() };
+        (relative.keep.clone(), relative.lose.clone(), uri, hash)
+    }
+
+    #[test]
+    fn only_listed_files_of_the_package_and_pwd_s_own() {
+        with(WORKSPACE, |_fs| {
+            let picks = picks("crates/a", "crates/a/src/lib.rs", Some(listing()));
+            let (keep, lose, _, _) = stage(&picks);
+            assert_eq!(keep, ["Cargo.lock", "Cargo.toml", "README.md", "crates"]);
+            let lost = [
+                ".git",
+                "crates/a/benches",
+                "crates/a/notes.txt",
+                "crates/b",
+                "docs",
+                "shared",
+                "target",
+            ];
+            assert_eq!(lose, lost);
+        });
+    }
+
+    #[test]
+    fn without_a_listing_all_of_the_package() {
+        with(WORKSPACE, |_fs| {
+            let (_, lose, _, _) = stage(&picks("crates/a", "crates/a/src/lib.rs", None));
+            assert_eq!(lose, [".git", "crates/b", "docs", "shared", "target"]);
+        });
+    }
+
+    #[test]
+    fn a_crate_root_out_of_the_package_is_kept_whole() {
+        with(WORKSPACE, |_fs| {
+            let (_, lose, _, _) = stage(&picks("crates/a", "shared/main.rs", Some(listing())));
+            assert!(!lose.iter().any(|lost| lost.starts_with("shared")), "{lose:?}");
+        });
+    }
+
+    #[test]
+    fn a_package_out_of_pwd_gets_all_of_pwd() {
+        with(WORKSPACE, |_fs| {
+            let picks =
+                pick(PWD.into(), "/elsewhere/a".into(), "src/lib.rs".into(), Some(listing()));
+            assert_eq!(picks, Picks::default());
+            let (_, lose, _, _) = stage(&picks);
+            assert_eq!(lose, [".git", "target"]);
+        });
+    }
+
+    #[test]
+    fn edits_to_what_is_not_picked_keep_results_named_the_same() {
+        with(WORKSPACE, |fs| {
+            let picks = picks("crates/a", "crates/a/src/lib.rs", Some(listing()));
+            let (_, _, _, before) = stage(&picks);
+            fs.file("/home/u/ws/crates/b/src/lib.rs", "edited");
+            fs.file("/home/u/ws/crates/a/notes.txt", "edited");
+            let (_, _, _, after) = stage(&picks);
+            assert_eq!(before, after);
+            fs.file("/home/u/ws/crates/a/src/b/mod.rs", "edited");
+            let (_, _, _, edited) = stage(&picks);
+            assert_ne!(before, edited);
+            assert!(fs.read("/home/u/ws/.dockerignore").is_none(), "contexts apart: none written");
+        });
+    }
+
+    fn lost(lose: &[String], file: &str) -> bool {
+        lose.iter().any(|lost| Utf8Path::new(file).starts_with(lost))
+    }
+
+    proptest! {
+        #![proptest_config(ProptestConfig { cases: 64, ..ProptestConfig::default() })]
+
+        /// Picked files are never left out, the others always are
+        #[test]
+        fn left_out_is_exactly_what_is_not_picked(
+            files in prop::collection::btree_set("[ab]{1,2}(/[ab]{1,2}){0,3}\\.rs", 1..12),
+            pkg in "(p(/[ab]{1,2}){0,1})?",
+            listed in prop::collection::vec(any::<prop::sample::Index>(), 0..6),
+        ) {
+            let files: Vec<String> = files.into_iter()
+                .map(|file| if pkg.is_empty() { file } else { format!("{pkg}/{file}") })
+                .chain(["x.rs".to_owned(), "q/a.rs".to_owned()])
+                .collect();
+            // Of which none is a prefix dir of another
+            let clash = files.iter().any(|f| files.iter().any(|g| g.starts_with(&format!("{f}/"))));
+            prop_assume!(!clash);
+            let in_pkg: Vec<&String> = files.iter().filter(|f| f.starts_with(&pkg)).collect();
+            let listed: Vec<String> = listed.iter()
+                .map(|ix| ix.get(&in_pkg).as_str())
+                .map(|f| f.strip_prefix(&pkg).unwrap().trim_start_matches('/').to_owned())
+                .collect();
+            let refs: Vec<&str> = files.iter().map(String::as_str).collect();
+            let (picks, lose, copied) = with(&refs, |fs| {
+                let input = format!("{pkg}/src/lib.rs");
+                let picks = picks(&pkg, input.trim_start_matches('/'), Some(listed));
+                let (_, lose, uri, _) = stage(&picks);
+                let copied: Vec<bool> = files.iter().map(|f| fs.read(uri.join(f)).is_some()).collect();
+                (picks, lose, copied)
+            });
+            for (file, copied) in files.iter().zip(copied) {
+                let picked = picks.keep(file.as_str().into());
+                let msg = format!("{file} picked:{picked} copied:{copied} {picks:?} lose:{lose:?}");
+                prop_assert_eq!(picked, !lost(&lose, file), "{}", msg);
+                prop_assert_eq!(picked, copied, "{}", msg);
+            }
         }
     }
 }
