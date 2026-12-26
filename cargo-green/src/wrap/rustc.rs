@@ -124,7 +124,14 @@ async fn do_wrap_rustc(
     } else if input.is_relative() {
         // Input is local code
 
-        relative::as_stage(mdid, pwd, green.paths.target_dir()).await?
+        let picks = match green.paths.dirs {
+            Some(ref dirs) => {
+                Some((green.picks(pwd, pkg_manifest_dir, &input).await, &dirs.picked))
+            }
+            None => None,
+        };
+        let picks = picks.as_ref().map(|(picks, into)| (picks, into.as_path()));
+        relative::as_stage(mdid, pwd, green.paths.target_dir(), picks).await?
     } else {
         bail!("BUG: unhandled input {input:?} ({pkg_manifest_dir})")
     };

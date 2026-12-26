@@ -63,6 +63,11 @@ pub(crate) struct Dirs {
     #[doc(hidden)]
     pub(crate) unpacked: Utf8PathBuf,
 
+    /// Local packages' picked files, copied apart to hand over as build contexts, see
+    /// [`crate::relative::Picks`]
+    #[doc(hidden)]
+    pub(crate) picked: Utf8PathBuf,
+
     /// Stores eg. building_ms (out of Md to keep it deterministic)
     #[doc(hidden)]
     pub(crate) stats: Utf8PathBuf,
@@ -100,6 +105,7 @@ impl Dirs {
             results: "/results".into(),
             cas: "/cas".into(),
             unpacked: "/unpacked".into(),
+            picked: "/picked".into(),
             stats: "/stats".into(),
             answers: "/answers".into(),
             buildkit: "/buildkit".into(),
@@ -120,6 +126,7 @@ impl Dirs {
             results,
             cas,
             unpacked,
+            picked,
             stats,
             answers,
             buildkit,
@@ -127,7 +134,7 @@ impl Dirs {
             var_run,
             results_suffix: _,
         } = self;
-        for path in [results, cas, unpacked, stats, answers, buildkit, debs, var_run] {
+        for path in [results, cas, unpacked, picked, stats, answers, buildkit, debs, var_run] {
             if let Err(e) = fs().create_dir_all(path) {
                 bail!("Failed to `mkdir -p {path}`: {e}")
             }
@@ -154,6 +161,7 @@ pub(crate) fn our_dirs() -> Result<Option<Dirs>> {
     let results = app_cache_dir.join("results");
     let cas = app_cache_dir.join("cas");
     let unpacked = app_cache_dir.join("unpacked");
+    let picked = app_cache_dir.join("picked");
     let stats = app_cache_dir.join("stats");
     let answers = app_cache_dir.join("answers");
     let buildkit = app_cache_dir.join("buildkit");
@@ -166,6 +174,7 @@ pub(crate) fn our_dirs() -> Result<Option<Dirs>> {
         results,
         cas,
         unpacked,
+        picked,
         stats,
         answers,
         buildkit,

@@ -55,7 +55,7 @@ Found by the corpus/property tests.
 
 ## 5. Local code and build contexts (post-v1)
 
-- [ ] **Inline local code in the Containerfile** — embed files, fall back to a build context, pick files with `cargo package --list`. Branch `localcode-embbedfiles-contextfallback-cargopackagelist` (WIP). Reconsider for v1 if local workspace builds turn out to be the dominant path.
+- [ ] **Inline local code in the Containerfile** — embed files, fall back to a build context. Branch `localcode-embbedfiles-contextfallback-cargopackagelist` (WIP; its picking of files with `cargo package --list` is how local packages build now). Reconsider for v1 if local workspace builds turn out to be the dominant path.
 - [ ] **`rechrome` via a JSON library** — manipulate JSON with a library; add `cargo green un-rechrome` that edits emitted JSON in place (`rechrome.rs:590`).
 
 ## 6. Test and CI coverage

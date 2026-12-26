@@ -89,6 +89,9 @@ fn probe() -> String {
 }
 EOF
 } >"$proj"/peeper/src/probe.rs
+# A copy for build.rs: packages build seeing only their own files (cargo package --list), and these
+# never hold a nested package's, whatever `include` says
+cp "$proj"/peeper/src/probe.rs "$proj"/probe.rs
 
 cat >"$proj"/peeper/src/lib.rs <<'EOF'
 use proc_macro::TokenStream;
@@ -102,7 +105,7 @@ pub fn report(_: TokenStream) -> TokenStream {
 EOF
 
 cat >"$proj"/build.rs <<'EOF'
-include!("peeper/src/probe.rs");
+include!("probe.rs");
 
 fn main() {
     // Not a panic: CI fails on those showing up in logs

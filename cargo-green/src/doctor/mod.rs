@@ -21,7 +21,9 @@ use self::{
         COPY_REUSE, copy_reuses_its_cached_output_whatever_its_sources_mtimes,
     },
     cratesio_sources_have_their_crates::{CRATESIO_CRATES, cratesio_sources_have_their_crates},
-    dir_is_usable::{XDG_BUILDKIT, XDG_CAS, XDG_RESULTS, XDG_UNPACKED, XDG_VAR_RUN, dir_is_usable},
+    dir_is_usable::{
+        XDG_BUILDKIT, XDG_CAS, XDG_PICKED, XDG_RESULTS, XDG_UNPACKED, XDG_VAR_RUN, dir_is_usable,
+    },
     host::{XDG_CACHE_RUN, XDG_RUNTIME, cache_sizes, envs_in_use, layouts_in, runners, sockets_in},
     mount_stubs_leave_their_parent_dirs_as_the_run_did::{
         MOUNT_STUBS, mount_stubs_leave_their_parent_dirs_as_the_run_did,
@@ -298,6 +300,7 @@ pub(crate) async fn main(mut green: Green, startup_error: Option<Error>) -> Resu
     tell!(&XDG_RESULTS, dir(|d| &d.results, None));
     tell!(&XDG_CAS, dir(|d| &d.cas, None));
     tell!(&XDG_UNPACKED, dir(|d| &d.unpacked, None));
+    tell!(&XDG_PICKED, dir(|d| &d.picked, None));
     tell!(&XDG_BUILDKIT, dir(|d| &d.buildkit, None));
     tell!(&XDG_VAR_RUN, dir(|d| &d.var_run, Some(VAR_RUN_MODE)));
     tell!(&CRATESIO_CRATES, cratesio_sources_have_their_crates(&green.paths).into());

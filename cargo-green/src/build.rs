@@ -2009,6 +2009,7 @@ docker build --output=. --build-context=cwd-0000000000000001=/home/u/mycrate --b
                     results: "/results".into(),
                     cas: "/cas".into(),
                     unpacked: "/unpacked".into(),
+                    picked: "/picked".into(),
                     stats: "/stats".into(),
                     answers: "/answers".into(),
                     debs: "/debs".into(),

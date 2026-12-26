@@ -28,6 +28,14 @@ pub(super) const XDG_UNPACKED: Check = Check {
     builder: false,
 };
 
+pub(super) const XDG_PICKED: Check = Check {
+    name: "picked dir is usable",
+    expected: "a dir of ours we can read, write and go through",
+    why: "Local packages' files get copied here to be built. If this dir isn't usable, these fail to build.",
+    fixes: &[CHOWN],
+    builder: false,
+};
+
 pub(super) const XDG_BUILDKIT: Check = Check {
     name: "buildkit dir is usable",
     expected: "a dir of ours we can read, write and go through",
