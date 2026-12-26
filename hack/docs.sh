@@ -76,7 +76,8 @@ done
 
 ordered_envs() {
 	[[ $# -eq 0 ]]
-	grep -E '^ +var!' cargo-green/src/supergreen.rs | cut -d, -f1 | cut -d'(' -f2
+	# Calls split over lines too (rustfmt's), comments left out
+	grep -Ev '^ *//' cargo-green/src/supergreen.rs | tr '\n' ' ' | grep -Eo ' var!\( *[A-Z][A-Z0-9_]*' | sed 's%.*( *%%'
 }
 
 echo "Compared with what's coded in supergreen.rs:"
@@ -87,7 +88,7 @@ echo
 
 echo "Compared with what's in all_our_envs.rs:"
 diff -y \
-	<(grep -Eo 'CARGOGREEN_[A-Z_]+!\(\)' cargo-green/src/all_our_envs.rs | cut -d! -f1 | sed 's%(%%') \
+	<(grep -Eo 'CARGOGREEN_[A-Z0-9_]+!\(\)' cargo-green/src/all_our_envs.rs | cut -d! -f1 | sed 's%(%%') \
 	<(ordered_envs | grep -v BUILDX_BUILDER)
 echo
 
