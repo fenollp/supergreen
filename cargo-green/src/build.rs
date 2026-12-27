@@ -11,12 +11,9 @@ use camino::{Utf8Path, Utf8PathBuf};
 use indexmap::IndexMap;
 use log::{debug, info, warn};
 use tokio::{
-    fs::File,
-    io::{
-        AsyncBufReadExt, AsyncRead, AsyncReadExt, AsyncWriteExt, BufReader, copy, copy_buf, sink,
-    },
+    io::{AsyncBufReadExt, AsyncRead, AsyncReadExt, BufReader, copy, copy_buf, sink},
     join,
-    process::{ChildStderr, ChildStdin},
+    process::ChildStderr,
     spawn,
     sync::oneshot::{self, Sender},
     time::{error::Elapsed, timeout},
@@ -32,7 +29,7 @@ use crate::{
     dirs::{Paths, virtual_wroot},
     dotd::{env_dep, is_dotd},
     green::Green,
-    md::{BuildContext, Change, DIESES, Md, MdId},
+    md::{BuildContext, Change, ContextDir, DIESES, Md, MdId},
     progress::{self, Progress},
     proxies::{Proxies, any_run_has_network, is_proxy_build_arg},
     rechrome,
@@ -363,9 +360,14 @@ impl Green {
             };
             cmd.arg("build");
 
+            let sent = match Sent::new(&self.paths, containerfile) {
+                Ok(sent) => sent,
+                Err(e) => return Built::from_err(e),
+            };
             let (call, envs) = self.with_docker_args(
                 &mut cmd,
                 containerfile,
+                sent.dir(),
                 target,
                 contexts,
                 out_dir,
@@ -373,20 +375,20 @@ impl Green {
                 tui,
             );
 
-            let (status, effects, result) =
-                match self.run_build(cmd, &call, containerfile, target, out, tui).await {
-                    Ok((status, effects, result)) => (status, effects, result),
-                    Err(mut e) => {
-                        if let Some(again) = transient(e.to_string().lines()) {
-                            if retrier.continues() {
-                                retrier.backoff("build", again).await;
-                                continue;
-                            }
-                            e = retrier.error(anyhow!("{e}\n{again}"));
+            let ran = self.run_build(cmd, &call, target, out, tui).await;
+            let (status, effects, result) = match ran {
+                Ok((status, effects, result)) => (status, effects, result),
+                Err(mut e) => {
+                    if let Some(again) = transient(e.to_string().lines()) {
+                        if retrier.continues() {
+                            retrier.backoff("build", again).await;
+                            continue;
                         }
-                        return Built::failed(call, envs, e);
+                        e = retrier.error(anyhow!("{e}\n{again}"));
                     }
-                };
+                    return Built::failed(call, envs, e);
+                }
+            };
 
             // Something is very wrong here. Try to be helpful by logging some info about runner config:
             if !status.success() {
@@ -422,6 +424,7 @@ impl Green {
         &self,
         cmd: &mut Cmd,
         containerfile: &Utf8Path,
+        sent: &Utf8Path,
         target: &Stage,
         contexts: &BTreeSet<BuildContext>,
         out_dir: Option<&Utf8Path>,
@@ -539,7 +542,8 @@ impl Green {
             cmd.arg(format!("--build-context={name}={uri}"));
         }
 
-        cmd.arg("-").stdin(Stdio::piped()); // Pass Dockerfile via STDIN, this way there's no default filesystem context.
+        // Neither via STDIN (see Sent): the filesystem context is the dir of the file, empty but for it
+        cmd.arg(format!("--file={}", sent.join(Sent::FILE))).arg(sent);
         if out_dir.is_some() {
             cmd.stdout(Stdio::piped());
             cmd.stderr(Stdio::piped());
@@ -551,9 +555,9 @@ impl Green {
         let call = cmd.show();
         let envs = cmd.envs_string(&self.runner.buildnoop_envs());
         if !tui {
-            info!("Starting `{envs} {call} <{containerfile}`");
+            info!("Starting `{envs} {call}` (of {containerfile})");
             if cmd.verbose {
-                eprintln!("Starting `{envs} {call} <{containerfile}`");
+                eprintln!("Starting `{envs} {call}` (of {containerfile})");
             }
         }
         let call = call
@@ -570,6 +574,8 @@ impl Green {
             .filter(|flag| *flag != "--platform=local")
             .filter(|flag| *flag != "--pull=false")
             .filter(|flag| *flag != "--network=default")
+            .filter(|flag| !flag.starts_with("--file="))
+            .map(|flag| if flag == sent.as_str() { "-" } else { flag })
             .map(|flag| if flag.starts_with("--output=") { "--output=." } else { flag })
             .collect::<Vec<_>>()
             .join(" ")
@@ -582,21 +588,12 @@ impl Green {
         &self,
         mut cmd: Cmd,
         call: &str,
-        containerfile: &Utf8Path,
         target: &Stage,
         out: Option<(&Utf8Path, Option<&Utf8Path>)>,
         tui: bool,
     ) -> Result<(ExitStatus, Effects, Option<ResultWriter>)> {
         let start = Instant::now();
         let mut child = cmd.spawn().map_err(|e| anyhow!("Failed starting `{call}`: {e}"))?;
-
-        spawn({
-            let containerfile = containerfile.to_owned();
-            let stdin = child.stdin.take().expect("started");
-            async move { send_containerfile(stdin, containerfile).await }
-        });
-
-        // ---
 
         let pid = child.id().unwrap_or_default();
         info!("Started as pid={pid} in {:?}", start.elapsed());
@@ -792,21 +789,43 @@ Please report an issue along with information from the following:
     }
 }
 
-async fn send_containerfile(mut stdin: ChildStdin, containerfile: Utf8PathBuf) -> Result<()> {
-    let reader = File::open(&containerfile)
-        .await
-        .map_err(|e| anyhow!("Failed opening (RO) {containerfile}: {e}"))?;
+/// A Containerfile as builds read it: without our `##` lines, in a dir of its own (gone once
+/// dropped) that is also their filesystem context. Builds see no file from there: ours `ADD`
+/// nor `COPY` none of the default context.
+///
+/// Not via STDIN: `buildx` then copies it into dirs of `$TMPDIR` (`dockerfile*`, `empty-dir*`) that
+/// stay when it dies of a SIGHUP or a SIGPIPE (e.g. as its terminal closes, or as we stop first).
+/// Ours go in [`crate::dirs::Dirs::var_run`] when we have it: per user, emptied at logout.
+pub(crate) struct Sent(ContextDir);
 
-    let mut lines = BufReader::new(reader).lines();
-    while let Some(line) = lines.next_line().await.transpose() {
-        let errf = |e| anyhow!("Failed piping containerfile: {e}");
-        let line = line.map_err(errf)?;
-        let false = line.starts_with(DIESES) else { continue };
+impl Sent {
+    pub(crate) const FILE: &str = "Containerfile";
 
-        stdin.write_all(line.as_bytes()).await.map_err(errf)?;
-        stdin.write_u8(b'\n').await.map_err(errf)?;
+    pub(crate) fn new(paths: &Paths, containerfile: &Utf8Path) -> Result<Self> {
+        let script = fs()
+            .read_to_string(containerfile)
+            .map_err(|e| anyhow!("Failed reading {containerfile}: {e}"))?;
+        Self::of(paths, &script)
     }
-    Ok(())
+
+    pub(crate) fn of(paths: &Paths, script: &str) -> Result<Self> {
+        let within = paths.dirs.as_ref().map_or_else(crate::dirs::tmp, |dirs| dirs.var_run.clone());
+        let ctx = ContextDir::within(&within, "sent")?;
+        let path = ctx.0.join(Self::FILE);
+        let sent: String = script
+            .lines()
+            .filter(|line| !line.starts_with(DIESES))
+            .flat_map(|line| [line, "\n"])
+            .collect();
+        // Same fs as ContextDir's
+        std::fs::write(&path, sent).map_err(|e| anyhow!("Failed writing {path}: {e}"))?;
+        Ok(Self(ctx))
+    }
+
+    #[must_use]
+    pub(crate) fn dir(&self) -> &Utf8Path {
+        &self.0.0
+    }
 }
 
 impl Paths {
@@ -1756,12 +1775,13 @@ mod docker_args {
     use camino::Utf8Path;
 
     use crate::{
+        build::Sent,
         builder::{Builder, Driver},
         cache::Cache,
         cmd::Cmd,
         dirs::{Dirs, Paths},
         green::Green,
-        md::BuildContext,
+        md::{BuildContext, ContextDir},
         redact::Vars,
         runner::Runner,
         stage::Stage,
@@ -1784,6 +1804,7 @@ mod docker_args {
         let (call, envs) = green.with_docker_args(
             &mut cmd,
             Utf8Path::new("/x.Dockerfile"),
+            Utf8Path::new("/run/cargo-green/sent"),
             &target,
             &contexts,
             out_dir.then_some(Utf8Path::new("/home/u/mycrate/target/debug/deps")),
@@ -1840,12 +1861,30 @@ mod docker_args {
   --output=type=tar
   --build-context=cwd-0000000000000001=/home/u/mycrate
   --build-context=cwd-0000000000000002=/home/u/other
-  -
+  --file=/run/cargo-green/sent/Containerfile
+  /run/cargo-green/sent
 docker build --output=. --build-context=cwd-0000000000000001=/home/u/mycrate --build-context=cwd-0000000000000002=/home/u/other -
 
 
 "#]]
         );
+    }
+
+    /// What builds read: no `##` line, in a dir gone once done with
+    #[test]
+    fn sent_without_our_lines() {
+        let tmp = ContextDir::new("test-sent").unwrap();
+        let paths = Paths {
+            dirs: Some(Dirs { var_run: tmp.0.clone(), ..Dirs::faked() }),
+            ..Default::default()
+        };
+        let sent = Sent::of(&paths, "# syntax=s\n## md\nFROM a\n## more\nRUN b\n").unwrap();
+        let dir = sent.dir().to_owned();
+        assert!(dir.starts_with(&tmp.0), "{dir}");
+        let read = std::fs::read_to_string(dir.join(Sent::FILE)).unwrap();
+        assert_eq!(read, "# syntax=s\nFROM a\nRUN b\n");
+        drop(sent);
+        assert!(!dir.exists(), "{dir}");
     }
 
     #[test]
@@ -1862,7 +1901,8 @@ docker build --output=. --build-context=cwd-0000000000000001=/home/u/mycrate --b
   --output=type=tar
   --build-context=cwd-0000000000000001=/home/u/mycrate
   --build-context=cwd-0000000000000002=/home/u/other
-  -
+  --file=/run/cargo-green/sent/Containerfile
+  /run/cargo-green/sent
 docker build --output=. --build-context=cwd-0000000000000001=/home/u/mycrate --build-context=cwd-0000000000000002=/home/u/other -
 
 
@@ -1903,7 +1943,8 @@ docker build --output=. --build-context=cwd-0000000000000001=/home/u/mycrate --b
   --output=type=tar
   --build-context=cwd-0000000000000001=/home/u/mycrate
   --build-context=cwd-0000000000000002=/home/u/other
-  -
+  --file=/run/cargo-green/sent/Containerfile
+  /run/cargo-green/sent
 docker build --tag=r.io/to:out-0000000000000001 --tag=r.io/to:latest --tag=r.io/both:out-0000000000000001 --tag=r.io/both:latest --build-arg=BUILDKIT_INLINE_CACHE=1 --load --output=. --build-context=cwd-0000000000000001=/home/u/mycrate --build-context=cwd-0000000000000002=/home/u/other -
 
 
@@ -1932,7 +1973,8 @@ docker build --tag=r.io/to:out-0000000000000001 --tag=r.io/to:latest --tag=r.io/
   --output=type=tar
   --build-context=cwd-0000000000000001=/home/u/mycrate
   --build-context=cwd-0000000000000002=/home/u/other
-  -
+  --file=/run/cargo-green/sent/Containerfile
+  /run/cargo-green/sent
 docker build --output=. --build-context=cwd-0000000000000001=/home/u/mycrate --build-context=cwd-0000000000000002=/home/u/other -
 
 
@@ -1977,7 +2019,8 @@ docker build --output=. --build-context=cwd-0000000000000001=/home/u/mycrate --b
   --cache-to=type=local,dest=/cache/out-0000000000000001,ignore-error=true,mode=max,oci-mediatypes=true,image-manifest=true,compression=gzip,compression-level=0,force-compression=false
   --build-context=cwd-0000000000000001=/home/u/mycrate
   --build-context=cwd-0000000000000002=/home/u/other
-  -
+  --file=/run/cargo-green/sent/Containerfile
+  /run/cargo-green/sent
 docker build --output=. --build-context=cwd-0000000000000001=/home/u/mycrate --build-context=cwd-0000000000000002=/home/u/other -
 
 
