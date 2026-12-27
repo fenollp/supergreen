@@ -6,12 +6,12 @@ use std::{
 use anyhow::{Result, anyhow, bail, ensure};
 use async_tar::Archive as TarArchive;
 use camino::Utf8Path;
-use tokio::io::{AsyncWriteExt, BufReader};
+use tokio::io::BufReader;
 use tokio_stream::StreamExt;
 
 use crate::{
-    cache::result::unexpected_header_field, cmd::Cmd, containerfile::Containerfile, green::Green,
-    md::BuildContext, stage::Stage,
+    build::Sent, cache::result::unexpected_header_field, cmd::Cmd, containerfile::Containerfile,
+    green::Green, md::BuildContext, stage::Stage,
 };
 
 pub(super) const IMAGE: &str = "docker.io/library/busybox:1.37";
@@ -82,16 +82,18 @@ pub(super) async fn build_tarball_with(
     for arg in build_args {
         cmd.arg(arg);
     }
+    let sent = Sent::of(&green.paths, containerfile)?;
     let (_call, _envs) = green.with_docker_args(
         &mut cmd,
         "-".into(),
+        sent.dir(),
         target,
         &contexts,
         Some("/out".into()),
         None,
         false,
     );
-    let (tarball, stderr) = run(cmd, containerfile).await?;
+    let (tarball, stderr) = run(cmd).await?;
     Ok((tarball, Progress::of(&stderr)))
 }
 
@@ -105,17 +107,16 @@ pub(super) async fn build_in(
 ) -> Result<Vec<u8>> {
     let mut cmd = green.cmd()?;
     cmd.args(["build", "--platform=local", "--pull=false", "--output=type=tar"]);
-    cmd.arg(format!("--target={target}")).arg("--file=-").arg(dir);
-    cmd.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
-    Ok(run(cmd, containerfile).await?.0)
+    let sent = Sent::of(&green.paths, containerfile)?;
+    cmd.arg(format!("--target={target}"));
+    cmd.arg(format!("--file={}", sent.dir().join(Sent::FILE))).arg(dir);
+    cmd.stdout(Stdio::piped()).stderr(Stdio::piped());
+    Ok(run(cmd).await?.0)
 }
 
 /// What that build wrote: the tarball, and its log
-async fn run(mut cmd: Cmd, containerfile: &str) -> Result<(Vec<u8>, String)> {
-    let mut child = cmd.spawn()?;
-    let mut stdin = child.stdin.take().expect("piped");
-    stdin.write_all(containerfile.as_bytes()).await?;
-    drop(stdin);
+async fn run(mut cmd: Cmd) -> Result<(Vec<u8>, String)> {
+    let child = cmd.spawn()?;
     let out = child.wait_with_output().await?;
     let stderr = String::from_utf8_lossy(&out.stderr).into_owned();
     if !out.status.success() {

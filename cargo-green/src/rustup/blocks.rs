@@ -144,7 +144,6 @@ mod slow {
     use std::{
         collections::BTreeMap,
         env,
-        io::Write,
         process::{Command, Stdio},
         time::SystemTime,
     };
@@ -154,6 +153,8 @@ mod slow {
 
     use crate::{
         base_image::{BaseImage, CARGO_HOME, RUSTUP_HOME, RustBase},
+        build::Sent,
+        dirs::Paths,
         green::Green,
         image_uri::SYNTAX_IMAGE_LOCKED,
         md::ContextDir,
@@ -337,17 +338,16 @@ COPY --from=listed /out /
         );
 
         let out = ctx.join(name);
-        let mut build = Command::new("docker")
-            .args(["buildx", "build", "--progress=plain", "-f-", "-o"])
+        let sent = Sent::of(&Paths::default(), &containerfile).unwrap();
+        let res = Command::new("docker")
+            .args(["buildx", "build", "--progress=plain", "-o"])
             .arg(format!("type=local,dest={out}"))
+            .arg(format!("--file={}", sent.dir().join(Sent::FILE)))
             .arg(ctx)
-            .stdin(Stdio::piped())
             .stdout(Stdio::null())
             .stderr(Stdio::piped())
-            .spawn()
+            .output()
             .unwrap();
-        build.stdin.take().unwrap().write_all(containerfile.as_bytes()).unwrap();
-        let res = build.wait_with_output().unwrap();
         assert!(res.status.success(), "{}", String::from_utf8_lossy(&res.stderr));
 
         let read = |file: &str| fs().read_to_string(&out.join(file)).unwrap();
