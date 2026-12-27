@@ -30,7 +30,7 @@ const REASONS: usize = 5;
 pub(crate) async fn main(env: Vars, runner: Runner, dry_run: bool) -> Result<()> {
     let Some(dirs) = our_dirs()? else { bail!("No dirs of ours without a valid $HOME") };
     let mut green = Green { env, runner, ..Default::default() };
-    let builders = if runner.is_none() {
+    let builders = if !runner.is_buildkit() {
         green.warn(&format!("Leaving builders alone ({CARGOGREEN_RUNNER}={runner})"));
         vec![]
     } else {
