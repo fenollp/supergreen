@@ -149,8 +149,6 @@ const NO_BUILDER: &str = "the builder isn't ready";
 
 const NO_BUILDKIT: &str = concat!("$", CARGOGREEN_RUNNER!(), " doesn't build with BuildKit");
 
-const NO_CLI: &str = "no docker with buildx: buildkitd is the builder";
-
 const NOT_BWRAP: &str = concat!("$", CARGOGREEN_RUNNER!(), " isn't bwrap");
 
 const NO_NIX: &str = "nix-build isn't found";
@@ -235,7 +233,6 @@ pub(crate) async fn main(mut green: Green, startup_error: Option<Error>) -> Resu
         Some(e) => Outcome::Failed(e),
         None if green.runner.is_none() => Outcome::Skipped(NO_RUNNER),
         None if !green.runner.is_buildkit() => Outcome::Skipped(NO_BUILDKIT),
-        None if !green.has_cli() => Outcome::Skipped(NO_CLI),
         None => match green.inspect_builder().await {
             Err(e) => Outcome::Failed(e),
             Ok(inspected) => {

@@ -32,6 +32,13 @@ use crate::{
 const BUILD_ARG: &str = "--build-arg=";
 
 impl Green {
+    /// `buildctl`'s own flags: before its subcommand's
+    pub(crate) fn buildctl_global_args(&self, cmd: &mut Cmd) {
+        if let Some(dir) = self.env.get_nonempty(CARGOGREEN_BUILDKIT_TLSDIR!()) {
+            cmd.arg(format!("--tlsdir={dir}"));
+        }
+    }
+
     /// `buildctl build`'s flags, for what [`Green::with_docker_args`] has buildx do
     #[expect(clippy::too_many_arguments)]
     pub(crate) fn with_buildctl_args(
@@ -45,9 +52,7 @@ impl Green {
         export: Option<&Utf8Path>,
         tui: bool,
     ) -> (String, String) {
-        if let Some(dir) = self.env.get_nonempty(CARGOGREEN_BUILDKIT_TLSDIR!()) {
-            cmd.arg(format!("--tlsdir={dir}")); // A global flag: before the subcommand's
-        }
+        self.buildctl_global_args(cmd);
         cmd.arg("build");
 
         // The builtin frontend, which still honors a `# syntax=` line

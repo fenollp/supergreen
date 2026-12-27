@@ -21,6 +21,7 @@ thread_local! {
 pub(crate) enum Runner {
     #[default]
     Docker,
+    /// Builds through `buildctl`, with a `buildkitd` in a podman container: see [`crate::podman`]
     Podman,
     /// Builds through `buildctl`, with the `buildkitd` at `$BUILDKIT_HOST`: no Docker CLI needed
     Buildkit,
@@ -88,14 +89,14 @@ impl Runner {
     /// Whether it builds through `buildctl`, BuildKit's own client
     #[must_use]
     pub(crate) fn is_buildctl(&self) -> bool {
-        matches!(self, Self::Buildkit)
+        matches!(self, Self::Buildkit | Self::Podman)
     }
 
-    /// Whether it comes with a Docker-like CLI: to manage builders, inspect caches and images, ...
-    /// With `buildkit` there may be one besides: see [`crate::green::Green::has_cli`]
+    /// Whether it is a Docker-like CLI: to manage builders, inspect caches and images, ...
+    /// Runners building through `buildctl` may have one besides: see [`crate::green::Green::cli`]
     #[must_use]
     pub(crate) fn has_cli(&self) -> bool {
-        matches!(self, Self::Docker | Self::Podman)
+        matches!(self, Self::Docker)
     }
 
     /// Resolve to an executable binary.
@@ -113,7 +114,7 @@ impl Runner {
         // Its siblings (eg. nix-store) are found next to it
         let runner = match self {
             Self::Nix => "nix-build".to_owned(),
-            Self::Buildkit => "buildctl".to_owned(),
+            Self::Buildkit | Self::Podman => "buildctl".to_owned(),
             _ => self.to_string(),
         };
         let exe = which::which(&runner).map_err(|e| anyhow!("No such {self} runner: {e}"))?;
@@ -177,7 +178,7 @@ impl Runner {
                 OsStr::new(DOCKER_HOST!()),
             ]);
         }
-        if *self == Self::Buildkit {
+        if self.is_buildctl() {
             noops.extend_from_slice(&[
                 OsStr::new("BUILDKIT_COLORS"),
                 OsStr::new(BUILDKIT_HOST!()),
@@ -217,7 +218,8 @@ fn runner_is_what() {
     assert!(!Runner::Docker.is_buildctl());
 
     assert!(Runner::Docker.has_cli());
-    assert!(Runner::Podman.has_cli());
+    assert!(!Runner::Podman.has_cli());
+    assert!(Runner::Podman.is_buildctl());
     assert!(!Runner::Buildkit.has_cli());
     assert!(!Runner::Bwrap.has_cli());
 

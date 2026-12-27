@@ -73,13 +73,13 @@ pub(crate) struct Green {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) buildx_config: Option<Utf8PathBuf>,
 
-    /// With runner `buildkit`: a `docker` CLI that has buildx, to manage builders, caches and
-    /// images with. Builds still go through `buildctl`. See [`Green::cli`]
+    /// With runners building through `buildctl`: the CLI besides, to manage builders, caches and
+    /// images with (`docker` with buildx, or `podman`). See [`Green::cli`]
     ///
     /// Cannot be set through environment variables nor TOML
     #[doc(hidden)]
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub(crate) buildx: Option<Utf8PathBuf>,
+    pub(crate) cli_path: Option<Utf8PathBuf>,
 
     #[serde(flatten)]
     pub(crate) builder: Builder,
@@ -259,7 +259,7 @@ impl Green {
             paths,
             pool,
             buildx_config,
-            buildx,
+            cli_path,
             builder,
             base,
             pkg_vars,
@@ -277,7 +277,7 @@ impl Green {
             (*norewrite, "paths.norewrite"),
             (pool.is_some(), "pool"),
             (buildx_config.is_some(), "buildx-config"),
-            (buildx.is_some(), "buildx"),
+            (cli_path.is_some(), "cli-path"),
             (builder.driver.is_some(), "builder-driver"),
             (builder.id.is_some(), "id"),
             (builder.data.is_some(), "data"),

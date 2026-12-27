@@ -30,8 +30,11 @@ const REASONS: usize = 5;
 pub(crate) async fn main(env: Vars, runner: Runner, dry_run: bool) -> Result<()> {
     let Some(dirs) = our_dirs()? else { bail!("No dirs of ours without a valid $HOME") };
     let mut green = Green { env, runner, ..Default::default() };
-    green.find_buildx().await;
-    let builders = if !green.has_cli() {
+    green.find_cli().await;
+    let podman = runner == Runner::Podman && green.has_cli();
+    let builders = if podman {
+        green.our_podman_builders().await?
+    } else if !green.has_builders() {
         green.warn(&format!("Leaving builders alone ({CARGOGREEN_RUNNER}={runner})"));
         vec![]
     } else {
@@ -52,7 +55,12 @@ pub(crate) async fn main(env: Vars, runner: Runner, dry_run: bool) -> Result<()>
     let (listed, mut errors) = (kept.list(&builders), vec![]);
     for name in &builders {
         // Gone from buildx's list even when its daemon can't be reached: its data stays there then
-        if let Err(e) = green.remove_builder(name, false).await {
+        let removed = if podman {
+            green.remove_podman_builder().await
+        } else {
+            green.remove_builder(name, false).await
+        };
+        if let Err(e) = removed {
             errors.push(e.to_string());
         }
     }
