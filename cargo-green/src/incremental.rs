@@ -37,7 +37,7 @@ impl Incremental {
     pub(crate) fn push_block(&self, green: &Green, md: &mut Md, rustc_stage: &Stage) {
         let Self { dir, stage } = self;
         let mut block = format!("FROM scratch AS {stage}\n");
-        let dir = green.paths.rewrite_target_dir(dir);
+        let dir = green.computed.paths.rewrite_target_dir(dir);
         block.push_str(&format!("COPY --link --from={rustc_stage} {dir} /\n"));
         md.push_block(stage, &block);
     }

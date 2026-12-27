@@ -192,7 +192,7 @@ impl Md {
         containerfile_path: &Utf8Path,
     ) -> Result<Option<Compacted>> {
         let true = green.runner.is_buildkit() else { return Ok(None) };
-        let Some(ref dirs) = green.paths.dirs else { return Ok(None) };
+        let Some(ref dirs) = green.computed.paths.dirs else { return Ok(None) };
         let true = green.compacts() else { return Ok(None) };
         // Stored results were made without the experiments that keep this run from storing any
         let true = green.keeps_results() else { return Ok(None) };
@@ -331,7 +331,7 @@ RUN \\
         let md = Md::from(MdId::from(0x2222222222222222));
         let (mds, path) = ([Rc::new(dep)], Utf8Path::new("/target/b.Dockerfile"));
         let mut green = Green { runner: Runner::Docker, ..Default::default() };
-        green.paths.dirs = Some(dirs);
+        green.computed.paths.dirs = Some(dirs);
         assert!(md.compact(&green, &mds, path).await.unwrap().is_none(), "not without one");
 
         green.experiment = vec!["compactcontexts".to_owned()];
@@ -357,7 +357,7 @@ RUN \\
         let md = Md::from(MdId::from(0x2222222222222222));
         let (mds, path) = ([Rc::new(dep)], Utf8Path::new("/target/b.Dockerfile"));
         let mut green = Green { runner: Runner::Docker, ..Default::default() };
-        green.paths.dirs = Some(dirs);
+        green.computed.paths.dirs = Some(dirs);
         green.experiment = vec!["compactcontexts".to_owned()];
         assert!(md.compact(&green, &mds, path).await.unwrap().is_none());
     }

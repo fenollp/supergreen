@@ -50,7 +50,7 @@ pub(crate) async fn wrap_rustc(
     info!("building for target: {:?}", st.target);
 
     let runnerless = green.runner.is_none();
-    let paths = runnerless.then(|| green.paths.clone());
+    let paths = runnerless.then(|| green.computed.paths.clone());
     let done = do_wrap_rustc(
         green,
         crate_name.as_deref(),
@@ -102,36 +102,37 @@ async fn do_wrap_rustc(
 
     // WORKDIRs create these dirs. The last one is where rustc runs: where cargo runs it, as what
     // rustc writes may tell (e.g. `.rmeta` files) and what it runs may read (e.g. proc macros).
-    rustc_block.push_str(&format!("WORKDIR {}\n", green.paths.rewrite_target_dir(&out_dir)));
+    rustc_block
+        .push_str(&format!("WORKDIR {}\n", green.computed.paths.rewrite_target_dir(&out_dir)));
     if let Some(ref incremental) = incremental {
-        let dir = green.paths.rewrite_target_dir(incremental.dir());
+        let dir = green.computed.paths.rewrite_target_dir(incremental.dir());
         rustc_block.push_str(&format!("WORKDIR {dir}\n"));
     }
-    let workdir: Utf8PathBuf = green.paths.rewrite(pwd).into();
+    let workdir: Utf8PathBuf = green.computed.paths.rewrite(pwd).into();
     rustc_block.push_str(&format!("WORKDIR {workdir}\n"));
 
     // TODO: support non-crates.io crates managers + proxies
     // TODO: use --secret mounts for private deps (and secret direct artifacts)
-    let mut code_stage = if green.paths.is_cratesio(&input) {
+    let mut code_stage = if green.computed.paths.is_cratesio(&input) {
         // Input is of a crate dep (hosted at crates.io)
         // Let's optimize this case by fetching & caching crate tarball
 
-        cratesio::named_stage(&green.paths, pkg_manifest_dir).await?
-    } else if green.paths.is_checkout(pkg_manifest_dir) {
+        cratesio::named_stage(&green.computed.paths, pkg_manifest_dir).await?
+    } else if green.computed.paths.is_checkout(pkg_manifest_dir) {
         // Input is of a git checked out dep
 
-        checkouts::as_stage(&green.paths, pkg_manifest_dir).await?
+        checkouts::as_stage(&green.computed.paths, pkg_manifest_dir).await?
     } else if input.is_relative() {
         // Input is local code
 
-        let picks = match green.paths.dirs {
+        let picks = match green.computed.paths.dirs {
             Some(ref dirs) => {
                 Some((green.picks(pwd, pkg_manifest_dir, &input).await, &dirs.picked))
             }
             None => None,
         };
         let picks = picks.as_ref().map(|(picks, into)| (picks, into.as_path()));
-        relative::as_stage(mdid, pwd, green.paths.target_dir(), picks).await?
+        relative::as_stage(mdid, pwd, green.computed.paths.target_dir(), picks).await?
     } else {
         bail!("BUG: unhandled input {input:?} ({pkg_manifest_dir})")
     };
@@ -147,11 +148,11 @@ async fn do_wrap_rustc(
         info!("loading 1 build context");
     }
 
-    let mut mds_cache = green.paths.new_mds_cache(&target_path);
+    let mut mds_cache = green.computed.paths.new_mds_cache(&target_path);
     let mds = md.assemble_build_dependencies(
         &mut mds_cache,
         externs,
-        green.out_dir().map(|p| green.paths.rewrite_target_dir(p)).as_deref(),
+        green.out_dir().map(|p| green.computed.paths.rewrite_target_dir(p)).as_deref(),
     )?;
 
     rustc_block.push_str(&format!("RUN{} \\\n", green.run_network_flag(pkg_name)));
@@ -163,7 +164,7 @@ async fn do_wrap_rustc(
     };
     let mut dsts = HashSet::new();
     for (src, dst, swappity) in code_stage.mounts() {
-        let dst = green.paths.rewrite(&dst);
+        let dst = green.computed.paths.rewrite(&dst);
         dsts.insert(dst.clone());
         let (name, src) = match written {
             Some(ref run) => (run, Some(dst.clone().into())),
@@ -180,7 +181,7 @@ async fn do_wrap_rustc(
     for dep in mds.iter().filter(|dep| reads_macros_sources && dep.may_export_macros()) {
         let Some(dep_code) = dep.code_stage() else { continue };
         for (src, dst, swappity) in dep_code.mounts() {
-            let dst = green.paths.rewrite(&dst);
+            let dst = green.computed.paths.rewrite(&dst);
             let true = dsts.insert(dst.clone()) else { continue };
             let src = src.as_deref().map(|src| format!(",src={src}")).unwrap_or_default();
             let mount =
@@ -192,14 +193,14 @@ async fn do_wrap_rustc(
         let located = locate_path(
             |path| path.join("deps").join(mount),
             &target_path,
-            green.paths.host_profile_dir(&target_path).as_deref(),
+            green.computed.paths.host_profile_dir(&target_path).as_deref(),
         );
-        let dst = green.paths.rewrite_target_dir(&located);
+        let dst = green.computed.paths.rewrite_target_dir(&located);
         let dst = dst.strip_prefix(&workdir).unwrap_or(&dst);
         rustc_block.push_str(&format!("  --mount=from={name},dst={dst},src=/deps/{mount} \\\n"));
     }
     // Its own `$OUT_DIR` too: some write there as they compile (eg. tauri's `generate_context!`)
-    let own_out_dir = green.out_dir().map(|p| green.paths.rewrite_target_dir(p));
+    let own_out_dir = green.out_dir().map(|p| green.computed.paths.rewrite_target_dir(p));
     for NamedMount { name, mount } in md.out_dir_mounts() {
         let rw = if own_out_dir.as_ref().is_some_and(|own| own.as_str() == mount.as_str()) {
             rw
@@ -219,11 +220,11 @@ async fn do_wrap_rustc(
     let locates_sources = green.is_primary() && md.does_depend_on("snapbox");
 
     let call = {
-        let input = green.paths.rewrite_str(input.as_str());
+        let input = green.computed.paths.rewrite_str(input.as_str());
 
         let args = args
             .into_iter()
-            .map(|arg| arg.valmap(|x| green.paths.rewrite_target_dir_str(x)))
+            .map(|arg| arg.valmap(|x| green.computed.paths.rewrite_target_dir_str(x)))
             .map(|arg| safeify(&arg.to_string()))
             .collect::<Result<Vec<_>>>()?
             .join(" ");
@@ -233,7 +234,7 @@ async fn do_wrap_rustc(
     md.call_block(
         (&rustc_stage, rustc_block),
         crate_name,
-        &green.paths,
+        &green.computed.paths,
         locates_sources,
         &green.set_envs,
         &green.env,
@@ -247,7 +248,7 @@ async fn do_wrap_rustc(
         incremental.push_block(&green, &mut md, &rustc_stage);
     }
 
-    md.out_block(&out_stage, &rustc_stage, &green.paths, &out_dir);
+    md.out_block(&out_stage, &rustc_stage, &green.computed.paths, &out_dir);
     md.set_recipe(&green, &mds);
 
     // Results first, if of this very recipe: the runner is only for what has none
@@ -255,7 +256,7 @@ async fn do_wrap_rustc(
         let md_path = mdid.path(&target_path);
         let reused = green.keeps_results()
             && md.reusable(&mds)
-            && green.paths.reuse_out(mdid, &out_dir, Some((&md, &md_path))).await?;
+            && green.computed.paths.reuse_out(mdid, &out_dir, Some((&md, &md_path))).await?;
         if reused || green.runner.is_none() {
             return Ok(reused);
         }

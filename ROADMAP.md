@@ -47,7 +47,7 @@ Found by the corpus/property tests.
 - [ ] **`.dockerignore` as a CLI arg** — ask upstream to pass dockerignore content along with `--build-context=NAME=DIRPATH` ([moby#40319](https://github.com/moby/moby/issues/40319)).
 - [ ] **`$PWD` for relative paths** — use `$PWD` in relative TOML; rewrite pwd to `$PWD` in the Containerfile; replace the last `WORKDIR` with `$PWD` in rustc args (`dirs/paths.rs`). `$OLDPWD` is unset after >1 `WORKDIR` ([buildkit#6698](https://github.com/moby/buildkit/issues/6698)). Branch `remappaths-moar` (WIP).
 - [ ] **Check new `rustc`s in CI** — run `hack/README.md`'s "On each new Rust release" on a schedule: against the latest nightly, and each new stable.
-- [ ] **Handle `^C`** — kill subprocesses, delete sentinels, remove temp, abort sync work; add a property test (sub-ms SIGTERM). `build.rs:194` TODO.
+- [ ] **Handle `^C`** — kill subprocesses, delete sentinels, remove temp, abort sync work; add a property test (sub-ms SIGTERM). `build/mod.rs:96` TODO.
 - [ ] **Interleave stdio in `RUN`s** — keep stdout/stderr ordering.
 - [ ] **`cargo install` of non-local code** — root crate's code isn't local yet, and config isn't readable ([cargo#9700](https://github.com/rust-lang/cargo/issues/9700#issuecomment-2748617896)): `$CARGOGREEN_TOML` stands in for it; lockfile-less installs (`lockfile.rs`, `green.rs`).
 - [ ] **Spurious `Dirty` in `hack/self.sh`** — `Dirty [..]: the file src/[..] has changed` (FIXME at `self.sh:277`).

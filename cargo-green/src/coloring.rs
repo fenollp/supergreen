@@ -72,7 +72,7 @@ impl Green {
     /// `rustc`'s, so it would show it again on each later build that finds that crate fresh.
     pub(crate) fn warn(&self, message: &str) {
         log::warn!("{message}");
-        if let Some(chitchat) = self.paths.chitchat() {
+        if let Some(chitchat) = self.computed.paths.chitchat() {
             chitchat.warn(message);
         } else {
             eprintln!("{}", warning_line(self.env.color_stderr(), message));

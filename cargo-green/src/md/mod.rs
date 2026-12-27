@@ -718,7 +718,7 @@ impl Md {
         let md_path = self.this.path(target_path);
         let containerfile_path = target_path.join(format!("{pkg_name}-{}.Dockerfile", self.this));
 
-        self.write_to(&green.paths, &md_path)?;
+        self.write_to(&green.computed.paths, &md_path)?;
         let containerfile = self.containerfile(green, mds, &BTreeSet::new());
         containerfile.write_to(&containerfile_path)?;
 

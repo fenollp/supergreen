@@ -71,7 +71,8 @@ impl Green {
     /// `packages` atop `image`, as pinned among our cache dirs
     #[must_use]
     pub(crate) fn pinned_debs(&self, image: &ImageUri, packages: &[String]) -> Option<Debs> {
-        let path = self.paths.dirs.as_ref()?.debs_of(&resolving(image, packages), host_arch());
+        let path =
+            self.computed.paths.dirs.as_ref()?.debs_of(&resolving(image, packages), host_arch());
         let txt = fs().read_to_string(&path).ok()?;
         toml::from_str(&txt)
             .inspect_err(|e| info!("resolving packages again: can't parse {path}: {e}"))
@@ -86,7 +87,7 @@ impl Green {
         }
         let resolving = resolving(image, packages);
         let arch = host_arch();
-        let path = self.paths.dirs.as_ref().map(|dirs| dirs.debs_of(&resolving, arch));
+        let path = self.computed.paths.dirs.as_ref().map(|dirs| dirs.debs_of(&resolving, arch));
 
         info!("resolving OS packages {packages:?} atop {image}");
         let debs = self
@@ -285,7 +286,7 @@ mod tests {
     use super::{Deb, Debs, MOST_LAYERS, host_arch, parse_debs, resolving};
     use crate::{
         dirs::{Dirs, Paths},
-        green::Green,
+        green::{Computed, Green},
         image_uri::ImageUri,
         stage::Script,
         sys::{Sys, fake::FakeFs},
@@ -343,7 +344,8 @@ mod tests {
         fs.file(path.as_str(), toml::to_string_pretty(&debs).unwrap());
 
         let paths = Paths { dirs: Some(dirs), ..Default::default() };
-        let green = Green { paths, ..Default::default() };
+        let green =
+            Green { computed: Computed { paths, ..Default::default() }, ..Default::default() };
         assert_eq!(green.pin_debs(&image, &packages).await.unwrap(), debs);
     }
 
@@ -355,8 +357,13 @@ mod tests {
         let (dirs, image, packages) =
             (Dirs::faked(), ImageUri::std("debian:trixie"), ["gcc".to_owned()]);
         let path = dirs.debs_of(&resolving(&image, &packages), host_arch());
-        let green =
-            Green { paths: Paths { dirs: Some(dirs), ..Default::default() }, ..Default::default() };
+        let green = Green {
+            computed: Computed {
+                paths: Paths { dirs: Some(dirs), ..Default::default() },
+                ..Default::default()
+            },
+            ..Default::default()
+        };
         assert_eq!(green.pinned_debs(&image, &packages), None, "none pinned yet");
 
         fs.file(path.as_str(), "not toml");
@@ -410,7 +417,7 @@ mod pins_for_all {
     use super::{Deb, Debs, host_arch, resolving};
     use crate::{
         dirs::{Dirs, Paths},
-        green::Green,
+        green::{Computed, Green},
         image_uri::ImageUri,
         sys::{Sys, fake::FakeFs},
     };
@@ -438,7 +445,7 @@ mod pins_for_all {
             let path = dirs.debs_of(&resolving(&image, &pinned), host_arch());
             fs.file(path.as_str(), toml::to_string_pretty(&debs).unwrap());
 
-            let green = Green { paths: Paths { dirs: Some(dirs), ..Default::default() }, ..Default::default() };
+            let green = Green { computed: Computed { paths: Paths { dirs: Some(dirs), ..Default::default() }, ..Default::default() }, ..Default::default() };
             let got = green.pinned_debs(&image, &wanted);
             prop_assert_eq!(got, (wanted == pinned).then_some(debs));
         }

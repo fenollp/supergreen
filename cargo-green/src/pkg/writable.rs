@@ -26,7 +26,7 @@ impl Green {
 #[cfg(test)]
 mod who_gets_to_scribble {
     use crate::{
-        green::Green,
+        green::{Computed, Green},
         pkg::{PkgVars, Pkgs},
         redact::Vars,
     };
@@ -34,7 +34,7 @@ mod who_gets_to_scribble {
     fn green<const N: usize>(toml: &str, vars: [(&str, &str); N]) -> Green {
         let pkg: Pkgs = toml::from_str(toml).unwrap();
         let pkg_vars = PkgVars::from_env(&Vars::from(vars)).unwrap();
-        Green { pkg, pkg_vars, ..Default::default() }
+        Green { pkg, computed: Computed { pkg_vars, ..Default::default() }, ..Default::default() }
     }
 
     const TOML: &str = r#"

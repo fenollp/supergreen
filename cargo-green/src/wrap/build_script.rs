@@ -100,7 +100,7 @@ pub(crate) async fn exec_build_script(green: Green, exe: Utf8PathBuf) -> Result<
     info!("running for target: {:?}", green.buildrs_target());
 
     let runnerless = green.runner.is_none();
-    let paths = runnerless.then(|| green.paths.clone());
+    let paths = runnerless.then(|| green.computed.paths.clone());
     let out_dir_var = out_dir_var.to_owned();
     let done = do_exec(
         green,
@@ -150,7 +150,7 @@ async fn do_exec(
     mdid: MdId,
 ) -> Result<bool> {
     let mut md: Md = mdid.into();
-    md.build_script_writes_to(green.paths.rewrite_target_dir(out_dir_var));
+    md.build_script_writes_to(green.computed.paths.rewrite_target_dir(out_dir_var));
     let base = green.rust_base_for(green.buildrs_target())?;
     info!("running on {}", base.stage());
     md.push_rust_base(&base);
@@ -161,7 +161,7 @@ async fn do_exec(
     let run_stage = Stage::run(&crate_id)?;
     let out_stage = Stage::output(mdid);
 
-    let mut mds = green.paths.new_mds_cache(&target_path);
+    let mut mds = green.computed.paths.new_mds_cache(&target_path);
 
     let previous_md = mds.load(previous_mdid)?;
     trace!("previous_md = {previous_md:?}");
@@ -179,20 +179,21 @@ async fn do_exec(
 
     let mut run_block = format!("FROM {} AS {run_stage}\n", base.stage());
 
-    run_block.push_str(&format!("WORKDIR {}\n", green.paths.rewrite_target_dir(out_dir_var)));
+    run_block
+        .push_str(&format!("WORKDIR {}\n", green.computed.paths.rewrite_target_dir(out_dir_var)));
     // Cargo runs build scripts with $PWD set to $CARGO_MANIFEST_DIR, not the code's dir. (TEST= pyrefly)
-    run_block.push_str(&format!("WORKDIR {}\n", green.paths.rewrite(pkg_manifest_dir)));
+    run_block.push_str(&format!("WORKDIR {}\n", green.computed.paths.rewrite(pkg_manifest_dir)));
 
     // Sources mounts: `rw` lets the crate write into these (see `Pkg`'s `writable`), though writes
     // to a mount get dropped once its `RUN` is done
     let mount_flag = |name: &str, src: Option<_>, dst: &Utf8Path, swappity, rw: &str| {
-        let dst = green.paths.rewrite(dst);
+        let dst = green.computed.paths.rewrite(dst);
         let src = src.as_deref().map(|src| format!(",src={src}")).unwrap_or_default();
         let mount = if swappity { format!(",dst={dst}{src}") } else { format!("{src},dst={dst}") };
         format!("  --mount=from={name}{mount}{rw} \\\n")
     };
 
-    let exe = green.paths.rewrite_target_dir(&exe);
+    let exe = green.computed.paths.rewrite_target_dir(&exe);
     let code_stage_name = code_stage.name().to_string();
     let rw = green.sources_mount_flag(pkg_name);
     if !rw.is_empty() {
@@ -200,7 +201,7 @@ async fn do_exec(
         // for compiling the crate to mount (see `Md::run_stage`)
         for (src, dst, _) in code_stage.mounts() {
             let src = src.unwrap_or_else(|| "/".into());
-            let dst = green.paths.rewrite(&dst);
+            let dst = green.computed.paths.rewrite(&dst);
             run_block.push_str(&format!("COPY --link --from={code_stage_name} {src} {dst}\n"));
         }
     }
@@ -257,7 +258,7 @@ async fn do_exec(
         let name_dash_version = manifest_dir.file_name().expect("PROOF: <name>-<version> dir");
         let Ok(stage) = Stage::cratesio(name_dash_version) else { continue };
         let true = mounted.insert(stage.to_string()) else { continue };
-        let dep_code = match cratesio::named_stage(&green.paths, &manifest_dir).await {
+        let dep_code = match cratesio::named_stage(&green.computed.paths, &manifest_dir).await {
             Ok(dep_code) => dep_code,
             Err(e) => {
                 warn!("skipping $DEP_* -pointed sources mount ({manifest_dir}): {e}");
@@ -293,7 +294,7 @@ async fn do_exec(
     md.call_block(
         (&run_stage, run_block),
         crate_name,
-        &green.paths,
+        &green.computed.paths,
         false,
         &green.set_envs,
         &green.env,
@@ -303,7 +304,7 @@ async fn do_exec(
         &green.answers(),
     )?;
 
-    md.out_block(&out_stage, &run_stage, &green.paths, out_dir_var);
+    md.out_block(&out_stage, &run_stage, &green.computed.paths, out_dir_var);
     md.set_recipe(&green, &mds);
 
     // Results first, if of this very recipe: the runner is only for what has none
@@ -311,7 +312,7 @@ async fn do_exec(
         let md_path = mdid.path(&target_path);
         let reused = green.keeps_results()
             && md.reusable(&mds)
-            && green.paths.reuse_out(mdid, out_dir_var, Some((&md, &md_path))).await?;
+            && green.computed.paths.reuse_out(mdid, out_dir_var, Some((&md, &md_path))).await?;
         if reused || green.runner.is_none() {
             return Ok(reused);
         }
@@ -329,7 +330,7 @@ impl Green {
     ///
     /// A BTreeSet, not an IndexSet: to dedupe them, what's made of these ends up sorted anyway.
     fn out_dirs_in_dep_vars(&self) -> BTreeSet<MdId> {
-        let target_dir = format!("{}/", self.paths.target_dir());
+        let target_dir = format!("{}/", self.computed.paths.target_dir());
         self.dep_vars_parts()
             .filter_map(|part| part.split_once(&target_dir))
             .filter_map(|(_, path)| MdId::from_out_dir_var(path.into()))
@@ -338,7 +339,7 @@ impl Green {
 
     /// Host's crates.io manifest dirs found in `$DEP_<LINKS>_<KEY>` values
     fn cratesio_dirs_in_dep_vars(&self) -> impl Iterator<Item = Utf8PathBuf> {
-        let home = self.paths.cratesio_home();
+        let home = self.computed.paths.cratesio_home();
         let prefix = format!("{home}/");
         self.dep_vars_parts().filter_map(move |part| part.split_once(&prefix)).filter_map(
             move |(_, path)| {
@@ -363,7 +364,7 @@ impl Green {
 #[test]
 fn out_dirs_in_dep_vars() {
     let mut green = Green::default();
-    green.paths.host_target_dir = Some("/t".into());
+    green.computed.paths.host_target_dir = Some("/t".into());
     green.with_env([
         ("DEP_SSH2_ROOT", "/t/debug/build/libssh2-sys-9999999999999999/out"),
         ("DEP_Z_INCLUDE", "/t/armv7-unknown-linux-musleabihf/debug/build/z-1111111111111111/out/include:/x"),
@@ -390,7 +391,7 @@ fn out_dirs_in_dep_vars() {
 #[test]
 fn cratesio_dirs_in_dep_vars() {
     let mut green = Green::default();
-    green.paths.cargo_home = "/c".into();
+    green.computed.paths.cargo_home = "/c".into();
     let index = "/c/registry/src/index.crates.io-1949cf8c6b5b557f";
     let cache = "/c/registry/cache/index.crates.io-1949cf8c6b5b557f";
     green.with_env([

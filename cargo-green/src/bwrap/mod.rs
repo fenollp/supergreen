@@ -112,7 +112,9 @@ impl Green {
     ) -> (String, Result<(ExitStatus, Effects, Option<ResultWriter>)>) {
         let call = format!("bwrap: {target} of {containerfile}");
         let built = async {
-            let Some(dirs) = &self.paths.dirs else { bail!("No cache dir: no valid $HOME") };
+            let Some(dirs) = &self.computed.paths.dirs else {
+                bail!("No cache dir: no valid $HOME")
+            };
             let Some(cache) = dirs.results.parent() else { bail!("No cache dir") };
             let bwrap = self.bwrap_executable().await?;
 
@@ -138,6 +140,7 @@ impl Green {
             let built = ExitStatus::from_raw(0);
             let Some((out_dir, result)) = out else { return Ok((built, Effects::default(), None)) };
             let (cod, effects, result) = self
+                .computed
                 .paths
                 .build_stdout(
                     Cursor::new(tar),

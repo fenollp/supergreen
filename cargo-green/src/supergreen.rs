@@ -226,7 +226,7 @@ pub(crate) fn doctoring() -> bool {
 
 /// TODO: replace with non-hackish way eg. local cache backend
 fn sync_data(green: &Green) {
-    if let Some(ref data) = green.builder.data {
+    if let Some(ref data) = green.computed.builder_data {
         println!("{data}");
     }
 }
@@ -425,10 +425,13 @@ pub(crate) fn all_envs(green: &Green) -> Vec<(String, &'static str, Option<Strin
         var!(CARGOGREEN_EXPERIMENT, csv(&green.experiment)),
         var!(CARGOGREEN_TOML, green.env(CARGOGREEN_TOML!()).map(ToOwned::to_owned)),
     ];
-    if !green.pkg_vars.is_empty() {
+    if !green.computed.pkg_vars.is_empty() {
         let at = envs.iter().position(|(var, ..)| var == CARGOGREEN_PKG_!()).expect("BUG: listed");
         let doc = envdocs!(CARGOGREEN_PKG_, "expr");
-        let _ = envs.splice(at..=at, green.pkg_vars.vars().map(|(var, val)| (var, doc, Some(val))));
+        let _ = envs.splice(
+            at..=at,
+            green.computed.pkg_vars.vars().map(|(var, val)| (var, doc, Some(val))),
+        );
     }
     envs
 }
@@ -476,7 +479,7 @@ impl Green {
     }
 
     fn docs(&self, vars: Vec<String>) -> Result<()> {
-        let color = self.color;
+        let color = self.computed.color;
         for_all_or_filtered(
             self,
             vars,

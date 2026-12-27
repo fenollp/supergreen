@@ -160,7 +160,7 @@ impl Green {
     /// still be written as with one, for its stored results to be reused).
     pub(crate) async fn challenge_rustc(&self) -> Option<Answers> {
         let (asking, answers) = challenges(self.rust_base().stage());
-        let stored = self.paths.dirs.as_ref().map(|dirs| dirs.answered(&answers));
+        let stored = self.computed.paths.dirs.as_ref().map(|dirs| dirs.answered(&answers));
         if let Some(stored) = &stored
             && let Some(answers) = read_stored(stored)
         {
@@ -178,7 +178,7 @@ impl Green {
     /// Runs the challenges, whatever answers were stored, then stores them.
     pub(crate) async fn ask_rustc(&self) -> Result<Answers> {
         let (asking, answers) = challenges(self.rust_base().stage());
-        let stored = self.paths.dirs.as_ref().map(|dirs| dirs.answered(&answers));
+        let stored = self.computed.paths.dirs.as_ref().map(|dirs| dirs.answered(&answers));
         self.ask(&asking, &answers, stored.as_deref()).await
     }
 
@@ -217,7 +217,7 @@ impl Green {
     /// What wrappers know of `rustc`: its answers, or the worst.
     #[must_use]
     pub(crate) fn answers(&self) -> Answers {
-        self.base.answers.clone().unwrap_or_default()
+        self.computed.answers.clone().unwrap_or_default()
     }
 }
 
@@ -247,9 +247,8 @@ mod tests {
 
     use super::{Answers, Challenge, challenges};
     use crate::{
-        base_image::BaseImage,
         dirs::Dirs,
-        green::Green,
+        green::{Computed, Green},
         runner::Runner,
         rustup::Pinned,
         stage::Stage,
@@ -317,11 +316,11 @@ mod tests {
 
     fn green() -> Green {
         let toolchain = Some(Pinned::parse("1.99.0-x86_64-unknown-linux-gnu").unwrap());
-        let base =
-            BaseImage { toolchain, dist: Some(crate::rustup::faked()), ..Default::default() };
-        let mut green = Green { runner: Runner::Docker, base, ..Default::default() };
-        green.base.rust = Some(green.make_rust_base(None).unwrap());
-        green.paths.dirs = Some(Dirs::faked());
+        let computed =
+            Computed { toolchain, dist: Some(crate::rustup::faked()), ..Default::default() };
+        let mut green = Green { runner: Runner::Docker, computed, ..Default::default() };
+        green.computed.rust = Some(green.make_rust_base(None).unwrap());
+        green.computed.paths.dirs = Some(Dirs::faked());
         green
     }
 
@@ -329,7 +328,7 @@ mod tests {
     async fn stored_answers_get_used_rather_than_asked_again() {
         let green = green();
         let (_, answers) = challenges(green.rust_base().stage());
-        let stored = green.paths.dirs.as_ref().unwrap().answered(&answers);
+        let stored = green.computed.paths.dirs.as_ref().unwrap().answered(&answers);
         let fs = FakeFs::new();
         fs.file(stored.as_str(), "yes = []\n");
         let builds = FakeBuilds::new();
@@ -343,7 +342,7 @@ mod tests {
     async fn answers_to_unknown_challenges_get_asked_again() {
         let green = green();
         let (_, answers) = challenges(green.rust_base().stage());
-        let stored = green.paths.dirs.as_ref().unwrap().answered(&answers);
+        let stored = green.computed.paths.dirs.as_ref().unwrap().answered(&answers);
         let fs = FakeFs::new();
         fs.file(stored.as_str(), "yes = [\"what-was-that\"]\n");
         let builds = FakeBuilds::new();
@@ -383,7 +382,7 @@ mod tests {
         let mut green = green();
         green.runner = Runner::None;
         let (_, answers) = challenges(green.rust_base().stage());
-        let stored = green.paths.dirs.as_ref().unwrap().answered(&answers);
+        let stored = green.computed.paths.dirs.as_ref().unwrap().answered(&answers);
         let fs = FakeFs::new();
         fs.file(stored.as_str(), "yes = [\"cfgs-in-order\"]\n");
         let builds = FakeBuilds::new();

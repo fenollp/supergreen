@@ -105,6 +105,7 @@ impl Green {
 
             let tar = self.nix_exported(&path).await?;
             let (cod, effects, result) = self
+                .computed
                 .paths
                 .build_stdout(
                     Cursor::new(tar),
@@ -123,7 +124,7 @@ impl Green {
     /// aren't named apart): these bases then get built whole, as BuildKit would. Otherwise none:
     /// bases only lend their toolchain.
     async fn images_of(&self, containerfile: &str) -> Result<Option<HashMap<String, Layers>>> {
-        let Some(dirs) = &self.paths.dirs else { bail!("No cache dir: no valid $HOME") };
+        let Some(dirs) = &self.computed.paths.dirs else { bail!("No cache dir: no valid $HOME") };
         if dirs.results_suffix.is_some() {
             return Ok(None);
         }
@@ -146,7 +147,7 @@ impl Green {
 
     /// Keeps a built store path from Nix's garbage collection, for binary caches to serve it
     async fn keep(&self, target: &Stage, path: &Utf8Path) -> Result<()> {
-        let Some(dirs) = &self.paths.dirs else { bail!("No cache dir: no valid $HOME") };
+        let Some(dirs) = &self.computed.paths.dirs else { bail!("No cache dir: no valid $HOME") };
         let Some(cache) = dirs.results.parent() else { bail!("No cache dir") };
         let roots = cache.join("nix").join("gcroots");
         fs().create_dir_all(&roots).map_err(|e| anyhow!("Failed `mkdir -p {roots}`: {e}"))?;

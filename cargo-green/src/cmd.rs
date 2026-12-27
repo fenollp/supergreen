@@ -30,7 +30,7 @@ impl Green {
         if let Some(name) = self.builder.name.as_deref() {
             if self.runner == Runner::Podman {
                 cmd.env(BUILDKIT_HOST!(), format!("podman-container://{name}"));
-            } else if self.builder.driver == Some(Driver::DockerContainer) {
+            } else if self.computed.builder_driver == Some(Driver::DockerContainer) {
                 let host = format!("docker-container://{}", builder_container(name));
                 cmd.env(BUILDKIT_HOST!(), host);
             }
@@ -41,19 +41,20 @@ impl Green {
     /// Whether there's a Docker-like CLI: to inspect images, push, ...
     #[must_use]
     pub(crate) fn has_cli(&self) -> bool {
-        self.runner.has_cli() || (self.runner.is_buildctl() && self.cli_path.is_some())
+        self.runner.has_cli() || (self.runner.is_buildctl() && self.computed.cli_path.is_some())
     }
 
     /// Whether there are buildx builders: to manage, and inspect the caches of
     #[must_use]
     pub(crate) fn has_builders(&self) -> bool {
-        self.runner.has_cli() || (self.runner == Runner::Buildkit && self.cli_path.is_some())
+        self.runner.has_cli()
+            || (self.runner == Runner::Buildkit && self.computed.cli_path.is_some())
     }
 
     /// Calls the Docker-like CLI: the runner itself, or for those building through `buildctl`
     /// the one found besides (see [`Green::find_cli`])
     pub(crate) fn cli(&self) -> Result<Cmd> {
-        let exe = match self.cli_path {
+        let exe = match self.computed.cli_path {
             Some(ref cli) if self.runner.is_buildctl() => cli,
             _ => self.runner.executable()?,
         };
@@ -84,7 +85,7 @@ impl Green {
         match cmd.exec().await {
             Ok((true, _, _)) => {
                 info!("managing builders with {found}");
-                self.cli_path = Some(found);
+                self.computed.cli_path = Some(found);
             }
             Ok((false, _, stderr)) => {
                 info!("no usable {name} CLI: {}", String::from_utf8_lossy(&stderr));
@@ -94,7 +95,7 @@ impl Green {
     }
 
     fn cmd_of(&self, exe: &Utf8Path, cli: bool) -> Cmd {
-        let pooled = self.pool.as_ref();
+        let pooled = self.computed.pool.as_ref();
         let mut cmd = Command::new(exe);
         cmd.kill_on_drop(true); // Underlying OS process dies with us
         cmd.stdin(Stdio::null());
@@ -133,13 +134,13 @@ impl Green {
         if let Some(Pooled { var, addr }) = pooled {
             cmd.env(var, addr.as_str()); // Overwrite to use our pooled socket
         }
-        if let Some(ref dir) = self.buildx_config
+        if let Some(ref dir) = self.computed.buildx_config
             && cli
         {
             cmd.env(BUILDX_CONFIG!(), dir); // Overwrite to use our pooled socket
         }
 
-        Cmd { actual: cmd, verbose: self.verbose }
+        Cmd { actual: cmd, verbose: self.computed.verbose }
     }
 }
 
@@ -236,7 +237,7 @@ mod tests {
 
     fn buildkit(buildx: bool) -> Green {
         let mut green = Green { runner: Runner::Buildkit, ..Default::default() };
-        green.cli_path = buildx.then(|| "/usr/bin/docker".into());
+        green.computed.cli_path = buildx.then(|| "/usr/bin/docker".into());
         green
     }
 
@@ -254,7 +255,7 @@ mod tests {
         let mut green = buildkit(true);
         assert!(green.has_cli());
         green.builder.name = Some("supergreen".to_owned());
-        green.builder.driver = Some(Driver::DockerContainer);
+        green.computed.builder_driver = Some(Driver::DockerContainer);
         let [cmd, cli] = calls(&green);
         assert_eq!(
             cmd,
@@ -276,14 +277,14 @@ mod tests {
         let mut green = buildkit(false);
         green.env = Vars::from([(BUILDKIT_HOST!(), "tcp://bk:1234")]);
         green.find_cli().await;
-        assert_eq!(green.cli_path, None);
+        assert_eq!(green.computed.cli_path, None);
         assert!(!green.has_cli());
     }
 
     #[test]
     fn podman_builds_on_its_container_with_buildctl() {
         let mut green = Green { runner: Runner::Podman, ..Default::default() };
-        green.cli_path = Some("/usr/bin/podman".into());
+        green.computed.cli_path = Some("/usr/bin/podman".into());
         assert!(green.has_cli());
         assert!(!green.has_builders());
         green.builder.name = Some("supergreen-buildkitd".to_owned());
@@ -297,7 +298,7 @@ mod tests {
         let mut green = Green { runner: Runner::Podman, ..Default::default() };
         green.env = Vars::from([(BUILDKIT_HOST!(), "tcp://bk:1234")]);
         green.find_cli().await;
-        assert_eq!(green.cli_path, None);
+        assert_eq!(green.computed.cli_path, None);
         let [cmd, _] = calls(&green);
         assert_eq!(cmd, "BUILDKIT_HOST=tcp://bk:1234 /usr/bin/buildctl ");
     }
@@ -305,7 +306,7 @@ mod tests {
     #[test]
     fn only_runner_buildkit_uses_buildx_found() {
         let mut green = Green { runner: Runner::Docker, ..Default::default() };
-        green.cli_path = Some("/elsewhere/docker".into());
+        green.computed.cli_path = Some("/elsewhere/docker".into());
         let [cmd, cli] = calls(&green);
         assert_eq!(cmd, "DOCKER_BUILDKIT=1 /usr/bin/buildctl ");
         assert_eq!(cli, cmd);

@@ -103,7 +103,7 @@ impl Green {
     /// Whether some package-specific settings are set, through TOML or variables.
     #[must_use]
     pub(crate) fn has_pkg_settings(&self) -> bool {
-        !self.pkg.is_empty() || !self.pkg_vars.is_empty()
+        !self.pkg.is_empty() || !self.computed.pkg_vars.is_empty()
     }
 
     /// What `get` finds for this package: variables win over TOML, setting by setting.
@@ -113,13 +113,13 @@ impl Green {
         version: &str,
         get: impl Fn(&Pkg) -> Option<T>,
     ) -> Option<T> {
-        (self.pkg_vars.setting(name, version, &get))
+        (self.computed.pkg_vars.setting(name, version, &get))
             .or_else(|| self.pkg.setting(name, version, get))
     }
 
     /// Fails on settings about none of these `Cargo.lock` packages, listing them all.
     pub(crate) fn check_pkg_exprs(&self, packages: &BTreeSet<(String, SemVer)>) -> Result<()> {
-        let unmatched = self.pkg_vars.unmatched(packages);
+        let unmatched = self.computed.pkg_vars.unmatched(packages);
         if !unmatched.is_empty() {
             let unmatched: String = unmatched.iter().map(|var| format!("\n  ${var}")).collect();
             bail!(

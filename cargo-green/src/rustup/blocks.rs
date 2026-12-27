@@ -152,10 +152,10 @@ mod slow {
     use test_case::test_case;
 
     use crate::{
-        base_image::{BaseImage, CARGO_HOME, RUSTUP_HOME, RustBase},
+        base_image::{CARGO_HOME, RUSTUP_HOME, RustBase},
         build::Sent,
         dirs::Paths,
-        green::Green,
+        green::{Computed, Green},
         image_uri::SYNTAX_IMAGE_LOCKED,
         md::ContextDir,
         rustup::{DIST_SERVER, Pinned},
@@ -198,9 +198,9 @@ mod slow {
         let host = format!("{}-unknown-linux-gnu", env::consts::ARCH);
         let toolchain = Pinned::parse(&format!("{version}-{host}")).unwrap();
         let mut green = Green {
-            base: BaseImage { toolchain: Some(toolchain.clone()), ..Default::default() },
             components: components.iter().map(ToString::to_string).collect(),
             experiment: if bitrepro { vec!["bitrepro".to_owned()] } else { vec![] },
+            computed: Computed { toolchain: Some(toolchain.clone()), ..Default::default() },
             ..Default::default()
         };
         let ctx = ContextDir::new(&format!("as-rustup-{version}")).unwrap();
@@ -216,7 +216,7 @@ mod slow {
         let theirs = install(&ctx.0, "theirs", &theirs, &toolchain.name);
         // Exported as under $RUSTUP_HOME
         let rustup_home = ctx.0.join("theirs").join(RUSTUP_HOME.trim_start_matches('/'));
-        green.base.dist = Some(toolchain.dist(&green.components, &rustup_home).unwrap());
+        green.computed.dist = Some(toolchain.dist(&green.components, &rustup_home).unwrap());
         let ours = install(&ctx.0, "ours", &green.make_rust_base(target).unwrap(), &toolchain.name);
 
         // Rustup's own files: see Dist

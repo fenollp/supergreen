@@ -45,11 +45,11 @@ pub(crate) async fn main(
     Startup { toolchain, rustup_home, wroot, verbose, runner, dirs }: Startup,
     remote: Option<&RemoteDaemon>,
 ) -> Result<Option<Error>> {
-    green.paths.wroot = wroot;
+    green.computed.paths.wroot = wroot;
 
     // Needed by every cmd call below
-    green.verbose = verbose;
-    green.color = green.env.color();
+    green.computed.verbose = verbose;
+    green.computed.color = green.env.color();
 
     // Fail early rather than once the build is done
     // TODO? provide a way to export final as flatpack
@@ -60,15 +60,15 @@ pub(crate) async fn main(
     green.runner = runner;
     green.find_cli().await;
 
-    green.paths.cargo_home = cargo_home()?;
+    green.computed.paths.cargo_home = cargo_home()?;
     if supergreen::doctoring() {
-        doctor::first_step(green.color, &green.paths)?; // Doctor reports on these, rather than fixing them
+        doctor::first_step(green.computed.color, &green.computed.paths)?; // Doctor reports on these, rather than fixing them
     } else {
-        green.paths.setup()?;
+        green.computed.paths.setup()?;
     }
-    green.paths.dirs = dirs;
+    green.computed.paths.dirs = dirs;
 
-    green.pool = remote.and_then(|r| r.pooled(runner, green.paths.dirs.as_ref()));
+    green.computed.pool = remote.and_then(|r| r.pooled(runner, green.computed.paths.dirs.as_ref()));
 
     validate_csv(&mut green.experiment, CARGOGREEN_EXPERIMENT!(), &green.env)?;
     let (known, nopes): (Vec<_>, Vec<_>) = mem::take(&mut green.experiment)
@@ -82,7 +82,7 @@ pub(crate) async fn main(
     }
     green.experiments_go_together()?;
 
-    green.paths.norewrite = green.norewrite();
+    green.computed.paths.norewrite = green.norewrite();
 
     match init(green, &toolchain, &rustup_home, remote).await {
         Err(e) if supergreen::doctoring() => Ok(Some(e)),
@@ -139,10 +139,10 @@ async fn init(
         let image = green.base.image.clone();
         if green.runner.is_none() {
             // Nothing to resolve them with, yet results of bases that pinned them are reused
-            green.base.debs = green.pinned_debs(&image, &packages);
+            green.computed.debs = green.pinned_debs(&image, &packages);
         } else {
             match green.pin_debs(&image, &packages).await {
-                Ok(debs) => green.base.debs = Some(debs),
+                Ok(debs) => green.computed.debs = Some(debs),
                 // Installing online would get these from elsewhere than the image's snapshot, if at all
                 Err(e) if packages.iter().any(|p| exactly_versioned(p)) => {
                     let exact: Vec<_> = packages.iter().filter(|p| exactly_versioned(p)).collect();
@@ -161,7 +161,7 @@ async fn init(
         }
     }
 
-    green.base.toolchain = Some(toolchain.to_owned());
+    green.computed.toolchain = Some(toolchain.to_owned());
     for component in toolchain.installed_that_build(rustup_home) {
         if !green.components.contains(&component) {
             green.components.push(component);
@@ -171,22 +171,22 @@ async fn init(
     if green.norewrite() {
         // Then bases install the toolchain where the host has it: where std's sources are ends
         // up in what rustc builds. And builds see the host's `$CARGO_HOME`, as rustup sets it.
-        green.base.rustup_home = Some(rustup_home.to_owned());
-        green.base.cargo_home = Some(green.paths.cargo_home.clone());
+        green.computed.rustup_home = Some(rustup_home.to_owned());
+        green.computed.cargo_home = Some(green.computed.paths.cargo_home.clone());
     }
-    green.base.dist_server = green.dist_server_mirror()?;
-    green.base.dist = Some(toolchain.dist(&green.components, rustup_home).map_err(|e| {
+    green.computed.dist_server = green.dist_server_mirror()?;
+    green.computed.dist = Some(toolchain.dist(&green.components, rustup_home).map_err(|e| {
         anyhow!("Failed finding toolchain {name}'s archives, please report to {REPO}: {e}")
     })?);
     if green.runner.is_nix()
         && !green.nixcrates()
-        && green.base.debs.is_some()
-        && let Some(dirs) = green.paths.dirs.as_mut()
+        && green.computed.debs.is_some()
+        && let Some(dirs) = green.computed.paths.dirs.as_mut()
     {
         // Nix then builds bases whole, from their image: results are BuildKit's bits
         dirs.results_suffix = None;
     }
-    green.base.rust = Some(green.make_rust_base(None)?);
+    green.computed.rust = Some(green.make_rust_base(None)?);
 
     let unknowns = find_unknowns(&green.env);
     if !unknowns.is_empty() {
@@ -209,7 +209,7 @@ impl Green {
         lock: Option<&CargoLock>,
         targets: &[String],
     ) -> Result<()> {
-        info!("{PKG}@{VSN} original args: {:?} wroot={:?}", self.env, self.paths.wroot);
+        info!("{PKG}@{VSN} original args: {:?} wroot={:?}", self.env, self.computed.paths.wroot);
 
         let crates = lock.map(CargoLock::crates).unwrap_or_default();
         info!("found {} packages", crates.len());
@@ -307,8 +307,7 @@ mod all_your_base_are_belong_to_us {
     use anyhow::Result;
 
     use crate::{
-        base_image::BaseImage,
-        green::Green,
+        green::{Computed, Green},
         lockfile::Crate,
         runner::Runner,
         rustup::Pinned,
@@ -383,10 +382,10 @@ COPY --link --from=prebuild-0 / /prebuild-0
     #[tokio::test]
     async fn builds_the_base_of_each_target_once() -> Result<()> {
         let toolchain = Some(Pinned::parse(&format!("1.99.0-{HOST}"))?);
-        let base =
-            BaseImage { toolchain, dist: Some(crate::rustup::faked()), ..Default::default() };
-        let mut green = Green { runner: Runner::None, base, ..Default::default() };
-        green.base.rust = Some(green.make_rust_base(None)?);
+        let computed =
+            Computed { toolchain, dist: Some(crate::rustup::faked()), ..Default::default() };
+        let mut green = Green { runner: Runner::None, computed, ..Default::default() };
+        green.computed.rust = Some(green.make_rust_base(None)?);
         let fs = FakeFs::new();
         let _guard = Sys::install(Sys { fs: fs.clone(), ..Sys::fake() });
 

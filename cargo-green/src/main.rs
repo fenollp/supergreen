@@ -142,7 +142,7 @@ Unset {RUSTC_WRAPPER}={wrapper:?} then run e.g. `cargo green build` (instead of 
         green.env = env; // Refresh
 
         return block_on(async {
-            green.paths.hold_lifeline().await;
+            green.computed.paths.hold_lifeline().await;
 
             // Dance to wrap build script execution: their stand-ins call us back through here.
             // Cargo calls its wrapper with rustc's path then at least one argument: a lone
@@ -327,9 +327,9 @@ async fn really_actual_main(arg0: String, mut args: env::Args, env: Vars) -> Res
                 supergreen::main(green, remote.as_ref(), apptmt).await.map(|()| true)
             }
             Some("update") => {
-                let before = CargoLock::read(&green.paths.wroot).ok(); // Whatever's wrong with the lockfile is for cargo to say
+                let before = CargoLock::read(&green.computed.paths.wroot).ok(); // Whatever's wrong with the lockfile is for cargo to say
                 let true = cmd.status().await?.success() else { return Ok(false) };
-                let locked = CargoLock::read(&green.paths.wroot)?; // Re-read
+                let locked = CargoLock::read(&green.computed.paths.wroot)?; // Re-read
                 if let Err(e) = green.check_pkg_exprs(&locked.packages()) {
                     green.warn(&e.to_string()); // Don't fail: just updated
                 }
@@ -340,14 +340,14 @@ async fn really_actual_main(arg0: String, mut args: env::Args, env: Vars) -> Res
             }
             Some("fetch") => {
                 let true = cmd.status().await?.success() else { return Ok(false) }; // May write Cargo.lock
-                let locked = CargoLock::read(&green.paths.wroot)?; // Re-read
+                let locked = CargoLock::read(&green.computed.paths.wroot)?; // Re-read
                 green.check_pkg_exprs(&locked.packages())?;
                 green.prebuild(Some(&locked), &targets).await.map(|()| true)
             }
             _ => {
                 on_path::check(&green.env)?; // Check before wrapping
 
-                let locked = match (!is_install).then(|| CargoLock::read(&green.paths.wroot)) {
+                let locked = match (!is_install).then(|| CargoLock::read(&green.computed.paths.wroot)) {
                     Some(Err(e)) if green.has_pkg_settings() => {
                         bail!("Package settings can't be checked without a lockfile: {e}")
                     }
@@ -366,32 +366,32 @@ async fn really_actual_main(arg0: String, mut args: env::Args, env: Vars) -> Res
                 let (prebuilt, answers) =
                     join!(green.prebuild(locked.as_ref(), &targets), green.challenge_rustc());
                 prebuilt?;
-                green.base.answers = answers;
+                green.computed.answers = answers;
 
                 let (target_dir, temporary) = create_current_target_dir(
                     green.env(CARGO_TARGET_DIR!()),
                     cmd.as_std().get_args(),
                     &green.env,
-                    &green.paths.wroot,
+                    &green.computed.paths.wroot,
                     is_install,
                 )?;
                 cmd.env(CARGO_TARGET_DIR!(), target_dir.as_str());
 
-                green.paths.host_target_dir = Some(target_dir);
+                green.computed.paths.host_target_dir = Some(target_dir);
 
                 // Wrappers get these settings from there
                 let chitchat = green.new_chitchat()?;
                 cmd.env(RUSTC_WRAPPER!(), arg0);
                 cmd.env(CARGOGREEN_PLUGINSETTINGS!(), chitchat.sock());
 
-                let upkeep = green.paths.dirs.as_ref().map(Dirs::upkeep);
+                let upkeep = green.computed.paths.dirs.as_ref().map(Dirs::upkeep);
                 let start = Instant::now();
                 let success = cmd.status().await?.success();
                 let wall_ms = stats::ms_since(start);
                 drop(upkeep); // Done or not
 
                 let mut report = chitchat.shutdown(wall_ms).await;
-                green.paths.chitchat_sock = None; // Over: we're the one printing warnings now
+                green.computed.paths.chitchat_sock = None; // Over: we're the one printing warnings now
                 report.warnings().for_each(|warning| green.warn(&warning));
 
                 // Even when cargo failed: then the final path builds up to what failed
@@ -408,7 +408,7 @@ async fn really_actual_main(arg0: String, mut args: env::Args, env: Vars) -> Res
 
                 if success
                     && temporary
-                    && let Some(dir) = green.paths.host_target_dir.as_deref()
+                    && let Some(dir) = green.computed.paths.host_target_dir.as_deref()
                     && let Err(e) = fs().remove_dir_all(dir)
                 {
                     green.warn(&format!("Failed removing the target dir of this install {dir}: {e}"));

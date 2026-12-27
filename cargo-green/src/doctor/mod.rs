@@ -192,12 +192,12 @@ pub(crate) fn first_step(color: bool, paths: &Paths) -> Result<()> {
 
 /// Runs every check before telling about any: fails when one or more assumptions don't hold.
 pub(crate) async fn main(mut green: Green, startup_error: Option<Error>) -> Result<()> {
-    let paint = Paint::for_stdout(green.color);
+    let paint = Paint::for_stdout(green.computed.color);
 
     println!("{}", envs_in_use(&paint, &green));
     println!("{}", runners(&paint, green.runner).await);
 
-    if let Some(Dirs { results, cas, unpacked, var_run, .. }) = &green.paths.dirs {
+    if let Some(Dirs { results, cas, unpacked, var_run, .. }) = &green.computed.paths.dirs {
         let sizes = match results.parent().map(|root| cache_sizes(&paint, root)) {
             Some(sizes) => sizes
                 .await
@@ -258,7 +258,7 @@ pub(crate) async fn main(mut green: Green, startup_error: Option<Error>) -> Resu
             Err(e) => format!("unavailable: {e:#}"),
         },
     };
-    let toolchain = green.base.toolchain.as_ref().map(|pinned| pinned.name.to_string());
+    let toolchain = green.computed.toolchain.as_ref().map(|pinned| pinned.name.to_string());
     let toolchain = toolchain.unwrap_or_default();
     println!("{}", paint.section(&format!("Answers of rustc {toolchain} to challenges"), &answers));
 
@@ -288,7 +288,7 @@ pub(crate) async fn main(mut green: Green, startup_error: Option<Error>) -> Resu
     }
 
     let dir = |pick: fn(&Dirs) -> &Utf8Path, mode: Option<u32>| -> Outcome {
-        match &green.paths.dirs {
+        match &green.computed.paths.dirs {
             Some(dirs) => dir_is_usable(pick(dirs), mode).into(),
             None => Outcome::Failed(anyhow!("No valid $HOME could be retrieved from the OS")),
         }
@@ -300,7 +300,7 @@ pub(crate) async fn main(mut green: Green, startup_error: Option<Error>) -> Resu
     tell!(&XDG_PICKED, dir(|d| &d.picked, None));
     tell!(&XDG_BUILDKIT, dir(|d| &d.buildkit, None));
     tell!(&XDG_VAR_RUN, dir(|d| &d.var_run, Some(VAR_RUN_MODE)));
-    tell!(&CRATESIO_CRATES, cratesio_sources_have_their_crates(&green.paths).into());
+    tell!(&CRATESIO_CRATES, cratesio_sources_have_their_crates(&green.computed.paths).into());
     tell!(&ONLY_ME_ON_PATH, on_path::check(&green.env).into());
     let runner_not_found = runner_found.failed();
     tell!(&RUNNER_FOUND, runner_found);
