@@ -64,7 +64,7 @@ Found by the corpus/property tests.
 - [ ] **ESP32 build** and a special build for Raspberry Pi.
 - [ ] **Paused time for retries** — `#[tokio::test(start_paused = true)]` or an injectable clock in `Retrier` to test counts/backoff without waiting.
 - [ ] **Run tests remotely**, like [`cross`](https://github.com/cross-rs/cross/blob/49cd054de9b832dfc11a4895c72b0aef533b5c6a/README.md#supported-targets) (README).
-- [ ] **Other runtimes in CI** — `podman`, runc, crun, containerd, lima, colima (`hack/clis.sh`, `hack/README.md`).
+- [ ] **Other runtimes in CI** — runc, crun, containerd, lima, colima (`hack/clis.sh`, `hack/README.md`).
 - [ ] **musl platform test**, per [trippy's Dockerfile](https://github.com/fujiapple852/trippy/blob/7fd4098ae50dbc930fd3b0503f66801a127cafff/Dockerfile).
 - [ ] **Check `cache-to` works with `--output=cacheonly`** (see `TODO.md`).
 - [ ] **Tests with known tags and the `docker.io/` prefix bug** (`supergreen.rs:304`).

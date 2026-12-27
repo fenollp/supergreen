@@ -154,7 +154,7 @@ workflow() {
   # GitHub expressions have no string replace function: these come from the "Names" step
   local install_x="\$INSTALL"
   # Runners other than the default one: they write no recipe (see the "Names" step)
-  local runners=(nix bwrap buildkit)
+  local runners=(nix bwrap buildkit podman)
   local buildkit="matrix.runner == 'docker'"
 
   cat <<EOF
@@ -283,6 +283,13 @@ $(login_to_readonly_hub)
         docker cp buildkitd:/usr/bin/buildctl ~/.local/bin/
         echo ~/.local/bin >>"\$GITHUB_PATH"
         echo BUILDKIT_HOST=docker-container://buildkitd >>"\$GITHUB_ENV"
+    - name: Put buildctl on \$PATH (podman's buildkitd is ours to start)
+      if: \${{ matrix.runner == 'podman' }}
+      run: |
+        mkdir -p ~/.local/bin
+        podman run --rm --entrypoint=cat docker.io/moby/buildkit:v\$(cat cargo-green/latest_buildkit.txt) /usr/bin/buildctl >~/.local/bin/buildctl
+        chmod +x ~/.local/bin/buildctl
+        echo ~/.local/bin >>"\$GITHUB_PATH"
 
 $(cargo_green_setup)
     - name: Let unprivileged user namespaces be (bwrap), which Ubuntu's AppArmor restricts

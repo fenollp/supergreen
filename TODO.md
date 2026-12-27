@@ -654,7 +654,7 @@ build output
 runner
 => buildkit native ==> drop buildx
 => none ==> no remote but can still hit outputs cache
-=> podman (handled with buildkit?)
+=> podman ==> handled with buildkit, in a podman container
 => nix ==> populates a different build cache
 
 both docker's and nix's build caches can then be used to craft images
