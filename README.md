@@ -158,6 +158,8 @@ cache-from-images = [ "docker-image://some.org/global/cache" ]
 
 For the best cache hits, pass `--locked` to `cargo green install` (before Rust 1.100): it then builds the dependencies of the crate's packaged `Cargo.lock`, the same ones everyone else builds. Without it, `cargo install` ignores that file and picks the latest versions anew, crates no cache holds yet.
 
+`cargo green install` builds in a dir of `$TMPDIR` named after its arguments (unless given `--target-dir` or `$CARGO_TARGET_DIR`), removed once installed: like `cargo install`'s own. One that failed stays, for the same command to pick up from.
+
 
 ## Working offline
 

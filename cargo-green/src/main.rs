@@ -17,7 +17,7 @@ use crate::{
     redact::Vars,
     remote::RemotePool,
     runner::Runner,
-    sys::ONLY_OURS_MODE,
+    sys::{ONLY_OURS_MODE, fs},
     workspace::Pointed,
 };
 
@@ -366,7 +366,7 @@ async fn really_actual_main(arg0: String, mut args: env::Args, env: Vars) -> Res
                 prebuilt?;
                 green.base.answers = answers;
 
-                let target_dir = create_current_target_dir(
+                let (target_dir, temporary) = create_current_target_dir(
                     green.env(CARGO_TARGET_DIR!()),
                     cmd.as_std().get_args(),
                     &green.env,
@@ -402,6 +402,14 @@ async fn really_actual_main(arg0: String, mut args: env::Args, env: Vars) -> Res
                 if !report.is_empty() {
                     let paint = Paint::for_stderr(green.env.color_stderr_flagged(color));
                     eprint!("{}", report.report(&paint));
+                }
+
+                if success
+                    && temporary
+                    && let Some(dir) = green.paths.host_target_dir.as_deref()
+                    && let Err(e) = fs().remove_dir_all(dir)
+                {
+                    green.warn(&format!("Failed removing the target dir of this install {dir}: {e}"));
                 }
 
                 Ok(success)
