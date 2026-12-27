@@ -395,7 +395,7 @@ async fn really_actual_main(arg0: String, mut args: env::Args, env: Vars) -> Res
                 // Even when cargo failed: then the final path builds up to what failed
                 green.write_final_path(take(&mut report.finals))?;
 
-                if green.runner.is_buildkit() {
+                if green.runner.has_cli() {
                     green.warn_if_nearly_full().await;
                 }
 
