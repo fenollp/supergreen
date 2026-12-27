@@ -154,7 +154,7 @@ workflow() {
   # GitHub expressions have no string replace function: these come from the "Names" step
   local install_x="\$INSTALL"
   # Runners other than the default one: they write no recipe (see the "Names" step)
-  local runners=(nix bwrap)
+  local runners=(nix bwrap buildkit)
   local buildkit="matrix.runner == 'docker'"
 
   cat <<EOF
@@ -275,9 +275,18 @@ $(login_to_readonly_hub)
       if: \${{ env.CARGOGREEN_CACHE_TO_IMAGES != '' }}
       run: docker run --name=reg-to   --rm --detach -p 23456:5000 --user \$(id -u):\$(id -g) -v $registry_new:/var/lib/registry regist3
 
+    - name: Start a buildkitd, and put its buildctl on \$PATH
+      if: \${{ matrix.runner == 'buildkit' }}
+      run: |
+        docker run --name=buildkitd --privileged --detach docker.io/moby/buildkit:v\$(cat cargo-green/latest_buildkit.txt)
+        mkdir -p ~/.local/bin
+        docker cp buildkitd:/usr/bin/buildctl ~/.local/bin/
+        echo ~/.local/bin >>"\$GITHUB_PATH"
+        echo BUILDKIT_HOST=docker-container://buildkitd >>"\$GITHUB_ENV"
+
 $(cargo_green_setup)
     - name: Let unprivileged user namespaces be (bwrap), which Ubuntu's AppArmor restricts
-      if: \${{ matrix.runner != 'docker' }}
+      if: \${{ matrix.runner == 'nix' || matrix.runner == 'bwrap' }}
       run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
     - if: \${{ matrix.runner == 'nix' }}
       uses: $action__install_nix
