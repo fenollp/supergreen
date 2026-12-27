@@ -154,7 +154,7 @@ all:
     * switching from this wrapper back to local `rustc` does necessitate a fresh build
 * [ ] wrap `rustc` calls in `buildkit`-like calls (`docker`, `podman`)
   * [x] `docker`
-  * [ ] `podman` TODO: test in CI
+  * [x] `podman`, through `buildctl` (tested in CI)
   * [ ] deps compatibility
     * [x] handle Rust-only deps
     * [ ] handle all the other deps (expand this list) (use `crater`)
