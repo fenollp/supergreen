@@ -1,4 +1,11 @@
-use std::{collections::BTreeSet, fmt::Write as _, io::Read as _, iter::once, process::Stdio};
+use std::{
+    collections::BTreeSet,
+    fmt::Write as _,
+    io::Read as _,
+    iter::once,
+    process::Stdio,
+    time::{Duration, SystemTime},
+};
 
 use anyhow::{Result, anyhow, bail};
 use camino::{Utf8Path, Utf8PathBuf};
@@ -317,6 +324,7 @@ fn copy_picked(
     };
     if fs().is_dir(&dir) {
         let _ = fs().remove_dir_all(&new);
+        let _ = fs().touch(&dir); // In use: see gc_picked
         return Ok(dir);
     }
     if let Err(e) = fs().rename(&new, &dir) {
@@ -327,7 +335,28 @@ fn copy_picked(
         }
     }
     info!("picked files of {pwd} copied to {dir}");
+    gc_picked(root, &dir);
     Ok(dir)
+}
+
+/// Picked files stay for this long once last used: builds see them as long as they run.
+const PICKED_FOR: Duration = Duration::from_hours(24);
+
+/// Removes picked files last used long ago (see [`PICKED_FOR`]), but `fresh`'s. Each package's
+/// edits make more of them.
+fn gc_picked(root: &Utf8Path, fresh: &Utf8Path) {
+    let Ok(dirs) = fs().read_dir(root) else { return };
+    let now = SystemTime::now();
+    for dir in dirs.iter().filter(|dir| *dir != fresh) {
+        let old = match fs().stamp(dir) {
+            Ok(stamp) => now.duration_since(stamp.modified).is_ok_and(|age| age > PICKED_FOR),
+            Err(_) => false,
+        };
+        if old {
+            debug!("removing picked files last used over {PICKED_FOR:?} ago: {dir}");
+            let _ = fs().remove_dir_all(dir);
+        }
+    }
 }
 
 /// Which of `$PWD`'s files a local package's builds see. Those that `cargo package --list` names
@@ -814,7 +843,7 @@ mod context_keys_for_all {
 
 #[cfg(test)]
 mod picks {
-    use std::sync::Arc;
+    use std::{sync::Arc, time::Duration};
 
     use camino::{Utf8Path, Utf8PathBuf};
     use proptest::prelude::*;
@@ -822,7 +851,7 @@ mod picks {
     use super::{Picks, as_stage, contents_hash, pick};
     use crate::{
         stage::{AsStage, NamedStage},
-        sys::{Sys, fake::FakeFs},
+        sys::{Sys, fake::FakeFs, fs as sys_fs},
     };
 
     const PWD: &str = "/home/u/ws";
@@ -940,6 +969,29 @@ mod picks {
             let (_, _, _, edited) = stage(&picks);
             assert_ne!(before, edited);
             assert!(fs.read("/home/u/ws/.dockerignore").is_none(), "contexts apart: none written");
+        });
+    }
+
+    #[test]
+    fn picked_files_go_a_day_after_their_last_use() {
+        with(WORKSPACE, |fs| {
+            let lib = "/home/u/ws/crates/a/src/lib.rs";
+            let picks = picks("crates/a", "crates/a/src/lib.rs", Some(listing()));
+            let (_, _, used, _) = stage(&picks);
+            fs.file(lib, "edited");
+            let (_, _, unused, _) = stage(&picks);
+            assert_ne!(used, unused);
+            let day = Duration::from_hours(25);
+            fs.age(&used, day);
+            fs.age(&unused, day);
+            fs.file(lib, "crates/a/src/lib.rs");
+            let (_, _, again, _) = stage(&picks);
+            assert_eq!(again, used, "reverted: picked again");
+            fs.file(lib, "edited again");
+            let (_, _, fresh, _) = stage(&picks);
+            assert!(sys_fs().is_dir(&fresh));
+            assert!(sys_fs().is_dir(&used), "used again a moment ago");
+            assert!(!sys_fs().is_dir(&unused), "unused for a day");
         });
     }
 
