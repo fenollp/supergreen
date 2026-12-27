@@ -384,7 +384,7 @@ Try `docker buildx inspect --bootstrap {name}`
         remote: Option<&RemoteDaemon>,
         reserve: Option<u64>,
     ) -> Result<()> {
-        if !self.runner.is_buildkit() {
+        if !self.runner.has_cli() {
             info!("Skipping builder setup (runner:{})", self.runner);
             return Ok(());
         }

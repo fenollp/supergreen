@@ -80,6 +80,12 @@ impl Runner {
         matches!(self, Self::Docker | Self::Podman)
     }
 
+    /// Whether it comes with a Docker-like CLI: to manage builders, inspect caches and images, ...
+    #[must_use]
+    pub(crate) fn has_cli(&self) -> bool {
+        matches!(self, Self::Docker | Self::Podman)
+    }
+
     /// Resolve to an executable binary.
     pub(crate) fn executable(&self) -> Result<&'static Utf8PathBuf> {
         #[cfg(test)]
@@ -176,6 +182,10 @@ fn runner_is_what() {
     assert!(Runner::Podman.is_buildkit());
     assert!(!Runner::Nix.is_buildkit());
     assert!(!Runner::None.is_buildkit());
+
+    assert!(Runner::Docker.has_cli());
+    assert!(Runner::Podman.has_cli());
+    assert!(!Runner::Bwrap.has_cli());
 }
 
 #[test]
