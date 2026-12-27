@@ -43,7 +43,7 @@ impl Effects {
     #[must_use]
     pub(super) fn try_to_help(&self, green: &Green) -> (bool, Error) {
         let rewrite = |it: &mut dyn Iterator<Item = &str>| {
-            it.map(|x| green.paths.un_rewrite_str(x)).collect::<Vec<_>>().join("\n")
+            it.map(|x| green.computed.paths.un_rewrite_str(x)).collect::<Vec<_>>().join("\n")
         };
 
         // A build script's lines starting with `cargo::{key}`, or with `cargo:{key}` (as before 1.77)
@@ -142,7 +142,11 @@ mod the_morning_after {
 #[cfg(test)]
 mod try_to_help {
     use super::Effects;
-    use crate::{dirs::Paths, green::Green, runner::Runner};
+    use crate::{
+        dirs::Paths,
+        green::{Computed, Green},
+        runner::Runner,
+    };
 
     fn verdict(stdout: &[&str], stderr: &[&str]) -> (bool, String) {
         verdict_of(Runner::default(), stdout, stderr)
@@ -152,8 +156,11 @@ mod try_to_help {
         let green = Green {
             runner,
             env: [("CARGOGREEN_LOG_PATH", "/tmp/log.txt")].into(),
-            paths: Paths {
-                host_target_dir: Some("/home/u/mycrate/target".into()),
+            computed: Computed {
+                paths: Paths {
+                    host_target_dir: Some("/home/u/mycrate/target".into()),
+                    ..Default::default()
+                },
                 ..Default::default()
             },
             ..Default::default()

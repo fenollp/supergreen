@@ -78,7 +78,7 @@ pub(super) async fn build_tarball_with(
         .collect();
 
     let mut cmd = green.cmd()?;
-    let sent = Sent::of(&green.paths, containerfile)?;
+    let sent = Sent::of(&green.computed.paths, containerfile)?;
     let out_dir = Some("/out".into());
     if green.runner.is_buildctl() {
         let (_call, _envs) = green.with_buildctl_args(
@@ -118,7 +118,7 @@ pub(super) async fn build_in(
     dir: &Utf8Path,
 ) -> Result<Vec<u8>> {
     let mut cmd = green.cmd()?;
-    let sent = Sent::of(&green.paths, containerfile)?;
+    let sent = Sent::of(&green.computed.paths, containerfile)?;
     if green.runner.is_buildctl() {
         // Same as below: buildctl builds for the daemon's platform, from images it has if any
         let (_call, _envs) = green.with_buildctl_args(

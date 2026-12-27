@@ -460,7 +460,13 @@ impl Pool {
 mod sockets {
     use url::Url;
 
-    use crate::{dirs::Dirs, green::Green, redact::Vars, remote::RemoteDaemon, runner::Runner};
+    use crate::{
+        dirs::Dirs,
+        green::{Computed, Green},
+        redact::Vars,
+        remote::RemoteDaemon,
+        runner::Runner,
+    };
 
     fn dirs_at(var_run: &str) -> Dirs {
         Dirs { var_run: var_run.into(), ..Dirs::faked() }
@@ -510,10 +516,13 @@ mod sockets {
         let remote = RemoteDaemon::from_env(&Vars::from([(DOCKER_HOST!(), "ssh://h")])).unwrap();
         let pool = remote.unwrap().pooled(Runner::Docker, Some(&dirs()));
         assert!(pool.is_some());
-        let green = Green { pool: pool.clone(), ..Green::default() };
+        let green = Green {
+            computed: Computed { pool: pool.clone(), ..Default::default() },
+            ..Green::default()
+        };
 
         let json = serde_json::to_string(&green).unwrap();
-        assert_eq!(serde_json::from_str::<Green>(&json).unwrap().pool, pool);
+        assert_eq!(serde_json::from_str::<Green>(&json).unwrap().computed.pool, pool);
     }
 
     #[test]

@@ -185,7 +185,7 @@ impl Md {
         } else if !green.keeps_results() {
             debug!("not storing a result built with experiments {:?}", green.experiment);
         }
-        let dirs = green.paths.dirs.as_ref().filter(|_| store && green.keeps_results());
+        let dirs = green.computed.paths.dirs.as_ref().filter(|_| store && green.keeps_results());
         let dst = dirs.map(|dirs| dirs.result_of(stage, self.recipe()));
 
         let start = Instant::now();
@@ -197,7 +197,7 @@ impl Md {
         // bwrap unpacks dependencies' results rather than building them again: those of their
         // very recipes, as only stages show what they are made of
         if green.runner.is_bwrap()
-            && let Some(ref dirs) = green.paths.dirs
+            && let Some(ref dirs) = green.computed.paths.dirs
         {
             for dep in mds {
                 let name = Stage::output(dep.this());
@@ -265,7 +265,7 @@ impl Md {
         if let Some(dotd) = written.iter().find(|w| is_dotd(w)) {
             let dotd = fs().read_to_string(&out_dir.join(dotd))?;
             let exports = listed(&dotd).any(|file| {
-                let file = green.paths.wroot.join(file); // Absolute paths stay as they are
+                let file = green.computed.paths.wroot.join(file); // Absolute paths stay as they are
                 fs().read_to_string(&file).is_ok_and(|code| code.contains("macro_export"))
             });
             self.exports_macros = Some(exports);
@@ -279,12 +279,12 @@ impl Md {
             self.stderr = stderr;
             self.rustc_envs = rustc_envs;
             info!("re-opening (RW) crate's md {md_path}");
-            md_ser = Some(self.write_to(&green.paths, md_path)?);
+            md_ser = Some(self.write_to(&green.computed.paths, md_path)?);
         }
 
         // Now that Md is ready for other processes to use, let's emit to cargo, finally.
-        self.stdout.iter().for_each(|line| green.paths.fwd_stdout_to_cargo(line));
-        self.stderr.iter().for_each(|line| green.paths.fwd_stderr_to_cargo(line));
+        self.stdout.iter().for_each(|line| green.computed.paths.fwd_stdout_to_cargo(line));
+        self.stderr.iter().for_each(|line| green.computed.paths.fwd_stderr_to_cargo(line));
 
         if built.is_ok() {
             let (mut stats_file, mut stored) = (None, false);
@@ -303,7 +303,7 @@ impl Md {
                     let layer = result.finalize(&md_ser, recipe).await?;
                     info!("stored result in {}ms", ms_since(storing));
                     if let Some(ref layer) = layer
-                        && let Some(ref dirs) = green.paths.dirs
+                        && let Some(ref dirs) = green.computed.paths.dirs
                         && let Err(e) = dirs.write_layout(layer)
                     {
                         warn!("{e}");
@@ -319,13 +319,13 @@ impl Md {
                 }
             }
 
-            if let Some(chitchat) = green.paths.chitchat() {
-                let stats = BuildStats { remote: green.pool.is_some(), building_ms };
+            if let Some(chitchat) = green.computed.paths.chitchat() {
+                let stats = BuildStats { remote: green.computed.pool.is_some(), building_ms };
                 chitchat.built(self.this(), stats, stats_file.as_deref(), stored);
             }
         }
 
-        let base = in_result(&green.paths.rewrite_target_dir(out_dir));
+        let base = in_result(&green.computed.paths.rewrite_target_dir(out_dir));
         let bin_name = green.env(CARGO_BIN_NAME!());
         let installs = self
             .writes
@@ -382,9 +382,9 @@ fn installed_as_cargo_install_names_them() {
 fn previous_reran(green: &Green, e: &anyhow::Error, reran: (u32, u64)) -> Result<()> {
     if green.rerunsfail() {
         warn!("{e}");
-        bail!("{e}\n{}", Md::unkempt(green.paths.target_dir()))
+        bail!("{e}\n{}", Md::unkempt(green.computed.paths.target_dir()))
     }
-    if let Some(chitchat) = green.paths.chitchat() {
+    if let Some(chitchat) = green.computed.paths.chitchat() {
         warn!("{e}");
         chitchat.reran(reran); // Told once for the whole build
     } else {
@@ -456,6 +456,7 @@ mod do_build {
     use crate::{
         dirs::Paths,
         r#final::{Final, Finals, TOLD},
+        green::Computed,
         md::MdId,
         stage::bona_fide_bases::X86_64,
         sys::{
@@ -492,9 +493,12 @@ FROM rust-7298ec5d11aecc1d AS dep-n-mycrate-0.1.0
         let green = Green {
             r#final: Final { path: Some(FINAL.into()) },
             experiment: ["finalpathnonprimary".into()].into(),
-            paths: Paths {
-                wroot: WROOT!("").into(),
-                host_target_dir: Some(WROOT!("/target").into()),
+            computed: Computed {
+                paths: Paths {
+                    wroot: WROOT!("").into(),
+                    host_target_dir: Some(WROOT!("/target").into()),
+                    ..Default::default()
+                },
                 ..Default::default()
             },
             ..Default::default()
@@ -598,7 +602,8 @@ FROM rust-7298ec5d11aecc1d AS dep-n-mycrate-0.1.0
     fn previous_stages_that_ran_again_only_fail_when_told_to() {
         let e = anyhow!("1 step of previous stages ran again");
         let paths = Paths { host_target_dir: Some(WROOT!("/target").into()), ..Default::default() };
-        let mut green = Green { paths, ..Default::default() };
+        let mut green =
+            Green { computed: Computed { paths, ..Default::default() }, ..Default::default() };
         previous_reran(&green, &e, (1, 200)).unwrap();
 
         green.experiment = vec!["rerunsfail".into()];
@@ -651,7 +656,7 @@ FROM rust-7298ec5d11aecc1d AS dep-n-mycrate-0.1.0
         let mds = [Rc::new(dep)];
 
         with([""; 0], async |mut green, _, builds| {
-            green.paths.dirs = Some(Dirs::faked());
+            green.computed.paths.dirs = Some(Dirs::faked());
             let result = Dirs::faked().result_of(&Stage::output(dep_id), mds[0].recipe());
             sys_fs().create_dir_all(result.parent().unwrap()).unwrap();
             sys_fs().write_atomic_bytes(&result, b"a tarball", TAR_MODE).unwrap();

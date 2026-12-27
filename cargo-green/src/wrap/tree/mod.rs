@@ -15,11 +15,11 @@ use std::sync::Arc;
 
 use super::{exec_build_script, wrap_rustc};
 use crate::{
-    base_image::{BaseImage, RustBase},
+    base_image::RustBase,
     challenges::Answers,
     dirs::Paths,
     r#final::{Final, Finals, TOLD},
-    green::Green,
+    green::{Computed, Green},
     pkg::Pkgs,
     redact::Vars,
     runner::Runner,
@@ -236,12 +236,12 @@ impl Tree {
     /// Builds with `toolchain`, as `cargo green` sets it up.
     pub(crate) fn toolchain(&mut self, toolchain: &str) {
         let pinned = Pinned::parse(toolchain).unwrap();
-        let base = BaseImage {
+        let computed = Computed {
             toolchain: Some(pinned.clone()),
             dist: Some(crate::rustup::faked()),
             ..Default::default()
         };
-        let green = Green { base, ..Default::default() };
+        let green = Green { computed, ..Default::default() };
         self.rust_base = green.make_rust_base(None).unwrap();
         self.pinned = pinned;
     }
@@ -259,21 +259,21 @@ impl Tree {
         Green {
             env,
             runner: Runner::Docker,
-            base: BaseImage {
-                toolchain: Some(self.pinned.clone()),
-                dist: Some(crate::rustup::faked()),
-                rust: Some(self.rust_base.clone()),
-                answers: self.answers.clone(),
-                ..Default::default()
-            },
             r#final: Final { path: Some(self.host.recipe().into()) },
             experiment: self.experiments.iter().map(|&x| x.to_owned()).collect(),
             set_envs: self.set_envs.clone(),
             pkg: self.pkg.clone(),
-            paths: Paths {
-                cargo_home: self.host.cargo_home().into(),
-                wroot: self.host.pwd().into(),
-                host_target_dir: Some(format!("{}/target", self.host.pwd()).into()),
+            computed: Computed {
+                toolchain: Some(self.pinned.clone()),
+                dist: Some(crate::rustup::faked()),
+                rust: Some(self.rust_base.clone()),
+                answers: self.answers.clone(),
+                paths: Paths {
+                    cargo_home: self.host.cargo_home().into(),
+                    wroot: self.host.pwd().into(),
+                    host_target_dir: Some(format!("{}/target", self.host.pwd()).into()),
+                    ..Default::default()
+                },
                 ..Default::default()
             },
             ..Default::default()

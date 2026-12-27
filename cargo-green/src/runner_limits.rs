@@ -52,7 +52,7 @@ pub(crate) fn reserve_for(green: &Green) -> Option<u64> {
     if std::env::args().any(|arg| arg == "install") {
         return None;
     }
-    let lock = CargoLock::read(&green.paths.wroot).ok()?;
+    let lock = CargoLock::read(&green.computed.paths.wroot).ok()?;
     to_reserve(cache_needed(lock.crates().len()))
 }
 

@@ -57,7 +57,7 @@ mod who_gets_to_phone_home {
 
     use super::Network;
     use crate::{
-        green::Green,
+        green::{Computed, Green},
         pkg::{PkgVars, Pkgs},
         redact::Vars,
     };
@@ -92,7 +92,11 @@ network = true
 
     fn green<const N: usize>(vars: [(&str, &str); N]) -> Green {
         let pkg_vars = PkgVars::from_env(&Vars::from(vars)).unwrap();
-        Green { pkg: pkgs(), pkg_vars, ..Default::default() }
+        Green {
+            pkg: pkgs(),
+            computed: Computed { pkg_vars, ..Default::default() },
+            ..Default::default()
+        }
     }
 
     #[test_case("openssl-sys", "0.9.1", Network::Default; "any version")]

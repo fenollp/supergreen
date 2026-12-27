@@ -222,7 +222,7 @@ impl Green {
             return;
         };
 
-        if let Some(chitchat) = self.paths.chitchat() {
+        if let Some(chitchat) = self.computed.paths.chitchat() {
             chitchat.final_part(part);
         }
     }
@@ -237,7 +237,7 @@ impl Green {
         installs: Vec<Install>,
         too_big: bool,
     ) -> Part {
-        let call = call.replace(self.paths.wroot.as_str(), "$PWD");
+        let call = call.replace(self.computed.paths.wroot.as_str(), "$PWD");
         let (md, md_path, envs) = (md.clone(), md_path.to_owned(), envs.to_owned());
         Part { md, md_path, call, envs, installs, too_big }
     }
@@ -273,8 +273,9 @@ impl Green {
                     Some(md) => md.clone(),
                     None => {
                         let dir = part.md_path.parent().expect("PROOF: an Md is in a directory");
-                        let cache =
-                            caches.entry(dir).or_insert_with(|| self.paths.new_mds_cache(dir));
+                        let cache = caches
+                            .entry(dir)
+                            .or_insert_with(|| self.computed.paths.new_mds_cache(dir));
                         Arc::new(Md::clone(&*cache.load(mdid)?))
                     }
                 };
@@ -329,6 +330,7 @@ mod tests {
     use super::{Final, Finals, Green, Install, Part, sort_key};
     use crate::{
         dirs::Paths,
+        green::Computed,
         md::{BuildContext, Md, MdId},
         stage::{Stage, bona_fide_bases::X86_64},
         sys::{Fs, Sys, fake::FakeFs},
@@ -351,9 +353,12 @@ mod tests {
                 .chain(experiments.iter().copied())
                 .map(ToOwned::to_owned)
                 .collect(),
-            paths: Paths {
-                wroot: WROOT!("").into(),
-                host_target_dir: Some(WROOT!("/target").into()),
+            computed: Computed {
+                paths: Paths {
+                    wroot: WROOT!("").into(),
+                    host_target_dir: Some(WROOT!("/target").into()),
+                    ..Default::default()
+                },
                 ..Default::default()
             },
             ..Default::default()
@@ -380,7 +385,7 @@ mod tests {
             md.contexts.insert(BuildContext { name: Stage::new("cwd"), uri: WROOT!("").into() });
         }
         let md_path = md.this().path(DEBUG.into());
-        md.write_to(&green.paths, &md_path).unwrap();
+        md.write_to(&green.computed.paths, &md_path).unwrap();
 
         let installs = vec![Install {
             from: format!("out-{this:016x}"),

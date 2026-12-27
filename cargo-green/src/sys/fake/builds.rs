@@ -107,8 +107,12 @@ impl Builds for FakeBuilds {
             drop(inner);
             let call = format!("docker buildx build --target={target}");
             let envs = format!("{}=\"1\"", DOCKER_BUILDKIT!());
-            let effects =
-                Effects::from_stdio(&green.paths, &self.stdout, &self.stderr, self.written.clone());
+            let effects = Effects::from_stdio(
+                &green.computed.paths,
+                &self.stdout,
+                &self.stderr,
+                self.written.clone(),
+            );
             Built { call, envs, effects, result: None, built }
         })
     }

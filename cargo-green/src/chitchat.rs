@@ -110,10 +110,12 @@ impl Green {
         let sock = format!("{}-{file}", crate::PKG);
         #[cfg(not(windows))]
         let sock = {
-            let Some(dirs) = self.paths.dirs.as_ref() else { bail!("No dir to chitchat in") };
+            let Some(dirs) = self.computed.paths.dirs.as_ref() else {
+                bail!("No dir to chitchat in")
+            };
             dirs.var_run.join(file).into_string()
         };
-        self.paths.chitchat_sock = Some(sock.clone());
+        self.computed.paths.chitchat_sock = Some(sock.clone());
         Server::start(sock, serde_json::to_string(self)?)
     }
 

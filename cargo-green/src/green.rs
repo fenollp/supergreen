@@ -5,15 +5,20 @@ use camino::{Utf8Path, Utf8PathBuf};
 use cargo_toml::Manifest;
 use serde::{Deserialize, Serialize};
 use toml::{Table, Value};
+use url::Url;
 
 use crate::{
     PKG,
-    add::{Add, apt::as_dependency},
+    add::{
+        Add,
+        apt::{Debs, as_dependency},
+    },
     all_our_envs::{self, CARGOGREEN_TOML},
     base_image::{BaseImage, RustBase},
-    builder::Builder,
+    builder::{Builder, Driver},
     buildkitd::MIRRORS,
     cache::Cache,
+    challenges::Answers,
     containerfile::Containerfile,
     dirs::Paths,
     r#final::Final,
@@ -22,6 +27,7 @@ use crate::{
     redact::Vars,
     remote::Pooled,
     runner::Runner,
+    rustup::{Dist, Pinned},
     toml_var,
     unused::{Unused, toml_key},
 };
@@ -30,18 +36,6 @@ use crate::{
 #[derive(Debug, Serialize, Deserialize, Default, PartialEq, Eq)]
 #[serde(default, rename_all = "kebab-case")]
 pub(crate) struct Green {
-    /// On when cargo -vv / --verbose.
-    ///
-    /// Cannot be set through environment variables nor TOML
-    #[doc(hidden)]
-    pub(crate) verbose: bool,
-
-    /// Whether what we print on stdout gets colors, see `coloring::color`.
-    ///
-    /// Cannot be set through environment variables nor TOML
-    #[doc(hidden)]
-    pub(crate) color: bool,
-
     #[doc = envdocs!(CARGOGREEN_RUNNER)]
     pub(crate) runner: Runner,
 
@@ -52,34 +46,10 @@ pub(crate) struct Green {
     #[serde(skip)]
     pub(crate) env: Vars,
 
-    /// Various paths
-    ///
-    /// Cannot be set through environment variables nor TOML
+    /// What `cargo green` computes for its wrappers: see [`Computed`]
     #[doc(hidden)]
-    pub(crate) paths: Paths,
-
-    /// Set when builds reach the remote daemon through the connection pool served by `cargo green`.
-    ///
-    /// Cannot be set through environment variables nor TOML
-    #[doc(hidden)]
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub(crate) pool: Option<Pooled>,
-
-    /// Shadow of buildx's state directory, set as `$BUILDX_CONFIG` so builders
-    /// we do not manage go through the pool (see `remote::buildx`)
-    ///
-    /// Cannot be set through environment variables nor TOML
-    #[doc(hidden)]
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub(crate) buildx_config: Option<Utf8PathBuf>,
-
-    /// With runners building through `buildctl`: the CLI besides, to manage builders, caches and
-    /// images with (`docker` with buildx, or `podman`). See [`Green::cli`]
-    ///
-    /// Cannot be set through environment variables nor TOML
-    #[doc(hidden)]
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub(crate) cli_path: Option<Utf8PathBuf>,
+    #[serde(flatten)]
+    pub(crate) computed: Computed,
 
     #[serde(flatten)]
     pub(crate) builder: Builder,
@@ -102,13 +72,6 @@ pub(crate) struct Green {
 
     #[serde(skip_serializing_if = "Pkgs::is_empty")]
     pub(crate) pkg: Pkgs,
-
-    /// `$CARGOGREEN_PKG_*` settings, which win over `pkg`'s.
-    ///
-    /// Cannot be set through TOML
-    #[doc(hidden)]
-    #[serde(skip_serializing_if = "PkgVars::is_empty")]
-    pub(crate) pkg_vars: PkgVars,
 
     #[doc = envdocs!(CARGOGREEN_SET_ENVS)]
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -133,6 +96,122 @@ pub(crate) struct Green {
     pub(crate) unused: Unused,
 }
 
+/// What `cargo green` computes and hands to its wrappers (along with the settings): none of it
+/// can be set, neither through environment variables nor TOML (see [`Computed::set_key`]).
+#[derive(Debug, Serialize, Deserialize, Default, PartialEq, Eq)]
+#[serde(default, rename_all = "kebab-case")]
+pub(crate) struct Computed {
+    /// On when cargo -vv / --verbose.
+    pub(crate) verbose: bool,
+
+    /// Whether what we print on stdout gets colors, see `coloring::color`.
+    pub(crate) color: bool,
+    /// Various paths
+    pub(crate) paths: Paths,
+
+    /// Set when builds reach the remote daemon through the connection pool served by `cargo green`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) pool: Option<Pooled>,
+
+    /// Shadow of buildx's state directory, set as `$BUILDX_CONFIG` so builders
+    /// we do not manage go through the pool (see `remote::buildx`)
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) buildx_config: Option<Utf8PathBuf>,
+
+    /// With runners building through `buildctl`: the CLI besides, to manage builders, caches and
+    /// images with (`docker` with buildx, or `podman`). See [`Green::cli`]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) cli_path: Option<Utf8PathBuf>,
+
+    /// `$CARGOGREEN_PKG_*` settings, which win over `pkg`'s.
+    #[serde(skip_serializing_if = "PkgVars::is_empty")]
+    pub(crate) pkg_vars: PkgVars,
+
+    /// Shows which driver the configured builder uses.
+    ///
+    /// Defaults to [Driver::Docker].
+    ///
+    /// See <https://docs.docker.com/build/drivers/>
+    /// * <https://docs.docker.com/build/drivers/docker-container/>
+    /// * <https://docs.docker.com/build/drivers/remote/>
+    /// * <https://docs.docker.com/build/drivers/kubernetes/>
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(rename = "builder-driver")]
+    pub(crate) builder_driver: Option<Driver>,
+
+    /// Builder container ID
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(rename = "id")]
+    pub(crate) builder_id: Option<String>,
+
+    /// Builder container data directory
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(rename = "data")]
+    pub(crate) builder_data: Option<Utf8PathBuf>,
+
+    /// The toolchain bases install, for wrappers to make the bases of other targets too
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) toolchain: Option<Pinned>,
+
+    /// The toolchain's archives, pinned: bases need them
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) dist: Option<Dist>,
+
+    /// Where the toolchain's archives get fetched from, unless [`crate::rustup::DIST_SERVER`]:
+    /// the user's `$RUSTUP_DIST_SERVER` (e.g. a mirror), handed to builds as a `--build-arg` (see
+    /// [`crate::rustup::dist_block`]). Not passed on to builds' environments.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(rename = "dist-server")]
+    pub(crate) dist_server: Option<Url>,
+
+    /// The OS packages bases install, pinned (see [`crate::add::apt`]): without them, apt installs
+    /// whatever is current
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) debs: Option<Debs>,
+
+    /// Where bases install the toolchain, unless [`crate::base_image::RUSTUP_HOME`]: the host's `$RUSTUP_HOME`,
+    /// with experiment `norewrite` (`rustc` writes where std's sources are into what it builds)
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(rename = "rustup-home")]
+    pub(crate) rustup_home: Option<Utf8PathBuf>,
+
+    /// Builds' `$CARGO_HOME`, unless [`crate::base_image::CARGO_HOME`]: the host's, with experiment `norewrite`
+    /// (as rustup sets it for what `cargo` runs, e.g. build scripts)
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(rename = "cargo-home")]
+    pub(crate) cargo_home: Option<Utf8PathBuf>,
+
+    /// The base stage builds start from, computed from the above and friends
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(rename = "rust-base")]
+    pub(crate) rust: Option<RustBase>,
+
+    /// What the base's `rustc` answered to challenges, if they were asked (see
+    /// [`crate::challenges`])
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) answers: Option<Answers>,
+}
+
+impl Computed {
+    /// The dotted key of something set, if any: e.g. `paths.cargo-home`
+    fn set_key(&self) -> Result<Option<String>> {
+        fn diff(key: &str, set: &serde_json::Value, unset: &serde_json::Value) -> Option<String> {
+            match (set, unset) {
+                (serde_json::Value::Object(set), serde_json::Value::Object(unset)) => {
+                    set.iter().find_map(|(k, v)| {
+                        let key = if key.is_empty() { k.clone() } else { format!("{key}.{k}") };
+                        diff(&key, v, unset.get(k).unwrap_or(&serde_json::Value::Null))
+                    })
+                }
+                (set, unset) => (set != unset).then(|| key.to_owned()),
+            }
+        }
+        let set = serde_json::to_value(self)?;
+        let unset = serde_json::to_value(Self::default())?;
+        Ok(diff("", &set, &unset))
+    }
+}
+
 impl Green {
     /// Keys of settings we don't know of, as dotted TOML keys.
     fn unused_keys(&self) -> Vec<String> {
@@ -144,7 +223,7 @@ impl Green {
 
     /// Set by `cargo green`, passed on to its wrappers.
     pub(crate) fn rust_base(&self) -> &RustBase {
-        self.base.rust.as_ref().expect("BUG: no Rust base stage")
+        self.computed.rust.as_ref().expect("BUG: no Rust base stage")
     }
 
     /// The base that code built for `target` starts from.
@@ -161,7 +240,7 @@ impl Green {
     /// 1. we mean to ship bases as ready-made images some day,
     /// 2. bases made apart are lighter: neither carries the other's layers.
     pub(crate) fn rust_base_for(&self, target: Option<&str>) -> Result<RustBase> {
-        let is_host = |target| self.base.toolchain.as_ref().is_some_and(|t| t.host == target);
+        let is_host = |target| self.computed.toolchain.as_ref().is_some_and(|t| t.host == target);
         // `cargo --target host-tuple` means the host's target: it reaches us when we read cargo's
         // own arguments (`cargo green fetch --target host-tuple`), as cargo hands its wrappers
         // the actual target instead.
@@ -253,46 +332,8 @@ impl Green {
         }
 
         // Settings we compute: never from TOML (nor environment variables)
-        let Self {
-            verbose,
-            color,
-            paths,
-            pool,
-            buildx_config,
-            cli_path,
-            builder,
-            base,
-            pkg_vars,
-            ..
-        } = &green;
-        let Paths { cargo_home, wroot, host_target_dir, dirs, chitchat_sock, norewrite } = paths;
-        for (set, name) in [
-            (*verbose, "verbose"),
-            (*color, "color"),
-            (*cargo_home != "", "paths.cargo-home"),
-            (*wroot != "", "paths.wroot"),
-            (host_target_dir.is_some(), "paths.host-target-dir"),
-            (dirs.is_some(), "paths.dirs"),
-            (chitchat_sock.is_some(), "paths.chitchat-sock"),
-            (*norewrite, "paths.norewrite"),
-            (pool.is_some(), "pool"),
-            (buildx_config.is_some(), "buildx-config"),
-            (cli_path.is_some(), "cli-path"),
-            (builder.driver.is_some(), "builder-driver"),
-            (builder.id.is_some(), "id"),
-            (builder.data.is_some(), "data"),
-            (base.rust.is_some(), "rust-base"),
-            (base.answers.is_some(), "answers"),
-            (base.toolchain.is_some(), "toolchain"),
-            (base.dist.is_some(), "dist"),
-            (base.dist_server.is_some(), "dist-server"),
-            (!pkg_vars.is_empty(), "pkg-vars"),
-            (base.rustup_home.is_some(), "rustup-home"),
-            (base.cargo_home.is_some(), "cargo-home"),
-        ] {
-            if set {
-                bail!("'{name}' setting cannot be set")
-            }
+        if let Some(name) = green.computed.set_key()? {
+            bail!("'{name}' setting cannot be set")
         }
 
         // Settings only read from environment variables
@@ -378,7 +419,7 @@ impl Green {
 
         validate_csv(&mut green.components, CARGOGREEN_COMPONENTS!(), &green.env)?;
 
-        green.pkg_vars = PkgVars::from_env(&green.env)?;
+        green.computed.pkg_vars = PkgVars::from_env(&green.env)?;
 
         let var = CARGOGREEN_BASE_IMAGE!();
         if let Some(val) = green.env(var) {
@@ -534,6 +575,12 @@ mod test_metadata {
             "toolchain"
         )]
         #[test_case::test_case("answers = { yes = [] }", "answers")]
+        #[test_case::test_case("debs = { arch = \"amd64\", debs = [] }", "debs")]
+        #[test_case::test_case("cli-path = \"/usr/bin/docker\"", "cli-path")]
+        #[test_case::test_case(
+            "pool = { var = \"DOCKER_HOST\", addr = \"unix:///x.sock\" }",
+            "pool"
+        )]
         #[test_case::test_case("rustup-home = \"/x\"", "rustup-home")]
         #[test_case::test_case("cargo-home = \"/x\"", "cargo-home")]
         #[test_case::test_case("paths = { cargo-home = \"/x\" }", "paths.cargo-home")]
@@ -916,7 +963,7 @@ base-image = "docker-image://docker.io/library/ubuntu:latest"
             .unwrap();
             let green = Green::try_new(&manifest, [].into()).unwrap();
             let image = ImageUri::std("ubuntu:latest");
-            assert_eq!(green.base, BaseImage { image, ..Default::default() });
+            assert_eq!(green.base, BaseImage { image });
         }
 
         #[test]
@@ -1207,15 +1254,22 @@ mod pick_a_base_any_base {
     use anyhow::Result;
     use test_case::test_case;
 
-    use crate::{base_image::BaseImage, green::Green, rustup::Pinned};
+    use crate::{
+        green::{Computed, Green},
+        rustup::Pinned,
+    };
 
     fn green() -> Result<Green> {
         let toolchain = Some(Pinned::parse("1.99.0-x86_64-unknown-linux-gnu")?);
         let mut green = Green {
-            base: BaseImage { toolchain, dist: Some(crate::rustup::faked()), ..Default::default() },
+            computed: Computed {
+                toolchain,
+                dist: Some(crate::rustup::faked()),
+                ..Default::default()
+            },
             ..Default::default()
         };
-        green.base.rust = Some(green.make_rust_base(None)?);
+        green.computed.rust = Some(green.make_rust_base(None)?);
         Ok(green)
     }
 

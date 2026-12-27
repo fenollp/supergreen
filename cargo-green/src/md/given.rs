@@ -53,7 +53,7 @@ impl Md {
             return Ok(None);
         }
         let true = green.runner.is_buildkit() else { return Ok(None) };
-        let Some(ref dirs) = green.paths.dirs else { return Ok(None) };
+        let Some(ref dirs) = green.computed.paths.dirs else { return Ok(None) };
         // Stored results were made without the experiments that keep this run from storing any
         let true = green.keeps_results() else { return Ok(None) };
 
@@ -445,7 +445,7 @@ async fn results_are_given_once_too_big() {
     );
     let mds = [Rc::new(dep)];
     let mut green = Green { runner: Runner::Docker, ..Default::default() };
-    green.paths.dirs = Some(dirs);
+    green.computed.paths.dirs = Some(dirs);
     let path = Utf8Path::new("/target/b.Dockerfile");
     fs().create_dir_all("/target".into()).unwrap();
 

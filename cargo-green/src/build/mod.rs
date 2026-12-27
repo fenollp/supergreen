@@ -127,7 +127,7 @@ impl Green {
                 let true = self.runner.is_buildkit() else { return Ok(()) };
                 // Concurrently run same build just to export runner cache
                 let true = self.cachebuildkit() else { return Ok(()) }; // TODO: drop experiment
-                let Some(ref dirs) = self.paths.dirs else { return Ok(()) };
+                let Some(ref dirs) = self.computed.paths.dirs else { return Ok(()) };
                 let Some(dst) = dirs.new_runner_cache(target)? else { return Ok(()) };
                 self.build(containerfile, target, contexts, None, Some(&dst), tui).await.built
             }
@@ -184,7 +184,7 @@ impl Green {
                 Ok(cmd) => cmd,
                 Err(e) => return Built::from_err(e),
             };
-            let sent = match Sent::new(&self.paths, containerfile) {
+            let sent = match Sent::new(&self.computed.paths, containerfile) {
                 Ok(sent) => sent,
                 Err(e) => return Built::from_err(e),
             };
@@ -264,7 +264,7 @@ impl Green {
             let dbg_out = spawn({
                 let target = target.to_owned();
                 let (out_dir, result) = (out_dir.to_owned(), result.map(ToOwned::to_owned));
-                let paths = self.paths.to_owned();
+                let paths = self.computed.paths.to_owned();
                 let stdout = child.stdout.take().expect("started");
                 async move { paths.build_stdout(stdout, target, out_dir, result).await }
             });

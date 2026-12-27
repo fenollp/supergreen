@@ -7,6 +7,7 @@ use log::info;
 
 use super::sent::Sent;
 use crate::{
+    builder::Driver,
     cmd::Cmd,
     green::Green,
     md::BuildContext,
@@ -96,7 +97,8 @@ impl Green {
         }
 
         if !self.cache.to_images.is_empty() || !self.cache.images.is_empty() {
-            let maxready = !self.builder.is_default();
+            let maxready =
+                self.computed.builder_driver.as_ref().is_some_and(|d| *d != Driver::default());
             for img in self.cache.to_images.iter().chain(self.cache.images.iter()) {
                 let img = img.noscheme();
                 call.hidden(format!(
@@ -156,7 +158,7 @@ impl Green {
             call.hidden(arg);
         }
 
-        if let Some(ref server) = self.base.dist_server {
+        if let Some(ref server) = self.computed.dist_server {
             let server = server.as_str().trim_end_matches('/');
             call.hidden(format!("--build-arg={}={server}", RUSTUP_DIST_SERVER!()));
         }
@@ -178,7 +180,7 @@ impl Green {
         if let Some(dst) = export {
             call.hidden(self.builder.export_arg(dst));
         }
-        if let Some(ref dirs) = self.paths.dirs
+        if let Some(ref dirs) = self.computed.paths.dirs
             && self.runner.is_buildkit()
             && self.cachebuildkit()
             && let Some(src) = dirs.runner_cache(target)
@@ -258,11 +260,11 @@ mod docker_args {
 
     use crate::{
         build::Sent,
-        builder::{Builder, Driver},
+        builder::Driver,
         cache::Cache,
         cmd::Cmd,
         dirs::{Dirs, Paths},
-        green::Green,
+        green::{Computed, Green},
         md::{BuildContext, ContextDir},
         redact::Vars,
         runner::Runner,
@@ -329,7 +331,7 @@ mod docker_args {
     fn with_a_rustup_mirror() {
         let _guard = Sys::install(Sys::fake());
         let mut green = Green::default();
-        green.base.dist_server = Some("https://rsproxy.cn".parse().unwrap());
+        green.computed.dist_server = Some("https://rsproxy.cn".parse().unwrap());
         assert_snapshots_eq!(
             args(&green, true, false),
             snapbox::str![[r#"
@@ -437,7 +439,10 @@ docker build --tag=r.io/to:out-0000000000000001 --tag=r.io/to:latest --tag=r.io/
     fn cache_images_with_another_driver() {
         let _guard = Sys::install(Sys::fake());
         let green = Green {
-            builder: Builder { driver: Some(Driver::DockerContainer), ..Default::default() },
+            computed: Computed {
+                builder_driver: Some(Driver::DockerContainer),
+                ..Default::default()
+            },
             cache: Cache { images: images(&["r.io/both"]), ..Default::default() },
             ..Default::default()
         };
@@ -470,20 +475,23 @@ docker build --output=. --build-context=cwd-0000000000000001=/home/u/mycrate --b
         let _guard = Sys::install(Sys { fs, ..Sys::fake() });
         let green = Green {
             experiment: vec!["repro".into(), "cachebuildkit".into()],
-            builder: Builder { driver: Some(Driver::DockerContainer), ..Default::default() },
-            paths: Paths {
-                dirs: Some(Dirs {
-                    results: "/results".into(),
-                    cas: "/cas".into(),
-                    unpacked: "/unpacked".into(),
-                    picked: "/picked".into(),
-                    stats: "/stats".into(),
-                    answers: "/answers".into(),
-                    debs: "/debs".into(),
-                    buildkit: "/cache".into(),
-                    var_run: "/run".into(),
-                    results_suffix: None,
-                }),
+            computed: Computed {
+                builder_driver: Some(Driver::DockerContainer),
+                paths: Paths {
+                    dirs: Some(Dirs {
+                        results: "/results".into(),
+                        cas: "/cas".into(),
+                        unpacked: "/unpacked".into(),
+                        picked: "/picked".into(),
+                        stats: "/stats".into(),
+                        answers: "/answers".into(),
+                        debs: "/debs".into(),
+                        buildkit: "/cache".into(),
+                        var_run: "/run".into(),
+                        results_suffix: None,
+                    }),
+                    ..Default::default()
+                },
                 ..Default::default()
             },
             ..Default::default()

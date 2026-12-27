@@ -244,34 +244,6 @@ pub(crate) struct Builder {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[serde(rename = "builder-image")]
     pub(crate) image: Option<ImageUri>,
-
-    /// Shows which driver the configured builder uses.
-    ///
-    /// Defaults to [Driver::Docker].
-    ///
-    /// See <https://docs.docker.com/build/drivers/>
-    /// * <https://docs.docker.com/build/drivers/docker-container/>
-    /// * <https://docs.docker.com/build/drivers/remote/>
-    /// * <https://docs.docker.com/build/drivers/kubernetes/>
-    #[serde(skip_serializing_if = "Option::is_none")]
-    #[serde(rename = "builder-driver")]
-    pub(crate) driver: Option<Driver>,
-
-    /// Builder container ID
-    #[serde(skip_serializing_if = "Option::is_none")]
-    #[serde(rename = "id")]
-    pub(crate) id: Option<String>,
-
-    /// Builder container data directory
-    #[serde(skip_serializing_if = "Option::is_none")]
-    #[serde(rename = "data")]
-    pub(crate) data: Option<Utf8PathBuf>,
-}
-
-impl Builder {
-    pub(crate) fn is_default(&self) -> bool {
-        self.driver.as_ref().is_none_or(|d| *d == Driver::default())
-    }
 }
 
 /// <https://docs.docker.com/build/builders/drivers/>
@@ -336,7 +308,7 @@ pub(crate) struct Prepared {
 impl Green {
     /// The builder we manage, given where builds go
     pub(crate) fn managed(&self, remote: Option<&RemoteDaemon>) -> Managed {
-        let pooled = self.pool.as_ref().map(|Pooled { addr, .. }| addr);
+        let pooled = self.computed.pool.as_ref().map(|Pooled { addr, .. }| addr);
         remote.map(|d| d.managed(pooled)).unwrap_or_default()
     }
 
@@ -350,18 +322,18 @@ impl Green {
 
     /// Lets builders we do not manage use our connection pool, see [`shadow_buildx_config`].
     fn maybe_shadow_buildx_config(&mut self, remote: Option<&RemoteDaemon>) -> Result<()> {
-        let Some(Pooled { ref addr, .. }) = self.pool else { return Ok(()) };
+        let Some(Pooled { ref addr, .. }) = self.computed.pool else { return Ok(()) };
         let Some(remote) = remote else { return Ok(()) };
         if let Some(shadow) = shadow_buildx_config(&self.env, remote, addr)? {
             info!("using {BUILDX_CONFIG}={shadow}");
-            self.buildx_config = Some(shadow);
+            self.computed.buildx_config = Some(shadow);
         }
         Ok(())
     }
 
     pub(crate) async fn maybe_inspect_builder(&mut self) -> Result<()> {
         let Some(ref name) = self.builder.name else { return Ok(()) };
-        let Some(Driver::DockerContainer) = self.builder.driver else { return Ok(()) };
+        let Some(Driver::DockerContainer) = self.computed.builder_driver else { return Ok(()) };
 
         let mut cmd = self.cli()?;
         cmd.arg("inspect").arg(builder_container(name));
@@ -380,9 +352,9 @@ Try `docker buildx inspect --bootstrap {name}`
         if let Some(DockerInspect { id, mounts }) = inspect.into_iter().next()
             && !id.is_empty()
         {
-            self.builder.id = Some(id);
+            self.computed.builder_id = Some(id);
             if let Some(InspectMount { source }) = mounts.into_iter().next() {
-                self.builder.data = Some(source);
+                self.computed.builder_data = Some(source);
             }
         }
 
@@ -423,7 +395,7 @@ Try `docker buildx inspect --bootstrap {name}`
         let builder = find_builder(name, &builders);
         info!("found builder {builder:?}");
         // Owned: kept along creating it, which changes `self`
-        let pooled = self.pool.as_ref().map(|Pooled { var, .. }| var.clone());
+        let pooled = self.computed.pool.as_ref().map(|Pooled { var, .. }| var.clone());
         let pooled = pooled.as_deref();
         let proxies = self.builder_proxies(&ours, remote);
         let image = self.builder.image.clone();
@@ -463,11 +435,14 @@ Try `docker buildx inspect --bootstrap {name}`
             // Only informational: only used through showing envs values
             self.builder.image = builder.and_then(BuildxBuilder::first_image);
         }
-        self.builder.driver =
+        self.computed.builder_driver =
             if managed { Some(ours.driver) } else { builder.map(|bb| bb.driver.clone()) };
-        if self.runner.is_buildctl() && self.builder.driver != Some(Driver::DockerContainer) {
+        if self.runner.is_buildctl()
+            && self.computed.builder_driver != Some(Driver::DockerContainer)
+        {
             // buildctl reaches a builder's daemon through its container
-            let driver = self.builder.driver.as_ref().map(ToString::to_string).unwrap_or_default();
+            let driver =
+                self.computed.builder_driver.as_ref().map(ToString::to_string).unwrap_or_default();
             bail!(
                 "{CARGOGREEN_RUNNER}={} builds on docker-container builders only, yet {BUILDX_BUILDER}={name:?} is {driver}",
                 self.runner
@@ -480,7 +455,7 @@ Try `docker buildx inspect --bootstrap {name}`
     /// Warns when the builder's cache is about to be cleaned. Quiet about failing to tell.
     pub(crate) async fn warn_if_nearly_full(&self) {
         let Some(ref name) = self.builder.name else { return };
-        let Some(Driver::DockerContainer) = self.builder.driver else { return };
+        let Some(Driver::DockerContainer) = self.computed.builder_driver else { return };
         let used = async {
             let mut cmd = self.cli()?;
             cmd.args(["buildx", "du", "--builder", name]);
@@ -498,7 +473,8 @@ Try `docker buildx inspect --bootstrap {name}`
             return;
         };
         // Only seen for builders keeping their data on this host
-        let free = self.builder.data.as_deref().and_then(|data| fs().free_space(data).ok());
+        let free =
+            self.computed.builder_data.as_deref().and_then(|data| fs().free_space(data).ok());
         if let Some(warning) = rule.nearly_full(used, free) {
             eprintln!("{warning}");
         }
@@ -1249,7 +1225,7 @@ mod setup {
 
         // Through our pool, whose socket is always a local one
         let pool = Url::parse("unix:///run/user/1000/cargo-green/pool-x.sock").unwrap();
-        green.pool = Some(Pooled { var: DOCKER_HOST!().to_owned(), addr: pool });
+        green.computed.pool = Some(Pooled { var: DOCKER_HOST!().to_owned(), addr: pool });
         let ours = green.managed(remote.as_ref());
         assert_eq!(green.builder_proxies(&ours, remote.as_ref()), expected);
     }

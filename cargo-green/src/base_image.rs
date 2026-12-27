@@ -5,14 +5,12 @@ use std::{
 };
 
 use anyhow::{Result, bail};
-use camino::{Utf8Path, Utf8PathBuf};
+use camino::Utf8Path;
 use serde::{Deserialize, Serialize};
 use siphasher::sip::SipHasher13;
-use url::Url;
 
 use crate::{
     add::{Add, apt::Debs, is_alpine},
-    challenges::Answers,
     dirs::{Paths, replace_tokens},
     doctor::SETUP,
     green::Green,
@@ -41,87 +39,11 @@ pub(crate) struct BaseImage {
     #[doc = envdocs!(CARGOGREEN_BASE_IMAGE)]
     #[serde(rename = "base-image")]
     pub(crate) image: ImageUri,
-
-    /// The toolchain bases install, for wrappers to make the bases of other targets too
-    ///
-    /// Cannot be set through environment variables nor TOML
-    #[doc(hidden)]
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub(crate) toolchain: Option<Pinned>,
-
-    /// The toolchain's archives, pinned: bases need them
-    ///
-    /// Cannot be set through environment variables nor TOML
-    #[doc(hidden)]
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub(crate) dist: Option<Dist>,
-
-    /// Where the toolchain's archives get fetched from, unless [`crate::rustup::DIST_SERVER`]:
-    /// the user's `$RUSTUP_DIST_SERVER` (e.g. a mirror), handed to builds as a `--build-arg` (see
-    /// [`crate::rustup::dist_block`]). Not passed on to builds' environments.
-    ///
-    /// Cannot be set through environment variables nor TOML
-    #[doc(hidden)]
-    #[serde(skip_serializing_if = "Option::is_none")]
-    #[serde(rename = "dist-server")]
-    pub(crate) dist_server: Option<Url>,
-
-    /// The OS packages bases install, pinned (see [`crate::add::apt`]): without them, apt installs
-    /// whatever is current
-    ///
-    /// Cannot be set through environment variables nor TOML
-    #[doc(hidden)]
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub(crate) debs: Option<Debs>,
-
-    /// Where bases install the toolchain, unless [`RUSTUP_HOME`]: the host's `$RUSTUP_HOME`,
-    /// with experiment `norewrite` (`rustc` writes where std's sources are into what it builds)
-    ///
-    /// Cannot be set through environment variables nor TOML
-    #[doc(hidden)]
-    #[serde(skip_serializing_if = "Option::is_none")]
-    #[serde(rename = "rustup-home")]
-    pub(crate) rustup_home: Option<Utf8PathBuf>,
-
-    /// Builds' `$CARGO_HOME`, unless [`CARGO_HOME`]: the host's, with experiment `norewrite`
-    /// (as rustup sets it for what `cargo` runs, e.g. build scripts)
-    ///
-    /// Cannot be set through environment variables nor TOML
-    #[doc(hidden)]
-    #[serde(skip_serializing_if = "Option::is_none")]
-    #[serde(rename = "cargo-home")]
-    pub(crate) cargo_home: Option<Utf8PathBuf>,
-
-    /// The base stage builds start from, computed from the above and friends
-    ///
-    /// Cannot be set through environment variables nor TOML
-    #[doc(hidden)]
-    #[serde(skip_serializing_if = "Option::is_none")]
-    #[serde(rename = "rust-base")]
-    pub(crate) rust: Option<RustBase>,
-
-    /// What the base's `rustc` answered to challenges, if they were asked (see
-    /// [`crate::challenges`])
-    ///
-    /// Cannot be set through environment variables nor TOML
-    #[doc(hidden)]
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub(crate) answers: Option<Answers>,
 }
 
 impl Default for BaseImage {
     fn default() -> Self {
-        Self {
-            image: BASE_IMAGE.clone(),
-            toolchain: None,
-            dist: None,
-            dist_server: None,
-            debs: None,
-            rustup_home: None,
-            cargo_home: None,
-            rust: None,
-            answers: None,
-        }
+        Self { image: BASE_IMAGE.clone() }
     }
 }
 
@@ -190,7 +112,8 @@ impl Green {
 
     /// What the Rust base is made of, when building for `target`
     pub(crate) fn rust_base_spec(&self, target: Option<&str>) -> RustBaseSpec {
-        let Pinned { name, host, .. } = self.base.toolchain.as_ref().expect("BUG: no toolchain");
+        let Pinned { name, host, .. } =
+            self.computed.toolchain.as_ref().expect("BUG: no toolchain");
         RustBaseSpec {
             toolchain: name.clone(),
             host: host.clone(),
@@ -198,17 +121,17 @@ impl Green {
             components: self.components.clone(),
             target: target.map(ToOwned::to_owned),
             add: baseline().union(&self.add),
-            debs: self.base.debs.clone(),
+            debs: self.computed.debs.clone(),
             bitrepro: self.bitrepro(),
-            dist: self.base.dist.clone(),
+            dist: self.computed.dist.clone(),
             rustup_home: self
-                .base
+                .computed
                 .rustup_home
                 .as_ref()
                 .map_or(RUSTUP_HOME, |home| home.as_str())
                 .to_owned(),
             cargo_home: self
-                .base
+                .computed
                 .cargo_home
                 .as_ref()
                 .map_or(CARGO_HOME, |home| home.as_str())
@@ -422,7 +345,11 @@ mod guest_link {
 #[cfg(test)]
 mod duplo {
     use super::{Add, BASE_IMAGE_LOCKED, BaseImage, RustBase};
-    use crate::{green::Green, image_uri::ImageUri, rustup::Pinned};
+    use crate::{
+        green::{Computed, Green},
+        image_uri::ImageUri,
+        rustup::Pinned,
+    };
 
     const STABLE: &str = "1.94.0-x86_64-unknown-linux-gnu";
 
@@ -443,15 +370,15 @@ mod duplo {
     ) -> RustBase {
         let toolchain = Some(Pinned::parse(STABLE).unwrap());
         let green = Green {
-            base: BaseImage {
-                image,
+            base: BaseImage { image },
+            components: components.iter().map(ToString::to_string).collect(),
+            add,
+            experiment: if bitrepro { vec!["bitrepro".to_owned()] } else { vec![] },
+            computed: Computed {
                 toolchain,
                 dist: Some(crate::rustup::faked()),
                 ..Default::default()
             },
-            components: components.iter().map(ToString::to_string).collect(),
-            add,
-            experiment: if bitrepro { vec!["bitrepro".to_owned()] } else { vec![] },
             ..Default::default()
         };
         green.make_rust_base(target).unwrap()
@@ -460,12 +387,12 @@ mod duplo {
     #[test]
     fn pinned_archives_install_without_rustup() {
         let green = Green {
-            base: BaseImage {
+            components: vec!["clippy".to_owned(), "rust-src".to_owned()],
+            computed: Computed {
                 toolchain: Some(Pinned::parse(STABLE).unwrap()),
                 dist: Some(crate::rustup::dist(&["clippy", "rust-src"])),
                 ..Default::default()
             },
-            components: vec!["clippy".to_owned(), "rust-src".to_owned()],
             ..Default::default()
         };
         let base = green.make_rust_base(None).unwrap();
@@ -629,7 +556,10 @@ EOR
 #[cfg(test)]
 mod a_rewrite_and_a_block_walk_into_a_bar {
     use super::{BASE_IMAGE_LOCKED, BaseImage, Paths, rewrite_rustup_home};
-    use crate::{green::Green, rustup::Pinned};
+    use crate::{
+        green::{Computed, Green},
+        rustup::Pinned,
+    };
 
     #[test]
     fn test_rewrite_rustup_home() {
@@ -655,18 +585,13 @@ mod a_rewrite_and_a_block_walk_into_a_bar {
     fn base_make_block(toolchain: &str) {
         let base_image = BASE_IMAGE_LOCKED.clone();
         let toolchain = Pinned::parse(toolchain).unwrap();
-        let base = BaseImage {
-            image: base_image.clone(),
+        let base = BaseImage { image: base_image.clone() };
+        let computed = Computed {
             toolchain: Some(toolchain.clone()),
             dist: Some(crate::rustup::faked()),
-            dist_server: None,
-            debs: None,
-            rustup_home: None,
-            cargo_home: None,
-            rust: None,
-            answers: None,
+            ..Default::default()
         };
-        let green = Green { base, ..Default::default() };
+        let green = Green { base, computed, ..Default::default() };
         let res = green.make_rust_base(None).unwrap();
         let script = res.script();
         assert!(
@@ -678,20 +603,23 @@ mod a_rewrite_and_a_block_walk_into_a_bar {
 
 #[cfg(test)]
 mod norewrite_homes {
-    use super::BaseImage;
-    use crate::{green::Green, rustup::Pinned};
+
+    use crate::{
+        green::{Computed, Green},
+        rustup::Pinned,
+    };
 
     #[test]
     fn bases_get_the_host_s() {
         let toolchain = Some(Pinned::parse("1.99.0-x86_64-unknown-linux-gnu").unwrap());
-        let base = BaseImage {
+        let computed = Computed {
             toolchain,
             dist: Some(crate::rustup::faked()),
             rustup_home: Some("/h/.rustup".into()),
             cargo_home: Some("/h/.cargo".into()),
             ..Default::default()
         };
-        let script = Green { base, ..Default::default() }.make_rust_base(None).unwrap();
+        let script = Green { computed, ..Default::default() }.make_rust_base(None).unwrap();
         let script = script.script();
         for set in [
             "ENV       CARGO_HOME=/h/.cargo \\\n",
@@ -709,7 +637,11 @@ mod same_ingredients_same_name {
     use test_case::test_case;
 
     use super::{Add, BaseImage};
-    use crate::{green::Green, image_uri::ImageUri, rustup::Pinned};
+    use crate::{
+        green::{Computed, Green},
+        image_uri::ImageUri,
+        rustup::Pinned,
+    };
 
     const ARM: &str = "aarch64-unknown-linux-gnu";
 
@@ -725,15 +657,15 @@ mod same_ingredients_same_name {
         let toolchain = Some(Pinned::parse("1.99.0-x86_64-unknown-linux-gnu").unwrap());
         let image = ImageUri::std("debian:trixie-slim");
         let green = Green {
-            base: BaseImage {
-                image,
+            base: BaseImage { image },
+            components: owned(components),
+            add: Add { apt: owned(apt), ..Add::default() },
+            experiment: if bitrepro { vec!["bitrepro".to_owned()] } else { vec![] },
+            computed: Computed {
                 toolchain,
                 dist: Some(crate::rustup::faked()),
                 ..Default::default()
             },
-            components: owned(components),
-            add: Add { apt: owned(apt), ..Add::default() },
-            experiment: if bitrepro { vec!["bitrepro".to_owned()] } else { vec![] },
             ..Default::default()
         };
         green.make_rust_base(target).unwrap().stage().to_string()
@@ -744,20 +676,26 @@ mod same_ingredients_same_name {
 mod reaches_wrappers {
     use anyhow::Result;
 
-    use super::BaseImage;
-    use crate::{green::Green, rustup::Pinned};
+    use crate::{
+        green::{Computed, Green},
+        rustup::Pinned,
+    };
 
     #[test]
     fn with_its_computed_fields() -> Result<()> {
         let toolchain = Some(Pinned::parse("1.99.0-x86_64-unknown-linux-gnu")?);
         let mut green = Green {
-            base: BaseImage { toolchain, dist: Some(crate::rustup::faked()), ..Default::default() },
+            computed: Computed {
+                toolchain,
+                dist: Some(crate::rustup::faked()),
+                ..Default::default()
+            },
             ..Default::default()
         };
-        green.base.rust = Some(green.make_rust_base(None)?);
+        green.computed.rust = Some(green.make_rust_base(None)?);
         let read: Green = serde_json::from_str(&serde_json::to_string(&green)?)?;
         assert_eq!(read.base, green.base);
-        assert!(read.base.toolchain.is_some() && read.base.rust.is_some());
+        assert!(read.computed.toolchain.is_some() && read.computed.rust.is_some());
         Ok(())
     }
 }

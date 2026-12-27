@@ -11,7 +11,10 @@ use crate::{cache::unpacked, checkouts, cratesio, md::MdId, relative};
 pub(crate) mod bona_fide_bases {
     use test_case::test_case;
 
-    use crate::{base_image::BaseImage, green::Green, rustup::Pinned};
+    use crate::{
+        green::{Computed, Green},
+        rustup::Pinned,
+    };
 
     /// On and for `x86_64-unknown-linux-gnu`
     pub(crate) const X86_64: &str = "rust-548bc4362232b1e5";
@@ -27,7 +30,11 @@ pub(crate) mod bona_fide_bases {
         let toolchain = format!("1.99.0-{arch}-unknown-linux-gnu");
         let toolchain = Some(Pinned::parse(&toolchain).unwrap());
         let green = Green {
-            base: BaseImage { toolchain, dist: Some(crate::rustup::faked()), ..Default::default() },
+            computed: Computed {
+                toolchain,
+                dist: Some(crate::rustup::faked()),
+                ..Default::default()
+            },
             ..Default::default()
         };
         green.make_rust_base(target).unwrap().stage().to_string()

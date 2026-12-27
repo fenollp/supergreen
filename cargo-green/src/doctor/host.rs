@@ -52,7 +52,7 @@ pub(super) fn envs_in_use(paint: &Paint, green: &Green) -> String {
     };
     sections.push(paint.section(&format!("Envs of every {runner} call"), &envs));
 
-    sections.push(if let Some(Pooled { var, addr }) = &green.pool {
+    sections.push(if let Some(Pooled { var, addr }) = &green.computed.pool {
         paint.section("Pool socket", &format!("{addr} (${var})"))
     } else {
         paint.section("Pool socket (none)", "")
@@ -64,7 +64,7 @@ pub(super) fn envs_in_use(paint: &Paint, green: &Green) -> String {
 /// Which `$BUILDX_CONFIG` docker calls get: it decides what builders exist and how they get dialed
 #[must_use]
 fn buildx_config_in_use(green: &Green) -> String {
-    match (&green.buildx_config, green.runner_env(BUILDX_CONFIG!())) {
+    match (&green.computed.buildx_config, green.runner_env(BUILDX_CONFIG!())) {
         (Some(shadow), _) => {
             format!("{shadow} ({BUILDX_CONFIG}: a copy of yours, going through the pool)")
         }
@@ -347,7 +347,7 @@ mod i_am_host {
         green.with_env([(BUILDX_CONFIG!(), "/mine")]);
         assert_eq!(buildx_config_in_use(&green), format!("/mine ({BUILDX_CONFIG}: as you set it)"));
 
-        green.buildx_config = Some("/run/shadow".into());
+        green.computed.buildx_config = Some("/run/shadow".into());
         let text = buildx_config_in_use(&green);
         assert!(text.starts_with(&format!("/run/shadow ({BUILDX_CONFIG}: a copy of yours")));
     }

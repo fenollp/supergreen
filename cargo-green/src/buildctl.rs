@@ -83,10 +83,11 @@ impl Green {
 
         // How downloads get there, not what they are
         let proxies = self.run_proxies(containerfile);
-        let build_args = proxies.build_args().chain(self.base.dist_server.as_ref().map(|server| {
-            let server = server.as_str().trim_end_matches('/');
-            format!("{BUILD_ARG}{}={server}", RUSTUP_DIST_SERVER!())
-        }));
+        let build_args =
+            proxies.build_args().chain(self.computed.dist_server.as_ref().map(|server| {
+                let server = server.as_str().trim_end_matches('/');
+                format!("{BUILD_ARG}{}={server}", RUSTUP_DIST_SERVER!())
+            }));
         for arg in build_args {
             call.hidden(as_buildctl_build_arg(&arg));
         }
@@ -101,7 +102,7 @@ impl Green {
         if let Some(dst) = export {
             call.hidden(as_buildctl_cache_arg(&self.builder.export_arg(dst)));
         }
-        if let Some(ref dirs) = self.paths.dirs
+        if let Some(ref dirs) = self.computed.paths.dirs
             && self.cachebuildkit()
             && let Some(src) = dirs.runner_cache(target)
         {
@@ -257,8 +258,8 @@ mod tests {
         let _guard = Sys::install(Sys { fs: fs.clone(), ..Sys::fake() });
         fs.file("/tmp/x/x.Dockerfile", "FROM a\nRUN --network=none \\\n  true\n");
         let mut green = Green { runner: Runner::Buildkit, ..Default::default() };
-        green.paths = Paths { dirs: Some(Dirs::faked()), ..Default::default() };
-        green.base.dist_server = Some("https://rsproxy.cn".parse().unwrap());
+        green.computed.paths = Paths { dirs: Some(Dirs::faked()), ..Default::default() };
+        green.computed.dist_server = Some("https://rsproxy.cn".parse().unwrap());
         snapbox::assert_data_eq!(
             args(&green, true),
             snapbox::str![[r#"
