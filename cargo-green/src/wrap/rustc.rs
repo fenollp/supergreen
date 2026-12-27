@@ -1,4 +1,4 @@
-use std::{collections::HashSet, future::Future};
+use std::{cell::Cell, collections::HashSet, future::Future};
 
 use anyhow::{Result, anyhow, bail};
 use camino::{Utf8Path, Utf8PathBuf};
@@ -16,7 +16,7 @@ use crate::{
     relative::{self, contents_hash},
     rustc_arguments::{Arg, RustcArgs, as_rustc},
     stage::{AsStage, Stage},
-    sys::fs,
+    sys::{cargo, fs},
     wrap::{CrateData, build_script::is_buildrs_executable, envs::safeify, mds::in_result},
 };
 
@@ -51,17 +51,46 @@ pub(crate) async fn wrap_rustc(
 
     let runnerless = green.runner.is_none();
     let paths = runnerless.then(|| green.computed.paths.clone());
-    let done = do_wrap_rustc(
-        green,
-        crate_name.as_deref(),
-        &pkg_name,
-        &pkg_manifest_dir,
-        Stage::dep(&full_pkg_id.replace(' ', "-"))?,
-        pwd,
-        args,
-        st,
-    )
-    .await;
+    let rustc_stage = Stage::dep(&full_pkg_id.replace(' ', "-"))?;
+    let picked = Cell::new(false);
+    let wrap = |pick| {
+        let (rustc_stage, args, st) = (rustc_stage.clone(), args.clone(), st.clone());
+        let (crate_name, green) = (crate_name.as_deref(), &green);
+        do_wrap_rustc(
+            green,
+            crate_name,
+            &pkg_name,
+            &pkg_manifest_dir,
+            rustc_stage,
+            pwd,
+            args,
+            st,
+            pick,
+            &picked,
+        )
+    };
+    let done = if runnerless || !green.packagelistfallback() {
+        wrap(true).await
+    } else {
+        // What cargo hears waits: a build seeing only some files may fail for want of others
+        cargo().hold();
+        let done = wrap(true).await;
+        let held = cargo().release();
+        if picked.get()
+            && let Err(ref e) = done
+            && relative::misses_files(&e.to_string(), held.iter().map(|(_, line)| line.as_str()))
+        {
+            info!("missing files: {e}");
+            green.warn(&format!(
+                "{pkg_name} got built again seeing all of the workspace, as it read files out of \
+                 what `cargo package --list` gives"
+            ));
+            wrap(false).await
+        } else {
+            held.iter().for_each(|(stream, line)| cargo().say(*stream, line));
+            done
+        }
+    };
     let Some(paths) = paths else { return done.map(|_| ()) };
     // Without a runner, rustc runs here: unless a result of this very recipe got reused
     match done {
@@ -77,7 +106,7 @@ pub(crate) async fn wrap_rustc(
 /// Returns whether it's done. Without a runner: only reuses results, and only of this recipe.
 #[expect(clippy::too_many_arguments)]
 async fn do_wrap_rustc(
-    green: Green,
+    green: &Green,
     crate_name: Option<&str>,
     pkg_name: &str,
     pkg_manifest_dir: &Utf8Path,
@@ -85,6 +114,8 @@ async fn do_wrap_rustc(
     pwd: &Utf8Path,
     args: Vec<Arg>,
     RustcArgs { externs, mdid, incremental, input, out_dir, target_path, target }: RustcArgs,
+    pick: bool,
+    picked: &Cell<bool>,
 ) -> Result<bool> {
     let mdid = mdid.expect("mdid set");
     let mut md: Md = mdid.into();
@@ -94,7 +125,7 @@ async fn do_wrap_rustc(
     md.push_rust_base(&base);
 
     fs().create_dir_all(&out_dir).map_err(|e| anyhow!("Failed to `mkdir -p {out_dir}`: {e}"))?;
-    let incremental = Incremental::new(&green, mdid, incremental)?;
+    let incremental = Incremental::new(green, mdid, incremental)?;
 
     info!("picked {rustc_stage} for {input}");
 
@@ -126,10 +157,11 @@ async fn do_wrap_rustc(
         // Input is local code
 
         let picks = match green.computed.paths.dirs {
-            Some(ref dirs) => {
+            Some(ref dirs) if pick => {
+                picked.set(true);
                 Some((green.picks(pwd, pkg_manifest_dir, &input).await, &dirs.picked))
             }
-            None => None,
+            _ => None,
         };
         let picks = picks.as_ref().map(|(picks, into)| (picks, into.as_path()));
         relative::as_stage(mdid, pwd, green.computed.paths.target_dir(), picks).await?
@@ -245,11 +277,11 @@ async fn do_wrap_rustc(
     )?;
 
     if let Some(ref incremental) = incremental {
-        incremental.push_block(&green, &mut md, &rustc_stage);
+        incremental.push_block(green, &mut md, &rustc_stage);
     }
 
     md.out_block(&out_stage, &rustc_stage, &green.computed.paths, &out_dir);
-    md.set_recipe(&green, &mds);
+    md.set_recipe(green, &mds);
 
     // Results first, if of this very recipe: the runner is only for what has none
     if green.runner.is_none() || green.unpackedresults() {
@@ -262,7 +294,7 @@ async fn do_wrap_rustc(
         }
     }
 
-    let (md_path, containerfile_path) = md.finalize(&green, &target_path, pkg_name, &mds)?;
+    let (md_path, containerfile_path) = md.finalize(green, &target_path, pkg_name, &mds)?;
 
     // TODO: use tracing instead:
     // https://docs.rs/tracing-subscriber/latest/tracing_subscriber/fmt/struct.Subscriber.html
@@ -271,7 +303,7 @@ async fn do_wrap_rustc(
     // TODO: `cargo green -v{N+1} ..` starts a TUI showing colored logs on above `cargo -v{N} ..`
 
     let compacted =
-        md.do_build(&green, &md_path, &containerfile_path, &mds, &out_stage, &out_dir).await?;
+        md.do_build(green, &md_path, &containerfile_path, &mds, &out_stage, &out_dir).await?;
     if reads_macros_sources && md.exports_macros == Some(true) && !rw.is_empty() {
         // Crates using its macros would see its sources without what its build script wrote there
         bail!(
@@ -282,7 +314,7 @@ async fn do_wrap_rustc(
 
     if let Some(incremental) = incremental {
         let (built_from, contexts) = md.build_inputs(&containerfile_path, compacted.as_ref());
-        incremental.build(&green, built_from, &contexts).await?;
+        incremental.build(green, built_from, &contexts).await?;
     }
 
     drop(code_stage); // Some impl cleans up files

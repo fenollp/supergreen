@@ -11,15 +11,16 @@
 //! Each step is a real [`wrap_rustc`] or [`exec_build_script`] call.
 //! Only the runner's output is faked, and each step's Md is read by the next.
 
-use std::sync::Arc;
+use std::{cell::RefCell, sync::Arc};
 
 use super::{exec_build_script, wrap_rustc};
 use crate::{
     base_image::RustBase,
     challenges::Answers,
-    dirs::Paths,
+    dirs::{Dirs, Paths},
     r#final::{Final, Finals, TOLD},
     green::{Computed, Green},
+    md::BuildContext,
     pkg::Pkgs,
     redact::Vars,
     runner::Runner,
@@ -199,6 +200,12 @@ pub(crate) struct Tree {
     rust_base: RustBase,
     /// Whose toolchain the bases of other targets are made with.
     pinned: Pinned,
+    /// Builds get our dirs (see [`Dirs::faked`])
+    pub(crate) dirs: bool,
+    /// What the first build of each call fails with
+    pub(crate) fails_first: Option<&'static str>,
+    /// The runner of the last call
+    builds: RefCell<Option<Arc<FakeBuilds>>>,
 }
 
 impl Tree {
@@ -230,6 +237,9 @@ impl Tree {
             git: Default::default(),
             rust_base: fake_base(X86_64),
             pinned: Pinned::parse("1.99.0-x86_64-unknown-linux-gnu").unwrap(),
+            dirs: false,
+            fails_first: None,
+            builds: RefCell::default(),
         }
     }
 
@@ -272,6 +282,7 @@ impl Tree {
                     cargo_home: self.host.cargo_home().into(),
                     wroot: self.host.pwd().into(),
                     host_target_dir: Some(format!("{}/target", self.host.pwd()).into()),
+                    dirs: self.dirs.then(Dirs::faked),
                     ..Default::default()
                 },
                 ..Default::default()
@@ -289,6 +300,10 @@ impl Tree {
         f: impl AsyncFnOnce() -> anyhow::Result<()>,
     ) -> String {
         let builds = FakeBuilds::with_stdio(stdout, stderr, written);
+        if let Some(e) = self.fails_first {
+            builds.fail_next(e);
+        }
+        *self.builds.borrow_mut() = Some(builds.clone());
         let members = ["", "/pb", "/ostd/libs/align_ext"];
         let heads =
             members.map(|m| (format!("{}{m}", self.host.checkout()), self.host.fetch_head()));
@@ -301,14 +316,21 @@ impl Tree {
             ..Sys::fake()
         });
         tokio::runtime::Builder::new_current_thread().build().unwrap().block_on(f()).unwrap();
-        // One build, two with `incremental`: both of the same Containerfile
+        // One build, two with `incremental` (or once one fails): both of the same Containerfile,
+        // as the last one wrote it
         let built = builds.built();
         assert!(!built.is_empty() && built.iter().all(|b| *b == built[0]), "{built:?}");
         let containerfile = self.fs.read(&built[0]).unwrap();
-        let contexts: Vec<_> = builds.contexts()[0].iter().map(|c| c.name.to_string()).collect();
+        let last = builds.contexts().pop().unwrap_or_default();
+        let contexts: Vec<_> = last.iter().map(|c| c.name.to_string()).collect();
         let found = violations(&containerfile, &self.host.home, &contexts);
         assert!(found.is_empty(), "{found:#?}\nin {containerfile}");
         containerfile
+    }
+
+    /// The build contexts each build of the last call was given
+    pub(crate) fn contexts(&self) -> Vec<Vec<BuildContext>> {
+        self.builds.borrow().as_ref().map(|builds| builds.contexts()).unwrap_or_default()
     }
 
     pub(crate) fn compile(&self, k: Krate) -> String {

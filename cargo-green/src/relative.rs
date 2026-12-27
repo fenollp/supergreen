@@ -3,7 +3,6 @@ use std::{
     fmt::Write as _,
     io::Read as _,
     iter::once,
-    process::Stdio,
     time::{Duration, SystemTime},
 };
 
@@ -11,7 +10,6 @@ use anyhow::{Result, anyhow, bail};
 use camino::{Utf8Path, Utf8PathBuf};
 use log::{debug, info, warn};
 use serde::{Deserialize, Serialize};
-use tokio::process::Command;
 
 use crate::{
     dirs::virtual_target_dir,
@@ -40,13 +38,31 @@ pub(crate) struct Relative {
 
     /// Where picked files got copied (see [`Picks`]): the build context, in place of `pwd`.
     /// As each `.dockerignore` serves all of a dir's contexts, which then would lose each other's.
-    #[serde(skip)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     picked: Option<Utf8PathBuf>,
 }
 
 const APPEND_HEAD: &str = "\n# Added by cargo-green, while it builds\n";
 
 impl AsBlock for Relative {}
+
+impl Relative {
+    /// Where its files got picked from (see [`Picks`]), if they were
+    #[must_use]
+    pub(crate) fn picked_from(&self) -> Option<&Utf8Path> {
+        self.picked.as_ref().map(|_| self.pwd.as_path())
+    }
+}
+
+/// Whether a build failed reading files: those of other packages maybe, as builds see only their
+/// own (see [`Picks`]). E.g. rustc's `include_str!` or `mod` (E0583), a build script's `fs::read`.
+#[must_use]
+pub(crate) fn misses_files<'a>(e: &str, mut said: impl Iterator<Item = &'a str>) -> bool {
+    const MISSING: &[&str] =
+        &["No such file or directory", "couldn't read `", "file not found for module"];
+    let misses = |txt: &str| MISSING.iter().any(|missing| txt.contains(missing));
+    misses(e) || said.any(misses)
+}
 
 impl AsStage for Relative {
     fn name(&self) -> &Stage {
@@ -365,7 +381,9 @@ fn gc_picked(root: &Utf8Path, fresh: &Utf8Path) {
 /// The rest is left out (see [`Relative`]'s `lose`): edits there change neither what the
 /// package's results are named after nor whether they're reused.
 ///
-/// NOTE: a build reading files out of these fails (e.g. a `build.rs` reading `../proto/`).
+/// NOTE: a build reading files out of these fails (e.g. a `build.rs` reading `../proto/`): with
+/// experiment `packagelistfallback`, it then gets built again seeing all of them (see
+/// [`misses_files`]).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct Picks {
     /// The package's dir, under `$PWD`. Everything when empty.
@@ -422,8 +440,20 @@ impl Green {
         pick(pwd, pkg_manifest_dir, input, listed)
     }
 
+    /// Tests spawn no `cargo`: without a listing, all of the package gets picked
+    #[cfg(test)]
+    #[expect(clippy::unused_async)]
+    async fn cargo_lists(&self, _: &Utf8Path) -> Option<Vec<String>> {
+        None
+    }
+
     /// The package's files, as `cargo package --list` gives them: relative to the package's dir
+    #[cfg(not(test))]
     async fn cargo_lists(&self, pkg_manifest_dir: &Utf8Path) -> Option<Vec<String>> {
+        use std::process::Stdio;
+
+        use tokio::process::Command;
+
         let cargo = self.env.get(CARGO!()).map_or("cargo", String::as_str);
         let manifest_path = pkg_manifest_dir.join("Cargo.toml");
         let mut cmd = Command::new(cargo);
@@ -847,8 +877,9 @@ mod picks {
 
     use camino::{Utf8Path, Utf8PathBuf};
     use proptest::prelude::*;
+    use test_case::test_case;
 
-    use super::{Picks, as_stage, contents_hash, pick};
+    use super::{Picks, as_stage, contents_hash, misses_files, pick};
     use crate::{
         stage::{AsStage, NamedStage},
         sys::{Sys, fake::FakeFs, fs as sys_fs},
@@ -993,6 +1024,19 @@ mod picks {
             assert!(sys_fs().is_dir(&used), "used again a moment ago");
             assert!(!sys_fs().is_dir(&unused), "unused for a day");
         });
+    }
+
+    #[test_case(
+        "error: couldn't read `../proto/a.proto`: No such file or directory (os error 2)",
+        true
+    )]
+    #[test_case("error[E0583]: file not found for module `gen`", true)]
+    #[test_case("Os { code: 2, kind: NotFound, message: \"No such file or directory\" }", true)]
+    #[test_case("error[E0425]: cannot find value `x` in this scope", false)]
+    #[test_case("Runner failed.", false)]
+    fn builds_missing_files(said: &str, misses: bool) {
+        assert_eq!(misses_files("Runner failed.", [said].into_iter()), misses);
+        assert_eq!(misses_files(said, [].into_iter()), misses);
     }
 
     fn lost(lose: &[String], file: &str) -> bool {

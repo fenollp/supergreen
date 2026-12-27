@@ -16,7 +16,7 @@ use crate::{
 const SYSROOT_CRATES: &[&str] = &["alloc", "core", "proc_macro", "std", "test"];
 
 /// RustcArgs contains parts of `rustc`'s arguments
-#[derive(Debug, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub(crate) struct RustcArgs {
     /// 0..: --extern=EXTERN | --extern EXTERN
     ///

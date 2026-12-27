@@ -320,7 +320,7 @@ When builds run on the local daemon, these proxy settings also go to:
 
 Results of local code (eg. workspace members or path dependencies), and of crates built on some, are named after what that code's files hold: `cargo` names these the same across edits, results' names don't. These are the files of its build context (not what `.dockerignore` names, nor `.git` or target dirs): their names, kinds, exec bits and contents. So reverting an edit, or building a checkout as it was, reuses what was stored.
 
-**Local packages see their own files**: their builds see what `cargo package --list` gives under the package (so not what it `exclude`s, nor what `.gitignore` names), the workspace root's own files (e.g. `Cargo.toml`, a `README.md` some `include_str!` reads) and the dir of the crate's root when that's out of the package. These get copied under `$XDG_CACHE_HOME/cargo-green/picked`, to a dir named after them (removed a day after it was last used): that's the build context. So edits to other workspace members, or to files the package doesn't list, neither rename nor rebuild its results. Builds reading other files fail (e.g. a `build.rs` reading `../proto/`): list these in the package (see [`include`](https://doc.rust-lang.org/cargo/reference/manifest.html#the-exclude-and-include-fields)).
+**Local packages see their own files**: their builds see what `cargo package --list` gives under the package (so not what it `exclude`s, nor what `.gitignore` names), the workspace root's own files (e.g. `Cargo.toml`, a `README.md` some `include_str!` reads) and the dir of the crate's root when that's out of the package. These get copied under `$XDG_CACHE_HOME/cargo-green/picked`, to a dir named after them (removed a day after it was last used): that's the build context. So edits to other workspace members, or to files the package doesn't list, neither rename nor rebuild its results. Builds reading other files fail (e.g. a `build.rs` reading `../proto/`): list these in the package (see [`include`](https://doc.rust-lang.org/cargo/reference/manifest.html#the-exclude-and-include-fields)), or have them built again seeing all of the workspace with experiment [`packagelistfallback`](#cargogreen_experiment).
 
 When a build takes over 5 seconds, a background thread looks at a few stored results: it removes bad ones, and those no build wanted for 30 days. Builds never wait on it.
 
@@ -741,7 +741,7 @@ A name that does not match exactly is ignored, with a warning.
 
 With experiments on other than `buildscriptsources`, `cachebuildkit`, `compactcontexts`,
 `compactfolder`, `compactimages`, `finalpathcomments`, `finalpathnonprimary` and `rerunsfail`
-(and `nixcrates` and `unpackedresults`), results are neither
+(and `nixcrates`, `packagelistfallback` and `unpackedresults`), results are neither
 reused nor stored: these may change what builds make (or check that they make the same), and results
 would get reused without them.
 
@@ -820,6 +820,15 @@ being stored.
   - When disabled: build scripts can write there, as on the host, but what they write gets
     thrown away once they're done. (`rustc`s that build scripts call may write temp files there.)
   - See [cargo#9455](https://github.com/rust-lang/cargo/issues/9455) about making them read-only.
+
+* `packagelistfallback`:
+  - A build of a local package that fails seeing only its own files (see [local packages](#cargogreen_runner))
+    gets built again seeing all of the workspace (but what `.dockerignore` names), with a warning.
+    Only what that second build says reaches `cargo`.
+  - Rustc gets built again when it said it misses files (`No such file or directory`, `couldn't read`,
+    `file not found for module`), build scripts on any failure.
+  - The results of a package built that way are named after all of the workspace: edits anywhere
+    in it rename them. Better list such files in the package.
 
 * `repro`:
   - Try and test for builds hermeticity and reproducibility.
