@@ -73,7 +73,7 @@ impl Green {
             return Ok(got);
         }
 
-        if !self.has_cli() {
+        if !self.has_builders() {
             info!("Skipping inspecting builder cache (runner:{})", self.runner);
             let _ = ARRAY.set(vec![]);
             return Ok(ARRAY.get().unwrap());

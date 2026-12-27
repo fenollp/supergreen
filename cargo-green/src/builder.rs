@@ -21,6 +21,7 @@ use crate::{
     redact::Vars,
     remote::{Pooled, RemoteDaemon, TlsFiles, shadow_buildx_config},
     retrier::Retrier,
+    runner::Runner,
     runner_limits::{GcPolicy, keeping, reserving, total_du},
     sys::fs,
     tmp,
@@ -314,6 +315,15 @@ impl FromStr for Driver {
 
 /// A builder ready to be created, see [`Green::prepare_builder`]
 #[must_use]
+/// What a buildkitd of ours runs with
+pub(crate) struct Daemon {
+    /// Its config, only read when creating it
+    pub(crate) cfg: Option<Utf8PathBuf>,
+    /// Whether it uses the host's network, to reach local registries
+    pub(crate) host_network: bool,
+    pub(crate) img: ImageUri,
+}
+
 pub(crate) struct Prepared {
     /// `docker buildx create`'s
     args: Vec<String>,
@@ -385,8 +395,11 @@ Try `docker buildx inspect --bootstrap {name}`
         remote: Option<&RemoteDaemon>,
         reserve: Option<u64>,
     ) -> Result<()> {
+        if self.runner == Runner::Podman {
+            return self.maybe_setup_podman(env, reserve).await;
+        }
         // Without buildx, buildctl's builder is the buildkitd at $BUILDKIT_HOST: none to set up
-        if !self.has_cli() {
+        if !self.has_builders() {
             info!("Skipping builder setup (runner:{})", self.runner);
             return Ok(());
         }
@@ -535,6 +548,14 @@ Try `docker buildx inspect --bootstrap {name}`
             return Ok(Prepared { args, cfg: None, img: None });
         }
 
+        let Daemon { cfg, host_network, img } = self.prepare_daemon(reserve).await?;
+        let args = container_args(name, cfg.as_deref(), host_network, &img, proxies);
+        self.ensure_pulled(&img).await?;
+        Ok(Prepared { args, cfg, img: Some(img) })
+    }
+
+    /// What a buildkitd of ours runs with. Its config gets written to a temporary file.
+    pub(crate) async fn prepare_daemon(&self, reserve: Option<u64>) -> Result<Daemon> {
         // An IndexSet, not a BTreeSet: inherited ordering
         let hosts: IndexSet<_> = self
             .cache
@@ -588,13 +609,11 @@ Try `docker buildx inspect --bootstrap {name}`
         };
 
         let host_network = hosts.iter().any(|domain| is_local(domain));
-        let args = container_args(name, cfg.as_deref(), host_network, &img, proxies);
-        self.ensure_pulled(&img).await?;
-        Ok(Prepared { args, cfg, img: Some(img) })
+        Ok(Daemon { cfg, host_network, img })
     }
 
     /// Creating a builder pulls its image, or uses the one we have should that fail
-    async fn ensure_pulled(&self, img: &ImageUri) -> Result<()> {
+    pub(crate) async fn ensure_pulled(&self, img: &ImageUri) -> Result<()> {
         let img = img.noscheme();
         let mut cmd = self.cli()?;
         cmd.args(["image", "inspect", img]);

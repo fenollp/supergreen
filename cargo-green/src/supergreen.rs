@@ -147,9 +147,18 @@ pub(crate) async fn main(
         unreachable!()
     };
 
-    if !green.has_cli() && matches!(cmd, Supergreen::Push | Supergreen::Builder { .. }) {
+    if !green.has_cli() && matches!(cmd, Supergreen::Push) {
         bail!(
-            "This command needs docker or podman (or with {CARGOGREEN_RUNNER}=buildkit: docker with buildx, and no {BUILDKIT_HOST}), yet {CARGOGREEN_RUNNER}={}",
+            "This command needs docker or podman (with {CARGOGREEN_RUNNER}=buildkit: docker with buildx), and no {BUILDKIT_HOST} with buildctl, yet {CARGOGREEN_RUNNER}={}",
+            green.runner
+        )
+    }
+    if !green.runner.is_buildkit() && matches!(cmd, Supergreen::Builder { sub: None }) {
+        bail!("This command needs a BuildKit runner, yet {CARGOGREEN_RUNNER}={}", green.runner)
+    }
+    if !green.has_builders() && matches!(cmd, Supergreen::Builder { sub: Some(_) }) {
+        bail!(
+            "This command needs docker's buildx (with {CARGOGREEN_RUNNER}=buildkit too, and no {BUILDKIT_HOST}), yet {CARGOGREEN_RUNNER}={}",
             green.runner
         )
     }
@@ -263,11 +272,20 @@ pub(crate) fn help() {
 }
 
 impl Green {
-    /// What `docker buildx inspect` says of the builder in use
+    /// What `docker buildx inspect` says of the builder in use, or without buildx builders
+    /// what `buildctl debug workers` says of the daemon builds go to
     pub(crate) async fn inspect_builder(&self) -> Result<String> {
         assert!(!self.runner.is_none(), "inspect_builder() called with Runner::None");
-        let mut cmd = self.cli()?;
-        cmd.args(["buildx", "inspect"]);
+        let mut cmd = if self.has_builders() {
+            let mut cmd = self.cli()?;
+            cmd.args(["buildx", "inspect"]);
+            cmd
+        } else {
+            let mut cmd = self.cmd()?;
+            self.buildctl_global_args(&mut cmd);
+            cmd.args(["debug", "workers", "--verbose"]);
+            cmd
+        };
 
         let (succeeded, stdout, stderr) = cmd.exec().await?;
         if !succeeded {

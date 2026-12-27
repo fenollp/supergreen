@@ -59,6 +59,7 @@ mod md;
 mod nix;
 mod on_path;
 mod pkg;
+mod podman;
 mod progress;
 mod proxies;
 mod rechrome;
@@ -396,7 +397,7 @@ async fn really_actual_main(arg0: String, mut args: env::Args, env: Vars) -> Res
                 // Even when cargo failed: then the final path builds up to what failed
                 green.write_final_path(take(&mut report.finals))?;
 
-                if green.has_cli() {
+                if green.has_builders() {
                     green.warn_if_nearly_full().await;
                 }
 
