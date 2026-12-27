@@ -6,6 +6,7 @@ pub(crate) mod buildkit;
 pub(crate) mod chunks;
 pub(crate) mod compressing;
 pub(crate) mod oci;
+pub(crate) mod remote;
 pub(crate) mod result;
 pub(crate) mod unpacked;
 

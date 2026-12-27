@@ -13,7 +13,7 @@ use crate::{
     base_image::{BaseImage, RustBase},
     builder::Builder,
     buildkitd::MIRRORS,
-    cache::Cache,
+    cache::{Cache, remote::Remote},
     containerfile::Containerfile,
     dirs::Paths,
     r#final::Final,
@@ -178,6 +178,12 @@ impl Green {
     }
 
     /// Read an environment variable's value we snapshotted at the start
+    /// Where to fetch build results from and publish them to, if anywhere: read from each
+    /// process' env (see [`Self::env`]), so secrets stay out of the plugin's settings.
+    pub(crate) fn results_store(&self) -> Result<Remote> {
+        Remote::from_env(&self.env)
+    }
+
     pub(crate) fn env(&self, name: &str) -> Option<&str> {
         self.env.get(name).map(String::as_str)
     }

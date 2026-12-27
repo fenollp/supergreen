@@ -70,7 +70,7 @@ impl Dirs {
 impl Green {
     /// `packages` atop `image`, as pinned among our cache dirs
     #[must_use]
-    pub(crate) fn pinned_debs(&self, image: &ImageUri, packages: &[String]) -> Option<Debs> {
+    fn pinned_debs(&self, image: &ImageUri, packages: &[String]) -> Option<Debs> {
         let path = self.paths.dirs.as_ref()?.debs_of(&resolving(image, packages), host_arch());
         let txt = fs().read_to_string(&path).ok()?;
         toml::from_str(&txt)
@@ -78,8 +78,26 @@ impl Green {
             .ok()
     }
 
+    /// `packages` atop `image`, as pinned among our cache dirs or else in the results store (see
+    /// [`crate::cache::remote`]): for machines with no runner to pin them with.
+    pub(crate) async fn pinned_or_fetched_debs(
+        &self,
+        image: &ImageUri,
+        packages: &[String],
+    ) -> Result<Option<Debs>> {
+        if let Some(debs) = self.pinned_debs(image, packages) {
+            return Ok(Some(debs));
+        }
+        let Some(dirs) = self.paths.dirs.as_ref() else { return Ok(None) };
+        let path = dirs.debs_of(&resolving(image, packages), host_arch());
+        if !self.results_store()?.fetch_pins(dirs, &path).await? {
+            return Ok(None);
+        }
+        Ok(self.pinned_debs(image, packages))
+    }
+
     /// Pins `packages` atop `image`: as found among our cache dirs or, failing that, resolved by a
-    /// build then written there.
+    /// build then written there (and published to the results store, if any).
     pub(crate) async fn pin_debs(&self, image: &ImageUri, packages: &[String]) -> Result<Debs> {
         if let Some(debs) = self.pinned_debs(image, packages) {
             return Ok(debs);
@@ -100,7 +118,12 @@ impl Green {
             let txt = toml::to_string_pretty(&debs)
                 .map_err(|e| anyhow!("Failed encoding {path}: {e}"))?;
             match fs().write_atomic(path, &format!("# {packages:?} atop {image}\n{txt}")) {
-                Ok(()) => info!("pinned {} packages in {path}", debs.debs.len()),
+                Ok(()) => {
+                    info!("pinned {} packages in {path}", debs.debs.len());
+                    if let Some(dirs) = self.paths.dirs.as_ref() {
+                        self.results_store()?.publish_pins(dirs, path).await;
+                    }
+                }
                 Err(e) => self.warn(&format!(
                     "OS packages get resolved anew each time: can't write {path}: {e}"
                 )),

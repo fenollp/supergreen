@@ -10,6 +10,7 @@ mod builds;
 mod cargo;
 mod fs;
 mod git;
+mod http;
 mod images;
 
 #[cfg(test)]
@@ -22,6 +23,7 @@ pub(crate) use fs::{
     Allocated, AtomicWriter, Fs, ONLY_OURS_MODE, Reader, Stamp, TAR_BLOCK, TAR_MODE, VAR_RUN_MODE,
 };
 pub(crate) use git::Git;
+pub(crate) use http::Http;
 pub(crate) use images::Images;
 
 #[cfg(not(test))]
@@ -33,6 +35,7 @@ pub(crate) struct Sys {
     pub(crate) cargo: SysCargo,
     pub(crate) fs: SysFs,
     pub(crate) git: SysGit,
+    pub(crate) http: SysHttp,
     pub(crate) images: SysImages,
 }
 
@@ -51,6 +54,7 @@ device!(SysBuilds, Builds, builds);
 device!(SysCargo, Cargo, cargo);
 device!(SysFs, Fs, fs);
 device!(SysGit, Git, git);
+device!(SysHttp, Http, http);
 device!(SysImages, Images, images);
 
 #[must_use]

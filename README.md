@@ -41,6 +41,12 @@
   - [`$CARGOGREEN_ADD_APT`](#cargogreen_add_apt)
   - [`$CARGOGREEN_ADD_APK`](#cargogreen_add_apk)
   - [`$CARGOGREEN_EXPERIMENT`](#cargogreen_experiment)
+  - [`$CARGOGREEN_RESULTS_BASE_URL`](#cargogreen_results_base_url)
+  - [`$CARGOGREEN_RESULTS_S3_ENDPOINT`](#cargogreen_results_s3_endpoint)
+  - [`$CARGOGREEN_RESULTS_S3_BUCKET`](#cargogreen_results_s3_bucket)
+  - [`$CARGOGREEN_RESULTS_S3_REGION`](#cargogreen_results_s3_region)
+  - [`$CARGOGREEN_RESULTS_S3_ACCESS_KEY_ID`](#cargogreen_results_s3_access_key_id)
+  - [`$CARGOGREEN_RESULTS_S3_SECRET_ACCESS_KEY`](#cargogreen_results_s3_secret_access_key)
   - [`$CARGOGREEN_TOML`](#cargogreen_toml)
 - [Crate version expressions](#crate-version-expressions)
 - [Alternatives](#alternatives)
@@ -155,6 +161,8 @@ Share your build cache with your team and CI, never feel cold starts!
 cache-images = [ "docker-image://my.org/team/my-project", "docker-image://ghcr.io/me/fork" ]
 cache-from-images = [ "docker-image://some.org/global/cache" ]
 ```
+
+Results can also be shared through a store of your own, e.g. an S3 bucket: see [`$CARGOGREEN_RESULTS_BASE_URL`](#cargogreen_results_base_url).
 
 For the best cache hits, pass `--locked` to `cargo green install` (before Rust 1.100): it then builds the dependencies of the crate's packaged `Cargo.lock`, the same ones everyone else builds. Without it, `cargo install` ignores that file and picks the latest versions anew, crates no cache holds yet.
 
@@ -837,6 +845,75 @@ being stored.
 *Use by setting this environment variable (no `Cargo.toml` setting):*
 ```shell
 export CARGOGREEN_EXPERIMENT="finalpathnonprimary,repro"
+```
+
+### `$CARGOGREEN_RESULTS_BASE_URL`
+
+Base URL of a read-only store of build results, e.g. an R2 bucket's public custom domain.
+
+Results get reused without a runner (`$CARGOGREEN_RUNNER=none`, or with experiment `unpackedresults`): one missing from the local cache is then looked for in the store, under the name it would have locally, e.g. `$CARGOGREEN_RESULTS_BASE_URL/5a/out-5a5a5a5a5a5a5a5a-0123456789abcdef.tar.zst` (named after its stage and its recipe).
+It is kept only when it matches its `.tar.zst.sha256` sidecar. Any remote failure counts as a miss.
+So are the OS packages bases install, as pinned (under `debs/`): recipes name them, and without a runner there's nothing to pin them with.
+
+**Results contain executables (build scripts, proc-macros) that get run: only use a store you trust.**
+
+Unset by default. Nothing gets fetched nor published when offline (`$CARGO_NET_OFFLINE=true`).
+
+*Use by setting this environment variable (no `Cargo.toml` setting):*
+```shell
+export CARGOGREEN_RESULTS_BASE_URL="https://results.example.com"
+```
+
+### `$CARGOGREEN_RESULTS_S3_ENDPOINT`
+
+S3-compatible API endpoint that fresh build results get published to, with AWS Signature Version 4.
+For Cloudflare R2: `https://<account-id>.r2.cloudflarestorage.com`.
+
+Publishing happens when this, `$CARGOGREEN_RESULTS_S3_BUCKET`, `$CARGOGREEN_RESULTS_S3_ACCESS_KEY_ID` and `$CARGOGREEN_RESULTS_S3_SECRET_ACCESS_KEY` are all set (setting only some of them is an error).
+It is best effort: failures only get logged.
+
+Results of local code (as opposed to crates.io or git dependencies) never get published.
+Other results may still embed values from your environment (e.g. through `$CARGOGREEN_SET_ENVS`): they are as public as the bucket's read side.
+
+*Use by setting this environment variable (no `Cargo.toml` setting):*
+```shell
+export CARGOGREEN_RESULTS_S3_ENDPOINT="https://<account-id>.r2.cloudflarestorage.com"
+```
+
+### `$CARGOGREEN_RESULTS_S3_BUCKET`
+
+Bucket that build results and pinned OS packages (and their `.sha256` sidecars) get `PUT` into. See `$CARGOGREEN_RESULTS_S3_ENDPOINT`.
+
+*Use by setting this environment variable (no `Cargo.toml` setting):*
+```shell
+export CARGOGREEN_RESULTS_S3_BUCKET="my-results"
+```
+
+### `$CARGOGREEN_RESULTS_S3_REGION`
+
+Region that publishing requests are signed for. Defaults to `auto`, which suits Cloudflare R2.
+
+*Use by setting this environment variable (no `Cargo.toml` setting):*
+```shell
+export CARGOGREEN_RESULTS_S3_REGION="auto"
+```
+
+### `$CARGOGREEN_RESULTS_S3_ACCESS_KEY_ID`
+
+Access key ID for publishing to `$CARGOGREEN_RESULTS_S3_ENDPOINT`.
+
+*Use by setting this environment variable (no `Cargo.toml` setting):*
+```shell
+export CARGOGREEN_RESULTS_S3_ACCESS_KEY_ID="…"
+```
+
+### `$CARGOGREEN_RESULTS_S3_SECRET_ACCESS_KEY`
+
+Secret access key for publishing to `$CARGOGREEN_RESULTS_S3_ENDPOINT`. Never passed to the runner nor written in full to logs.
+
+*Use by setting this environment variable (no `Cargo.toml` setting):*
+```shell
+export CARGOGREEN_RESULTS_S3_SECRET_ACCESS_KEY="…"
 ```
 
 ### `$CARGOGREEN_TOML`

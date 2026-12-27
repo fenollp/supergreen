@@ -311,7 +311,10 @@ async fn do_exec(
         let md_path = mdid.path(&target_path);
         let reused = green.keeps_results()
             && md.reusable(&mds)
-            && green.paths.reuse_out(mdid, out_dir_var, Some((&md, &md_path))).await?;
+            && green
+                .paths
+                .reuse_out(mdid, out_dir_var, Some((&md, &md_path)), &green.results_store()?)
+                .await?;
         if reused || green.runner.is_none() {
             return Ok(reused);
         }
