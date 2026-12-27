@@ -93,8 +93,6 @@ pub(super) async fn build_tarball_with(
         );
         cmd.args(build_args.iter().map(|arg| as_buildctl_build_arg(arg)));
     } else {
-        cmd.arg("build");
-        cmd.args(build_args);
         let (_call, _envs) = green.with_docker_args(
             &mut cmd,
             "-".into(),
@@ -105,6 +103,7 @@ pub(super) async fn build_tarball_with(
             None,
             false,
         );
+        cmd.args(build_args); // Flags may follow the context's
     }
     let (tarball, stderr) = run(cmd).await?;
     Ok((tarball, Progress::of(&stderr)))
