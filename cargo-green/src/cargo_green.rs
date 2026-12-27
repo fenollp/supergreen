@@ -226,9 +226,11 @@ impl Green {
         let stage = Stage::prebuild();
         let containerfile = self.prebuild_containerfile(&stage, &bases, &crates, &gits);
 
+        self.gc_sentinels();
         let sentinel = self.sentinel_path(&format!("{stage}-{}", containerfile.hashed()), "done");
         info!("checking the existence of {sentinel}");
         if sentinel.exists() {
+            let _ = fs().touch(&sentinel); // Still in use
             return Ok(());
         }
 

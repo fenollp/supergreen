@@ -36,7 +36,7 @@ use crate::{
     dirs::tmp,
     green::Green,
     stage::{Script, Stage},
-    sys::fs,
+    sys::{Scratch, fs},
 };
 
 /// A question to the base's `rustc`, which a shell script answers: run in a directory of its own,
@@ -197,15 +197,12 @@ impl Green {
 
         let out_dir = tmp().join(answers.as_str());
         fs().create_dir_all(&out_dir).map_err(|e| anyhow!("Failed `mkdir -p {out_dir}`: {e}"))?;
+        let _gone = Scratch(out_dir.clone()); // Whatever comes of the build
         // Answers aren't a crate's: they don't go with results
         let built = self.build_out(&path, answers, &[].into(), &out_dir, None).await;
         built.built.map_err(|e| anyhow!("{path}\n\nUnable to challenge rustc: {e}"))?;
 
-        let read = Answers::read(|name| read_answer(&out_dir, name));
-        if let Err(e) = fs().remove_dir_all(&out_dir) {
-            warn!("Failed removing {out_dir}: {e}");
-        }
-        let read = read?;
+        let read = Answers::read(|name| read_answer(&out_dir, name))?;
         info!("rustc answered {read:?}");
 
         if let Some(stored) = stored {
