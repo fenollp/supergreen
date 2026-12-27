@@ -27,6 +27,7 @@ mod all_our_envs;
 mod add;
 mod base_image;
 mod build;
+mod buildctl;
 mod builder;
 mod buildkitd;
 mod bwrap;

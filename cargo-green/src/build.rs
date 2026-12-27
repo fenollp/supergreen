@@ -358,22 +358,34 @@ impl Green {
                 Ok(cmd) => cmd,
                 Err(e) => return Built::from_err(e),
             };
-            cmd.arg("build");
-
             let sent = match Sent::new(&self.paths, containerfile) {
                 Ok(sent) => sent,
                 Err(e) => return Built::from_err(e),
             };
-            let (call, envs) = self.with_docker_args(
-                &mut cmd,
-                containerfile,
-                sent.dir(),
-                target,
-                contexts,
-                out_dir,
-                export,
-                tui,
-            );
+            let (call, envs) = if self.runner.is_buildctl() {
+                self.with_buildctl_args(
+                    &mut cmd,
+                    containerfile,
+                    sent.dir(),
+                    target,
+                    contexts,
+                    out_dir,
+                    export,
+                    tui,
+                )
+            } else {
+                cmd.arg("build");
+                self.with_docker_args(
+                    &mut cmd,
+                    containerfile,
+                    sent.dir(),
+                    target,
+                    contexts,
+                    out_dir,
+                    export,
+                    tui,
+                )
+            };
 
             let ran = self.run_build(cmd, &call, target, out, tui).await;
             let (status, effects, result) = match ran {
@@ -408,7 +420,7 @@ impl Green {
     }
 
     /// The proxy settings for `RUN`s of this Containerfile: none unless one has network access
-    fn run_proxies(&self, containerfile: &Utf8Path) -> Proxies {
+    pub(crate) fn run_proxies(&self, containerfile: &Utf8Path) -> Proxies {
         let remote = || self.env.remote_daemon(self.runner).ok().flatten();
         let has_network =
             || fs().read_to_string(containerfile).is_ok_and(|script| any_run_has_network(&script));
@@ -773,6 +785,8 @@ impl Effects {
             "* nix-build --version\n* nix config show".to_owned()
         } else if runner.is_bwrap() {
             "* bwrap --version\n* uname -a".to_owned()
+        } else if runner.is_buildctl() {
+            "* buildctl --version\n* buildctl debug info\n* buildctl debug workers".to_owned()
         } else {
             format!("* {runner} buildx version\n* {runner} info\n* {runner} buildx ls")
         };
@@ -2032,10 +2046,15 @@ docker build --output=. --build-context=cwd-0000000000000001=/home/u/mycrate --b
 #[cfg(test)]
 mod try_to_help {
     use super::Effects;
-    use crate::{dirs::Paths, green::Green};
+    use crate::{dirs::Paths, green::Green, runner::Runner};
 
     fn verdict(stdout: &[&str], stderr: &[&str]) -> (bool, String) {
+        verdict_of(Runner::default(), stdout, stderr)
+    }
+
+    fn verdict_of(runner: Runner, stdout: &[&str], stderr: &[&str]) -> (bool, String) {
         let green = Green {
+            runner,
             env: [("CARGOGREEN_LOG_PATH", "/tmp/log.txt")].into(),
             paths: Paths {
                 host_target_dir: Some("/home/u/mycrate/target".into()),
@@ -2106,6 +2125,13 @@ no compiler
         let missing =
             "unexpected status from GET request to https://x/v2/a/manifests/b: 404 Not Found";
         assert!(!verdict(&[], &[missing]).0);
+    }
+
+    #[test]
+    fn reports_ask_for_what_the_runner_has() {
+        let (_, e) = verdict_of(Runner::Buildkit, &[], &["x"]);
+        assert!(e.contains("* buildctl debug workers\n"), "{e}");
+        assert!(!e.contains("buildx"), "{e}");
     }
 
     #[test]

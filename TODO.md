@@ -224,15 +224,6 @@ https://stackoverflow.com/a/73734760/1418165
 
 ---
 
-buildctl runner
-
-https://github.com/denzp/rust-buildkit
-https://github.com/cicadahq/buildkit-rs
-
-https://users.rust-lang.org/t/is-it-possible-to-incorporate-one-executable-program-into-your-rust-code/58854/21 ?
-
----
-
 ```
 1 20s supergreen.git toolz 🔗 crun green supergreen env
 

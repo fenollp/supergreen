@@ -69,6 +69,8 @@ impl Vars {
             }
             // Nix's own settings (eg. `$NIX_REMOTE`, `builders`) pick where builds run
             Runner::Nix | Runner::Bwrap => return Ok(None),
+            // buildctl reaches $BUILDKIT_HOST on its own (unix://, tcp://, docker-container://, …)
+            Runner::Buildkit => return Ok(None),
             Runner::Docker => { /* see below */ }
         }
 
@@ -89,7 +91,9 @@ impl Vars {
         }
 
         let remote = match runner {
-            Runner::None | Runner::Podman | Runner::Nix | Runner::Bwrap => unreachable!(),
+            Runner::None | Runner::Podman | Runner::Buildkit | Runner::Nix | Runner::Bwrap => {
+                unreachable!()
+            }
             Runner::Docker if !is_set(DOCKER_HOST!()) && !is_set(BUILDKIT_HOST!()) => {
                 docker_context(self)?.map(DockerContext::daemon).transpose()?.flatten()
             }

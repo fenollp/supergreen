@@ -89,7 +89,6 @@ Found by the corpus/property tests.
 - [ ] Private deps via `--secret` mounts; non-crates.io registries and proxies (`wrap/rustc.rs:99`).
 - [ ] Proxies on `localhost` (eg. `HTTPS_PROXY=http://localhost:3128`): the builder and its steps run in containers, where that's another host.
 - [ ] Jobserver interaction, especially for remote builders.
-- [ ] `buildctl` runner (branch `buildctl`) / dropping the Docker CLI requirement (`build.rs:388`).
 - [ ] Podman over `$CONTAINER_HOST`; remote `DOCKER_HOST=ssh://…` hardening.
 - [ ] Export final as flatpak; `cargo green` as pushed multi-platform image with branch tags and `main` as `:latest`.
 - [ ] Cache: parallel export to registry ([buildkit#6123](https://github.com/moby/buildkit/issues/6123)), exporter options (`cache/buildkit.rs:43`), GHA/local backends.
@@ -105,7 +104,6 @@ No branch changes made; this is a table to decide on.
 |---|---|---|
 | `try--coccinelleforrust`, `try--servo`, `try--zed` | 2026-07/11 | CLI corpus attempts; revive via tier 6 |
 | `try--rusty-man` | 2026-11-06 | recent; likely mergeable |
-| `buildctl` | 2026-07-12 | runner experiment (tier 8) |
 | `stashed`, `xx`, `pass-target`, `relyon-bindepinfo` | 2026-02/06 | likely superseded by finerkey/rustitup |
 | `misc`, `nightlynight-onlygit`, `wip--cratesio-pure-crate-archive`, `wrap-linker--issue-126` | 2024–2025 | probably delete |
 | `uploadresults`, `uploadresults-bis` | 2026-07-06 | superseded by `uploadresults-merged` |

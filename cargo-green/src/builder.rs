@@ -384,6 +384,7 @@ Try `docker buildx inspect --bootstrap {name}`
         remote: Option<&RemoteDaemon>,
         reserve: Option<u64>,
     ) -> Result<()> {
+        // buildctl's builder is the buildkitd at $BUILDKIT_HOST: none to set up
         if !self.runner.has_cli() {
             info!("Skipping builder setup (runner:{})", self.runner);
             return Ok(());
