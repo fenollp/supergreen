@@ -10,8 +10,10 @@
 //! * `--cache-from=`/`--cache-to=` become `--import-cache=`/`--export-cache=`
 //! * exporting nothing is `--output=type=cacheonly`'s counterpart
 //!
-//! Without a Docker CLI there are no builders to set up nor caches nor images to inspect:
-//! images get locked by asking their registry.
+//! Builders, caches and images get managed with a `docker` CLI that has buildx, when there's one
+//! (see [`Green::cli`]): builds then go to the managed builder's daemon, through its container.
+//! Without, there are no builders to set up nor caches nor images to inspect: images get locked
+//! by asking their registry.
 //!
 //! As of 2026-07 no Rust crate implements enough of BuildKit's client side (its gRPC session's
 //! `FileSend`, for the tar exporter; local cache backends; named contexts) to do without

@@ -10,7 +10,9 @@ use url::{Host, Url};
 use version_compare::Version;
 
 use crate::{
-    all_our_envs::{BUILDKIT_HOST, BUILDX_BUILDER, BUILDX_CONFIG, CARGOGREEN_BUILDER_IMAGE},
+    all_our_envs::{
+        BUILDKIT_HOST, BUILDX_BUILDER, BUILDX_CONFIG, CARGOGREEN_BUILDER_IMAGE, CARGOGREEN_RUNNER,
+    },
     build::transient,
     buildkitd,
     green::Green,
@@ -351,9 +353,8 @@ impl Green {
         let Some(ref name) = self.builder.name else { return Ok(()) };
         let Some(Driver::DockerContainer) = self.builder.driver else { return Ok(()) };
 
-        let mut cmd = self.cmd()?;
-        // TODO: find out how to come up with "buildx_buildkit_supergreen0"
-        cmd.arg("inspect").arg(format!("buildx_buildkit_{name}0"));
+        let mut cmd = self.cli()?;
+        cmd.arg("inspect").arg(builder_container(name));
 
         let (succeeded, stdout, stderr) = cmd.exec().await?;
         if !succeeded {
@@ -384,8 +385,8 @@ Try `docker buildx inspect --bootstrap {name}`
         remote: Option<&RemoteDaemon>,
         reserve: Option<u64>,
     ) -> Result<()> {
-        // buildctl's builder is the buildkitd at $BUILDKIT_HOST: none to set up
-        if !self.runner.has_cli() {
+        // Without buildx, buildctl's builder is the buildkitd at $BUILDKIT_HOST: none to set up
+        if !self.has_cli() {
             info!("Skipping builder setup (runner:{})", self.runner);
             return Ok(());
         }
@@ -451,6 +452,14 @@ Try `docker buildx inspect --bootstrap {name}`
         }
         self.builder.driver =
             if managed { Some(ours.driver) } else { builder.map(|bb| bb.driver.clone()) };
+        if self.runner.is_buildctl() && self.builder.driver != Some(Driver::DockerContainer) {
+            // buildctl reaches a builder's daemon through its container
+            let driver = self.builder.driver.as_ref().map(ToString::to_string).unwrap_or_default();
+            bail!(
+                "{CARGOGREEN_RUNNER}={} builds on docker-container builders only, yet {BUILDX_BUILDER}={name:?} is {driver}",
+                self.runner
+            )
+        }
         self.builder.name = Some(name.to_owned());
         Ok(())
     }
@@ -460,7 +469,7 @@ Try `docker buildx inspect --bootstrap {name}`
         let Some(ref name) = self.builder.name else { return };
         let Some(Driver::DockerContainer) = self.builder.driver else { return };
         let used = async {
-            let mut cmd = self.cmd()?;
+            let mut cmd = self.cli()?;
             cmd.args(["buildx", "du", "--builder", name]);
             let (true, stdout, _) = cmd.exec().await? else { bail!("Failed `buildx du`") };
             total_du(&String::from_utf8_lossy(&stdout)).ok_or_else(|| anyhow!("No total"))
@@ -587,14 +596,14 @@ Try `docker buildx inspect --bootstrap {name}`
     /// Creating a builder pulls its image, or uses the one we have should that fail
     async fn ensure_pulled(&self, img: &ImageUri) -> Result<()> {
         let img = img.noscheme();
-        let mut cmd = self.cmd()?;
+        let mut cmd = self.cli()?;
         cmd.args(["image", "inspect", img]);
         if cmd.exec().await?.0 {
             return Ok(());
         }
         let mut retrier = Retrier::with_max_attempts(5);
         loop {
-            let mut cmd = self.cmd()?;
+            let mut cmd = self.cli()?;
             cmd.args(["pull", img]);
             let (succeeded, _, stderr) = cmd.exec().await?;
             if succeeded {
@@ -660,7 +669,7 @@ Try `docker buildx inspect --bootstrap {name}`
         let mut retrier = Retrier::with_max_attempts(5);
         loop {
             assert!(!self.runner.is_none(), "create_builder() called with Runner::None");
-            let mut cmd = self.cmd()?;
+            let mut cmd = self.cli()?;
             cmd.args(&args);
             let (succeeded, _, stderr) = cmd.exec().await?;
             if succeeded {
@@ -695,7 +704,7 @@ Try `docker buildx inspect --bootstrap {name}`
         wanted @ Wanted { name, .. }: &Wanted<'_>,
         pooled: Option<&str>,
     ) -> Result<bool> {
-        let mut cmd = self.cmd()?;
+        let mut cmd = self.cli()?;
         cmd.args(["buildx", "inspect", "--bootstrap", name]);
         let (started, _, stderr) = cmd.exec().await?;
         if !started {
@@ -709,7 +718,7 @@ Try `docker buildx inspect --bootstrap {name}`
 
     async fn try_removing_builder(&self, name: &str, keep_state: bool) -> Result<()> {
         assert!(!self.runner.is_none(), "try_removing_builder() called with Runner::None");
-        let mut cmd = self.cmd()?;
+        let mut cmd = self.cli()?;
         cmd.args(["buildx", "rm", "--builder", name]);
         if keep_state {
             cmd.arg("--keep-state");
@@ -736,7 +745,7 @@ Try `docker buildx inspect --bootstrap {name}`
 
     async fn list_builders(&self) -> Result<Vec<BuildxBuilder>> {
         assert!(!self.runner.is_none(), "list_builders() called with Runner::None");
-        let mut cmd = self.cmd()?;
+        let mut cmd = self.cli()?;
         cmd.args(["buildx", "ls", "--format=json"]);
         let (succeeded, stdout, stderr) = cmd.exec().await?;
         let stdout = String::from_utf8_lossy(&stdout);
@@ -885,6 +894,12 @@ impl Managed {
         args.push(endpoint.to_string());
         Some(args)
     }
+}
+
+/// The container buildx runs a `docker-container` builder's daemon in (its first and only node)
+#[must_use]
+pub(crate) fn builder_container(name: &str) -> String {
+    format!("buildx_buildkit_{name}0")
 }
 
 /// The builder `$BUILDX_BUILDER` asks to create: same meanings as when picking one to build on

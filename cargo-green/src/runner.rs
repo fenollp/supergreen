@@ -92,6 +92,7 @@ impl Runner {
     }
 
     /// Whether it comes with a Docker-like CLI: to manage builders, inspect caches and images, ...
+    /// With `buildkit` there may be one besides: see [`crate::green::Green::has_cli`]
     #[must_use]
     pub(crate) fn has_cli(&self) -> bool {
         matches!(self, Self::Docker | Self::Podman)
