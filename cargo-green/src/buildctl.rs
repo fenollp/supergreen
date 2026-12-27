@@ -25,8 +25,11 @@ use camino::Utf8Path;
 use log::info;
 
 use crate::{
-    build::Sent, cmd::Cmd, green::Green, md::BuildContext, proxies::is_proxy_build_arg,
-    runner::Runner, stage::Stage,
+    build::{Call, Sent, is_given},
+    cmd::Cmd,
+    green::Green,
+    md::BuildContext,
+    stage::Stage,
 };
 
 const BUILD_ARG: &str = "--build-arg=";
@@ -52,60 +55,68 @@ impl Green {
         export: Option<&Utf8Path>,
         tui: bool,
     ) -> (String, String) {
-        self.buildctl_global_args(cmd);
-        cmd.arg("build");
+        self.buildctl_global_args(cmd); // Global flags: before the subcommand's
+        let mut call = Call::default();
+        call.shown("build");
 
         // The builtin frontend, which still honors a `# syntax=` line
-        cmd.arg("--frontend=dockerfile.v0");
-        cmd.arg(format!("--local=dockerfile={sent}"));
-        cmd.arg(format!("--opt=filename={}", Sent::FILE));
+        call.shown("--frontend=dockerfile.v0");
+        call.hidden(format!("--local=dockerfile={sent}"));
+        call.hidden(format!("--opt=filename={}", Sent::FILE));
         // The frontend wants a main context: that dir too (see Sent), as stages read only named ones
-        cmd.arg(format!("--local=context={sent}"));
+        call.hidden(format!("--local=context={sent}"));
 
         if self.repro() {
-            cmd.arg("--no-cache");
+            call.hidden("--no-cache");
         }
 
         for img in self.cache.from_images.iter().chain(self.cache.images.iter()) {
-            cmd.arg(format!("--import-cache=type=registry,ref={}", img.noscheme()));
+            call.hidden(format!("--import-cache=type=registry,ref={}", img.noscheme()));
         }
         for img in self.cache.to_images.iter().chain(self.cache.images.iter()) {
             // A daemon of its own always exports all of the cache (no `docker` driver here)
-            cmd.arg(format!(
+            call.hidden(format!(
                 "--export-cache=type=registry,ref={},mode=max,oci-mediatypes=true,image-manifest=true,ignore-error=false",
                 img.noscheme()
             ));
         }
 
+        // How downloads get there, not what they are
         let proxies = self.run_proxies(containerfile);
         let build_args = proxies.build_args().chain(self.base.dist_server.as_ref().map(|server| {
             let server = server.as_str().trim_end_matches('/');
             format!("{BUILD_ARG}{}={server}", RUSTUP_DIST_SERVER!())
         }));
         for arg in build_args {
-            cmd.arg(as_buildctl_build_arg(&arg));
+            call.hidden(as_buildctl_build_arg(&arg));
         }
 
-        cmd.arg(format!("--opt=target={target}"));
+        call.hidden(format!("--opt=target={target}"));
 
         if out_dir.is_some() {
-            cmd.arg("--output=type=tar"); // No dest: to STDOUT
+            call.shown_as("--output=type=tar", "--output=."); // No dest: to STDOUT
         }
         // else: exporting nothing, as buildx's --output=type=cacheonly
 
         if let Some(dst) = export {
-            cmd.arg(as_buildctl_cache_arg(&self.builder.export_arg(dst)));
+            call.hidden(as_buildctl_cache_arg(&self.builder.export_arg(dst)));
         }
         if let Some(ref dirs) = self.paths.dirs
             && self.cachebuildkit()
             && let Some(src) = dirs.runner_cache(target)
         {
-            cmd.arg(as_buildctl_cache_arg(&self.builder.import_arg(&src)));
+            call.hidden(as_buildctl_cache_arg(&self.builder.import_arg(&src)));
         }
 
         for context in contexts {
+            let given = is_given(&context.name);
             for arg in context_args(context) {
-                cmd.arg(arg);
+                // What the session serves is the host's
+                if given || !arg.starts_with("--opt=context:") {
+                    call.hidden(arg);
+                } else {
+                    call.shown(arg);
+                }
             }
         }
 
@@ -117,48 +128,20 @@ impl Green {
         }
         // else: BuildKit's ANSI progress UI
         if !tui {
-            cmd.arg("--progress=plain");
+            call.hidden("--progress=plain");
         }
+        cmd.args(call.args());
 
-        let call = cmd.show();
+        let shown = cmd.show();
         let envs = cmd.envs_string(&self.runner.buildnoop_envs());
         if !tui {
-            info!("Starting `{envs} {call}`");
+            info!("Starting `{envs} {shown}`");
             if cmd.verbose {
-                eprintln!("Starting `{envs} {call}`");
+                eprintln!("Starting `{envs} {shown}`");
             }
         }
-        let call = recipe_call(&call)
-            .replace(cmd.as_std().get_program().to_str().unwrap(), &self.runner.to_string());
-        (call, envs)
+        (call.recipe(&self.runner.to_string()), envs)
     }
-}
-
-/// What the recipe shows of a call: no host paths, nor what changes nothing of what's built
-#[must_use]
-fn recipe_call(call: &str) -> String {
-    let noops = Runner::Buildkit;
-    call.split_whitespace()
-        .filter(|flag| !noops.buildnoop_flags().any(|prefix| flag.starts_with(prefix)))
-        .filter(|flag| {
-            !flag
-                .strip_prefix("--opt=build-arg:")
-                .is_some_and(|arg| is_proxy_build_arg(&format!("{BUILD_ARG}{arg}")))
-        })
-        .filter(|flag| !flag.starts_with("--tlsdir="))
-        .filter(|flag| !flag.starts_with("--opt=target="))
-        .filter(|flag| !flag.starts_with("--opt=filename="))
-        .filter(|flag| !flag.starts_with("--local=") && !flag.starts_with("--oci-layout="))
-        // Results given in place of recipes: the final path has the recipes
-        .filter(|flag| {
-            !["out-", "chunk-", "unpacked="]
-                .iter()
-                .any(|given| flag.starts_with(&format!("--opt=context:{given}")))
-        })
-        .filter(|flag| *flag != "--progress=plain")
-        .map(|flag| if flag.starts_with("--output=") { "--output=." } else { flag })
-        .collect::<Vec<_>>()
-        .join(" ")
 }
 
 /// `--build-arg=K=V` as `--opt=build-arg:K=V`

@@ -31,7 +31,7 @@ use crate::{
     green::Green,
     md::{BuildContext, Change, ContextDir, DIESES, Md, MdId},
     progress::{self, Progress},
-    proxies::{Proxies, any_run_has_network, is_proxy_build_arg},
+    proxies::{Proxies, any_run_has_network},
     rechrome,
     retrier::Retrier,
     stage::Stage,
@@ -43,6 +43,68 @@ use crate::{
 pub(crate) const STDCOD: &str = "_";
 pub(crate) const STDERR: &str = "2";
 pub(crate) const STDOUT: &str = "1";
+
+/// A build call's arguments, each along with what recipes show of it: what changes what gets
+/// built, none of what's the host's (paths, caches, proxies, ...)
+#[derive(Debug, Default)]
+pub(crate) struct Call(Vec<(String, Option<String>)>);
+
+impl Call {
+    /// An argument recipes show as is
+    pub(crate) fn shown(&mut self, arg: impl Into<String>) {
+        let arg = arg.into();
+        self.0.push((arg.clone(), Some(arg)));
+    }
+
+    /// An argument recipes show as `shown`
+    pub(crate) fn shown_as(&mut self, arg: impl Into<String>, shown: &str) {
+        self.0.push((arg.into(), Some(shown.to_owned())));
+    }
+
+    /// An argument recipes don't show
+    pub(crate) fn hidden(&mut self, arg: impl Into<String>) {
+        self.0.push((arg.into(), None));
+    }
+
+    pub(crate) fn args(&self) -> impl Iterator<Item = &str> {
+        self.0.iter().map(|(arg, _)| arg.as_str())
+    }
+
+    /// The call as recipes show it, `program` first
+    #[must_use]
+    pub(crate) fn recipe(&self, program: &str) -> String {
+        let shown = self.0.iter().filter_map(|(_, shown)| shown.as_deref());
+        [program].into_iter().chain(shown).collect::<Vec<_>>().join(" ")
+    }
+}
+
+#[test]
+fn calls_show_only_what_recipes_show() {
+    let mut call = Call::default();
+    call.shown("build");
+    call.hidden("--cache-from=type=registry,ref=r.io/x");
+    call.shown("--build-arg=A=with spaces");
+    call.shown_as("/run/cargo-green/sent", "-");
+    let args: Vec<_> = call.args().collect();
+    assert_eq!(
+        args,
+        [
+            "build",
+            "--cache-from=type=registry,ref=r.io/x",
+            "--build-arg=A=with spaces",
+            "/run/cargo-green/sent"
+        ]
+    );
+    assert_eq!(call.recipe("docker"), "docker build --build-arg=A=with spaces -");
+}
+
+/// Whether a context is of results given in place of their recipes: recipes don't show these, as
+/// the final path has the recipes
+#[must_use]
+pub(crate) fn is_given(name: &Stage) -> bool {
+    let name = name.as_str();
+    name.starts_with("out-") || name.starts_with("chunk-") || name == "unpacked"
+}
 
 /// Value of BuildKit build-arg cf <https://reproducible-builds.org/docs/source-date-epoch>
 pub(crate) const SOURCE_DATE_EPOCH: u64 = 8;
@@ -374,7 +436,6 @@ impl Green {
                     tui,
                 )
             } else {
-                cmd.arg("build");
                 self.with_docker_args(
                     &mut cmd,
                     containerfile,
@@ -444,21 +505,23 @@ impl Green {
         tui: bool,
     ) -> (String, String) {
         //TODO: if allowing additional-build-arguments, deny: --build-arg=BUILDKIT_SYNTAX=
+        let mut call = Call::default();
+        call.shown("build");
 
         if self.repro() {
-            cmd.arg("--no-cache");
+            call.hidden("--no-cache");
         }
 
         for img in self.cache.from_images.iter().chain(self.cache.images.iter()) {
             let img = img.noscheme();
-            cmd.arg(format!("--cache-from=type=registry,ref={img}"));
+            call.hidden(format!("--cache-from=type=registry,ref={img}"));
         }
 
         if !self.cache.to_images.is_empty() || !self.cache.images.is_empty() {
             let maxready = !self.builder.is_default();
             for img in self.cache.to_images.iter().chain(self.cache.images.iter()) {
                 let img = img.noscheme();
-                cmd.arg(format!(
+                call.hidden(format!(
                     "--cache-to=type=registry,ref={img}{mode}{compression},ignore-error={ignore_error},{manifest}",
 
                     // ERROR: Cache export is not supported for the docker driver.
@@ -488,60 +551,61 @@ impl Green {
                 // => rustc shortcommit, ..?
                 // Can buildx give list of all inputs? || short hash(dockerfile + call + envs)
                 //TODO: include --target=platform in image tag, per: https://github.com/docker/buildx/discussions/1382
-                cmd.arg(format!("--tag={img}:{target}"));
+                call.shown(format!("--tag={img}:{target}"));
 
                 if self.is_primary() {
                     // MAY tag >1 times
-                    cmd.arg(format!("--tag={img}:latest"));
+                    call.shown(format!("--tag={img}:latest"));
                 }
             }
             if !maxready {
-                cmd.arg("--build-arg=BUILDKIT_INLINE_CACHE=1"); // https://docs.docker.com/build/cache/backends/inline
-                cmd.arg("--load"); //FIXME: this should not be needed
+                call.shown("--build-arg=BUILDKIT_INLINE_CACHE=1"); // https://docs.docker.com/build/cache/backends/inline
+                call.shown("--load"); //FIXME: this should not be needed
             }
         }
 
         if false {
             // TODO: https://docs.docker.com/build/attestations/
-            cmd.arg("--provenance=mode=max");
-            cmd.arg("--sbom=true");
+            call.shown("--provenance=mode=max");
+            call.shown("--sbom=true");
         }
         //cmd.arg("--metadata-file=/tmp/meta.json"); => {"buildx.build.ref": "default/default/o5c4435yz6o6xxxhdvekx5lmn"}
 
         //TODO? --annotation=(PLATFORM=)KEY=VALUE
 
+        // How downloads get there, not what they are
         for arg in self.run_proxies(containerfile).build_args() {
-            cmd.arg(arg);
+            call.hidden(arg);
         }
 
         if let Some(ref server) = self.base.dist_server {
             let server = server.as_str().trim_end_matches('/');
-            cmd.arg(format!("--build-arg={}={server}", RUSTUP_DIST_SERVER!()));
+            call.hidden(format!("--build-arg={}={server}", RUSTUP_DIST_SERVER!()));
         }
 
-        cmd.arg("--platform=local");
-        cmd.arg("--pull=false");
-        cmd.arg(format!("--target={target}"));
+        call.hidden("--platform=local");
+        call.hidden("--pull=false");
+        call.hidden(format!("--target={target}"));
 
         // // https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry#labelling-container-images
         // cmd.arg(format!("--label=org.opencontainers.image.description={target}"));
 
         if out_dir.is_some() {
-            cmd.arg("--output=type=tar");
+            call.shown_as("--output=type=tar", "--output=.");
         } else {
             // https://docs.docker.com/build/exporters/#cache-only-export
-            cmd.arg("--output=type=cacheonly");
+            call.shown_as("--output=type=cacheonly", "--output=.");
         }
 
         if let Some(dst) = export {
-            cmd.arg(self.builder.export_arg(dst));
+            call.hidden(self.builder.export_arg(dst));
         }
         if let Some(ref dirs) = self.paths.dirs
             && self.runner.is_buildkit()
             && self.cachebuildkit()
             && let Some(src) = dirs.runner_cache(target)
         {
-            cmd.arg(self.builder.import_arg(&src));
+            call.hidden(self.builder.import_arg(&src));
         }
 
         // cmd.arg("--build-arg=BUILDKIT_MULTI_PLATFORM=1"); // "deterministic output"? adds /linux_amd64/ to extracted cratesio
@@ -551,11 +615,18 @@ impl Green {
         // https://lib.rs/crates/bollard
 
         for BuildContext { name, uri } in contexts {
-            cmd.arg(format!("--build-context={name}={uri}"));
+            let arg = format!("--build-context={name}={uri}");
+            if is_given(name) {
+                call.hidden(arg);
+            } else {
+                call.shown(arg);
+            }
         }
 
         // Neither via STDIN (see Sent): the filesystem context is the dir of the file, empty but for it
-        cmd.arg(format!("--file={}", sent.join(Sent::FILE))).arg(sent);
+        call.hidden(format!("--file={}", sent.join(Sent::FILE)));
+        call.shown_as(sent.as_str(), "-");
+        cmd.args(call.args());
         if out_dir.is_some() {
             cmd.stdout(Stdio::piped());
             cmd.stderr(Stdio::piped());
@@ -564,34 +635,15 @@ impl Green {
         }
         // else: BuildKit's ANSI progress UI
 
-        let call = cmd.show();
+        let shown = cmd.show();
         let envs = cmd.envs_string(&self.runner.buildnoop_envs());
         if !tui {
-            info!("Starting `{envs} {call}` (of {containerfile})");
+            info!("Starting `{envs} {shown}` (of {containerfile})");
             if cmd.verbose {
-                eprintln!("Starting `{envs} {call}` (of {containerfile})");
+                eprintln!("Starting `{envs} {shown}` (of {containerfile})");
             }
         }
-        let call = call
-            .split_whitespace()
-            .filter(|flag| !self.runner.buildnoop_flags().any(|prefix| flag.starts_with(prefix)))
-            .filter(|flag| !is_proxy_build_arg(flag))
-            .filter(|flag| !flag.starts_with("--target="))
-            // Results given in place of recipes: the final path has the recipes
-            .filter(|flag| {
-                !["out-", "chunk-", "unpacked="]
-                    .iter()
-                    .any(|given| flag.starts_with(&format!("--build-context={given}")))
-            })
-            .filter(|flag| *flag != "--platform=local")
-            .filter(|flag| *flag != "--pull=false")
-            .filter(|flag| *flag != "--network=default")
-            .filter(|flag| !flag.starts_with("--file="))
-            .map(|flag| if flag == sent.as_str() { "-" } else { flag })
-            .map(|flag| if flag.starts_with("--output=") { "--output=." } else { flag })
-            .collect::<Vec<_>>()
-            .join(" ")
-            .replace(cmd.as_std().get_program().to_str().unwrap(), &self.runner.to_string());
+        let call = call.recipe(&self.runner.to_string());
 
         (call, envs)
     }
@@ -1805,7 +1857,6 @@ mod docker_args {
     /// The full call, then what the recipe shows of it (both `(call, envs)`).
     fn args(green: &Green, out_dir: bool, export: bool) -> String {
         let mut cmd = Cmd::fake("/usr/bin/docker");
-        cmd.arg("build");
         let contexts = [
             BuildContext {
                 name: Stage::new("cwd-0000000000000001"),

@@ -85,13 +85,6 @@ impl Proxies {
     }
 }
 
-/// Whether a build's argument is one of [`Proxies::build_args`]
-#[must_use]
-pub(crate) fn is_proxy_build_arg(arg: &str) -> bool {
-    let var = arg.strip_prefix(BUILD_ARG).and_then(|arg| arg.split_once('='));
-    var.is_some_and(|(var, _)| PROXY_VARS.contains(&var))
-}
-
 /// Whether some `RUN` of this Containerfile has network access
 #[must_use]
 pub(crate) fn any_run_has_network(containerfile: &str) -> bool {
