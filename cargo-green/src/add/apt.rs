@@ -26,7 +26,7 @@ use crate::{
     image_uri::ImageUri,
     md::BuildContext,
     stage::{Script, Stage},
-    sys::fs,
+    sys::{Scratch, fs},
 };
 
 /// The packages apt installs for some packages asked for, atop a (locked) image
@@ -119,6 +119,7 @@ impl Green {
         );
 
         let dir = tmp().join(format!("{target}-{}", process::id())); // Others may be resolving the same
+        let _gone = Scratch(dir.clone()); // Whatever comes of the build
         let out_dir = dir.join(PINS);
         fs().create_dir_all(&out_dir)
             .map_err(|e| anyhow!("Failed to `mkdir -p {out_dir}`: {e}"))?;
@@ -147,7 +148,6 @@ impl Green {
         };
         let debs = parse_debs(&read("debs")?)?;
         let arch = read("arch")?.trim().to_owned();
-        let _ = std::fs::remove_dir_all(&dir);
         Ok(Debs { arch, debs })
     }
 }

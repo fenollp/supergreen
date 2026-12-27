@@ -15,6 +15,15 @@ pub(crate) const TAR_MODE: u32 = 0o644;
 /// Tar archives are made of 512-byte blocks.
 pub(crate) const TAR_BLOCK: u64 = 512;
 
+/// A dir made with [`crate::sys::SysFs`], removed with all it holds once dropped: also on errors.
+pub(crate) struct Scratch(pub(crate) Utf8PathBuf);
+
+impl Drop for Scratch {
+    fn drop(&mut self) {
+        let _ = super::fs().remove_dir_all(&self.0);
+    }
+}
+
 /// A file opened for reading
 pub(crate) trait Reader: io::Read + io::Seek + Send {}
 
