@@ -73,13 +73,13 @@ impl Green {
             return Ok(got);
         }
 
-        if !self.runner.has_cli() {
+        if !self.has_cli() {
             info!("Skipping inspecting builder cache (runner:{})", self.runner);
             let _ = ARRAY.set(vec![]);
             return Ok(ARRAY.get().unwrap());
         }
 
-        let mut cmd = self.cmd()?;
+        let mut cmd = self.cli()?;
         cmd.args(["buildx", "du", "--verbose"]);
         cmd.arg("--filter=type=regular");
         cmd.arg("--filter=description~=pulled.from");

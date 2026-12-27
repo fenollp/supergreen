@@ -318,7 +318,7 @@ impl Green {
         if img.locked() {
             return Ok(img.to_owned());
         }
-        if !self.runner.has_cli() {
+        if !self.has_cli() {
             info!("Skipping locking image (runner:{})", self.runner);
             return Ok(img.to_owned());
         }
@@ -358,11 +358,11 @@ impl Green {
         &self,
         img: &ImageUri,
     ) -> Result<Option<ImageUri>> {
-        if !self.runner.has_cli() {
+        if !self.has_cli() {
             info!("Skipping inspecting image cache (runner:{})", self.runner);
             return Ok(None);
         }
-        let mut cmd = self.cmd()?;
+        let mut cmd = self.cli()?;
         cmd.arg("inspect").arg("--format={{index .RepoDigests 0}}").arg(img.noscheme());
 
         let (succeeded, stdout, stderr) = cmd.exec().await?;

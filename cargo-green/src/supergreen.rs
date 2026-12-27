@@ -10,8 +10,15 @@ use termimad::MadSkin;
 use tokio::io::BufReader;
 
 use crate::{
-    PKG, REPO, VSN, all_our_envs::CARGOGREEN_RUNNER, doctor, green::Green, image_uri::ImageUri,
-    proxies::redact_inspected, remote::RemoteDaemon, runner_limits::reserve_for, wrap::safeify,
+    PKG, REPO, VSN,
+    all_our_envs::{BUILDKIT_HOST, CARGOGREEN_RUNNER},
+    doctor,
+    green::Green,
+    image_uri::ImageUri,
+    proxies::redact_inspected,
+    remote::RemoteDaemon,
+    runner_limits::reserve_for,
+    wrap::safeify,
 };
 
 macro_rules! description {
@@ -140,8 +147,11 @@ pub(crate) async fn main(
         unreachable!()
     };
 
-    if !green.runner.has_cli() && matches!(cmd, Supergreen::Push | Supergreen::Builder { .. }) {
-        bail!("This command needs docker or podman, yet {CARGOGREEN_RUNNER}={}", green.runner)
+    if !green.has_cli() && matches!(cmd, Supergreen::Push | Supergreen::Builder { .. }) {
+        bail!(
+            "This command needs docker or podman (or with {CARGOGREEN_RUNNER}=buildkit: docker with buildx, and no {BUILDKIT_HOST}), yet {CARGOGREEN_RUNNER}={}",
+            green.runner
+        )
     }
 
     match cmd {
@@ -256,7 +266,7 @@ impl Green {
     /// What `docker buildx inspect` says of the builder in use
     pub(crate) async fn inspect_builder(&self) -> Result<String> {
         assert!(!self.runner.is_none(), "inspect_builder() called with Runner::None");
-        let mut cmd = self.cmd()?;
+        let mut cmd = self.cli()?;
         cmd.args(["buildx", "inspect"]);
 
         let (succeeded, stdout, stderr) = cmd.exec().await?;
@@ -301,7 +311,7 @@ impl Green {
             async fn do_push(green: &Green, tag: String, img: &str) -> Result<()> {
                 println!("Pushing {img}:{tag}...");
                 assert!(!green.runner.is_none(), "do_push() called with Runner::None");
-                let mut cmd = green.cmd()?;
+                let mut cmd = green.cli()?;
                 cmd.arg("push")
                     .arg(format!("{img}:{tag}"))
                     .stdout(Stdio::null())
@@ -333,7 +343,7 @@ async fn all_tags_of(green: &Green, img: &str) -> Result<Vec<String>> {
     // NOTE: https://github.com/moby/moby/issues/47809
     //   Meanwhile: just drop docker.io/ prefix
     assert!(!green.runner.is_none(), "all_tags_of() called with Runner::None");
-    let mut cmd = green.cmd()?;
+    let mut cmd = green.cli()?;
     cmd.args(["image", "ls", "--format=json"]);
     cmd.arg(format!("--filter=reference={}:*", img.trim_start_matches("docker.io/")));
 

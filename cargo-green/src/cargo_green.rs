@@ -58,6 +58,7 @@ pub(crate) async fn main(
     }
 
     green.runner = runner;
+    green.find_buildx().await;
 
     green.paths.cargo_home = cargo_home()?;
     if supergreen::doctoring() {
