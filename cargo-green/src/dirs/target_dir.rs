@@ -24,17 +24,21 @@ pub(crate) fn virtual_target_dir() -> &'static str {
     VIRTUAL_TARGET_DIR.trim_end_matches('/')
 }
 
+/// Returns it, and whether it's `cargo install`'s own (in `$TMPDIR`): one to remove once it
+/// installed, as `cargo` does with its own temporary target dirs. One that failed stays, for the
+/// same command to pick up from.
 pub(crate) fn create_current_target_dir<'a>(
     from_env: Option<&str>,
     args: impl Iterator<Item = &'a OsStr>,
     env: &Vars,
     pwd: &Utf8Path,
     is_install: bool,
-) -> Result<Utf8PathBuf> {
+) -> Result<(Utf8PathBuf, bool)> {
     let args = args.map(Into::into).collect::<Vec<_>>();
     let target_dir = Arguments::from_vec(args.clone())
         .opt_value_from_str("--target-dir")
         .map_err(|e| anyhow!("Bad --target-dir argument: {e}"))?;
+    let temporary = is_install && target_dir.is_none() && from_env.is_none();
     let target_dir = if let Some(target_dir) = target_dir {
         target_dir
     } else if let Some(target_dir) = from_env {
@@ -56,8 +60,10 @@ pub(crate) fn create_current_target_dir<'a>(
         fs().write_atomic(&tag, CACHEDIR_TAG).map_err(|e| anyhow!("Failed tagging {tag}: {e}"))?;
     }
 
-    fs().canonicalize(&target_dir)
-        .map_err(|e| anyhow!("Failed to canonicalize target dir {target_dir}: {e}"))
+    let target_dir = fs()
+        .canonicalize(&target_dir)
+        .map_err(|e| anyhow!("Failed to canonicalize target dir {target_dir}: {e}"))?;
+    Ok((target_dir, temporary))
 }
 
 impl Paths {
@@ -166,7 +172,7 @@ fn the_bare_target_dir_is_rewritten() {
 
 #[cfg(test)]
 mod tag_youre_it {
-    use std::iter::empty;
+    use std::{ffi::OsStr, iter::empty};
 
     use super::create_current_target_dir;
     use crate::{
@@ -182,7 +188,11 @@ mod tag_youre_it {
 
         let create = |dir: &str| {
             let args = empty();
-            create_current_target_dir(Some(dir), args, &Vars::default(), "/".into(), false).unwrap()
+            let (dir, temporary) =
+                create_current_target_dir(Some(dir), args, &Vars::default(), "/".into(), false)
+                    .unwrap();
+            assert!(!temporary);
+            dir
         };
         assert_eq!(create("/new/out"), "/new/out");
         let tag = fakefs.read("/new/out/CACHEDIR.TAG").expect("tagged");
@@ -191,5 +201,21 @@ mod tag_youre_it {
 
         let _ = create("/theirs");
         assert_eq!(fakefs.read("/theirs/CACHEDIR.TAG"), None, "was there already");
+    }
+
+    /// Only `cargo install`'s own target dir goes once it installed: not one it was given
+    #[test]
+    fn installs_remove_only_their_own_target_dirs() {
+        let _guard = Sys::install(Sys::fake());
+        let create = |from_env: Option<&str>, args: &[&str], is_install: bool| {
+            let args = args.iter().map(OsStr::new);
+            let created =
+                create_current_target_dir(from_env, args, &Vars::default(), "/".into(), is_install);
+            created.unwrap().1
+        };
+        assert!(create(None, &["install", "x"], true));
+        assert!(!create(Some("/env"), &["install", "x"], true));
+        assert!(!create(None, &["install", "--target-dir", "/arg", "x"], true));
+        assert!(!create(None, &["build"], false));
     }
 }
