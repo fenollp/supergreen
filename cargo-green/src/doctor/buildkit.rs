@@ -10,8 +10,8 @@ use tokio::io::BufReader;
 use tokio_stream::StreamExt;
 
 use crate::{
-    build::Sent, cache::result::unexpected_header_field, cmd::Cmd, containerfile::Containerfile,
-    green::Green, md::BuildContext, stage::Stage,
+    build::Sent, buildctl::as_buildctl_build_arg, cache::result::unexpected_header_field, cmd::Cmd,
+    containerfile::Containerfile, green::Green, md::BuildContext, stage::Stage,
 };
 
 pub(super) const IMAGE: &str = "docker.io/library/busybox:1.37";
@@ -78,21 +78,34 @@ pub(super) async fn build_tarball_with(
         .collect();
 
     let mut cmd = green.cmd()?;
-    cmd.arg("build");
-    for arg in build_args {
-        cmd.arg(arg);
-    }
     let sent = Sent::of(&green.paths, containerfile)?;
-    let (_call, _envs) = green.with_docker_args(
-        &mut cmd,
-        "-".into(),
-        sent.dir(),
-        target,
-        &contexts,
-        Some("/out".into()),
-        None,
-        false,
-    );
+    let out_dir = Some("/out".into());
+    if green.runner.is_buildctl() {
+        let (_call, _envs) = green.with_buildctl_args(
+            &mut cmd,
+            "-".into(),
+            sent.dir(),
+            target,
+            &contexts,
+            out_dir,
+            None,
+            false,
+        );
+        cmd.args(build_args.iter().map(|arg| as_buildctl_build_arg(arg)));
+    } else {
+        cmd.arg("build");
+        cmd.args(build_args);
+        let (_call, _envs) = green.with_docker_args(
+            &mut cmd,
+            "-".into(),
+            sent.dir(),
+            target,
+            &contexts,
+            out_dir,
+            None,
+            false,
+        );
+    }
     let (tarball, stderr) = run(cmd).await?;
     Ok((tarball, Progress::of(&stderr)))
 }
@@ -106,10 +119,25 @@ pub(super) async fn build_in(
     dir: &Utf8Path,
 ) -> Result<Vec<u8>> {
     let mut cmd = green.cmd()?;
-    cmd.args(["build", "--platform=local", "--pull=false", "--output=type=tar"]);
     let sent = Sent::of(&green.paths, containerfile)?;
-    cmd.arg(format!("--target={target}"));
-    cmd.arg(format!("--file={}", sent.dir().join(Sent::FILE))).arg(dir);
+    if green.runner.is_buildctl() {
+        // Same as below: buildctl builds for the daemon's platform, from images it has if any
+        let (_call, _envs) = green.with_buildctl_args(
+            &mut cmd,
+            "-".into(),
+            sent.dir(),
+            target,
+            &BTreeSet::new(),
+            Some("/out".into()),
+            None,
+            false,
+        );
+        cmd.arg(format!("--local=context={dir}")); // Overrides the main context
+    } else {
+        cmd.args(["build", "--platform=local", "--pull=false", "--output=type=tar"]);
+        cmd.arg(format!("--target={target}"));
+        cmd.arg(format!("--file={}", sent.dir().join(Sent::FILE))).arg(dir);
+    }
     cmd.stdout(Stdio::piped()).stderr(Stdio::piped());
     Ok(run(cmd).await?.0)
 }

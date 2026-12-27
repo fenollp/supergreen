@@ -22,10 +22,12 @@ impl Green {
             cmd.arg("--debug");
         }
         cmd.env_clear(); // Pass all envs explicitly only
-        cmd.env(DOCKER_BUILDKIT!(), "1"); // BuildKit is used by either runner
+        if self.runner.has_cli() {
+            cmd.env(DOCKER_BUILDKIT!(), "1"); // BuildKit is used by either runner
 
-        if let Some(ref name) = self.builder.name {
-            cmd.env(BUILDX_BUILDER!(), name);
+            if let Some(ref name) = self.builder.name {
+                cmd.env(BUILDX_BUILDER!(), name);
+            }
         }
 
         for (var, val) in Runner::envs(&self.env) {
@@ -51,7 +53,9 @@ impl Green {
         if let Some(Pooled { var, addr }) = pooled {
             cmd.env(var, addr.as_str()); // Overwrite to use our pooled socket
         }
-        if let Some(ref dir) = self.buildx_config {
+        if let Some(ref dir) = self.buildx_config
+            && self.runner.has_cli()
+        {
             cmd.env(BUILDX_CONFIG!(), dir); // Overwrite to use our pooled socket
         }
 

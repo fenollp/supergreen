@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 use crate::{proxies::PROXY_VARS, redact::Vars};
 
 pub(crate) const RUNNERS: &[Runner] =
-    &[Runner::Docker, Runner::Podman, Runner::Nix, Runner::Bwrap, Runner::None];
+    &[Runner::Docker, Runner::Podman, Runner::Buildkit, Runner::Nix, Runner::Bwrap, Runner::None];
 
 #[cfg(test)]
 thread_local! {
@@ -22,6 +22,8 @@ pub(crate) enum Runner {
     #[default]
     Docker,
     Podman,
+    /// Builds through `buildctl`, with the `buildkitd` at `$BUILDKIT_HOST`: no Docker CLI needed
+    Buildkit,
     /// Builds with Nix, see [`crate::nix`]
     Nix,
     /// Builds with bubblewrap, see [`crate::bwrap`]
@@ -34,6 +36,7 @@ impl fmt::Display for Runner {
         match self {
             Self::Docker => write!(f, "docker"),
             Self::Podman => write!(f, "podman"),
+            Self::Buildkit => write!(f, "buildkit"),
             Self::Nix => write!(f, "nix"),
             Self::Bwrap => write!(f, "bwrap"),
             Self::None => write!(f, "none"),
@@ -48,6 +51,7 @@ impl FromStr for Runner {
         match s {
             "docker" => Ok(Self::Docker),
             "podman" => Ok(Self::Podman),
+            "buildkit" => Ok(Self::Buildkit),
             "nix" => Ok(Self::Nix),
             "bwrap" => Ok(Self::Bwrap),
             "none" => Ok(Self::None),
@@ -75,9 +79,16 @@ impl Runner {
         matches!(self, Self::Bwrap)
     }
 
+    /// Whether it builds with BuildKit
     #[must_use]
     pub(crate) fn is_buildkit(&self) -> bool {
-        matches!(self, Self::Docker | Self::Podman)
+        matches!(self, Self::Docker | Self::Podman | Self::Buildkit)
+    }
+
+    /// Whether it builds through `buildctl`, BuildKit's own client
+    #[must_use]
+    pub(crate) fn is_buildctl(&self) -> bool {
+        matches!(self, Self::Buildkit)
     }
 
     /// Whether it comes with a Docker-like CLI: to manage builders, inspect caches and images, ...
@@ -99,7 +110,11 @@ impl Runner {
         }
 
         // Its siblings (eg. nix-store) are found next to it
-        let runner = if *self == Self::Nix { "nix-build".to_owned() } else { self.to_string() };
+        let runner = match self {
+            Self::Nix => "nix-build".to_owned(),
+            Self::Buildkit => "buildctl".to_owned(),
+            _ => self.to_string(),
+        };
         let exe = which::which(&runner).map_err(|e| anyhow!("No such {self} runner: {e}"))?;
         let exe = exe.try_into().map_err(|e| anyhow!("Path to {runner} is not utf-8: {e}"))?;
 
@@ -161,13 +176,26 @@ impl Runner {
                 OsStr::new(DOCKER_HOST!()),
             ]);
         }
+        if *self == Self::Buildkit {
+            noops.extend_from_slice(&[
+                OsStr::new("BUILDKIT_COLORS"),
+                OsStr::new(BUILDKIT_HOST!()),
+                OsStr::new("BUILDKIT_PROGRESS"),
+                OsStr::new("BUILDKIT_TTY_LOG_LINES"),
+            ]);
+        }
         noops
     }
 
     /// Strip out flags that don't affect a build's outputs:
     pub(crate) fn buildnoop_flags(&self) -> impl Iterator<Item = &str> {
         let dist_server = concat!("--build-arg=", RUSTUP_DIST_SERVER!(), "=");
-        ["--cache-from=", "--cache-to=", "--no-cache", dist_server].into_iter()
+        let buildctl = concat!("--opt=build-arg:", RUSTUP_DIST_SERVER!(), "=");
+        ["--cache-from=", "--cache-to=", "--no-cache", dist_server].into_iter().chain([
+            "--import-cache=",
+            "--export-cache=",
+            buildctl,
+        ])
     }
 }
 
@@ -180,12 +208,21 @@ fn runner_is_what() {
 
     assert!(Runner::Docker.is_buildkit());
     assert!(Runner::Podman.is_buildkit());
+    assert!(Runner::Buildkit.is_buildkit());
     assert!(!Runner::Nix.is_buildkit());
     assert!(!Runner::None.is_buildkit());
 
+    assert!(Runner::Buildkit.is_buildctl());
+    assert!(!Runner::Docker.is_buildctl());
+
     assert!(Runner::Docker.has_cli());
     assert!(Runner::Podman.has_cli());
+    assert!(!Runner::Buildkit.has_cli());
     assert!(!Runner::Bwrap.has_cli());
+
+    for runner in RUNNERS {
+        assert_eq!(runner.to_string().parse::<Runner>().unwrap(), *runner);
+    }
 }
 
 #[test]
