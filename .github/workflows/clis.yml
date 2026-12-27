@@ -87,6 +87,7 @@ jobs:
         - docker
         - nix
         - bwrap
+        - buildkit
         toolchain:
         - 1.96.0
         - 1.94.0
@@ -242,13 +243,22 @@ jobs:
       if: ${{ env.CARGOGREEN_CACHE_TO_IMAGES != '' }}
       run: docker run --name=reg-to   --rm --detach -p 23456:5000 --user $(id -u):$(id -g) -v /tmp/.local-registry-new:/var/lib/registry regist3
 
+    - name: Start a buildkitd, and put its buildctl on $PATH
+      if: ${{ matrix.runner == 'buildkit' }}
+      run: |
+        docker run --name=buildkitd --privileged --detach docker.io/moby/buildkit:v$(cat cargo-green/latest_buildkit.txt)
+        mkdir -p ~/.local/bin
+        docker cp buildkitd:/usr/bin/buildctl ~/.local/bin/
+        echo ~/.local/bin >>"$GITHUB_PATH"
+        echo BUILDKIT_HOST=docker-container://buildkitd >>"$GITHUB_ENV"
+
     - name: Setup
       run: |
         if ! cargo green supergreen setup; then
             { cargo green supergreen setup 2>/dev/null || true; } | sudo /bin/sh -xe
         fi
     - name: Let unprivileged user namespaces be (bwrap), which Ubuntu's AppArmor restricts
-      if: ${{ matrix.runner != 'docker' }}
+      if: ${{ matrix.runner == 'nix' || matrix.runner == 'bwrap' }}
       run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
     - if: ${{ matrix.runner == 'nix' }}
       uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
