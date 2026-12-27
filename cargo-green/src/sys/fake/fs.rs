@@ -66,7 +66,7 @@ struct Inner {
     uids: BTreeMap<Utf8PathBuf, u32>,      // Set explicitly, else `OWNER`
     sockets: BTreeSet<Utf8PathBuf>,        // Also in `files`, so they get listed
     inodes: BTreeMap<Utf8PathBuf, u64>,    // Hard links: names of a same file share an inode
-    stamps: BTreeMap<Utf8PathBuf, Stamp>,  // Of files: a new one each time one is written
+    stamps: BTreeMap<Utf8PathBuf, Stamp>,  // Of files (a new one each time one is written) and dirs
     free: Option<u64>,                     // Space left on any disk, else plenty
 }
 
@@ -89,11 +89,14 @@ impl Inner {
         cwd.join(path.strip_prefix("/").expect("/-started"))
     }
 
+    fn next_inode(&self) -> u64 {
+        self.stamps.values().map(|stamp| stamp.file.1).max().map_or(1, |max| max + 1)
+    }
+
     fn insert_file(&mut self, path: &Utf8Path, contents: &[u8]) {
         self.insert_dirs(path.parent().unwrap_or(path));
         let _ = self.files.insert(path.to_owned(), contents.to_owned());
-        let next = self.stamps.values().map(|stamp| stamp.file.1).max().map_or(1, |max| max + 1);
-        let stamp = Stamp { modified: SystemTime::now(), file: (0, next) };
+        let stamp = Stamp { modified: SystemTime::now(), file: (0, self.next_inode()) };
         let _ = self.stamps.insert(path.to_owned(), stamp);
         // Every name of a hard-linked file shows the new contents
         if let Some(inode) = self.inodes.get(path).copied() {
@@ -166,11 +169,11 @@ impl FakeFs {
         let _ = inner.uids.insert(path, uid);
     }
 
-    /// Makes `path` last modified that long ago.
+    /// Makes file or dir `path` last modified that long ago.
     pub(crate) fn age(&self, path: impl AsRef<Utf8Path>, age: Duration) {
         let mut inner = self.lock();
         let path = inner.resolve(path.as_ref());
-        inner.stamps.get_mut(&path).expect("a file").modified = SystemTime::now() - age;
+        inner.stamps.get_mut(&path).expect("a file or dir").modified = SystemTime::now() - age;
     }
 
     /// Makes a socket of `path`.
@@ -318,6 +321,11 @@ impl Fs for FakeFs {
             inner.writable(path)?;
         }
         inner.insert_dirs(path);
+        // Dirs have stamps too, as they're made: what's in them changes none (unlike on Linux)
+        if !inner.stamps.contains_key(path) {
+            let stamp = Stamp { modified: SystemTime::now(), file: (0, inner.next_inode()) };
+            let _ = inner.stamps.insert(path.to_owned(), stamp);
+        }
         drop(inner);
         Ok(())
     }
@@ -457,6 +465,7 @@ impl Fs for FakeFs {
         inner.symlinks.retain(|p, _| !p.starts_with(path));
         inner.inodes.retain(|p, _| !p.starts_with(path));
         inner.sockets.retain(|p| !p.starts_with(path));
+        inner.stamps.retain(|p, _| !p.starts_with(path));
         inner.dirs.retain(|p| !p.starts_with(path));
         drop(inner);
         Ok(())
@@ -522,6 +531,7 @@ impl Fs for FakeFs {
         moved(&mut inner.files, from, to);
         moved(&mut inner.symlinks, from, to);
         moved(&mut inner.modes, from, to);
+        moved(&mut inner.stamps, from, to);
         drop(inner);
         Ok(())
     }
