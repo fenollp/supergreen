@@ -103,9 +103,8 @@ No branch changes made; this is a table to decide on.
 
 | Branch | Last commit | Note |
 |---|---|---|
-| `try--coccinelleforrust`, `try--rapidraw`, `try--servo`, `try--zed` | 2026-07/11 | CLI corpus attempts; revive via tier 6 |
+| `try--coccinelleforrust`, `try--servo`, `try--zed` | 2026-07/11 | CLI corpus attempts; revive via tier 6 |
 | `try--rusty-man` | 2026-11-06 | recent; likely mergeable |
-| `rustc-version-check` | 2026-11-04 | without a runner, reuse only host-rustc libraries; review for merge |
 | `buildctl` | 2026-07-12 | runner experiment (tier 8) |
 | `stashed`, `xx`, `pass-target`, `relyon-bindepinfo` | 2026-02/06 | likely superseded by finerkey/rustitup |
 | `misc`, `nightlynight-onlygit`, `wip--cratesio-pure-crate-archive`, `wrap-linker--issue-126` | 2024–2025 | probably delete |
