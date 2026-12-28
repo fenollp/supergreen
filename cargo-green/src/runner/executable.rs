@@ -28,11 +28,7 @@ impl Runner {
         }
 
         // Its siblings (eg. nix-store) are found next to it
-        let runner = match self {
-            Self::Nix => "nix-build".to_owned(),
-            Self::Buildkit | Self::Podman => "buildctl".to_owned(),
-            _ => self.to_string(),
-        };
+        let runner = self.program();
         let exe = which::which(&runner).map_err(|e| anyhow!("No such {self} runner: {e}"))?;
         let exe = exe.try_into().map_err(|e| anyhow!("Path to {runner} is not utf-8: {e}"))?;
 
