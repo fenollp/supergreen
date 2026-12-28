@@ -35,6 +35,7 @@
                , "crosvm"
                , "cargo-authors"
                , "tract"
+               , "cfr"
                , "cargo-nextest"
                , "harper-ls"
                ]}},
@@ -213,6 +214,11 @@
   , "tract": {
       "context": "recipes",
       "dockerfile": "tract@0.22.1.Dockerfile",
+      "output": ["."]
+    }
+  , "cfr": {
+      "context": "recipes",
+      "dockerfile": "coccinelleforrust@main.Dockerfile",
       "output": ["."]
     }
   , "cargo-nextest": {
