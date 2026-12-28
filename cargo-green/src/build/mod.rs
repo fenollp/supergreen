@@ -16,7 +16,7 @@ use tokio::{
 
 use crate::{
     cache::result::ResultWriter, cmd::Cmd, green::Green, md::BuildContext, retrier::Retrier,
-    stage::Stage, sys::builds,
+    runner::Backend, stage::Stage, sys::builds,
 };
 
 mod call;
@@ -147,29 +147,39 @@ impl Green {
         export: Option<&Utf8Path>,
         tui: bool,
     ) -> Built {
-        assert!(!self.runner.is_none(), "build() called with Runner::None");
-        let out_dir = out.map(|(out_dir, _)| out_dir);
+        let backend = self.runner.backend().expect("build() called with Runner::None");
+        let (call, built) = match backend {
+            Backend::Nix => self.nix_build(containerfile, target, contexts, out).await,
+            Backend::Bwrap => self.bwrap_build(containerfile, target, contexts, out).await,
+            Backend::Buildx | Backend::Buildctl => {
+                return self
+                    .buildkit_build(containerfile, target, contexts, out, export, tui)
+                    .await;
+            }
+        };
+        match built {
+            Err(e) => Built::failed(call, "".to_owned(), e),
+            Ok((status, effects, result)) if !status.success() => {
+                let (_, e) = effects.try_to_help(self);
+                Built::new(call, "".to_owned(), effects, result, Err(e))
+            }
+            Ok((_, effects, result)) => Built::new(call, "".to_owned(), effects, result, Ok(())),
+        }
+    }
 
+    /// Builds with BuildKit, through buildx or buildctl, retrying on transient errors
+    async fn buildkit_build(
+        &self,
+        containerfile: &Utf8Path,
+        target: &Stage,
+        contexts: &BTreeSet<BuildContext>,
+        out: Option<(&Utf8Path, Option<&Utf8Path>)>,
+        export: Option<&Utf8Path>,
+        tui: bool,
+    ) -> Built {
+        let out_dir = out.map(|(out_dir, _)| out_dir);
         let mut retrier = Retrier::with_max_attempts(5);
         loop {
-            if !self.runner.is_buildkit() {
-                let (call, built) = if self.runner.is_nix() {
-                    self.nix_build(containerfile, target, contexts, out).await
-                } else {
-                    self.bwrap_build(containerfile, target, contexts, out).await
-                };
-                return match built {
-                    Err(e) => Built::failed(call, "".to_owned(), e),
-                    Ok((status, effects, result)) if !status.success() => {
-                        let (_, e) = effects.try_to_help(self);
-                        Built::new(call, "".to_owned(), effects, result, Err(e))
-                    }
-                    Ok((_, effects, result)) => {
-                        Built::new(call, "".to_owned(), effects, result, Ok(()))
-                    }
-                };
-            }
-
             let mut cmd = match self.cmd() {
                 Ok(cmd) => cmd,
                 Err(e) => return Built::from_err(e),

@@ -60,40 +60,112 @@ impl FromStr for Runner {
     }
 }
 
+/// What builds a runner's stages: each one's what the runner predicates below tell apart
+#[derive(Debug, Copy, Clone, PartialEq, Eq)]
+pub(crate) enum Backend {
+    /// BuildKit, through `docker buildx`: see [`crate::build`]
+    Buildx,
+    /// BuildKit, through `buildctl`, its own client: see [`crate::buildctl`]
+    Buildctl,
+    /// `nix-build`, see [`crate::nix`]
+    Nix,
+    /// bubblewrap, see [`crate::bwrap`]
+    Bwrap,
+}
+
+impl Backend {
+    /// What to ask for, to report an issue with builds
+    #[must_use]
+    pub(crate) fn infos(self, runner: Runner) -> String {
+        match self {
+            Self::Nix => "* nix-build --version\n* nix config show".to_owned(),
+            Self::Bwrap => "* bwrap --version\n* uname -a".to_owned(),
+            Self::Buildctl => {
+                "* buildctl --version\n* buildctl debug info\n* buildctl debug workers".to_owned()
+            }
+            Self::Buildx => {
+                format!("* {runner} buildx version\n* {runner} info\n* {runner} buildx ls")
+            }
+        }
+    }
+}
+
 impl Runner {
+    /// What builds its stages: nothing for `none`, with which `rustc` and build scripts run on the host
+    #[must_use]
+    pub(crate) fn backend(&self) -> Option<Backend> {
+        match self {
+            Self::Docker => Some(Backend::Buildx),
+            Self::Podman | Self::Buildkit => Some(Backend::Buildctl),
+            Self::Nix => Some(Backend::Nix),
+            Self::Bwrap => Some(Backend::Bwrap),
+            Self::None => None,
+        }
+    }
+
     #[must_use]
     pub(crate) fn is_none(&self) -> bool {
-        matches!(self, Self::None)
+        self.backend().is_none()
     }
 
     #[must_use]
     pub(crate) fn is_nix(&self) -> bool {
-        matches!(self, Self::Nix)
+        self.backend() == Some(Backend::Nix)
     }
 
     #[must_use]
     pub(crate) fn is_bwrap(&self) -> bool {
-        matches!(self, Self::Bwrap)
+        self.backend() == Some(Backend::Bwrap)
     }
 
     /// Whether it builds with BuildKit
     #[must_use]
     pub(crate) fn is_buildkit(&self) -> bool {
-        matches!(self, Self::Docker | Self::Podman | Self::Buildkit)
+        matches!(self.backend(), Some(Backend::Buildx | Backend::Buildctl))
     }
 
     /// Whether it builds through `buildctl`, BuildKit's own client
     #[must_use]
     pub(crate) fn is_buildctl(&self) -> bool {
-        matches!(self, Self::Buildkit | Self::Podman)
+        self.backend() == Some(Backend::Buildctl)
     }
 
     /// Whether it is a Docker-like CLI: to manage builders, inspect caches and images, ...
     /// Runners building through `buildctl` may have one besides: see [`crate::green::Green::cli`]
     #[must_use]
     pub(crate) fn has_cli(&self) -> bool {
-        matches!(self, Self::Docker)
+        self.backend() == Some(Backend::Buildx)
     }
+
+    /// The program it runs. Nix's siblings (eg. nix-store) are found next to its.
+    #[must_use]
+    fn program(&self) -> String {
+        match self.backend() {
+            Some(Backend::Nix) => "nix-build".to_owned(),
+            Some(Backend::Buildctl) => "buildctl".to_owned(),
+            _ => self.to_string(),
+        }
+    }
+}
+
+#[test]
+fn runners_backends() {
+    let backends: Vec<_> =
+        RUNNERS.iter().map(|runner| (runner.to_string(), runner.backend())).collect();
+    assert_eq!(
+        backends,
+        [
+            ("docker".to_owned(), Some(Backend::Buildx)),
+            ("podman".to_owned(), Some(Backend::Buildctl)),
+            ("buildkit".to_owned(), Some(Backend::Buildctl)),
+            ("nix".to_owned(), Some(Backend::Nix)),
+            ("bwrap".to_owned(), Some(Backend::Bwrap)),
+            ("none".to_owned(), None),
+        ]
+    );
+    assert_eq!(Runner::Nix.program(), "nix-build");
+    assert_eq!(Runner::Podman.program(), "buildctl");
+    assert_eq!(Runner::Docker.program(), "docker");
 }
 
 #[test]

@@ -82,16 +82,8 @@ impl Effects {
             .env(CARGOGREEN_LOG_PATH!())
             .map(|val| format!("\nCheck logs at {val}"))
             .unwrap_or_default();
-        let runner = green.runner;
-        let infos = if runner.is_nix() {
-            "* nix-build --version\n* nix config show".to_owned()
-        } else if runner.is_bwrap() {
-            "* bwrap --version\n* uname -a".to_owned()
-        } else if runner.is_buildctl() {
-            "* buildctl --version\n* buildctl debug info\n* buildctl debug workers".to_owned()
-        } else {
-            format!("* {runner} buildx version\n* {runner} info\n* {runner} buildx ls")
-        };
+        let infos =
+            green.runner.backend().map(|backend| backend.infos(green.runner)).unwrap_or_default();
         let e = anyhow!(
             "Runner failed.{logs}\n{stdout}\n{stderr}\n
 Please report an issue along with information from the following:
