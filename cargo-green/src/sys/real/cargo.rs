@@ -1,13 +1,19 @@
-use crate::sys::Cargo;
+use crate::sys::{Cargo, Held, Stream};
 
-pub(crate) struct RealCargo;
+#[derive(Default)]
+pub(crate) struct RealCargo {
+    held: Held,
+}
 
 impl Cargo for RealCargo {
-    fn stdout(&self, line: &str) {
-        println!("{line}")
+    fn held(&self) -> &Held {
+        &self.held
     }
 
-    fn stderr(&self, line: &str) {
-        eprintln!("{line}")
+    fn say(&self, stream: Stream, line: &str) {
+        match stream {
+            Stream::Stdout => println!("{line}"),
+            Stream::Stderr => eprintln!("{line}"),
+        }
     }
 }

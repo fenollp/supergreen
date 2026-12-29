@@ -21,7 +21,7 @@ impl Sys {
     pub(crate) fn real() -> Self {
         Self {
             builds: Arc::new(RealBuilds {}),
-            cargo: Arc::new(RealCargo {}),
+            cargo: Arc::new(RealCargo::default()),
             fs: Arc::new(RealFs {}),
             git: Arc::new(RealGit {}),
             images: Arc::new(RealImages {}),

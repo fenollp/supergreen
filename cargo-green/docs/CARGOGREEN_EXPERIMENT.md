@@ -4,7 +4,7 @@ A name that does not match exactly is ignored, with a warning.
 
 With experiments on other than `buildscriptsources`, `cachebuildkit`, `compactcontexts`,
 `compactfolder`, `compactimages`, `finalpathcomments`, `finalpathnonprimary` and `rerunsfail`
-(and `nixcrates` and `unpackedresults`), results are neither
+(and `nixcrates`, `packagelistfallback` and `unpackedresults`), results are neither
 reused nor stored: these may change what builds make (or check that they make the same), and results
 would get reused without them.
 
@@ -83,6 +83,15 @@ being stored.
   - When disabled: build scripts can write there, as on the host, but what they write gets
     thrown away once they're done. (`rustc`s that build scripts call may write temp files there.)
   - See [cargo#9455](https://github.com/rust-lang/cargo/issues/9455) about making them read-only.
+
+* `packagelistfallback`:
+  - A build of a local package that fails seeing only its own files (see [local packages](#cargogreen_runner))
+    gets built again seeing all of the workspace (but what `.dockerignore` names), with a warning.
+    Only what that second build says reaches `cargo`.
+  - Rustc gets built again when it said it misses files (`No such file or directory`, `couldn't read`,
+    `file not found for module`), build scripts on any failure.
+  - The results of a package built that way are named after all of the workspace: edits anywhere
+    in it rename them. Better list such files in the package.
 
 * `repro`:
   - Try and test for builds hermeticity and reproducibility.

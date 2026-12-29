@@ -16,6 +16,7 @@ pub(crate) const EXPERIMENTS: &[&str] = &[
     "nixcrates",
     "norewrite",
     "norwsources",
+    "packagelistfallback",
     "repro",
     "rerunsfail",
     "unpackedresults",
@@ -34,6 +35,8 @@ const KEEP_RESULTS: &[&str] = &[
     "finalpathnonprimary",
     // Changes what builds make, but its results are named apart (`.nix`)
     "nixcrates",
+    // Builds see more files, which results are named after
+    "packagelistfallback",
     "rerunsfail",
     "unpackedresults",
 ];
@@ -58,6 +61,7 @@ impl Green {
     experiment!(nixcrates);
     experiment!(norewrite);
     experiment!(norwsources);
+    experiment!(packagelistfallback);
     experiment!(repro);
     experiment!(rerunsfail);
     experiment!(unpackedresults);
@@ -169,6 +173,8 @@ mod keeps_results {
                 "norewrite" => false,
                 // Build scripts writing into their sources fail
                 "norwsources" => false,
+                // Builds failing seeing fewer files get built again seeing more, named after these
+                "packagelistfallback" => true,
                 _ => panic!("Put experiment {ex:?} in a bucket: does it keep results or not?"),
             };
             assert_eq!(KEEP_RESULTS.contains(ex), keeps, "{ex}");

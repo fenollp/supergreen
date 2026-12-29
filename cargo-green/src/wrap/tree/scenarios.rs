@@ -1389,3 +1389,76 @@ fn a_rustc_that_does_not_read_macros_sources_does_without_them() {
     let srcs = mounts(&user, "dep-n-user-");
     assert!(!srcs.contains("=cratesio-mac-1.0.0,"), "{srcs}");
 }
+
+/// A local crate sees only its package's files (see `Picks`): one missing others fails...
+#[test]
+#[should_panic = "couldn't read `../proto/a.proto`"]
+fn a_local_crate_missing_files_fails() {
+    let mut t = Tree::new();
+    t.dirs = true;
+    t.fails_first = Some("error: couldn't read `../proto/a.proto`: No such file or directory");
+    let mdid = MYCRATE;
+    t.compile(Krate { pkg: "mycrate", mdid, src: Src::Local, ..Default::default() });
+}
+
+/// ...but with experiment `packagelistfallback` gets built again seeing all of them, and cargo
+/// hears only that second build.
+#[test]
+fn a_local_crate_missing_files_is_built_again_seeing_all_of_them() {
+    let mut t = Tree::new();
+    t.dirs = true;
+    t.experiments.push("packagelistfallback");
+    t.fails_first = Some("error: couldn't read `../proto/a.proto`: No such file or directory");
+    t.compile(Krate {
+        pkg: "mycrate",
+        version: "0.1.0",
+        mdid: MYCRATE,
+        src: Src::Local,
+        crate_types: &["bin"],
+        stderr: &["said"],
+        ..Default::default()
+    });
+    let uris: Vec<_> = t.contexts().iter().map(|cs| cs[0].uri.clone()).collect();
+    assert_eq!(uris.len(), 2, "{uris:?}");
+    assert!(uris[0].starts_with("/picked/"), "{uris:?}");
+    assert_eq!(uris[1], PWD);
+    assert_eq!(t.cargo.read(Stderr), ["said"]);
+}
+
+/// Other failures are no reason to build again (e.g. rustc's E0425): cargo hears of them.
+#[test]
+#[should_panic = "cannot find value `x`"]
+fn a_local_crate_failing_otherwise_is_not_built_again() {
+    let mut t = Tree::new();
+    t.dirs = true;
+    t.experiments.push("packagelistfallback");
+    t.fails_first = Some("error[E0425]: cannot find value `x` in this scope");
+    let mdid = MYCRATE;
+    t.compile(Krate { pkg: "mycrate", mdid, src: Src::Local, ..Default::default() });
+}
+
+/// A local build script sees only its package's files too: failing, it runs again seeing all of
+/// them, as a stage of its own.
+#[test]
+fn a_local_build_script_failing_runs_again_seeing_all_of_them() {
+    let mut t = Tree::new();
+    t.dirs = true;
+    t.experiments.push("packagelistfallback");
+    t.fs.file(format!("{PWD}/build.rs"), "fn main() {}");
+    let (pkg, version, src) = ("mycrate", "0.1.0", Src::Local);
+    t.buildrs(Krate { pkg, version, mdid: BUILT, src, ..Default::default() });
+    t.fails_first = Some("thread 'main' panicked at build.rs:1:1: Os { code: 2 }");
+    let stdout = &["cargo::rerun-if-changed=../proto"];
+    let run =
+        t.run(Run { pkg, version, built: BUILT, mdid: RUN, src, stdout, ..Default::default() });
+    let uris: Vec<_> = t
+        .contexts()
+        .iter()
+        .map(|cs| cs.iter().map(|c| c.uri.clone()).collect::<Vec<_>>())
+        .collect();
+    assert_eq!(uris.len(), 2, "{uris:?}");
+    assert!(!uris[0].iter().any(|uri| uri == PWD), "{uris:?}");
+    assert!(uris[1].iter().any(|uri| uri == PWD), "{uris:?}");
+    assert!(run.contains(&format!("--mount=from=cwd-{RUN},")), "{run}");
+    assert_eq!(t.cargo.read(Stdout), stdout);
+}

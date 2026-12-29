@@ -1,4 +1,7 @@
-use std::collections::{BTreeSet, HashSet};
+use std::{
+    cell::Cell,
+    collections::{BTreeSet, HashSet},
+};
 
 use anyhow::{Result, anyhow, bail};
 use camino::{Utf8Path, Utf8PathBuf};
@@ -10,9 +13,10 @@ use crate::{
     all_our_envs::OUT_DIR,
     cratesio::{self},
     green::Green,
-    md::{Md, MdId, NamedMount},
-    stage::{AsStage, Stage},
-    sys::fs,
+    md::{BuildContext, Md, MdId, NamedMount},
+    relative::{self, contents_hash},
+    stage::{AsStage, NamedStage, Stage},
+    sys::{cargo, fs},
     wrap::{CrateData, mds::in_result},
 };
 
@@ -102,19 +106,48 @@ pub(crate) async fn exec_build_script(green: Green, exe: Utf8PathBuf) -> Result<
     let runnerless = green.runner.is_none();
     let paths = runnerless.then(|| green.computed.paths.clone());
     let out_dir_var = out_dir_var.to_owned();
-    let done = do_exec(
-        green,
-        crate_name.as_deref(),
-        &pkg_name,
-        &pkg_manifest_dir,
-        full_pkg_id.replace(' ', "-"),
-        &out_dir_var,
-        exe.clone(),
-        target_path,
-        previous_mdid,
-        mdid,
-    )
-    .await;
+    let crate_id = full_pkg_id.replace(' ', "-");
+    let picked = Cell::new(false);
+    let exec = |whole| {
+        let (crate_name, green) = (crate_name.as_deref(), &green);
+        let (crate_id, exe, target_path) = (crate_id.clone(), exe.clone(), target_path.clone());
+        let (pkg, dir, out_dir) = (&pkg_name, &pkg_manifest_dir, &out_dir_var);
+        let ids = (previous_mdid, mdid);
+        do_exec(
+            green,
+            crate_name,
+            pkg,
+            dir,
+            crate_id,
+            out_dir,
+            exe,
+            target_path,
+            ids,
+            whole,
+            &picked,
+        )
+    };
+    let done = if runnerless || !green.packagelistfallback() {
+        exec(false).await
+    } else {
+        // What cargo hears waits: a build script seeing only some files may fail for want of others
+        cargo().hold();
+        let done = exec(false).await;
+        let held = cargo().release();
+        if picked.get()
+            && let Err(ref e) = done
+        {
+            info!("failed: {e}");
+            green.warn(&format!(
+                "{pkg_name}'s build script ran again seeing all of the workspace, as it failed \
+                 seeing only what `cargo package --list` gives"
+            ));
+            exec(true).await
+        } else {
+            held.iter().for_each(|(stream, line)| cargo().say(*stream, line));
+            done
+        }
+    };
     let Some(paths) = paths else { return done.map(|_| ()) };
     // Without a runner, the build script runs here: unless a result of this very recipe got reused
     match done {
@@ -138,7 +171,7 @@ impl Green {
 /// Returns whether it's done. Without a runner: only reuses results, and only of this recipe.
 #[expect(clippy::too_many_arguments)]
 async fn do_exec(
-    green: Green,
+    green: &Green,
     crate_name: Option<&str>,
     pkg_name: &str,
     pkg_manifest_dir: &Utf8Path,
@@ -146,8 +179,9 @@ async fn do_exec(
     out_dir_var: &Utf8Path,
     exe: Utf8PathBuf,
     target_path: Utf8PathBuf,
-    previous_mdid: MdId,
-    mdid: MdId,
+    (previous_mdid, mdid): (MdId, MdId),
+    whole: bool,
+    picked: &Cell<bool>,
 ) -> Result<bool> {
     let mut md: Md = mdid.into();
     md.build_script_writes_to(green.computed.paths.rewrite_target_dir(out_dir_var));
@@ -169,6 +203,19 @@ async fn do_exec(
     let Some(code_stage) = previous_md.code_stage() else {
         bail!("BUG: no code stage found in {previous_md:?}")
     };
+    // Its package's files only, when picked (see `Picks`). Or all of them: a stage of its own,
+    // kept till built, as its `.dockerignore` goes once it's dropped.
+    let mut all = None;
+    if let NamedStage::Relative(rel) = code_stage
+        && let Some(pwd) = rel.picked_from()
+    {
+        picked.set(true);
+        if whole {
+            all =
+                Some(relative::as_stage(mdid, pwd, green.computed.paths.target_dir(), None).await?);
+        }
+    }
+    let code_stage = all.as_ref().unwrap_or(code_stage);
 
     let previous_out_stage = Stage::output(previous_mdid);
     let previous_out_dst = {
@@ -275,6 +322,14 @@ async fn do_exec(
     let mds = md.sort_deps(extern_mds)?;
     info!("sorted {} deps", mds.len());
 
+    if let Some(ref mut all) = all {
+        md.push_stage(all);
+        if let Some((name, uri)) = all.context() {
+            md.local_code = Some(contents_hash(&uri, None)?);
+            md.contexts.insert(BuildContext { name, uri });
+        }
+    }
+
     if green.buildscriptsources() {
         // Mounts build scripts' dependencies' sources so build scripts that
         // read a dependency's bundled files at execution time may find them
@@ -305,7 +360,7 @@ async fn do_exec(
     )?;
 
     md.out_block(&out_stage, &run_stage, &green.computed.paths, out_dir_var);
-    md.set_recipe(&green, &mds);
+    md.set_recipe(green, &mds);
 
     // Results first, if of this very recipe: the runner is only for what has none
     if green.runner.is_none() || green.unpackedresults() {
@@ -318,10 +373,10 @@ async fn do_exec(
         }
     }
 
-    let (md_path, containerfile_path) = md.finalize(&green, &target_path, pkg_name, &mds)?;
+    let (md_path, containerfile_path) = md.finalize(green, &target_path, pkg_name, &mds)?;
 
     let _ =
-        md.do_build(&green, &md_path, &containerfile_path, &mds, &out_stage, out_dir_var).await?;
+        md.do_build(green, &md_path, &containerfile_path, &mds, &out_stage, out_dir_var).await?;
     Ok(true)
 }
 
