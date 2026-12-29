@@ -1,6 +1,6 @@
 Registry mirrors for Docker Hub (docker.io). Defaults to GCP & AWS mirrors.
 
-BuildKit pulls through them, and so does runner `bwrap`: in order, then from Docker Hub itself.
+BuildKit pulls through them, and so does runner `bwrap`: in order, then from Docker Hub itself. Only the daemons `cargo green` sets up get them in their config: a daemon given as `$BUILDKIT_HOST` pulls as its own config says (its `buildkitd.toml`'s `[registry."docker.io"] mirrors`).
 
 See <https://docs.docker.com/build/buildkit/configure/#registry-mirror>
 

@@ -278,11 +278,13 @@ $(login_to_readonly_hub)
     - name: Start a buildkitd, and put its buildctl on \$PATH
       if: \${{ matrix.runner == 'buildkit' }}
       run: |
-        docker run --name=buildkitd --privileged --detach docker.io/moby/buildkit:v\$(cat cargo-green/latest_buildkit.txt)
+        # The managed builder's daemon: its config has Docker Hub's mirrors. Builds then reach it
+        # as \$BUILDKIT_HOST, which must be unset while creating it.
+        CARGOGREEN_RUNNER=buildkit cargo green supergreen builder create
         mkdir -p ~/.local/bin
-        docker cp buildkitd:/usr/bin/buildctl ~/.local/bin/
+        docker cp buildx_buildkit_supergreen0:/usr/bin/buildctl ~/.local/bin/
         echo ~/.local/bin >>"\$GITHUB_PATH"
-        echo BUILDKIT_HOST=docker-container://buildkitd >>"\$GITHUB_ENV"
+        echo BUILDKIT_HOST=docker-container://buildx_buildkit_supergreen0 >>"\$GITHUB_ENV"
     - name: Put buildctl on \$PATH (podman's buildkitd is ours to start)
       if: \${{ matrix.runner == 'podman' }}
       run: |
